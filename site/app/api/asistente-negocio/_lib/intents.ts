@@ -2,6 +2,7 @@ import { extractFxValue, parseLocaleNumber } from './fx';
 
 export type BusinessIntent =
   | { kind: 'list_menu' }
+  | { kind: 'list_categories' }
   | { kind: 'propose_price'; productHint?: string; newPrice?: number }
   | { kind: 'propose_availability'; productHint?: string; available?: boolean }
   | { kind: 'change_image'; productHint?: string }
@@ -12,15 +13,27 @@ export type BusinessIntent =
   | { kind: 'home_metrics'; focus?: 'all' | 'sales' | 'customers' | 'orders' }
   | { kind: 'customers' }
   | { kind: 'order_detail'; hint: string }
-  | { kind: 'currency'; setValue?: number }
+  | { kind: 'currency'; setValue?: number; currency?: string }
   | { kind: 'membership' }
   | { kind: 'account'; mode?: 'password' | 'email' | 'menu' }
   | { kind: 'share_menu' }
   | { kind: 'refuse_sensitive' }
   | { kind: 'register' }
   | { kind: 'add_product' }
+  | {
+      kind: 'update_product';
+      productHint?: string;
+      newName?: string;
+      raw?: string;
+    }
   | { kind: 'delete_product'; productHint?: string }
   | { kind: 'create_category'; raw?: string }
+  | {
+      kind: 'update_category';
+      categoryHint?: string;
+      newName?: string;
+      raw?: string;
+    }
   | { kind: 'delete_category'; raw?: string }
   | { kind: 'list_payments' }
   | { kind: 'upsert_payment'; raw?: string }
@@ -63,8 +76,10 @@ const WRITE_KINDS = new Set([
   'propose_hours',
   'propose_en_linea',
   'add_product',
+  'update_product',
   'delete_product',
   'create_category',
+  'update_category',
   'delete_category',
   'upsert_payment',
   'delete_payment',
@@ -210,10 +225,21 @@ export function parseBusinessIntent(
   ) {
     return { kind: 'set_delivery', enabled: false };
   }
+  // "zona Norte a 4" / "cambia la zona Cerca a 2.5"
+  if (
+    /\bzona\s+[a-z0-9áéíóúñü]+/.test(t) &&
+    /\b(a|por|=)\s*\$?\s*\d/.test(t) &&
+    !/\b(pedido)\b/.test(t)
+  ) {
+    const price = parsePrice(raw);
+    return { kind: 'set_delivery', enabled: true, fixedPrice: price, pricingType: 'zones' };
+  }
   if (
     /\b(delivery|domicilio)\b/.test(t) &&
     /\b(zonas?|intervalos?|pol[ií]gonos?|mapa|km|distancia)\b/.test(t) &&
-    /\b(agrega|añade|crear|crea|configura|pon|guarda|activa|activar)\b/.test(t)
+    /\b(agrega|añade|crear|crea|configura|pon|guarda|activa|activar|cambia|cambiar|actualiza)\b/.test(
+      t,
+    )
   ) {
     const price = parsePrice(raw);
     const pricingType = /\bpol[ií]gonos?|mapa\b/.test(t)
@@ -225,7 +251,10 @@ export function parseBusinessIntent(
   }
   if (
     /\b(delivery|domicilio)\b/.test(t) &&
-    /\b(abre|abrir|activa|activar|enciende|pon)\w*\b/.test(t)
+    (/\b(abre|abrir|activa|activar|enciende|pon|cambia|cambiar|actualiza|tarifa|precio)\w*\b/.test(
+      t,
+    ) ||
+      /\b(a|por|=)\s*\$?\s*\d/.test(t))
   ) {
     const price = parsePrice(raw);
     return { kind: 'set_delivery', enabled: true, fixedPrice: price, pricingType: 'fixed' };
@@ -301,19 +330,42 @@ export function parseBusinessIntent(
     return { kind: 'delete_category', raw };
   }
   if (
+    /\b(categoria|categoría|categorias|categorías)\b/.test(t) &&
+    /\b(renombra|renombrar|cambia(r)? (el )?nombre|modifica(r)?)\b/.test(t)
+  ) {
+    const pair = raw.match(
+      /\b(?:renombra|cambia(?:r)?(?:\s+el)?\s+nombre(?:\s+de)?|modifica(?:r)?)\s+(?:la\s+)?(?:categor[ií]a\s+)?(.+?)\s+(?:a|por|como)\s+(.+)$/i,
+    );
+    return {
+      kind: 'update_category',
+      raw,
+      categoryHint: pair?.[1]?.replace(/\b(categor[ií]a)\b/gi, '').trim(),
+      newName: pair?.[2]?.trim(),
+    };
+  }
+  if (
     (/\b(categoria|categoría|categorias|categorías)\b/.test(t) &&
       /\b(agrega|añade|crear|crea|nueva|nuevo)\b/.test(t)) ||
     /\b(crea|crear)\s+(una\s+)?categor/.test(t)
   ) {
     return { kind: 'create_category', raw };
   }
+  if (
+    (/\b(categoria|categoría|categorias|categorías)\b/.test(t) &&
+      /\b(ver|mira|muestra|lista|cuales|cuáles|consultar|consulta)\b/.test(t)) ||
+    /\b(mis categor|ver categor|lista de categor)\w*/.test(t)
+  ) {
+    return { kind: 'list_categories' };
+  }
 
   // Order status change
   if (
-    /\b(pedido|orden)\b/.test(t) &&
-    /\b(entregado|en camino|despachad|confirmad|cancel|anul|marcar como|cambiar (el )?estado|listo|prepar)\w*\b/.test(
-      t,
-    )
+    (/\b(pedido|orden)\b/.test(t) &&
+      /\b(entregad\w*|en camino|despach\w*|confirm\w*|cancel\w*|anul\w*|marcar como|cambiar (el )?estado|listo|prepar\w*)\b/.test(
+        t,
+      )) ||
+    (/\b(marcalo|pasalo|ponlo|dejalo)\b/.test(t) &&
+      /\b(entregad\w*|confirm\w*|cancel\w*|en camino|despach\w*|pendiente)\b/.test(t))
   ) {
     return { kind: 'set_order_status', raw };
   }
@@ -331,12 +383,31 @@ export function parseBusinessIntent(
 
   // Variations / sizes / extras → opciones_menu (Flutter product editor contract)
   if (
-    /\b(variacion|variación|tamanos?|tamaños?|extras?|complementos?|opciones del menu|opciones del menú|grupos? de opciones)\b/.test(
+    /\b(variacion|variación|tamanos?|tamaños?|extras?|complementos?|opciones del menu|opciones del menú|grupos? de opciones|opciones\s+[a-záéíóúñü]+\s*[:=])\b/.test(
       t,
     ) &&
-    /\b(agrega|añade|crear|crea|edita|configura|pon)\b/.test(t)
+    (/\b(agrega|añade|crear|crea|edita|configura|pon|en)\b/.test(t) ||
+      /\bopciones\s+[a-záéíóúñü]+\s*[:=]/.test(t))
   ) {
     return { kind: 'set_product_options', raw };
+  }
+
+  // Update / rename product (before delete & add)
+  if (
+    !/\b(categoria|categoría|categorias|categorías)\b/.test(t) &&
+    (/\b(renombra|renombrar)\b/.test(t) ||
+      (/\b(cambia(r)? (el )?nombre|modifica(r)?)\b/.test(t) &&
+        /\b(producto|plato|pizza|hamburguesa|arepa|jugo)\b/.test(t)))
+  ) {
+    const pair = raw.match(
+      /\b(?:renombra|cambia(?:r)?(?:\s+el)?\s+nombre(?:\s+de)?|modifica(?:r)?)\s+(?:el\s+)?(?:producto\s+)?(.+?)\s+(?:a|por|como)\s+(.+)$/i,
+    );
+    return {
+      kind: 'update_product',
+      raw,
+      productHint: pair?.[1]?.replace(/\b(producto|plato)\b/gi, '').trim(),
+      newName: pair?.[2]?.trim(),
+    };
   }
 
   // Delete product
@@ -363,7 +434,7 @@ export function parseBusinessIntent(
     return { kind: 'add_product' };
   }
   const mentionsRateWord =
-    /\b(tasa|moneda|dolar|dolares|bolivares|bcv|divisa|cambio de moneda|tasa de cambio)\b/.test(t);
+    /\b(tasa|moneda|dolar|dolares|bolivar(?:es)?|bcv|divisa|cambio de moneda|tasa de cambio)\b/.test(t);
   const mentionsPesoOnly =
     /\b(pesos?|cop)\b/.test(t) &&
     /\b(tasa|recib|cobr|cambi|convert|equival|cotiz|vale el|a cuanto|cuanto (esta|vale)|actualiz|pon|deja|establec)/.test(t) &&
@@ -398,6 +469,9 @@ export function parseBusinessIntent(
   if (
     /\b(detalle (del |de |del)?pedido|ver pedido|pedido (numero|número|#)?\s*\d+|pedido [a-f0-9]{6,}|ref(erencia)? [a-f0-9]{6,})\b/.test(
       t,
+    ) &&
+    !/\b(entregad\w*|despach\w*|confirm\w*|cancel\w*|anul\w*|marcar como|en camino|cambiar (el )?estado)\b/.test(
+      t,
     )
   ) {
     return { kind: 'order_detail', hint: raw.trim().slice(0, 120) };
@@ -426,13 +500,13 @@ export function parseBusinessIntent(
   }
 
   if (
-    /\b(resumen( de)? hoy|como va( el)? (dia|día|negocio)|cómo va( el)? (dia|día|negocio)|ventas( de)? hoy|cuanto(s)? (he )?vendido|cuánto(s)? (he )?vendido|cuanto vendimos|cuánto vendimos|ticket prom|promedio que gasta)\b/.test(
+    /\b(resumen( de)? hoy|como va( el)? (dia|día|negocio)|cómo va( el)? (dia|día|negocio)|como vamos|cómo vamos|ventas( de)? hoy|cuanto(s)? (he )?vendido|cuánto(s)? (he )?vendido|cuanto vendimos|cuánto vendimos|ticket prom|promedio que gasta)\b/.test(
       t,
     ) ||
     (/\bcuant[oa]s?\b/.test(t) &&
       /\b(clientes|pedidos|ventas)\b/.test(t) &&
       !/\b(pendiente|pendientes)\b/.test(t)) ||
-    (/\bhoy\b/.test(t) && /\b(ventas|resumen|vendi|vendí|vendimos)\b/.test(t))
+    (/\bhoy\b/.test(t) && /\b(ventas|resumen|vendi|vendí|vendimos|vamos)\b/.test(t))
   ) {
     let focus: 'all' | 'sales' | 'customers' | 'orders' = 'all';
     if (/\bclientes?\b/.test(t)) focus = 'customers';
@@ -524,7 +598,7 @@ export function parseBusinessIntent(
   // Browse menu / products / category lists.
   if (
     /^(ver menu|ver menú|mostrar menu|mostrar menú|productos|carta|precios)$/.test(t) ||
-    /\b(ver (el )?menu|ver (el )?menú|mostrar (el )?menu|mostrar (el )?menú|lista de productos|ver productos|ver carta|ver precios|muestrame (todos )?los productos|muéstrame (todos )?los productos|productos (que )?tengo|listar|categoria|categoría|bebidas|desayunos|postres)\b/.test(
+    /\b(ver (el )?menu|ver (el )?menú|mostrar (el )?menu|mostrar (el )?menú|lista de productos|ver productos|ver carta|ver precios|muestrame (el )?menu|muestrame (todos )?los productos|productos (que )?tengo|listar|bebidas|desayunos|postres)\b/.test(
       t,
     )
   ) {

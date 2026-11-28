@@ -2,3 +2,9 @@
 .env*.local
 *.tsbuildinfo
 .data/
+
+.qa-preview-user.local
+promptfoo/.cache/
+promptfoo/suites/wa-captures.generated.yaml
+promptfoo/suites/business-tests.generated.yaml
+promptfoo/suites/business-ab-tests.generated.yaml

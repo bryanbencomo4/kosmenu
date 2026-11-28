@@ -60,7 +60,11 @@ export const DISCOVERY_TOOL_DECLARATIONS = [
           description:
             'Directory category chip id: hamburguesas, pizzas, arepas, pollo, sushi, parrilla, cafe, criolla, postres, tacos, saludable, bares',
         },
-        region: { type: 'STRING', description: 'Venezuela region / state label' },
+        region: {
+          type: 'STRING',
+          description:
+            'City, neighbourhood or sector in Venezuela (e.g. Altamira, Chacao, Maracaibo, Caracas). Prefer the most specific place the user already said.',
+        },
         lat: { type: 'NUMBER' },
         lng: { type: 'NUMBER' },
         limit: { type: 'NUMBER' },

@@ -1,0 +1,37 @@
+# Defense-in-depth for `vercel deploy` from site/ (never ship secrets or scratch).
+# Complements .gitignore. Do not weaken these rules for convenience.
+
+# Secrets / credentials
+.env
+.env.*
+.env*.local
+*.env
+.qa-preview-user.local
+.wa-entry-local/
+.wa-entry-preview-deploy/
+.wa-entry-prod-deploy/
+.wa-master-prod-deploy/
+.wa-master-local/
+
+# Local / build scratch
+.vercel/
+.next/
+.data/
+.tmp/
+.tmp-*
+*.tsbuildinfo
+node_modules/
+
+# QA lab / local tooling — not required for Next.js runtime on Preview
+promptfoo/
+tests/
+coverage/
+.vitest-cache/
+node_modules/.vite/
+node_modules/.vitest-cache/
+vitest.config.ts
+ADMIN_DEPLOY_CHECKLIST.md
+
+# One-off / debug / prod-pilot / QA runner scripts (not required for Next build)
+scripts/
+!scripts/.gitkeep

@@ -41,6 +41,15 @@ export type WaMasterConfig = {
   businessAssistantUrl: string;
   /** Public site origin for commerce chatbot handoff URLs (/v/{slug}?chatbot=1). */
   publicSiteUrl: string;
+  /**
+   * Intelligent router (identity scope + work items + intent interpretation). Default OFF.
+   * It only runs for numbers in `routerDigits`; everybody else keeps the previous behaviour.
+   * Instant rollback: set PLATFORM_WA_MASTER_ROUTER=0 (or remove it) and redeploy, or roll back
+   * the deployment in Vercel.
+   */
+  routerEnabled: boolean;
+  /** Numbers (digits) the router may run for. Default: only Bitech's authorised number. */
+  routerDigits: string[];
 };
 
 function envBool(env: NodeJS.ProcessEnv, key: string, fallback = false): boolean {
@@ -68,10 +77,8 @@ export function loadWaMasterConfig(env: NodeJS.ProcessEnv = process.env): WaMast
     receptionistMode: envBool(env, 'PLATFORM_WA_MASTER_RECEPTIONIST', false),
     voiceNotesEnabled: envBool(env, 'PLATFORM_WA_MASTER_VOICE', false),
     brainEnabled: envBool(env, 'PLATFORM_WA_MASTER_BRAIN', false),
-    ownerEscalateDigits: envStr(env, 'PLATFORM_WA_MASTER_OWNER_DIGITS', '584140821633').replace(
-      /\D/g,
-      '',
-    ),
+    // No hardcoded phone default — empty until PLATFORM_WA_MASTER_OWNER_DIGITS is set explicitly.
+    ownerEscalateDigits: envStr(env, 'PLATFORM_WA_MASTER_OWNER_DIGITS', '').replace(/\D/g, ''),
     maxTurnsInPrompt: envInt(env, 'PLATFORM_WA_MASTER_MAX_TURNS', WA_MASTER_TURN_CAP),
     maxRepliesPerTurn: envInt(env, 'PLATFORM_WA_MASTER_MAX_REPLIES', 2),
     maxMonthlyGeminiRequests: envInt(env, 'PLATFORM_WA_MASTER_MAX_MONTHLY_REQUESTS', 200),
@@ -104,5 +111,11 @@ export function loadWaMasterConfig(env: NodeJS.ProcessEnv = process.env): WaMast
       'https://app.elmenuxfa.com/asistente',
     ),
     publicSiteUrl: envStr(env, 'NEXT_PUBLIC_SITE_URL', 'https://elmenuxfa.com'),
+    routerEnabled: envBool(env, 'PLATFORM_WA_MASTER_ROUTER', false),
+    // No hardcoded phone default — empty list ⇒ routerActiveFor always false even if switch on.
+    routerDigits: envStr(env, 'PLATFORM_WA_MASTER_ROUTER_DIGITS', '')
+      .split(/[,\s]+/)
+      .map((d) => d.replace(/\D/g, ''))
+      .filter(Boolean),
   };
 }

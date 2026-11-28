@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { hashOutboundText, type WaOutboundRecord, type WaThreadRecord } from './contract';
@@ -142,6 +142,35 @@ function trimSeen(state: WaEntryStoreSnapshot, seen: Set<string>) {
 }
 
 /**
+ * Replace `to` with `from`. On Windows, `rename` over an existing file can fail transiently with
+ * EPERM/EBUSY/EACCES while an antivirus/indexer holds the file that was just written (observed ~1 in
+ * 25 runs of the releaseClaim test). Retry a few times with a short synchronous backoff; as a last
+ * resort copy over the destination. Any other error, or exhausting the fallback, is rethrown.
+ */
+function renameReplacing(from: string, to: string): void {
+  const transient = new Set(['EPERM', 'EBUSY', 'EACCES']);
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code ?? '';
+      if (!transient.has(code)) throw e;
+      if (attempt >= 6) {
+        copyFileSync(from, to);
+        try {
+          unlinkSync(from);
+        } catch {
+          /* temp file cleanup is best-effort */
+        }
+        return;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5 * (attempt + 1));
+    }
+  }
+}
+
+/**
  * Atomic JSON file store for local simulator (survives process restart).
  * Never points at Supabase.
  */
@@ -179,13 +208,13 @@ export function createFileWaEntryStore(dataDir: string): WaEntryStore {
   const persist = () => {
     const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
     writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
-    renameSync(tmp, filePath);
+    renameReplacing(tmp, filePath);
   };
 
   const persistLocks = () => {
     const tmp = `${locksPath}.${process.pid}.${Date.now()}.tmp`;
     writeFileSync(tmp, JSON.stringify(sendLocks), 'utf8');
-    renameSync(tmp, locksPath);
+    renameReplacing(tmp, locksPath);
   };
 
   return {

@@ -58,6 +58,8 @@ import {
   proposeRevokeStaff,
   proposeTogglePromo,
   proposeSetTasa,
+  proposeUpdateCategory,
+  proposeUpdateProduct,
   proposeUpdateProfile,
   proposeUpsellBadge,
   proposeUpsertPayment,
@@ -67,6 +69,7 @@ import {
   applyConfirm,
   guideChangeImage,
   listMenu,
+  listCategories,
   listCustomers,
   loadShopHomeMetrics,
   proposeAvailability,
@@ -94,6 +97,8 @@ async function executeBusinessIntent(params: {
   switch (intent.kind) {
     case 'list_menu':
       return listMenu(shop);
+    case 'list_categories':
+      return listCategories(shop);
     case 'propose_price':
       return proposePrice(userId, shop, {
         productHint: intent.productHint || conversationHint || undefined,
@@ -122,7 +127,7 @@ async function executeBusinessIntent(params: {
       return readOrderDetail(shop, intent.hint || userText);
     case 'currency':
       if (intent.setValue != null) {
-        return proposeSetTasa(userId, shop, userText, { value: intent.setValue });
+        return proposeSetTasa(userId, shop, userText, { value: intent.setValue, currency: intent.currency });
       }
       return {
         text: shop.tasa
@@ -187,10 +192,20 @@ async function executeBusinessIntent(params: {
       };
     case 'add_product':
       return proposeCreateProduct(userId, shop, userText);
+    case 'update_product':
+      return proposeUpdateProduct(userId, shop, userText, {
+        productHint: intent.productHint,
+        newName: intent.newName,
+      });
     case 'delete_product':
       return proposeDeleteProduct(userId, shop, intent.productHint || userText);
     case 'create_category':
       return proposeCreateCategory(userId, shop, intent.raw || userText);
+    case 'update_category':
+      return proposeUpdateCategory(userId, shop, intent.raw || userText, {
+        categoryHint: intent.categoryHint,
+        newName: intent.newName,
+      });
     case 'delete_category':
       return proposeDeleteCategory(userId, shop, intent.raw || userText);
     case 'list_payments':
@@ -415,7 +430,23 @@ export async function POST(req: Request) {
     return await handlePost(req);
   } catch (error) {
     // Never answer with an empty body: the chat would print "Sin respuesta.". Say what happened.
-    console.error('[asistente-negocio] unhandled', error instanceof Error ? error.message : 'unknown');
+    const msg = error instanceof Error ? error.message : 'unknown';
+    console.error('[asistente-negocio] unhandled', msg);
+    if (
+      error instanceof Error &&
+      (error.name === 'QaCommerceWriteBlockedError' ||
+        msg.includes('QA isolation'))
+    ) {
+      return json(
+        req,
+        {
+          ok: true,
+          text: 'Aislamiento QA: no puedo modificar ese comercio (Trueno/reales bloqueados; solo el shop de prueba).',
+          chips: [{ id: 'help', label: 'Ayuda', text: 'ayuda' }],
+        },
+        200,
+      );
+    }
     return json(
       req,
       {

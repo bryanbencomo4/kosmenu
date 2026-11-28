@@ -262,6 +262,8 @@ export async function runChatWithGemini(params: {
   currency?: string | null;
   messages: GeminiChatMessage[];
   requestId: string;
+  /** BL-G3 continuity appendix (handoff items / shop). */
+  handoffContinuityAppendix?: string | null;
 }): Promise<GeminiChatResult> {
   const { config, toolCtx, messages, requestId } = params;
   ensureLiveBudgetBootstrapped();
@@ -279,6 +281,7 @@ export async function runChatWithGemini(params: {
           businessName: params.businessName,
           currency: params.currency,
           catalogDigest: buildCatalogDigest(params.toolCtx.menu),
+          handoffContinuityAppendix: params.handoffContinuityAppendix,
         }),
       },
     ],
@@ -498,11 +501,12 @@ export async function runChatWithGemini(params: {
       contents.push({ role: 'user', parts: responseParts });
 
       if (lastToolRound) {
-        // Soft recovery: execute this final tool batch, then return any proposals
-        // instead of discarding them with a bare tool_round_limit 502.
+        // Soft recovery (G-13): never throw a bare tool_round_limit when the turn already did useful
+        // work — return proposals, product cards, or an honest "confirm on screen" message.
         const pending = toolCtx.pendingActions || [];
+        const cards = dedupeCards(toolCtx.pendingCards || []);
+        const ledger = endRequestCallLedger();
         if (pending.length > 0) {
-          const ledger = endRequestCallLedger();
           return {
             text:
               'Listo: preparé propuestas para confirmar en pantalla. Si algo del pedido no está en el menú, lo revisamos después.',
@@ -512,12 +516,39 @@ export async function runChatWithGemini(params: {
             toolCalls,
             geminiHttpCalls,
             cartActions: [...pending],
-            productCards: dedupeCards(toolCtx.pendingCards || []),
+            productCards: cards,
             categoryCards: [...(toolCtx.pendingCategories || [])],
             attribution: publicCallAttribution(ledger),
           };
         }
-        break;
+        if (cards.length > 0) {
+          return {
+            text:
+              'Encontré opciones en el menú. Dime cuál quieres y cuántas, y preparo la propuesta para que confirmes en pantalla.',
+            model,
+            tokensInput,
+            tokensOutput,
+            toolCalls,
+            geminiHttpCalls,
+            cartActions: [],
+            productCards: cards,
+            categoryCards: [...(toolCtx.pendingCategories || [])],
+            attribution: publicCallAttribution(ledger),
+          };
+        }
+        return {
+          text:
+            'Se me acumuló la consulta del menú. ¿Me dices de nuevo el producto y la cantidad? Así armo la propuesta sin rodeos.',
+          model,
+          tokensInput,
+          tokensOutput,
+          toolCalls,
+          geminiHttpCalls,
+          cartActions: [],
+          productCards: [],
+          categoryCards: [...(toolCtx.pendingCategories || [])],
+          attribution: publicCallAttribution(ledger),
+        };
       }
     }
 

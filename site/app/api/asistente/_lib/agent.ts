@@ -11,7 +11,7 @@ import {
   DISCOVERY_FALLBACK_MSG,
   isDiscoveryGeminiLiveAllowed,
 } from './config';
-import { buildDiscoverySystemPrompt } from './prompt';
+import { buildDiscoverySystemPrompt, ensureDiscoveryOfficialLink, sanitizeDiscoveryLinks } from './prompt';
 import { runSimulatedDiscoveryAgent } from './simulate';
 import { extractDiscoveryGeminiUsage } from './gemini-usage';
 import { consumeDiscoveryGeminiHttpSlot } from './quota';
@@ -224,7 +224,13 @@ async function runLiveDiscoveryGemini(params: {
           .filter(Boolean)
           .join('\n')
           .trim();
-        const reply = text || DISCOVERY_FALLBACK_MSG;
+        // Links this assistant already gave in earlier turns (they came from tools back then) stay valid.
+        const earlierUrls = messages.flatMap((m) => (m.role === 'assistant' ? m.text.match(/https?:\/\/[^\s)>\]]+/gi) ?? [] : []));
+        const toolUrls = [...earlierUrls, ...restaurants.flatMap((r) => [r.menuUrl, r.chatUrl].filter((u): u is string => Boolean(u)))];
+        const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.text ?? '';
+        const reply =
+          (text && ensureDiscoveryOfficialLink(sanitizeDiscoveryLinks(text, toolUrls), lastUser)) ||
+          DISCOVERY_FALLBACK_MSG;
         return withUsage({
           text: reply,
           model: modelUsed,

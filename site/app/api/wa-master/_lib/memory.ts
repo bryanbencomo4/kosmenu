@@ -5,6 +5,7 @@ import type {
   WaMasterSummary,
   WaMasterTurn,
 } from './types';
+import { pruneWorkItems } from './router/work-items';
 
 /**
  * Single history window for the whole Master stack: in-process append, Supabase
@@ -76,6 +77,8 @@ export function normalizeSummary(raw: Partial<WaMasterSummary> | null | undefine
     placeText: raw.placeText ?? null,
     geo: raw.geo ?? null,
     lastMenuView: raw.lastMenuView ?? null,
+    // Router work items: real expiry on every load. Absent stays absent (previous snapshots unchanged).
+    ...(raw.workItems !== undefined ? { workItems: pruneWorkItems(raw.workItems, nowMs) } : {}),
   };
 }
 

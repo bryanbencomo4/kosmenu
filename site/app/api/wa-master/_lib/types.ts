@@ -114,6 +114,8 @@ export type WaMasterSummary = {
    */
   zone: string | null;
   lastRestaurants: WaMasterRestaurantRef[];
+  /** Restaurants shown earlier in this conversation (bounded): lets the person go back to one by name. */
+  seenRestaurants?: WaMasterRestaurantRef[];
   signupDraft: WaMasterSignupDraft | null;
   pendingAdminProposal: WaMasterAdminProposal | null;
   /** Last issued handoff URL (avoid repeat spam). */
@@ -147,6 +149,34 @@ export type WaMasterSummary = {
   task?: WaMasterTask | null;
   /** When `activeRestaurant` was last chosen/confirmed: it expires instead of lingering forever. */
   activeAtMs?: number | null;
+  /**
+   * Router work items (edit context, drafts). Deliberately OUTSIDE `task` / `brainPending`: those are
+   * consumer state that topic changes and "empecemos de nuevo" clear. Work items only end by an
+   * explicit cancel, completion, or real expiry (`expiresAtMs`, enforced on every load and save).
+   */
+  workItems?: WaMasterWorkItem[];
+};
+
+export type WaMasterWorkItemKind = 'edit' | 'draft';
+export type WaMasterWorkItemState = 'open' | 'parked' | 'awaiting_user' | 'ready';
+
+/** What a merchant was in the middle of (edit one product / create one product) — survives topic changes. */
+export type WaMasterWorkItem = {
+  id: string;
+  kind: WaMasterWorkItemKind;
+  state: WaMasterWorkItemState;
+  /** Business this item belongs to. Null only when the number has several businesses and none was chosen. */
+  comercioId: string | null;
+  /** Merchant domain ("price", "product", "availability", "photo", "category"…). */
+  field: string;
+  /** What the merchant called the product ("pizza margarita"). Never invented. */
+  productHint: string | null;
+  /** Values the merchant actually said (e.g. `{ precio: '8' }`). Missing ones are listed in `missing`, never filled in. */
+  fields: Record<string, string>;
+  missing: string[];
+  createdAtMs: number;
+  updatedAtMs: number;
+  expiresAtMs: number;
 };
 
 export type WaMasterTask = {
@@ -181,8 +211,8 @@ export type WaMasterMenuView = {
 };
 
 export type WaMasterBrainPending = {
-  /** `product_intent`: we asked a registered business owner whether a product they named is to CONSUME or to MANAGE (the product is in `query`). `delivery`: waiting for the person's location to quote `comercioId`'s delivery fee. */
-  kind: 'zone' | 'name' | 'offer' | 'delivery' | 'product_intent';
+  /** `product_intent`: we asked a registered business owner whether a product they named is to CONSUME or to MANAGE (the product is in `query`). `delivery`: waiting for the person's location to quote `comercioId`'s delivery fee. `foreign_denied`: we refused a foreign shop; hold admin handoffs until they clearly ask about THEIR shop (G-07). */
+  kind: 'zone' | 'name' | 'offer' | 'delivery' | 'product_intent' | 'foreign_denied';
   comercioId?: string | null;
   /** The person asked for places "near me": answer with a location or an address. */
   near?: boolean;
@@ -226,6 +256,11 @@ export type WaMasterOrchestratorInput = {
   };
   /** When Gemini path is disabled or exhausted. */
   forceDeterministic?: boolean;
+  /**
+   * Intelligent router for this turn (only set when the router flag is on AND this number is in
+   * the router allowlist). Absent → the previous behaviour, untouched.
+   */
+  router?: import('./router/scope').WaMasterRouterTurn;
 };
 
 export type WaMasterOrchestratorResult = {

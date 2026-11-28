@@ -16,6 +16,7 @@ import { PLATFORM_WHAT_IS, formatPublishedPricing } from './knowledge/platform';
 import { WA_MASTER_PERSONALITY } from './personality';
 import type { WaMasterQuotaStore } from './quota';
 import { WaMasterQuotaError, waMasterQuotaMonth } from './quota';
+import { modelCallAllowed, recordModelCall } from './router/metrics';
 import type { WaMasterIdentity, WaMasterIntent, WaMasterMemory, WaMasterSpecialist } from './types';
 
 export type WaMasterAgentMode = 'simulate' | 'live_refused' | 'live' | 'fallback';
@@ -224,7 +225,23 @@ export async function runWaMasterAgentNlu(params: {
   try {
     for (let round = 0; round < maxHttp; round += 1) {
       if (geminiHttpCalls >= maxHttp) break;
+      // Router pilot safe mode (no-op outside router turns): Gemini is failing → fallback, no waiting.
+      if (!modelCallAllowed()) {
+        return {
+          mode: 'fallback',
+          suggestedIntents: [],
+          specialist: null,
+          naturalPreface: null,
+          composedReply: null,
+          error: 'router_safe_mode',
+          tokensInput,
+          tokensOutput,
+          geminiHttpCalls,
+          model: modelUsed,
+        };
+      }
       geminiHttpCalls += 1;
+      const callStarted = Date.now();
 
       const body: Record<string, unknown> = {
         systemInstruction: {
@@ -254,6 +271,7 @@ export async function runWaMasterAgentNlu(params: {
           body,
         });
       } catch {
+        recordModelCall({ label: 'legacy_agent', model: modelUsed, ms: Date.now() - callStarted, tokensIn: null, tokensOut: null, ok: false, status: 0 });
         if (modelUsed !== models.modelFallback) {
           modelUsed = models.modelFallback;
           continue;
@@ -274,6 +292,7 @@ export async function runWaMasterAgentNlu(params: {
       }
 
       if (!res.ok) {
+        recordModelCall({ label: 'legacy_agent', model: modelUsed, ms: Date.now() - callStarted, tokensIn: null, tokensOut: null, ok: false, status: res.status });
         if (modelUsed !== models.modelFallback) {
           modelUsed = models.modelFallback;
           continue;
@@ -300,6 +319,7 @@ export async function runWaMasterAgentNlu(params: {
       const usage = extractDiscoveryGeminiUsage(json);
       tokensInput += usage.in;
       tokensOutput += usage.out;
+      recordModelCall({ label: 'legacy_agent', model: modelUsed, ms: Date.now() - callStarted, tokensIn: usage.in, tokensOut: usage.out, ok: true, status: res.status });
 
       const parts = json?.candidates?.[0]?.content?.parts ?? [];
       const fnCalls = enableTools ? parts.filter((p) => p.functionCall?.name) : [];

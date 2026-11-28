@@ -274,6 +274,8 @@ export type MenuAsk = {
   withDelivery: boolean;
   budget: Budget | null;
   n: number | null;
+  /** "2 hamburguesas" / "dos pizzas": units of a category (not a product whose name starts with 2). */
+  categoryQty: number | null;
   categories: MenuCategory[];
   products: MenuProduct[];
   /** "la primera", "la 2", "esas tres" → indexes into the last shown list. */
@@ -383,11 +385,19 @@ function ordinalsIn(t: string): number[] {
 function contentWords(t: string, snap: MenuSnapshot): string[] {
   const catStems = new Set(snap.categories.flatMap((c) => tokens(c.nombre).map(stem)));
   const toks = tokens(t);
+  const qtyWords = new Set(['un', 'una', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'diez']);
   return toks.filter((w, i) => {
+    const next = toks[i + 1];
+    // "2 hamburguesas" / "dos pizzas": the number is a QUANTITY of a category, not a product name
+    // token — otherwise "2" matches "2 CARNES" and "REFRESCO 2 L." (G-03).
+    if ((/^\d{1,2}$/.test(w) || qtyWords.has(w)) && next && catStems.has(stem(next))) return false;
     if (/^\d{1,2}$/.test(w)) {
       // "2 carnes" names a product; "las 3 más baratas" / "2 de la primera" are counts.
-      const next = toks[i + 1];
-      return Boolean(next) && !INTENT_WORDS.has(next) && !/^(mil|k|cop|usd|bs|pesos|dolares)$/.test(next);
+      return Boolean(next) && !INTENT_WORDS.has(next) && !/^(mil|k|cop|usd|bs|pesos|dolares|de)$/.test(next);
+    }
+    if (qtyWords.has(w) && next && !catStems.has(stem(next))) {
+      // Keep "dos" only when it could start a product name; never alone as a search word.
+      return false;
     }
     if (INTENT_WORDS.has(w) || w.length < 3) return false;
     if (catStems.has(stem(w)) && w.length >= 4) return false;
@@ -476,6 +486,20 @@ export function parseMenuAsk(text: string, snap: MenuSnapshot, view: WaMasterMen
     if (q && q <= 20) qty[view.productIds[0]] = q;
   }
 
+  // Category quantity: "2 hamburguesas", "dos pizzas" (G-03) — only when no named product stole the digit.
+  let categoryQty: number | null = null;
+  if (!products.length && categories.length === 1) {
+    const stemWord = fold(categories[0]!.nombre).split(/[^a-z0-9ñ]+/).find((w) => w.length >= 4);
+    if (stemWord) {
+      const stem4 = stemWord.slice(0, Math.max(4, stemWord.length - 2));
+      const m = new RegExp(
+        `\\b(\\d{1,2}|un|una|dos|tres|cuatro|cinco|seis)\\s+(?:de\\s+)?(?:la |el |las |los )?${stem4}`,
+      ).exec(t);
+      const q = m ? wordToNumber(m[1]) : null;
+      if (q && q >= 1 && q <= 30) categoryQty = q;
+    }
+  }
+
   return {
     cheapest,
     priciest,
@@ -487,6 +511,7 @@ export function parseMenuAsk(text: string, snap: MenuSnapshot, view: WaMasterMen
     withDelivery: RE_DELIVERY_WORD.test(t),
     budget,
     n,
+    categoryQty,
     categories,
     products,
     ordinals,
@@ -579,10 +604,33 @@ export function selectProducts(snap: MenuSnapshot, ask: MenuAsk, view: WaMasterM
     return { lines, source: 'view', ties: [], category, pool };
   }
   if (ask.categories.length) {
+    // "cuánto salen 2 hamburguesas": quantity of a CATEGORY, not a product named "2 …".
+    // Quote the cheapest item of that category × qty (never match digits to "2 CARNES" / "REFRESCO 2 L").
+    const catQty = categoryQuantityFromText(ask, category);
+    if (catQty && pool.length && (ask.total || ask.price)) {
+      const cheapest = [...pool].sort(byPriceAsc)[0]!;
+      return {
+        lines: [{ product: cheapest, qty: catQty }],
+        source: 'cheapest',
+        ties: tiesOf([cheapest], pool),
+        category,
+        pool,
+      };
+    }
     const sorted = [...pool].sort(byPriceAsc).slice(0, 8);
     return { lines: mkLines(sorted), source: 'category', ties: [], category, pool };
   }
   return { lines: [], source: 'none', ties: [], category, pool };
+}
+
+/** Digits/words right before a category stem: "2 hamburguesas", "dos pizzas". */
+function categoryQuantityFromText(ask: MenuAsk, category: MenuCategory | null): number | null {
+  if (!category || ask.n != null) return null;
+  // Prefer qty already attached when a product was named; here products are empty.
+  const stemWord = fold(category.nombre).split(/[^a-z0-9ñ]+/).find((w) => w.length >= 4);
+  if (!stemWord) return null;
+  // Caller has no raw text on MenuAsk — quantity is recovered in parseMenuAsk into a sentinel.
+  return ask.categoryQty && ask.categoryQty >= 1 && ask.categoryQty <= 30 ? ask.categoryQty : null;
 }
 
 // ---------------------------------------------------------------------------

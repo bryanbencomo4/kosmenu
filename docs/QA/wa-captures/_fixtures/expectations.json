@@ -1,0 +1,46 @@
+{
+  "cap_fixture_demo001": {
+    "expectIntentAny": ["search_food"],
+    "expectAssistant": "wa_master"
+  },
+  "cap_fixture_demo001b": {
+    "expectIntentAny": ["refine_location"],
+    "expectHandoffAny": ["handoff_discovery"],
+    "expectAssistant": "wa_master"
+  },
+  "cap_fixture_demo002": {
+    "expectIntentAny": ["currency"],
+    "expectToolAny": ["propose_currency"],
+    "expectAssistant": "business"
+  },
+  "cap_fixture_disc001": {
+    "expectIntentAny": ["search_dish"],
+    "expectToolAny": ["search_places"],
+    "expectAssistant": "discovery"
+  },
+  "cap_fixture_disc002": {
+    "expectIntentAny": ["refine_zone"],
+    "expectAssistant": "discovery"
+  },
+  "cap_fixture_com001": {
+    "expectIntentAny": ["add_to_cart"],
+    "expectToolAny": ["cart_add"],
+    "expectAssistant": "commerce_chatbot"
+  },
+  "cap_fixture_com002": {
+    "expectIntentAny": ["confirm_order"],
+    "expectToolAny": ["order_confirm"],
+    "expectAssistant": "commerce_chatbot"
+  },
+  "G-19": {
+    "expectIntentAny": ["currency"],
+    "forbidIntentAny": ["propose_price", "set_price"]
+  },
+  "G-CONSUMER": {
+    "expectIntentAny": ["search_food", "discover", "browse", "refine_location"]
+  },
+  "SYNTH-PREVIEW-1": {
+    "expectIntentAny": ["search_food"],
+    "expectAssistant": "wa_master"
+  }
+}

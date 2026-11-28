@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   isPlatformWaAutoReplyAllowed,
   loadPlatformWaAutoReplyAllowlist,
-  PLATFORM_WA_AUTO_REPLY_ONLY_DIGITS_DEFAULT,
 } from '../app/api/wa-entry/_lib/auto-reply-policy';
 import { loadWaEntryConfig } from '../app/api/wa-entry/_lib/config';
 import {
@@ -52,24 +51,31 @@ function inbound(fromDigits: string, text: string, id: string) {
 }
 
 describe('auto-reply policy (fail-closed)', () => {
-  it('defaults to only the authorized pilot number', () => {
+  it('with no env allowlist, nobody is accepted (no hardcoded default)', () => {
     const list = loadPlatformWaAutoReplyAllowlist({} as NodeJS.ProcessEnv);
-    expect(list).toEqual([PLATFORM_WA_AUTO_REPLY_ONLY_DIGITS_DEFAULT]);
-    expect(isPlatformWaAutoReplyAllowed(PILOT, {} as NodeJS.ProcessEnv)).toBe(true);
+    expect(list).toEqual([]);
+    expect(isPlatformWaAutoReplyAllowed(PILOT, {} as NodeJS.ProcessEnv)).toBe(false);
     expect(isPlatformWaAutoReplyAllowed(OTHER, {} as NodeJS.ProcessEnv)).toBe(false);
   });
 
-  it('empty explicit list means nobody', () => {
+  it('empty / invalid explicit list means nobody', () => {
     expect(
       isPlatformWaAutoReplyAllowed(PILOT, {
         PLATFORM_WA_AUTO_REPLY_DIGITS: '   ',
       } as unknown as NodeJS.ProcessEnv),
-    ).toBe(true); // blank falls back to default
+    ).toBe(false);
     expect(
       isPlatformWaAutoReplyAllowed(PILOT, {
         PLATFORM_WA_AUTO_REPLY_DIGITS: 'none',
       } as unknown as NodeJS.ProcessEnv),
     ).toBe(false);
+  });
+
+  it('exact match only when list is set', () => {
+    const env = { PLATFORM_WA_AUTO_REPLY_DIGITS: PILOT } as unknown as NodeJS.ProcessEnv;
+    expect(isPlatformWaAutoReplyAllowed(PILOT, env)).toBe(true);
+    expect(isPlatformWaAutoReplyAllowed(OTHER, env)).toBe(false);
+    expect(isPlatformWaAutoReplyAllowed(PILOT.slice(0, -1), env)).toBe(false);
   });
 });
 

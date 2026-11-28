@@ -1,6 +1,12 @@
 import { CHATBOT_PRIMARY_MODEL } from '../../chat/_lib/models';
 import type { BusinessIntent } from './intents';
 
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
 export type BusinessGeminiTurn = {
   intent: BusinessIntent;
   /** Present when Gemini answers conversationally (no tool). */
@@ -32,6 +38,7 @@ type GeminiClassifyJson = {
 
 const ALLOWED = new Set([
   'list_menu',
+  'list_categories',
   'propose_price',
   'propose_availability',
   'change_image',
@@ -43,8 +50,10 @@ const ALLOWED = new Set([
   'customers',
   'order_detail',
   'currency',
+  'update_product',
   'delete_product',
   'create_category',
+  'update_category',
   'delete_category',
   'list_payments',
   'upsert_payment',
@@ -148,6 +157,8 @@ export function mapGeminiClassifyToTurn(
   switch (kind) {
     case 'list_menu':
       return { intent: { kind: 'list_menu' }, source: 'gemini' };
+    case 'list_categories':
+      return { intent: { kind: 'list_categories' }, source: 'gemini' };
     case 'escalate_human':
       return {
         intent: {
@@ -157,6 +168,18 @@ export function mapGeminiClassifyToTurn(
         source: 'gemini',
       };
     case 'propose_price': {
+      // G-20: an opinion/suggestion ("creo que deberían bajar…", "si la ponen a 1$ venden más")
+      // is NOT an instruction to change the price.
+      if (looksLikePriceOpinion(userText || '')) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              'Entiendo la sugerencia sobre el precio 🙂 Si quieres que lo cambiemos de verdad, dímelo como instrucción (por ejemplo: «pon la torta de chocolate a 1 dólar») y te preparo la confirmación.',
+          },
+          source: 'gemini',
+        };
+      }
       const newPrice =
         typeof raw.newPrice === 'number' && Number.isFinite(raw.newPrice) && raw.newPrice > 0
           ? raw.newPrice
@@ -170,15 +193,33 @@ export function mapGeminiClassifyToTurn(
         source: 'gemini',
       };
     }
-    case 'propose_availability':
+    case 'propose_availability': {
+      // Availability belongs to a PRODUCT. Closing/opening the whole shop is propose_en_linea.
+      // Without a product hint, never treat "available=false" as agotar un plato (G-17).
+      if (!raw.productHint) {
+        if (typeof raw.enLinea === 'boolean') {
+          return { intent: { kind: 'propose_en_linea', enLinea: raw.enLinea }, source: 'gemini' };
+        }
+        const t = fold(userText || '');
+        const closesShop = /\b(cerrar|cierro|cerremos|pausar|apagar)\b/.test(t) && /\b(local|negocio|pizzeria|restaurante|tienda|arepera|hamburgueseria|hoy)\b/.test(t);
+        const opensShop = /\b(abrir|abro|abrimos|encender|activar)\b/.test(t) && /\b(local|negocio|pizzeria|restaurante|tienda|pedidos)\b/.test(t);
+        if (closesShop || raw.available === false) {
+          return { intent: { kind: 'propose_en_linea', enLinea: false }, source: 'gemini' };
+        }
+        if (opensShop || raw.available === true) {
+          return { intent: { kind: 'propose_en_linea', enLinea: true }, source: 'gemini' };
+        }
+        return null;
+      }
       return {
         intent: {
           kind: 'propose_availability',
-          productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : undefined,
+          productHint: String(raw.productHint).slice(0, 120),
           available: raw.available !== false,
         },
         source: 'gemini',
       };
+    }
     case 'change_image':
       return {
         intent: {
@@ -240,10 +281,68 @@ export function mapGeminiClassifyToTurn(
           : typeof raw.newPrice === 'number' && raw.newPrice > 0
             ? raw.newPrice
             : undefined;
-      return { intent: { kind: 'currency', setValue: value }, source: 'gemini' };
+      // The currency the person said (peso → COP, bolívar → VES…). Validated downstream against the
+      // currencies this business really has enabled (`proposeSetTasa` → `resolveFxTarget`), and the
+      // write itself is confirmation-gated. Code overrides a wrong COP when the text says bolívar (G-19).
+      let cur = typeof raw.currency === 'string' && /^[A-Za-z]{3}$/.test(raw.currency.trim()) ? raw.currency.trim().toUpperCase() : undefined;
+      const folded = String(userText || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      if (/\bbolivar(?:es)?\b|\bbs\b|\bves\b/.test(folded)) cur = 'VES';
+      else if (/\bpesos?\b|\bcop\b/.test(folded) && !/\bdolar/.test(folded)) cur = cur ?? 'COP';
+      return { intent: { kind: 'currency', setValue: value, ...(cur ? { currency: cur } : {}) }, source: 'gemini' };
     }
     case 'delete_product':
       return { intent: { kind: 'delete_product', productHint: userText || raw.productHint }, source: 'gemini' };
+    case 'update_product': {
+      // Typo/ambiguous: "cambia el presio de X a 5" is a PRICE change, not rename.
+      const priceInText = (() => {
+        const m = String(userText || '').match(
+          /(?:a|por|precio|presio|en|=)\s*\$?\s*(\d+(?:[.,]\d{1,2})?)/i,
+        );
+        if (!m?.[1]) return undefined;
+        const n = Number(m[1].replace(',', '.'));
+        return Number.isFinite(n) && n >= 0 ? n : undefined;
+      })();
+      const looksPrice =
+        priceInText != null &&
+        /\b(presio|precio|\$|usd|dolar|dólar|cambia|pon|dejar|sub|baj)\b/i.test(
+          String(userText || ''),
+        ) &&
+        !/\b(renombra|nombre)\b/i.test(String(userText || ''));
+      if (looksPrice) {
+        return {
+          intent: {
+            kind: 'propose_price',
+            productHint: raw.productHint
+              ? String(raw.productHint).slice(0, 120)
+              : String(userText || '').slice(0, 120),
+            newPrice: priceInText,
+          },
+          source: 'gemini',
+        };
+      }
+      return {
+        intent: {
+          kind: 'update_product',
+          productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : undefined,
+          newName: raw.nameHint ? String(raw.nameHint).slice(0, 120) : undefined,
+          raw: userText || '',
+        },
+        source: 'gemini',
+      };
+    }
+    case 'update_category':
+      return {
+        intent: {
+          kind: 'update_category',
+          categoryHint: raw.productHint ? String(raw.productHint).slice(0, 120) : undefined,
+          newName: raw.nameHint ? String(raw.nameHint).slice(0, 120) : undefined,
+          raw: userText || '',
+        },
+        source: 'gemini',
+      };
     case 'create_category':
     case 'delete_category':
     case 'upsert_payment':
@@ -352,11 +451,11 @@ function buildSystemPrompt(
     shopContext ? `Contexto del negocio:\n${shopContext}` : '',
     'Devuelve SOLO un JSON compacto (sin markdown) con:',
     '{"intent":"...","productHint":"?","newPrice":?,"value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","reply":"?"}',
-    'intents válidos: list_menu, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, delete_product, create_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
+    'intents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
     'Eres capaz de hacer en este chat TODO lo que el panel permite: precios, disponibilidad, horarios, abrir/cerrar, productos y categorías, métodos de pago, delivery, promos, equipo, pedidos, tasas de cambio y perfil. Siempre pide confirmación antes de escribir (eso lo hace el sistema, tú solo clasificas).',
     '- Tasa de cambio / "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado (5000, 3200.5) y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto.',
     '- Si el usuario responde corto ("5000", "en pesos", "sí") a una pregunta del asistente, usa el HISTORIAL para continuar esa tarea, no cambies de tema.',
-    '- delivery: set_delivery (enabled true/false, value=tarifa fija) o read_delivery; métodos de pago: list_payments / upsert_payment / delete_payment; promos: create_promo / toggle_promo (enabled) / delete_promo; equipo: list_staff / invite_staff / revoke_staff; categorías: create_category / delete_category; estado de un pedido: set_order_status; destacar producto: set_featured (enabled=false para quitar); variantes/opciones: set_product_options.',
+    '- delivery: set_delivery (enabled true/false, value=tarifa fija) o read_delivery; métodos de pago: list_payments / upsert_payment / delete_payment; promos: create_promo / toggle_promo (enabled) / delete_promo; equipo: list_staff / invite_staff / revoke_staff; categorías: list_categories / create_category / update_category / delete_category; renombrar producto → update_product; estado de un pedido: set_order_status; destacar producto: set_featured (enabled=false para quitar); variantes/opciones: set_product_options.',
     '- unsupported SOLO si de verdad no encaja en nada anterior (mode=promo|variations).',
     'Reglas CRÍTICAS:',
     '- Nunca inventes que ya aplicaste un cambio.',
@@ -372,10 +471,35 @@ function buildSystemPrompt(
     '- Cambiar email / contraseña / mi cuenta → account (mode: password|email|menu).',
     '- "crear otro menú / otro negocio / segundo local" → register.',
     '- escalate_human SOLO si el usuario lo pide explícitamente O si no hay forma de resolver en el chat. Nunca al final de una respuesta ya resuelta.',
+    '- CERRAR o ABRIR EL NEGOCIO (el local, la pizzería, el restaurante, la tienda: "cerrar por hoy", "abrir ya", "pausar los pedidos") → propose_en_linea con enLinea=false (cerrar) o true (abrir). propose_availability es SOLO para UN PRODUCTO (agotar/activar/ocultar un plato) y exige productHint; sin producto nunca uses propose_availability. Cerrar con horas concretas ("cierro a las 8") → propose_hours.',
     '- Si el usuario quiere escribir (precio/horario/abrir/cerrar/disponibilidad), usa el intent de propuesta correspondiente.',
-    '- chat: saludos o preguntas triviales; reply corto y cálido. NO digas "hablar con un humano" si puedes ayudar.',
+    '- Cambiar PRECIO (aunque haya typos: "presio", "preico", "arepa reyna") → propose_price con productHint + newPrice. update_product es SOLO renombrar/editar campos del producto SIN cambiar precio; si hay número de precio nuevo → propose_price.',
+    '- Opinión o sugerencia sobre un precio SIN orden explícita ("creo que deberían bajar…", "si la ponen a 1$ venden más", "te lo juro") → chat (no propose_price). propose_price SOLO con instrucción clara: "ponla a 8", "cámbiale el precio a 10", "quiero que bajes la margarita a 8 dólares".',
+    '- chat: saludos, opiniones o preguntas triviales; reply corto y cálido. NO digas "hablar con un humano" si puedes ayudar.',
     '- help: orienta a la barra de opciones. No es escalate automático.',
   ].join('\n');
+}
+
+/** True when the person opines/suggests a price change but does not order it (G-20). */
+export function looksLikePriceOpinion(text: string): boolean {
+  const t = fold(text);
+  if (t.length < 12) return false;
+  const mandate =
+    /\b(ponla|ponle|ponme|cambiala|cambiale|bajala|bajale|subela|subele|dejala en|dejale|quiero que (?:bajes|pongas|dejes|cambies)|cambia el precio|actualizar el precio|el nuevo precio)\b/.test(
+      t,
+    );
+  if (mandate) return false;
+  const opinion =
+    /\b(creo que|deberia|deberias|deberian|conviene|seria bueno|que tal si|seguro venden|venden un monton|te lo juro|en mi opinion|yo (?:bajaria|pondria|subiria))\b/.test(
+      t,
+    ) || /\bsi la (?:ponen|ponen a|dejan a|bajan)\b/.test(t);
+  const aboutPrice = /\b(precio|dolar|barat|baj|sub|cobr)\b/.test(t);
+  return opinion && aboutPrice;
+}
+
+/** Test hook: the system instruction as the classifier receives it. */
+export function buildBusinessSystemPromptForTests(shopName: string): string {
+  return buildSystemPrompt(shopName, null);
 }
 
 /**

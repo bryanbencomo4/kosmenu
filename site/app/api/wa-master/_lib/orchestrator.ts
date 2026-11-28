@@ -114,6 +114,8 @@ export async function runWaMasterOrchestrator(
         handoffStore: deps.handoffStore,
         discoveryCtx,
         executeDiscovery,
+        // Without this the intelligent router never runs (visitor, merchant domains, repair).
+        router: input.router,
       })
     : null;
   const brainOwned = Boolean(brainHit && !brainHit.delegate);

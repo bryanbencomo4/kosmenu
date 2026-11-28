@@ -51,6 +51,34 @@ function nameTokens(raw: string): string[] {
     .map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w));
 }
 
+/** True when a and b differ by a single insertion/deletion/substitution. */
+function editDistance1(a: string, b: string): boolean {
+  if (a === b) return true;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  if (la === lb) {
+    let diff = 0;
+    for (let i = 0; i < la; i++) if (a[i] !== b[i] && ++diff > 1) return false;
+    return diff === 1;
+  }
+  const [shorter, longer] = la < lb ? [a, b] : [b, a];
+  let i = 0;
+  let j = 0;
+  let skipped = false;
+  while (i < shorter.length && j < longer.length) {
+    if (shorter[i] === longer[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (skipped) return false;
+    skipped = true;
+    j++;
+  }
+  return true;
+}
+
 function fuzzyMatch(products: ProductRow[], raw: string): ProductMatchResult | null {
   const base = nameTokens(raw.replace(NOISE, ' ')).filter((w) => !STOP.has(w));
   if (!base.length) return null;
@@ -63,7 +91,13 @@ function fuzzyMatch(products: ProductRow[], raw: string): ProductMatchResult | n
       const nt = nameTokens(String(p.nombre || ''));
       if (!nt.length) continue;
       const ok = hint.every((h) =>
-        nt.some((n) => n === h || (h.length >= 3 && n.startsWith(h)) || (n.length >= 4 && h.startsWith(n))),
+        nt.some(
+          (n) =>
+            n === h ||
+            (h.length >= 3 && n.startsWith(h)) ||
+            (n.length >= 4 && h.startsWith(n)) ||
+            (h.length >= 4 && n.length >= 4 && editDistance1(h, n)),
+        ),
       );
       if (!ok) continue;
       scored.push({ p, score: 50 + Math.round((50 * hint.length) / nt.length) });

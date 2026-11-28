@@ -2,13 +2,11 @@
  * Single fail-closed policy: who may receive ANY automatic WA replies
  * (Master, receptionist, classic router, welcome, fallback, Gemini).
  *
- * Default allowlist: ONLY 584140821633.
- * Empty / invalid list ⇒ nobody (silence).
+ * No hardcoded phone defaults. Empty / missing PLATFORM_WA_AUTO_REPLY_DIGITS ⇒ nobody.
  * Orders / supervision notifications are out of scope (different send sources).
  */
 
 export const PLATFORM_WA_OFFICIAL_EMITTER_DIGITS = '584220451906';
-export const PLATFORM_WA_AUTO_REPLY_ONLY_DIGITS_DEFAULT = '584140821633';
 
 function parseDigitsList(raw: string): string[] {
   return String(raw || '')
@@ -21,9 +19,8 @@ export function loadPlatformWaAutoReplyAllowlist(
   env: NodeJS.ProcessEnv = process.env,
 ): string[] {
   const raw = (env.PLATFORM_WA_AUTO_REPLY_DIGITS || '').trim();
-  if (raw) return parseDigitsList(raw);
-  // Fail-closed default: single authorized pilot number.
-  return parseDigitsList(PLATFORM_WA_AUTO_REPLY_ONLY_DIGITS_DEFAULT);
+  if (!raw) return [];
+  return parseDigitsList(raw);
 }
 
 export function isPlatformWaAutoReplyAllowed(
@@ -33,7 +30,7 @@ export function isPlatformWaAutoReplyAllowed(
   const digits = String(fromDigits || '').replace(/\D/g, '');
   if (!digits) return false;
   const raw = (env.PLATFORM_WA_AUTO_REPLY_DIGITS || '').trim();
-  // Vitest-only escape. Never set PLATFORM_WA_AUTO_REPLY_DIGITS=* in production.
+  // Vitest-only escape. Never set PLATFORM_WA_AUTO_REPLY_DIGITS=* outside tests.
   if (
     raw === '*' &&
     (env.VITEST === 'true' || env.VITEST === '1' || env.NODE_ENV === 'test')

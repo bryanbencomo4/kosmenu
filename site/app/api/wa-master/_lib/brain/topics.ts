@@ -61,6 +61,7 @@ export type MerchantDomain =
   | 'category'
   | 'order_status'
   | 'staff'
+  | 'metrics'
   | 'settings';
 
 export type FoodQuery = {
@@ -216,8 +217,25 @@ export function parseFood(t: string): FoodQuery | null {
     [/\bcafe\b|cafeteria/, { category: 'cafe', query: null, label: 'café' }],
     [/\bpor kilo/, { category: null, query: 'kilo', label: 'comida por kilo' }],
   ];
-  for (const [re, food] of rules) if (re.test(t)) return food;
-  return null;
+  // Drop food that only appears inside abandonment ("olvidate de la pizza") so the dish they
+  // return to ("volvamos a las hamburguesas") wins — G-03 continuity after a pizza detour.
+  const cleaned = t
+    .replace(
+      /\b(?:olvid\w*|descart\w*|nada de|excepto|ya no(?:\s+quiero)?|no quiero)\s+(?:de\s+)?(?:la\s+|el\s+|las\s+|los\s+|esa\s+|ese\s+|eso\s+)?[a-zñ]{3,30}\b/gi,
+      ' ',
+    )
+    .replace(/\s+/g, ' ');
+  // Prefer the LAST positive food mention when several remain ("ahora hamburguesas").
+  let last: FoodQuery | null = null;
+  let lastIdx = -1;
+  for (const [re, food] of rules) {
+    const m = re.exec(cleaned);
+    if (m && m.index >= lastIdx) {
+      last = food;
+      lastIdx = m.index;
+    }
+  }
+  return last;
 }
 
 const CAPABILITY_Q =
@@ -314,6 +332,9 @@ export function classifyCentralTopic(params: {
   // --- Human / support ---
   if (
     /\b(como|donde|cual)\b.*\b(puedo )?(hablar|comunicar\w*|contactar)\b.*\b(alguien|persona|atencion|soporte|asesor)\b/.test(t) ||
+    /\b(necesito|quiero) (hablar con |contactar )?(el )?soporte\b/.test(t) ||
+    /\bhablar con soporte\b/.test(t) ||
+    /\bsoporte de la plataforma\b/.test(t) ||
     /\batencion (personalizada|al cliente)\b/.test(t) ||
     /\btienen (soporte|atencion)\b/.test(t)
   ) {
@@ -444,8 +465,30 @@ export function classifyCentralTopic(params: {
   }
 
   // --- Business prospect ---
+  // Kit Portamenú: always commercial pricing/redirect path (never food search).
+  if (/\b(kit portamen|portamen[uú]|kit menu inteligente|kit men[uú] inteligente)\b/.test(t)) {
+    return res('pricing');
+  }
+  // Guided nav for prospectos (landing, panel, legal, APK) — never invents URLs.
+  // `t` is already folded (no accents): sesion, terminos, etc.
+  if (
+    /\b(landing|pagina (comercial|de negocios)|business\.elmenuxfa|iniciar sesion|inicio sesion|entrar al panel|ir al panel|mi panel|privacidad|terminos( de uso)?|politica de privacidad|apk|aplicacion android|descarg\w* (la )?(apk|app)|app android)\b/.test(
+      t,
+    ) &&
+    !/\b(pizza|hamburguesa|pedir|delivery|cerca de mi)\b/.test(t)
+  ) {
+    return res('how_start');
+  }
+  // Prospecto sin comercios: "cambiar precios" = necesita cuenta/panel, no lista de planes.
+  if (
+    !hasShops &&
+    /\bcambia(r)? (el |los |la )?(precio|precios)\b/.test(t) &&
+    /\b(producto|menu|sin cuenta|desde (este )?whatsapp|por (este )?chat)\b/.test(t)
+  ) {
+    return res('register');
+  }
   if (/\b(cuanto cuesta|cuanto vale|precio|precios|plan(es)?|plan anual|plan mensual|mensualidad|tarifa mensual|suscripcion|costo|probar el sistema|prueba gratis|cuanto cobran|membresia|pagar un mes|cambiar de plan|dejo de pagar)\b/.test(t) &&
-      !/\bdelivery\b/.test(t) && !/\bprecio(s)? en (bolivares|bs|dolares)\b/.test(t) && !/\bantes de hacer el pedido\b/.test(t) && !/\bcambiar los precios\b/.test(t) && !/\bsubscripcion\b.*\bpago\b/.test(t)) {
+      !/\bdelivery\b/.test(t) && !/\bprecio(s)? en (bolivares|bs|dolares)\b/.test(t) && !/\bantes de hacer el pedido\b/.test(t) && !/\bcambia(r)? (el |los |la )?(precio|precios)\b/.test(t) && !/\bsubscripcion\b.*\bpago\b/.test(t)) {
     if (!/\bpedido\b/.test(t) || /\bcosto adicional\b/.test(t)) return res('pricing');
   }
   if (/\bcosto adicional\b|\bcomision\b|\bcobran por (cada )?pedido\b/.test(t)) return res('pricing');
@@ -456,7 +499,9 @@ export function classifyCentralTopic(params: {
   if (
     /\b(registrar|registrarme|registro|afiliar|afiliarme|contratar|darme de alta|unirme|incorporar|trabajar con ustedes|poner mi (negocio|menu|restaurante)|menu digital para mi|tener mi (propio )?menu|quiero vender)\b/.test(t) ||
     /\b(cuanto cuesta afiliar)\b/.test(t) ||
-    /\b(tengo|tenemos) (un|una|mi) (negocio|restaurante|local|emprendimiento|pizzeria|hamburgueseria|cafeteria|panaderia|tienda)\b/.test(t) ||
+    /\b(tengo|tenemos) (un|una|mi) (negocio|restaurante|local|emprendimiento|pizzeria|hamburgueseria|cafeteria|panaderia|empanaderia|arepera|tienda)\b/.test(t) ||
+    // "quiero q me pidan por whatsapp/ahí" = alta de negocio, no búsqueda de comida.
+    /\b(quiero|qiero) (q |que )?(me )?pidan\b.*\b(whatsapp|por ahi|ahi|mi (negocio|local))\b/.test(t) ||
     /\bpara mi emprendimiento\b|\bpuedo registrar\b|\bcomo empiezo a cargar\b|\bcomo puedo empezar a cargar\b|\bvale la pena\b|\bexplique el funcionamiento antes\b/.test(t)
   ) {
     return res('register');

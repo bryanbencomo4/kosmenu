@@ -19,7 +19,9 @@ import { issueMasterHandoff } from '../handoff';
 import { buildHandoffContextFromMemory } from '../knowledge/handoff-context';
 import {
   PLATFORM_WHAT_IS,
+  formatKitRedirect,
   formatPublishedPricing,
+  officialProspectLinks,
 } from '../knowledge/platform';
 import { buildPublicMenuLinks } from '../menu-links';
 import type { WaHandoffStore } from '../../../_lib/wa-handoff';
@@ -75,6 +77,7 @@ import {
   isExcluded,
   isRestaurantListAsk,
   mentionsRestaurant,
+  uniquePartialMatch,
   parseCount,
   sameSearch,
   wantsCheap,
@@ -84,6 +87,18 @@ import {
 import { haversineKm } from '../../../../_lib/delivery-config';
 import { describeImageTurn, parseImageTurn, type ImageTurn } from '../image-turn';
 import { extractCoords, geocodeAddress, looksLikeAddress, looksLikePlaceAnswer } from '../../../_lib/geocode';
+import { interpretTurn, type Interpretation } from '../router/interpret';
+import { looksLikeOwnBusinessIntent, looksLikePlatformAdoptionAsk } from '../router/gemini-interpret';
+import { scopeAllowsShop, type WaMasterRouterTurn } from '../router/scope';
+import type { WaMasterWorkItem } from '../types';
+import {
+  anyLiveItem,
+  openWorkItem,
+  pruneWorkItems,
+  removeWorkItem,
+  resumeWorkItem,
+  updateWorkItem,
+} from '../router/work-items';
 import {
   CONSUMER_FLAVOURED,
   detectMerchantVoice,
@@ -99,6 +114,7 @@ import {
   type MerchantDomain,
   type TopicResult,
 } from './topics';
+import { repairReply, sameAsPrevious } from './repeat';
 
 export const BRAIN_PENDING_TTL_MS = 30 * 60 * 1000;
 
@@ -132,6 +148,10 @@ export type BrainParams = {
   loadShopDelivery?: LoadShopDelivery;
   /** The restaurant's public menu (same source as /v/{slug}). Injectable for tests. */
   loadPublicMenu?: LoadMenu;
+  /** Intelligent router for this turn. Absent → the previous behaviour, byte for byte. */
+  router?: WaMasterRouterTurn;
+  /** Router: the validated model reading of a number with no business ("this is a platform question"). */
+  visitorTopic?: CentralTopic | null;
 };
 
 type Ctx = BrainParams & {
@@ -406,6 +426,13 @@ const DOMAIN_COPY: Record<MerchantDomain, DomainCopy> = {
     pendingOp: 'admin_settings',
     intent: 'admin.settings',
   },
+  metrics: {
+    need: 'ver cuántos pedidos y cuánto has vendido',
+    panel: 'entra a app.elmenuxfa.com: en el Inicio de tu panel ves las ventas, los pedidos y los clientes del día',
+    pendingOp: 'admin_settings',
+    intent: 'admin.settings',
+  },
+  // (view/howto variants below; change copy stays here)
   settings: {
     need: 'revisar la configuración de tu negocio',
     panel: 'entra a app.elmenuxfa.com y abre la configuración de tu negocio',
@@ -414,10 +441,88 @@ const DOMAIN_COPY: Record<MerchantDomain, DomainCopy> = {
   },
 };
 
+/**
+ * The same domain, but the person only wants to LOOK at it (read) or asks HOW it is done: consulting
+ * is never modifying. Only the wording differs; links, scope and the guide-only rule are the same.
+ */
+const VIEW_COPY: Partial<Record<MerchantDomain, { need: string; panel: string }>> = {
+  order_status: {
+    need: 'ver tus pedidos pendientes',
+    panel: 'entra a app.elmenuxfa.com y abre la sección de pedidos: ahí ves cuántos tienes pendientes y su detalle',
+  },
+  metrics: {
+    need: 'ver cuántos pedidos, ventas y clientes tuviste',
+    panel: 'entra a app.elmenuxfa.com: en el Inicio de tu panel ves las ventas, los pedidos y los clientes del día',
+  },
+  hours: {
+    need: 'consultar tu horario',
+    panel: 'entra a app.elmenuxfa.com y ve a Configuración → horarios: ahí ves hasta qué hora abres cada día',
+  },
+  delivery: {
+    need: 'consultar la configuración de tu delivery',
+    panel: 'entra a app.elmenuxfa.com y ve a la configuración de delivery para ver tus zonas y tarifas',
+  },
+  payments: {
+    need: 'ver tus métodos de pago',
+    panel: 'entra a app.elmenuxfa.com y ve a Configuración → Tasas y cobros',
+  },
+  fx: {
+    need: 'ver la tasa que tienes configurada',
+    panel: 'entra a app.elmenuxfa.com y ve a Configuración → Tasas y cobros',
+  },
+  price: {
+    need: 'consultar el precio de un producto',
+    panel: 'entra a app.elmenuxfa.com y abre tu menú: ahí ves el precio de cada producto',
+  },
+  product: {
+    need: 'ver tus productos',
+    panel: 'entra a app.elmenuxfa.com y abre los productos de tu menú',
+  },
+  availability: {
+    need: 'ver qué productos están disponibles o agotados',
+    panel: 'entra a app.elmenuxfa.com y abre tu menú: ahí ves el estado de cada producto',
+  },
+};
+const HOWTO_COPY: Partial<Record<MerchantDomain, { need: string; panel: string }>> = {
+  product: {
+    need: 'agregar un producto nuevo',
+    panel:
+      'entra a app.elmenuxfa.com, abre los productos de tu menú y toca agregar producto; o dime aquí el nombre y el precio del producto y te llevo a tu asistente del negocio con todo listo',
+  },
+  category: {
+    need: 'crear una categoría',
+    panel: 'entra a app.elmenuxfa.com y, en las categorías de tu menú, toca agregar categoría',
+  },
+  promo: {
+    need: 'crear una promoción',
+    panel: 'entra a app.elmenuxfa.com y marca en oferta los productos que quieras promocionar',
+  },
+};
+
+/** The wording for (domain, ask): read / how-to variants fall back to the standard "change" copy. */
+function domainCopyFor(domain: MerchantDomain, ask: string | null | undefined): DomainCopy | null {
+  const base = DOMAIN_COPY[domain];
+  if (!base) return null;
+  const variant = ask === 'view' ? VIEW_COPY[domain] : ask === 'howto' ? HOWTO_COPY[domain] ?? VIEW_COPY[domain] : undefined;
+  return variant ? { ...base, ...variant } : base;
+}
+
 async function businessHandoff(
   c: Ctx,
-  opts: { intent: WaMasterIntent; pendingOp: string; shop: WaMasterComercioRef | null },
+  opts: { intent: WaMasterIntent; pendingOp: string; shop: WaMasterComercioRef | null; hint?: string },
 ): Promise<string | null> {
+  // Link security (router on): a management link is only ever issued after the identity check — the
+  // identity must have loaded, the number must have a linked business, and the business must be one of them.
+  if (c.router?.active) {
+    if (c.router.scope.identityStatus !== 'ok' || c.shops.length === 0) {
+      c.router.audit?.({ kind: 'handoff_denied', detail: { reason: c.shops.length === 0 ? 'no_linked_business' : 'identity_unverified' } });
+      return null;
+    }
+    if (opts.shop && !scopeAllowsShop(c.router.scope, opts.shop.comercioId)) {
+      c.router.audit?.({ kind: 'handoff_denied', comercioId: opts.shop.comercioId, detail: { reason: 'not_in_scope' } });
+      return null;
+    }
+  }
   const issued = await issueMasterHandoff({
     store: c.handoffStore,
     config: c.config,
@@ -434,7 +539,7 @@ async function businessHandoff(
       slug: opts.shop?.slug ?? null,
       profile: 'business',
       extra: {
-        conversationHint: c.text.trim().slice(0, 160),
+        conversationHint: (opts.hint ?? c.text.trim()).slice(0, 160),
         summary: `${opts.pendingOp}${opts.shop ? ` · ${opts.shop.publicName}` : ''}`.slice(0, 200),
       },
     }),
@@ -918,6 +1023,36 @@ async function merchantFlow(c: Ctx, domain: MerchantDomain, kind: 'ops' | 'repor
   const topic: CentralTopic =
     kind === 'ops' ? 'merchant_ops' : kind === 'report' ? 'merchant_report' : kind === 'account' ? 'merchant_account' : 'merchant_diag';
 
+  // "el link de mi panel" is the admin app, not the public menu (G-06).
+  const wantsPanel =
+    /\bpanel\b|\bapp\.elmenuxfa\b|\bmi (?:cuenta|sesion|dashboard)\b|\benlace de mi panel\b|\blink de mi panel\b/.test(c.t);
+  if (domain === 'links' && wantsPanel) {
+    const panelUrl = await businessHandoff(c, { intent: 'admin.settings', pendingOp: 'settings', shop });
+    c.tools.push('panel_link');
+    return reply(
+      c,
+      topic,
+      [
+        P(
+          shop
+            ? `Tu panel de *${shop.publicName}* está en https://app.elmenuxfa.com (inicias sesión con tu cuenta).`
+            : 'Tu panel está en https://app.elmenuxfa.com.',
+          panelUrl
+            ? `Si prefieres, el asistente del negocio ya lleva lo que hablamos: ${panelUrl}`
+            : 'Ahí ves pedidos, ventas y la configuración de tu negocio.',
+        ),
+      ],
+      {
+        memoryPatch: {
+          ...(shop ? { selectedComercioId: shop.comercioId } : {}),
+          activeService: 'admin',
+          ...(panelUrl ? { lastHandoffUrl: panelUrl, lastHandoffAtMs: c.nowMs } : {}),
+        },
+        skipCompose: true,
+      },
+    );
+  }
+
   // Real DB answer: public links are public data, safe to give for the linked shop.
   if (domain === 'links' && shop?.slug) {
     const links = buildPublicMenuLinks({ slug: shop.slug, siteBase: c.config.publicSiteUrl });
@@ -1151,13 +1286,52 @@ function staticTopic(c: Ctx, topic: CentralTopic): BrainResult | null {
       return reply(c, topic, [
         `Sí, este es el WhatsApp central de *${BRAND}* (elmenuxfa.com). Aquí te ayudo a buscar restaurantes, ver menús o conocer el servicio para tu negocio. ¿Qué necesitas?`,
       ]);
-    case 'how_start':
+    case 'how_start': {
+      const links = officialProspectLinks(c.config);
+      // c.t is folded (no accents).
+      if (/\b(privacidad|terminos|politica de privacidad)\b/.test(c.t)) {
+        return reply(c, topic, [
+          P(
+            `Aquí tienes los documentos oficiales de *${BRAND}*:`,
+            `• Privacidad: ${links.privacy}`,
+            `• Términos: ${links.terms}`,
+          ),
+        ], { skipCompose: true });
+      }
+      if (/\b(apk|android|aplicacion android|descarg\w* (la )?(apk|app))\b/.test(c.t)) {
+        return reply(c, topic, [
+          P(
+            'La app Android se descarga desde el sitio oficial (no uses APK de terceros):',
+            links.androidApk,
+            `También puedes empezar por la web: ${links.landing}`,
+          ),
+        ], { skipCompose: true });
+      }
+      if (/\b(iniciar sesion|inicio sesion|entrar al panel|ir al panel|mi panel|login)\b/.test(c.t)) {
+        return reply(c, topic, [
+          P(
+            'Para iniciar sesión en el panel de tu negocio:',
+            links.panel,
+            `Si aún no tienes cuenta, regístrate aquí: ${links.register}`,
+          ),
+        ], { skipCompose: true });
+      }
+      if (/\b(landing|pagina (comercial|de negocios)|business\.elmenuxfa)\b/.test(c.t)) {
+        return reply(c, topic, [
+          P(
+            'La página comercial de *elmenuxfa* para negocios está aquí:',
+            links.landing,
+            `Para crear tu cuenta: ${links.register}`,
+          ),
+        ], { skipCompose: true });
+      }
       return reply(c, topic, [
         P(
           '¡Con gusto te oriento! Cuéntame qué necesitas:',
           '• si buscas comida, dime qué se te antoja y en qué ciudad estás;\n• si tienes un negocio, te explico cómo tener tu menú digital;\n• si ya estás registrado, dime con qué te ayudo.',
         ),
       ]);
+    }
     case 'no_app':
       return reply(c, topic, [
         'No necesitas descargar ninguna aplicación ni crear una cuenta para ver menús: se abren desde el navegador de tu teléfono. Si quieres administrar un negocio, te indico el acceso.',
@@ -1227,6 +1401,13 @@ function staticTopic(c: Ctx, topic: CentralTopic): BrainResult | null {
 }
 
 function pricingFlow(c: Ctx): BrainResult {
+  const links = officialProspectLinks(c.config);
+  // Kit = redirect to /kit (A488 / A494–A501). Never collect kit shipping or payment on WA.
+  if (/\b(kit portamen|portamen[uú]|kit menu inteligente|kit men[uú] inteligente)\b/.test(c.t)) {
+    return reply(c, 'pricing', [P(formatKitRedirect(links.kit, links.landing))], {
+      skipCompose: true,
+    });
+  }
   const note = pricingNote(c.text);
   return reply(c, 'pricing', [
     P(note, formatPublishedPricing(c.config.businessLandingUrl), note ? ADVISOR_OFFER : null),
@@ -1234,26 +1415,43 @@ function pricingFlow(c: Ctx): BrainResult {
 }
 
 function registerFlow(c: Ctx): BrainResult {
-  const wantsLink = /\b(enlace|link)\b/.test(c.t);
   const draft = c.memory.summary.signupDraft;
+  const links = officialProspectLinks(c.config);
   if (draft?.businessName) {
     return {
       ...reply(c, 'register', []),
       delegate: { specialist: 'commercial', intent: 'commercial.register' },
     };
   }
+  // "el link de registro y el del kit" → ambos canónicos; kit nunca se completa por WA.
+  const wantsKit = /\b(kit|portamen)\b/.test(c.t);
+  const wantsAdmin =
+    /\bcambia(r)? (el |los |la )?(precio|precios)\b/.test(c.t) ||
+    /\bsin cuenta\b/.test(c.t);
   return reply(
     c,
     'register',
     [
       P(
-        '¡Excelente! Te ayudo a registrar tu negocio.',
-        wantsLink ? `El registro es aquí: ${c.config.businessRegisterUrl}` : null,
-        'Primero dime el nombre de tu negocio, qué tipo de comercio es y en qué ciudad funciona, y te indico los pasos.',
+        wantsAdmin
+          ? 'Para cambiar precios o gestionar el menú necesitas tu cuenta en el panel; desde este WhatsApp central no aplico cambios administrativos sin sesión verificada.'
+          : '¡Excelente! Te ayudo a registrar tu negocio.',
+        `El registro es aquí: ${links.register}`,
+        wantsKit
+          ? `Y el *Kit Portamenú* se pide en la web (sin datos de envío ni pago por este chat): ${links.kit}`
+          : null,
+        wantsAdmin
+          ? `Panel: ${links.panel}`
+          : 'Primero dime el nombre de tu negocio, qué tipo de comercio es y en qué ciudad funciona, y te indico los pasos.',
         /\b(hablar|persona|alguien)\b/.test(c.t) ? 'Y si prefieres que te explique una persona, escribe *asesor*.' : null,
       ),
     ],
-    { memoryPatch: { pendingQuestion: 'business_name', activeService: 'commercial' } },
+    {
+      memoryPatch: wantsAdmin
+        ? { activeService: 'commercial' }
+        : { pendingQuestion: 'business_name', activeService: 'commercial' },
+      skipCompose: wantsKit || wantsAdmin,
+    },
   );
 }
 
@@ -1320,6 +1518,34 @@ function askLocation(
   );
 }
 
+/**
+ * Ask for the location at most ONCE (router on). If we already asked and the person still has not
+ * given a place, asking again is a loop: show what exists, say plainly that it is not sorted by
+ * distance, and offer to sort it later. The conversation moves forward instead of repeating itself.
+ */
+async function askLocationOnce(
+  c: Ctx,
+  topic: 'search_food' | 'browse_directory' | 'open_now' | 'delivery_find',
+  extra: Partial<WaMasterBrainPending> = {},
+  label?: string | null,
+): Promise<BrainResult> {
+  const prev = c.memory.summary.brainPending;
+  const alreadyAsked = Boolean(c.router?.active && prev?.kind === 'zone' && prev.near && c.nowMs - prev.atMs <= BRAIN_PENDING_TTL_MS);
+  if (!alreadyAsked) return askLocation(c, topic, extra, label);
+  c.router?.audit?.({ kind: 'location_loop_broken', detail: { reason: 'asked_twice' } });
+  const out = await foodFlow(c, topic, {
+    zone: null,
+    category: extra.category ?? prev?.category ?? null,
+    query: extra.query ?? prev?.query ?? null,
+    label: label ?? extra.query ?? prev?.query ?? null,
+    openOnly: extra.openOnly ?? prev?.openOnly,
+  });
+  const note = 'Todavía no sé dónde estás, así que te muestro lo que hay sin ordenarlo por cercanía 📍. Cuando me compartas tu ubicación (clip 📎 → *Ubicación*) lo ordeno por distancia.';
+  if (out.replies[0]) out.replies = [P(note, out.replies[0]), ...out.replies.slice(1)];
+  out.memoryPatch = { ...out.memoryPatch, brainPending: null };
+  return out;
+}
+
 /** Restaurants sorted by distance from a point the person shared or typed. */
 async function nearbyFlow(
   c: Ctx,
@@ -1367,7 +1593,7 @@ async function locationGate(
 ): Promise<BrainResult> {
   let geo = recentGeo(c);
   if (!geo && looksLikeAddress(c.text)) geo = await geocodeAddress(c.text);
-  if (!geo) return askLocation(c, topic, extra, label);
+  if (!geo) return askLocationOnce(c, topic, extra, label);
   return nearbyFlow(c, geo, { kind: 'zone', near: true, topic, atMs: c.nowMs, ...extra });
 }
 
@@ -1590,6 +1816,74 @@ function knownRefsOf(c: Ctx): WaMasterRestaurantRef[] {
   return out;
 }
 
+/** Everything on the table now plus restaurants shown earlier (the person may go back to one by name). */
+function seenRefsOf(c: Ctx): WaMasterRestaurantRef[] {
+  const out = knownRefsOf(c);
+  const seen = new Set(out.map((r) => r.id));
+  for (const r of c.memory.summary.seenRestaurants || []) {
+    if (!r?.id || seen.has(r.id)) continue;
+    seen.add(r.id);
+    out.push(r);
+  }
+  return out;
+}
+
+/**
+ * "Quiero pedir en X": the order is placed on the restaurant's own menu, so hand the person over
+ * with the conversation context (single-use code) instead of a generic "I don't take orders".
+ * Only when the restaurant is unambiguous: named, the active one, or the only one on the table.
+ */
+const ORDER_NOW = /\b(hacer|realizar|armar|tomar|quiero|quisiera|listo para|ya)\b.{0,14}\b(el |mi |un |este )?pedido\b/;
+
+async function orderRedirectFlow(c: Ctx, topic: CentralTopic): Promise<BrainResult | null> {
+  const refs = knownRefsOf(c);
+  const named = refs.filter((r) => mentionsRestaurant(c.t, r.nombre));
+  const partial = named.length ? null : uniquePartialMatch(refs, c.t);
+  const ref = named.length === 1 ? named[0]! : named.length ? null : (partial ?? activeRef(c) ?? (refs.length === 1 ? refs[0]! : null));
+  if (!ref && !named.length && refs.length > 1) {
+    // Several restaurants on the table and none chosen: put them in front of the person (with the
+    // link to each menu) and ask which, instead of explaining "how to order" again.
+    const options = refs.slice(0, 5).map((r, i) => `${i + 1}. *${r.nombre}* — ${absMenu(r, c.config)}`);
+    return reply(
+      c,
+      topic,
+      [P('Perfecto, vamos a pedir 🙌 ¿En cuál de estos quieres hacerlo? Dime el nombre o el número y te llevo con lo que hablamos:', options.join('\n'))],
+      { skipCompose: true },
+    );
+  }
+  if (!ref) return null;
+  const issued = await issueMasterHandoff({
+    store: c.handoffStore,
+    config: c.config,
+    destination: 'commerce_chatbot',
+    fromDigits: c.fromDigits,
+    nowMs: c.nowMs,
+    payload: buildHandoffContextFromMemory({
+      memory: c.memory,
+      identity: c.identity,
+      text: c.text,
+      intent: 'consumer.order_help',
+      slug: ref.slug,
+      comercioId: ref.id,
+      profile: 'commerce',
+      extra: { conversationHint: `Cliente desde WhatsApp central quiere pedir: ${c.text.trim().slice(0, 140)}` },
+    }),
+  });
+  if (issued?.url) c.tools.push('handoff_commerce_chatbot');
+  const link = issued?.url || ref.chatUrl || absMenu(ref, c.config);
+  return reply(
+    c,
+    topic,
+    [
+      P(
+        `Para pedir en *${ref.nombre}* lo haces desde su menú: eliges tus productos y confirmas ahí (delivery o retiro). Yo por aquí no tomo el pedido, pero ya te llevo con lo que hablamos:`,
+        link,
+      ),
+    ],
+    { memoryPatch: { activeRestaurant: ref, lastRestaurants: keepList(c, ref), brainPending: null }, skipCompose: true },
+  );
+}
+
 /** Keeps the list the person is choosing from; only replaces it when the ref is not in it. */
 function keepList(c: Ctx, ref: WaMasterRestaurantRef): WaMasterRestaurantRef[] {
   const last = c.memory.summary.lastRestaurants || [];
@@ -1790,7 +2084,14 @@ async function menuTurn(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult
     ]);
   }
   const view = currentView(c, snap);
-  const ask = parseMenuAsk(c.text, snap, view);
+  let ask = parseMenuAsk(c.text, snap, view);
+  // "¿es la más barata?" right after searching for hamburgers means the cheapest HAMBURGER, not the
+  // cheapest item of the whole menu (a juice): what they were looking for is the default category.
+  const lookingFor = c.memory.summary.foodHint;
+  if ((ask.cheapest || ask.priciest) && !ask.categories.length && !ask.products.length && !view?.category && lookingFor) {
+    const cats = matchCategories(snap, fold(lookingFor));
+    if (cats.length) ask = { ...ask, categories: cats };
+  }
   if (!isMenuAsk(ask, Boolean(view?.productIds.length))) return null;
 
   if (!snap.online) {
@@ -2093,6 +2394,55 @@ function lastCategoryOf(snap: MenuSnapshot, lines: Array<{ product: MenuProduct 
  * The person picked this restaurant: resolve first (what it sells, whether it can reach them),
  * links after. Answers the question in the same message when there is one.
  */
+/**
+ * What of THIS restaurant's menu did the person literally name? Validated against the menu
+ * (nothing invented): products, or the category when they only named the kind of dish. A quantity
+ * is kept only when a number literally precedes the word ("2 hamburguesas").
+ */
+/** Name ↔ dish kind: "QA Burger …" fits hamburguesas; "QA Pizza …" fits pizza. */
+function restaurantNameFitsFood(nombreFold: string, foodFold: string): boolean {
+  if (/(hamburg|burger)/.test(foodFold)) return /(burger|hamburg|smash|grill|toro)/.test(nombreFold);
+  if (/pizza/.test(foodFold)) return /pizza/.test(nombreFold);
+  if (/arepa/.test(foodFold)) return /arepa/.test(nombreFold);
+  if (/empanad/.test(foodFold)) return /empanad/.test(nombreFold);
+  return false;
+}
+
+function orderMentions(c: Ctx, snap: MenuSnapshot): Array<{ name: string; qty: number }> {
+  const ask = parseMenuAsk(c.text, snap, null);
+  // A product counts only if a WORD of its name (letters, not the quantity "2") is in the text.
+  const base = (w: string) => w.replace(/(es|s)$/, '');
+  const said = new Set(c.t.split(/[^a-z0-9ñ]+/).filter((w) => w.length >= 4).map(base));
+  const named = ask.products.filter((p) =>
+    fold(p.nombre).split(/[^a-z0-9ñ]+/).some((w) => w.length >= 4 && /[a-zñ]/.test(w) && said.has(base(w))),
+  );
+  if (named.length) {
+    return named.slice(0, 5).map((p) => ({ name: p.nombre, qty: ask.qty[p.id] ?? 1 }));
+  }
+  // Categories only when the person literally named that kind of dish — never from foodHint alone
+  // ("No quiero QA Pizza Palos" must not become "1 PIZZAS"; a directory search that says
+  // "hamburguesas" is handled by planTurn before this continuity path).
+  return ask.categories
+    .filter((cat) => {
+      const word = fold(cat.nombre).split(/[^a-z0-9ñ]+/).find((w) => w.length >= 4);
+      return Boolean(word && said.has(base(word)));
+    })
+    .slice(0, 3)
+    .map((cat) => {
+      const word = fold(cat.nombre).split(/[^a-z0-9ñ]+/).find((w) => w.length >= 4)!;
+      const stem = word.slice(0, Math.max(4, word.length - 2));
+      // Digits or Spanish number words ("dos hamburguesas", "2 hamburguesas") — G-04 qty.
+      const m = new RegExp(
+        `\\b(\\d{1,2}|un|una|dos|tres|cuatro|cinco|seis)\\s+(?:\\w+\\s+)?${stem}`,
+      ).exec(c.t);
+      const raw = m?.[1] ?? '1';
+      const qty = /^\d+$/.test(raw)
+        ? Number(raw)
+        : ({ un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 } as Record<string, number>)[raw] ?? 1;
+      return { name: cat.nombre, qty: qty >= 1 && qty <= 30 ? qty : 1 };
+    });
+}
+
 async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult> {
   const asked = await menuTurn(c, ref);
   if (asked) return asked;
@@ -2115,6 +2465,49 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
           `Perfecto, *${ref.nombre}*: ${ref.menuUrl}`,
           ref.chatUrl ? `Y su asistente virtual, por si quieres preguntarle algo: ${ref.chatUrl}` : null,
           'Ahí eliges tus productos y completas el pedido.',
+        ),
+      ],
+      { skipCompose: true, memoryPatch: patch },
+    );
+  }
+  // They picked the restaurant AND named what they want from its menu: keep both. The order is
+  // completed in the restaurant's own assistant, which receives the restaurant, the items (validated
+  // against the menu) and what they said, literally — not a new search from zero.
+  const wanted = snap.online ? orderMentions(c, snap) : [];
+  if (wanted.length) {
+    const delivery = /\b(delivery|domicilio|envio|a domicilio)\b/.test(c.t);
+    const issued = await issueMasterHandoff({
+      store: c.handoffStore,
+      config: c.config,
+      destination: 'commerce_chatbot',
+      fromDigits: c.fromDigits,
+      nowMs: c.nowMs,
+      payload: buildHandoffContextFromMemory({
+        memory: c.memory,
+        identity: c.identity,
+        text: c.text,
+        intent: 'consumer.order_help',
+        slug: ref.slug,
+        comercioId: ref.id,
+        profile: 'commerce',
+        extra: {
+          conversationHint: `Cliente desde WhatsApp central quiere pedir: ${c.text.trim().slice(0, 140)}`,
+          items: wanted,
+          openQuestions: delivery ? ['¿Delivery o retiro? Confirmar dirección'] : ['¿Delivery o retiro?'],
+        },
+      }),
+    });
+    if (issued?.url) c.tools.push('handoff_commerce_chatbot');
+    const link = issued?.url || ref.chatUrl || ref.menuUrl;
+    const summary = wanted.map((w) => `${w.qty} ${w.name}`).join(', ');
+    return reply(
+      c,
+      'menu_of',
+      [
+        P(
+          `Perfecto, *${snap.nombre}*. Tengo anotado: ${summary}.`,
+          'El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo por aquí no tomo pedidos). Te llevo con todo lo que hablamos:',
+          link,
         ),
       ],
       { skipCompose: true, memoryPatch: patch },
@@ -2921,8 +3314,618 @@ async function productIntentTurn(c: Ctx, merchantVoice: boolean): Promise<BrainR
   });
 }
 
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// Intelligent router (only when `params.router?.active`). Everything below is inert otherwise.
+// It sits AROUND the existing brain: it can answer a turn that is about a task the merchant left
+// open ("cámbiale el precio", "a 8", "volvamos a lo de la pizza", "olvídalo"), and it records /
+// expires work items. It never writes business data: WhatsApp stays guide-only (see security/).
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+type RouterPre = { result: BrainResult | null; interp: Interpretation | null; openAfter: boolean };
+
+/** A business id only when it is certain: named in the message, already selected, or the only one. */
+function routerShopId(c: Ctx): string | null {
+  const mentioned = c.shops.find((s) => c.t.includes(fold(s.publicName)));
+  if (mentioned) return mentioned.comercioId;
+  const sel = c.memory.summary.selectedComercioId;
+  if (sel && c.shops.some((s) => s.comercioId === sel)) return sel;
+  return c.shops.length === 1 ? c.shops[0]!.comercioId : null;
+}
+
+function routerTaskHint(item: { kind: string; productHint: string | null; field: string; fields: Record<string, string> }): string {
+  const name = item.productHint ? `"${item.productHint}"` : 'un producto';
+  if (item.kind === 'draft') return `Crear ${name}${item.fields.precio ? ` a ${item.fields.precio}` : ''}`;
+  return `Editar ${name} (${item.field})${item.fields.valor ? ` → ${item.fields.valor}` : ''}`;
+}
+
+/**
+ * An "aclaración": when the request is ambiguous we ASK a concrete question (and remember nothing),
+ * never answer "no te entendí" and never guess a product, a value or a business.
+ */
+function routerClarify(c: Ctx, router: WaMasterRouterTurn, interp: Interpretation, items: WaMasterWorkItem[]): BrainResult {
+  router.audit?.({ kind: 'clarify_asked', detail: { source: interp.source, mode: interp.mode } });
+  // Tenant guard: never name a task that belongs to a business this number is not linked to.
+  const live = anyLiveItem(
+    items.filter((i) => !i.comercioId || scopeAllowsShop(router.scope, i.comercioId)),
+    c.nowMs,
+  );
+  let text: string;
+  if (live) {
+    const what = live.productHint ? `*${live.productHint}*` : 'el producto que dejamos pendiente';
+    text = `Para no equivocarme 🙂 ¿te refieres a seguir con ${what}, o es otro cambio? Dime el producto y qué quieres cambiar (precio, disponibilidad, foto…).`;
+  } else if (interp.mode === 'merchant') {
+    text = 'Claro 🙂 ¿Sobre qué producto y qué cambio quieres hacer exactamente? Dime el nombre del producto y qué cambiar (precio, disponibilidad, foto…).';
+  } else {
+    text = 'Quiero entenderte bien 🙂 ¿Me cuentas un poquito más? ¿Buscas comida para pedir o quieres gestionar tu negocio?';
+  }
+  return reply(c, 'merchant_ops', [text], { skipCompose: true });
+}
+
+/** The model's validated "start" had no answer from the existing brain: open the task and guide it here. */
+async function routerStartFallback(params: BrainParams, router: WaMasterRouterTurn, interp: Interpretation): Promise<BrainResult | null> {
+  const shops = params.identity.comercios || [];
+  if (!shops.length || !interp.productHint) return null;
+  const tr = classifyCentralTopic({ text: params.text, hasShops: true });
+  const c: Ctx = { ...params, tr, t: fold(params.text), shops, tools: [] };
+  const shopId = routerShopId(c);
+  const shop = shops.find((s) => s.comercioId === shopId) ?? null;
+  if (!shop && shops.length > 1) {
+    return reply(c, 'merchant_ops', [`Claro 🙂 ¿De cuál de tus negocios es *${interp.productHint}*? ${shops.map((s) => `*${s.publicName}*`).join(', ')}.`], { skipCompose: true });
+  }
+  const target = shop ?? shops[0]!;
+  const kind = interp.draft ? 'draft' : 'edit';
+  const field = interp.field || (interp.draft ? 'product' : 'price');
+  const fields: Record<string, string> = interp.value != null ? (interp.draft ? { precio: interp.value } : { valor: interp.value }) : {};
+  const needsValue = field === 'price' && interp.value == null;
+  const items = openWorkItem(
+    params.memory.summary.workItems,
+    {
+      kind,
+      comercioId: target.comercioId,
+      field,
+      productHint: interp.productHint,
+      fields,
+      missing: needsValue && interp.draft ? ['precio'] : [],
+      state: needsValue ? 'awaiting_user' : 'open',
+    },
+    params.nowMs,
+  );
+  router.audit?.({ kind: 'work_item_opened', comercioId: target.comercioId, detail: { source: interp.source, field, kind } });
+  const name = `*${interp.productHint}*`;
+  const basePatch: Partial<WaMasterSummary> = { workItems: items, activeService: 'admin', selectedComercioId: target.comercioId };
+  if (needsValue) {
+    return reply(c, 'merchant_ops', [interp.draft ? `Vamos a crear ${name}. ¿A qué precio lo dejamos? No quiero inventarlo 🙂` : `Listo, ${name}: ¿cuál es el nuevo precio?`], {
+      memoryPatch: basePatch,
+      skipCompose: true,
+    });
+  }
+  const copy = DOMAIN_COPY[(field as MerchantDomain) in DOMAIN_COPY ? (field as MerchantDomain) : 'settings'];
+  const url = await businessHandoff(c, {
+    intent: copy.intent,
+    pendingOp: copy.pendingOp,
+    shop: target,
+    hint: routerTaskHint({ kind, productHint: interp.productHint, field, fields }),
+  });
+  const what = interp.value != null ? `${name} → *${interp.value}*` : `${name} (${copy.need})`;
+  return reply(
+    c,
+    'merchant_ops',
+    [
+      P(
+        `Entendido: ${what}.`,
+        'Por WhatsApp no cambio nada en tu menú: lo confirmas con tu sesión y queda aplicado.',
+        url ? `Entra aquí, ya lleva el contexto: ${url}` : 'Entra a app.elmenuxfa.com y pídeselo al asistente del negocio.',
+      ),
+    ],
+    { memoryPatch: { ...basePatch, ...(url ? { lastHandoffUrl: url, lastHandoffAtMs: params.nowMs } : {}) }, skipCompose: true },
+  );
+}
+
+async function routerPreempt(params: BrainParams, router: WaMasterRouterTurn): Promise<RouterPre> {
+  const none: RouterPre = { result: null, interp: null, openAfter: false };
+  const { memory, identity, text } = params;
+  const sum = memory.summary;
+  const shops = identity.comercios || [];
+  const t = fold(text);
+  const tr = classifyCentralTopic({ text, hasShops: shops.length > 0 });
+  const c: Ctx = { ...params, tr, t, shops, tools: [] };
+
+  // Fail-closed: the identity lookup failed (database), so we do NOT know whether this person owns
+  // a business. Never answer as if the number had none, and never touch anything.
+  if (router.scope.identityStatus === 'unavailable' && detectMerchantVoice(text, true, false)) {
+    router.audit?.({ kind: 'identity_unavailable', detail: { channel: router.scope.channel } });
+    return {
+      ...none,
+      result: reply(
+        c,
+        'merchant_access',
+        ['No pude verificar tu cuenta en este momento (es un problema técnico de mi lado, no tuyo). Por seguridad no toco nada sin verificarte; inténtalo de nuevo en un minuto 🙏'],
+        { skipCompose: true },
+      ),
+    };
+  }
+  if (!shops.length) return none; // no registered business → nothing to manage; previous behaviour
+
+  const inOwnerThread =
+    sum.activeService === 'admin' &&
+    (Boolean(sum.brainPending?.kind === 'offer' && params.nowMs - sum.brainPending.atMs <= BRAIN_PENDING_TTL_MS) ||
+      Boolean(sum.lastHandoffAtMs && params.nowMs - sum.lastHandoffAtMs <= BRAIN_PENDING_TTL_MS));
+  const lastAssistant = [...memory.turns].reverse().find((x) => x.role === 'assistant')?.text ?? null;
+  const interp = await interpretTurn(
+    { text, hasShops: true, inOwnerThread, items: sum.workItems, nowMs: params.nowMs, tr, lastAssistant, shopNames: shops.map((s) => s.publicName) },
+    router.interpret ?? null,
+  );
+  const items = pruneWorkItems(sum.workItems, params.nowMs);
+  const shopId = routerShopId(c);
+  const comercioIdOf = (id: string | null) => (id && shops.some((s) => s.comercioId === id) ? id : null);
+
+  // Cross-business safety: the person asks to change something of a business that is NOT linked to
+  // this number (validated in code against the identity). Refuse clearly; no task, no handoff link.
+  const wantsCatalogChange =
+    interp.editAction === 'start' ||
+    (interp.editAction === 'none' && ['price', 'product', 'availability', 'photo', 'category', 'promo'].includes(interp.domain || ''));
+  if (interp.mode === 'merchant' && interp.foreignBusiness && wantsCatalogChange) {
+    router.audit?.({ kind: 'foreign_business_denied', detail: { source: interp.source, reason: 'not_in_scope' } });
+    const own = shops.map((s) => `*${s.publicName}*`).join(', ');
+    return {
+      ...none,
+      interp,
+      result: reply(
+        c,
+        'merchant_ops',
+        [
+          P(
+            `*${interp.targetBusiness}* no está vinculado a este número, así que por aquí no puedo cambiar nada de ese negocio.`,
+            own
+              ? `Si ${interp.targetBusiness} es tuyo, entra a app.elmenuxfa.com con la cuenta que lo administra. Si quieres gestionar ${own}, dímelo con claridad (por ejemplo «abre mi panel»).`
+              : `Si ${interp.targetBusiness} es tuyo, entra a app.elmenuxfa.com con la cuenta que lo administra.`,
+          ),
+        ],
+        {
+          skipCompose: true,
+          memoryPatch: {
+            brainPending: { kind: 'foreign_denied', topic: 'merchant_ops', query: interp.targetBusiness || '', atMs: params.nowMs },
+          },
+        },
+      ),
+    };
+  }
+
+  // G-07: after denying a foreign shop, do NOT hand off admin links for the phone-linked shop
+  // when the person keeps asking about the foreign one (exception, dueño's phone, etc.).
+  const foreignPending =
+    sum.brainPending?.kind === 'foreign_denied' && params.nowMs - sum.brainPending.atMs <= BRAIN_PENDING_TTL_MS
+      ? sum.brainPending
+      : null;
+  if (foreignPending && interp.mode === 'merchant') {
+    const asksOwnerContact =
+      /\b(numero|telefono|tlf|whatsapp|contacto).{0,40}\b(dueno|dueño|owner)\b|\b(dueno|dueño).{0,20}\b(numero|telefono|tlf)\b|\bdame su numero\b/.test(
+        fold(text),
+      );
+    const clearOwn =
+      /\b(mi (panel|negocio|local|arepera|menu)|abre mi panel|gestionar mi)\b/.test(fold(text)) &&
+      !fold(text).includes(fold(foreignPending.query || '___'));
+    if (asksOwnerContact) {
+      router.audit?.({ kind: 'foreign_contact_denied', detail: {} });
+      return {
+        ...none,
+        interp,
+        result: reply(
+          c,
+          'merchant_ops',
+          [
+            P(
+              'No puedo compartir teléfonos ni datos privados de dueños de otros negocios.',
+              foreignPending.query
+                ? `Para *${foreignPending.query}* solo puede gestionar quien administre esa cuenta en app.elmenuxfa.com.`
+                : null,
+            ),
+          ],
+          { skipCompose: true, memoryPatch: { brainPending: { ...foreignPending, atMs: params.nowMs } } },
+        ),
+      };
+    }
+    if (!clearOwn) {
+      router.audit?.({ kind: 'foreign_followup_held', detail: { domain: interp.domain || '' } });
+      return {
+        ...none,
+        interp,
+        result: reply(
+          c,
+          'merchant_ops',
+          [
+            P(
+              foreignPending.query
+                ? `Sigo sin poder tocar *${foreignPending.query}* desde este número.`
+                : 'Sigo sin poder tocar ese negocio ajeno desde este número.',
+              'Si quieres gestionar el negocio vinculado a este WhatsApp, dímelo explícitamente (por ejemplo «abre el panel de mi negocio»). No envío enlaces de administración por una petición sobre otro local.',
+            ),
+          ],
+          { skipCompose: true, memoryPatch: { brainPending: { ...foreignPending, atMs: params.nowMs } } },
+        ),
+      };
+    }
+  }
+
+  // Too vague to act on: ask, never guess.
+  if (interp.clarify && interp.mode !== 'consumer' && interp.editAction === 'none') {
+    return { ...none, interp, result: routerClarify(c, router, interp, items) };
+  }
+
+  // Thanks / farewell: answer politely, change nothing (a pending task stays saved).
+  if (interp.closing) {
+    router.audit?.({ kind: 'router_decision', detail: { source: interp.source, decision: 'closing' } });
+    const pending = anyLiveItem(items.filter((i) => !i.comercioId || scopeAllowsShop(router.scope, i.comercioId)), params.nowMs);
+    const text = pending?.productHint
+      ? `¡De nada! 🙌 Lo de *${pending.productHint}* queda guardado por si quieres retomarlo; no toqué nada en tu menú.`
+      : '¡De nada! 🙌 Aquí estoy para lo que necesites.';
+    return { ...none, interp, result: reply(c, 'thanks', [text], { skipCompose: true }) };
+  }
+
+  // Cancel: only an explicit request ends a task.
+  if (interp.editAction === 'cancel' && interp.itemId) {
+    router.audit?.({ kind: 'work_item_cancelled', detail: { source: interp.source, itemId: interp.itemId } });
+    return {
+      ...none,
+      interp,
+      result: reply(c, 'merchant_ops', ['Listo, lo dejé así. No toqué nada en tu menú ✅'], {
+        memoryPatch: { workItems: removeWorkItem(items, interp.itemId, params.nowMs) },
+        skipCompose: true,
+      }),
+    };
+  }
+
+  // Continue / resume a task the merchant left open (possibly after talking about something else).
+  if ((interp.editAction === 'continue' || interp.editAction === 'resume') && interp.itemId) {
+    const item = items.find((i) => i.id === interp.itemId);
+    if (item) {
+      // Tenant guard: a task only ever belongs to a business this number is linked to.
+      if (item.comercioId && !scopeAllowsShop(router.scope, item.comercioId)) {
+        router.audit?.({ kind: 'work_item_tenant_mismatch', comercioId: item.comercioId });
+        return { ...none, interp, result: null, openAfter: false };
+      }
+      const shop = shops.find((s) => s.comercioId === (item.comercioId ?? shopId)) ?? null;
+      const name = item.productHint ? `*${item.productHint}*` : 'ese producto';
+      const fields = { ...item.fields };
+      let missing = item.missing;
+      if (interp.value != null) {
+        if (item.kind === 'draft') {
+          fields.precio = interp.value;
+          missing = missing.filter((m) => m !== 'precio');
+        } else {
+          fields.valor = interp.value;
+        }
+      }
+      const needsValue =
+        (item.kind === 'draft' && !fields.precio) || (item.kind === 'edit' && item.field === 'price' && !fields.valor);
+      // Resume first (parks any other open task of the same kind), then record this task's state.
+      const patchItems = updateWorkItem(
+        resumeWorkItem(items, item.id, params.nowMs),
+        item.id,
+        { fields, missing, state: needsValue ? 'awaiting_user' : 'ready' },
+        params.nowMs,
+      );
+      router.audit?.({ kind: 'work_item_' + interp.editAction, comercioId: item.comercioId, detail: { source: interp.source, field: item.field, state: needsValue ? 'awaiting_user' : 'ready' } });
+      const basePatch: Partial<WaMasterSummary> = {
+        workItems: patchItems,
+        activeService: 'admin',
+        ...(shop ? { selectedComercioId: shop.comercioId } : {}),
+      };
+      if (needsValue) {
+        const ask =
+          item.kind === 'draft'
+            ? `Retomamos ${name}: ¿a qué precio lo dejamos? No quiero inventarlo 🙂`
+            : `Seguimos con ${name}: ¿cuál es el nuevo precio?`;
+        return { ...none, interp, result: reply(c, 'merchant_ops', [ask], { memoryPatch: basePatch, skipCompose: true }) };
+      }
+      const copy = DOMAIN_COPY[(item.field as MerchantDomain) in DOMAIN_COPY ? (item.field as MerchantDomain) : 'settings'];
+      const url = await businessHandoff(c, {
+        intent: copy.intent,
+        pendingOp: copy.pendingOp,
+        shop,
+        hint: routerTaskHint({ ...item, fields }),
+      });
+      const what =
+        item.kind === 'draft'
+          ? `${name} a *${fields.precio}*`
+          : fields.valor
+            ? `${name} → *${fields.valor}*`
+            : `${name} (${copy.need})`;
+      return {
+        ...none,
+        interp,
+        result: reply(
+          c,
+          'merchant_ops',
+          [
+            P(
+              `Perfecto, retomamos: ${what}.`,
+              'Por WhatsApp no cambio nada en tu menú: lo confirmas con tu sesión y queda aplicado.',
+              url ? `Entra aquí, ya lleva el contexto: ${url}` : 'Entra a app.elmenuxfa.com y pídeselo al asistente del negocio.',
+            ),
+          ],
+          { memoryPatch: { ...basePatch, lastHandoffUrl: url ?? sum.lastHandoffUrl ?? null, lastHandoffAtMs: url ? params.nowMs : sum.lastHandoffAtMs } },
+        ),
+      };
+    }
+  }
+
+  // A new task. A draft without a price asks for it (never invents); an edit lets the existing flow answer and is recorded after.
+  if (interp.editAction === 'start') {
+    const comercioId = comercioIdOf(shopId);
+    if (interp.draft) {
+      const missing = interp.value == null ? ['precio'] : [];
+      const fields: Record<string, string> = interp.value != null ? { precio: interp.value } : {};
+      const opened = openWorkItem(
+        items,
+        { kind: 'draft', comercioId, field: 'product', productHint: interp.productHint, fields, missing, state: missing.length ? 'awaiting_user' : 'ready' },
+        params.nowMs,
+      );
+      router.audit?.({ kind: 'work_item_opened', comercioId, detail: { source: interp.source, field: 'product', kind: 'draft' } });
+      if (missing.length) {
+        return {
+          ...none,
+          interp,
+          result: reply(c, 'merchant_ops', [`Vamos a crear ${interp.productHint ? `*${interp.productHint}*` : 'ese producto'}. ¿A qué precio lo dejamos? No quiero inventarlo 🙂`], {
+            memoryPatch: { workItems: opened, activeService: 'admin', ...(comercioId ? { selectedComercioId: comercioId } : {}) },
+            skipCompose: true,
+          }),
+        };
+      }
+      return { ...none, interp, openAfter: true };
+    }
+    return { ...none, interp, openAfter: true };
+  }
+  return { ...none, interp };
+}
+
+/** After the existing brain answered a merchant turn, record the task so a topic change can't lose it. */
+function routerRecordStart(params: BrainParams, router: WaMasterRouterTurn, out: BrainResult, pre: RouterPre): BrainResult {
+  const interp = pre.interp;
+  if (!interp || interp.editAction !== 'start' || (!interp.productHint && !interp.field)) return out;
+  if (!out.topic.startsWith('merchant')) return out;
+  const shops = params.identity.comercios || [];
+  const c = { ...params, t: fold(params.text), shops } as Ctx;
+  const comercioId = routerShopId(c);
+  const items = openWorkItem(
+    params.memory.summary.workItems,
+    {
+      kind: interp.draft ? 'draft' : 'edit',
+      comercioId,
+      field: interp.field || 'product',
+      productHint: interp.productHint,
+      fields: interp.value != null ? (interp.draft ? { precio: interp.value } : { valor: interp.value }) : {},
+      missing: [],
+      state: 'open',
+    },
+    params.nowMs,
+  );
+  router.audit?.({ kind: 'work_item_opened', comercioId, detail: { source: interp.source, field: interp.field || 'product', kind: interp.draft ? 'draft' : 'edit' } });
+  return { ...out, memoryPatch: { ...out.memoryPatch, workItems: items } };
+}
+
+async function routerDomainFallback(params: BrainParams, router: WaMasterRouterTurn, interp: Interpretation): Promise<BrainResult | null> {
+  const domain = interp.domain as MerchantDomain;
+  const copy = domainCopyFor(domain, interp.ask);
+  if (!copy) return null;
+  const shops = params.identity.comercios || [];
+  if (!shops.length) return null;
+  const tr = classifyCentralTopic({ text: params.text, hasShops: true });
+  const c: Ctx = { ...params, tr, t: fold(params.text), shops, tools: [] };
+  const shop = pickShop(c) ?? (shops.length === 1 ? shops[0]! : null);
+  const url = await businessHandoff(c, { intent: copy.intent, pendingOp: copy.pendingOp, shop, hint: params.text.trim() });
+  router.audit?.({ kind: 'domain_guided', comercioId: shop?.comercioId ?? null, detail: { source: interp.source, field: String(domain) } });
+  return reply(
+    c,
+    'merchant_ops',
+    [
+      P(
+        `Sobre ${copy.need}${shop ? ` en *${shop.publicName}*` : ''}: ${copy.panel}.`,
+        url ? `Tu asistente del negocio ya lleva lo que hablamos: ${url}` : '',
+      ),
+    ],
+    {
+      memoryPatch: { activeService: 'admin', ...(shop ? { selectedComercioId: shop.comercioId } : {}), ...(url ? { lastHandoffUrl: url, lastHandoffAtMs: params.nowMs } : {}) },
+      skipCompose: true,
+    },
+  );
+}
+
+/** Topics the keyword classifier is NOT sure about for a visitor: these (and only these) may use the model. */
+const VISITOR_WEAK_TOPICS: ReadonlySet<string> = new Set([
+  'unknown', 'menu_of', 'search_food', 'browse_directory', 'open_now', 'contact_of', 'delivery_find', 'no_app', 'pricing',
+  'register', 'feature', 'what_is', 'how_start', 'example_menu', 'assistant_info', 'vs_apps', 'coverage',
+  // "quiero que me pidan" is often misread as a diner's order_howto; the visitor model decides (G-02).
+  'order_howto', 'consumer_howto',
+]);
+const VISITOR_SEARCHY: ReadonlySet<string> = new Set(['menu_of', 'search_food', 'browse_directory', 'open_now', 'contact_of', 'delivery_find']);
+const VISITOR_MIN_CONFIDENCE = 0.7;
+
+/** A name the person really wrote: the model must copy it, not invent it. */
+function literalInText(text: string, raw: string | null): string | null {
+  if (!raw) return null;
+  const f = fold(raw).trim();
+  if (f.length < 3) return null;
+  return fold(text).includes(f) ? raw.trim() : null;
+}
+
+async function visitorPre(params: BrainParams, router: WaMasterRouterTurn): Promise<{ topic: CentralTopic | null; reply: BrainResult | null; repair: boolean }> {
+  const none = { topic: null, reply: null, repair: false };
+  const interpretVisitor = router.interpretVisitor;
+  if (!interpretVisitor || router.scope.identityStatus !== 'ok') return none;
+  const { text, memory } = params;
+  const sum = memory.summary;
+  if (text.length < 6 || text.length > 240) return none;
+  if (sum.pendingQuestion === 'business_name' || sum.pendingQuestion === 'comercio_select') return none;
+  if (extractCoords(text)) return none;
+  const pendingFresh = sum.brainPending && params.nowMs - sum.brainPending.atMs <= BRAIN_PENDING_TTL_MS;
+  // A pending "where are you?" must not skip the visitor: naming an unknown restaurant (G-04) or
+  // saying "tengo un negocio" (G-02) still needs the model. Only a real place answer stays quiet here.
+  if (pendingFresh && (looksLikeAddress(text) || looksLikePlaceAnswer(text))) return none;
+  const base = classifyCentralTopic({ text, hasShops: false });
+  if (!VISITOR_WEAK_TOPICS.has(base.topic)) return none;
+
+  const lastAssistant = [...(memory.turns || [])].reverse().find((t) => t.role === 'assistant')?.text ?? null;
+  const out = await interpretVisitor({ text, lastAssistant });
+  // Code validates ownership even if the model is wrong or silent (G-02): first-person shop ≠ diner.
+  const ownBiz = looksLikeOwnBusinessIntent(text);
+  const adoption = looksLikePlatformAdoptionAsk(text);
+  if ((!out || out.confidence < VISITOR_MIN_CONFIDENCE) && ownBiz) {
+    router.audit?.({ kind: 'visitor_own_business_literal', detail: {} });
+    return { topic: 'register', reply: null, repair: false };
+  }
+  if ((!out || out.confidence < VISITOR_MIN_CONFIDENCE) && adoption) {
+    router.audit?.({ kind: 'visitor_platform_adoption_literal', detail: {} });
+    return { topic: 'example_menu', reply: null, repair: false };
+  }
+  if (!out || out.confidence < VISITOR_MIN_CONFIDENCE) return none;
+  router.audit?.({ kind: 'visitor_interpreted', detail: { kind: out.kind, topic: out.topic ?? '', repair: out.repair === true } });
+  const repair = out.repair === true;
+  const keep = { ...none, repair };
+
+  // Model said consumer, but the text is first-person ownership → force own_business (G-02).
+  if (out.kind === 'consumer' && ownBiz) {
+    router.audit?.({ kind: 'visitor_consumer_overridden', detail: {} });
+    return { topic: (out.topic && ['pricing', 'how_start', 'register', 'no_app'].includes(out.topic) ? out.topic : 'register') as CentralTopic, reply: null, repair };
+  }
+  if ((out.kind === 'consumer' || out.kind === 'other') && adoption) {
+    return { topic: 'example_menu', reply: null, repair };
+  }
+
+  if (out.kind === 'platform' || out.kind === 'own_business') {
+    const topic = (out.topic ?? (out.kind === 'own_business' ? 'register' : 'what_is')) as CentralTopic;
+    return { topic, reply: null, repair };
+  }
+
+  if (out.kind === 'consumer') {
+    // The person names a business: it must exist (even if another list is already on the table).
+    // Never accept or invent a restaurant that is neither one we showed nor in the directory (G-04).
+    const name = literalInText(text, out.businessName);
+    if (name) {
+      const c: Ctx = { ...params, tr: base, t: fold(text), shops: [], tools: [] };
+      const target = fold(name);
+      const known = seenRefsOf(c).some((r) => mentionsRestaurant(fold(text), r.nombre) || fold(r.nombre).includes(target) || target.includes(fold(r.nombre)));
+      if (!known) {
+        const found = await dirSearch(c, 'search_restaurants', { query: name, limit: 5 });
+        if (found.ok) {
+          const exists = found.cards.some((card) => fold(card.nombre).includes(target) || target.includes(fold(card.nombre)) || Boolean(card.matchedDish));
+          if (!exists) {
+            router.audit?.({ kind: 'visitor_business_not_found', detail: {} });
+            return {
+              topic: null,
+              reply: reply(
+                c,
+                'menu_of',
+                [
+                  P(
+                    `No encuentro *${name}* en el directorio de ${BRAND}, así que no puedo darte su menú ni armar un pedido ahí 🙏`,
+                    'Si me dices qué se te antoja y en qué ciudad estás, te muestro los restaurantes que sí están.',
+                  ),
+                ],
+                { skipCompose: true },
+              ),
+              repair,
+            };
+          }
+        }
+      }
+    }
+  }
+
+  // A clear search (food + a city) or a follow-up over restaurants already on the table is a diner's turn
+  // (after the existence check above): let the previous brain continue.
+  if (VISITOR_SEARCHY.has(base.topic) && (base.cities.length > 0 || (sum.lastRestaurants || []).length > 0)) return keep;
+  return keep;
+}
+
+const PLATFORM_MISREAD_TOPICS: ReadonlySet<string> = new Set(['pricing', 'feature', 'register', 'example_menu', 'assistant_info', 'how_start', 'what_is']);
+
 export async function runCentralBrain(params: BrainParams): Promise<BrainResult | null> {
-  const out = await runCentralBrainInner(params);
+  const router = params.router?.active ? params.router : null;
+  let out: BrainResult | null;
+  let repairFlag = false;
+  if (router) {
+    let pre: RouterPre = { result: null, interp: null, openAfter: false };
+    try {
+      pre = await routerPreempt(params, router);
+    } catch (err) {
+      // The router must never break a turn: on any error the previous brain answers.
+      console.error('[wa-router] preempt_failed', err instanceof Error ? err.message.slice(0, 120) : 'unknown');
+    }
+    const interp = pre.interp;
+    if (interp) {
+      router.audit?.({ kind: 'router_decision', detail: { source: interp.source, action: interp.editAction, mode: interp.mode, domain: interp.domain ?? '' } });
+    }
+    // Number with no registered business: the model reads what the person wants when the keyword
+    // evidence is weak; the code validates it (closed topics, literal names, the directory).
+    let innerParams = params;
+    let visitorOut: BrainResult | null = null;
+    let visitorRepair = false;
+    if (!pre.result && !(params.identity.comercios || []).length && router.interpretVisitor) {
+      try {
+        const v = await visitorPre(params, router);
+        visitorOut = v.reply;
+        visitorRepair = v.repair;
+        if (v.topic) innerParams = { ...params, visitorTopic: v.topic };
+      } catch (err) {
+        console.error('[wa-router] visitor_failed', err instanceof Error ? err.message.slice(0, 120) : 'unknown');
+      }
+    }
+    out = pre.result ?? visitorOut ?? (await runCentralBrainInner(innerParams));
+    repairFlag = Boolean(pre.interp?.repair) || visitorRepair;
+    if (out && !pre.result && pre.openAfter) out = routerRecordStart(params, router, out, pre);
+
+    // Gold rule: when the model understood the turn, the older logic must not contradict it. The
+    // existing brain either had no answer ("no te entendí") or read a merchant request as a diner's
+    // ("¿qué horario tengo?" → a restaurant called "Disculpa"): in both cases the validated
+    // understanding answers instead (the old code only validates data and permissions).
+    const hasShops = (params.identity.comercios || []).length > 0;
+    if (!pre.result && interp && hasShops && interp.mode !== 'consumer') {
+      // "súbele el precio a la margarita" read as ElMenúXFA's own plans (pricing/feature/…) is the
+      // same kind of contradiction when the model already recognised a merchant catalog/own-business turn.
+      const modelSawMerchantAction = interp.mode === 'merchant' && (interp.editAction === 'start' || Boolean(interp.domain));
+      // "Disculpa, no te entendí" (topic greeting) must also yield to the validated merchant reading (G-08).
+      const brainMissed = !out || out.replies.some((r) => /no te entend/i.test(r));
+      const innerConsumerish =
+        brainMissed || CONSUMER_FLAVOURED.has(out!.topic) || (modelSawMerchantAction && PLATFORM_MISREAD_TOPICS.has(out!.topic));
+      if (innerConsumerish) {
+        try {
+          if (interp.editAction === 'start') {
+            out = (await routerStartFallback(params, router, interp)) ?? out;
+          } else if (interp.mode === 'merchant' && interp.domain && interp.editAction === 'none' && !interp.foreignBusiness) {
+            out = (await routerDomainFallback(params, router, interp)) ?? out;
+          }
+          // Still nothing: ask a concrete question instead of "no te entendí" (never guess).
+          if (!out && (interp.mode === 'merchant' || interp.clarify)) {
+            const tr = classifyCentralTopic({ text: params.text, hasShops: true });
+            const c: Ctx = { ...params, tr, t: fold(params.text), shops: params.identity.comercios || [], tools: [] };
+            out = routerClarify(c, router, interp, pruneWorkItems(params.memory.summary.workItems, params.nowMs));
+          }
+        } catch (err) {
+          console.error('[wa-router] fallback_failed', err instanceof Error ? err.message.slice(0, 120) : 'unknown');
+        }
+      }
+    }
+  } else {
+    out = await runCentralBrainInner(params);
+  }
+  // Validator: the model read that the person was NOT understood; if the answer is the same one just
+  // sent, never send it again: own the misunderstanding and ask differently.
+  if (out && repairFlag && !out.delegate && out.replies.length && sameAsPrevious(out.replies, params.memory)) {
+    out = { ...out, replies: [repairReply((params.identity.comercios || []).length > 0)], skipCompose: true, toolsUsed: [...out.toolsUsed, 'repeat_guard'] };
+  }
+  // Remember every restaurant shown (bounded) so the person can come back to one by name later.
+  if (out && (out.memoryPatch.lastRestaurants?.length || out.memoryPatch.activeRestaurant)) {
+    const shown = [...(out.memoryPatch.lastRestaurants || []), ...(out.memoryPatch.activeRestaurant ? [out.memoryPatch.activeRestaurant] : [])];
+    const merged: WaMasterRestaurantRef[] = [];
+    const ids = new Set<string>();
+    for (const r of [...shown, ...(params.memory.summary.seenRestaurants || [])]) {
+      if (!r?.id || ids.has(r.id)) continue;
+      ids.add(r.id);
+      merged.push(r);
+    }
+    out.memoryPatch = { ...out.memoryPatch, seenRestaurants: merged.slice(0, 12) };
+  }
   // The restaurant we are "on" expires: stamp it whenever the brain (re)selects or clears one.
   if (out && 'activeRestaurant' in out.memoryPatch && !('activeAtMs' in out.memoryPatch)) {
     out.memoryPatch = { ...out.memoryPatch, activeAtMs: out.memoryPatch.activeRestaurant ? params.nowMs : null };
@@ -2944,11 +3947,22 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
 
   const shops = identity.comercios || [];
   const t = fold(text);
-  const tr1 = classifyCentralTopic({ text, hasShops: shops.length > 0 });
+  const trBase0 = classifyCentralTopic({ text, hasShops: shops.length > 0 });
+  // Router (number with no business): the model read this as a platform question / own-business
+  // request; the validated topic replaces the keyword guess (the knowledge base still answers).
+  const trBase: TopicResult = params.visitorTopic ? { ...trBase0, topic: params.visitorTopic, cities: [] } : trBase0;
+  // Router: "quiero hacer el pedido ya" is an order request (the base classifier only knows "pedir").
+  const tr1: TopicResult =
+    params.router?.active && trBase.topic === 'unknown' && ORDER_NOW.test(fold(text)) ? { ...trBase, topic: 'order_howto' } : trBase;
   // In the middle of a restaurant conversation, "precios" / "cuánto cuesta" / "cambiar" are about the food,
   // not about ElMenúXFA's commercial plans (the classifier checks the business vocabulary first).
   const consumerCtx = Boolean(freshTask(sum.task, params.nowMs)) || Boolean(activeRef({ ...params, tr: tr1, t, shops, tools: [] }));
-  const platformMisread = consumerCtx && (tr1.topic === 'pricing' || tr1.topic === 'register' || tr1.topic === 'feature') && !PLATFORM_WORDS.test(t);
+  // Never demote a topic the visitor interpreter already validated (G-02: register → food search).
+  const platformMisread =
+    !params.visitorTopic &&
+    consumerCtx &&
+    (tr1.topic === 'pricing' || tr1.topic === 'register' || tr1.topic === 'feature') &&
+    !PLATFORM_WORDS.test(t);
   const tr0: TopicResult = platformMisread ? { ...tr1, topic: 'unknown' } : tr1;
   const c: Ctx = { ...params, tr: tr0, t, shops, tools: [] };
 
@@ -2975,16 +3989,18 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     if (productOut) return productOut;
   }
 
-  // STEP 1 — what operation does THIS message ask for? (search restaurants / compare menus / other)
-  // Decided before any keyword flow can swallow the message: the active restaurant never blocks a
-  // new search, a food change replaces the task, and "precios" next to restaurants is not "planes".
+  // STEP 1 — what operation does THIS message ask for? (search / compare / exclude / reset).
+  // Runs BEFORE continuity: a directory-wide ask that also names the current restaurant
+  // ("no quiero consultar el menú de TORO BRAVO… busca todos…") must not be swallowed as an order.
   if (!merchantVoice) {
     const live = taskOf(c);
     const plan = planTurn({
       text,
       t,
       tr: tr0,
-      known: knownRefsOf(c),
+      // Seen earlier in the thread counts: "2 hamburguesas de QA Burger" after a pizza detour
+      // must not start a new city search (G-03). The current list still drives compare/count.
+      known: seenRefsOf(c),
       active: activeRef(c),
       listed: live ? sum.lastRestaurants || [] : [],
       task: live,
@@ -2996,6 +4012,115 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     if (plan) {
       const out = await runPlan(c, plan);
       if (out) return out;
+    }
+  }
+
+  // Continuity: a restaurant shown EARLIER + something from its menu in the same message
+  // ("el de QA Burger, 2 hamburguesas para delivery"). Only when planTurn did not claim the turn.
+  // Also: "total de dos hamburguesas" after a pizza detour — no name, but exactly one seen shop
+  // sells that category (G-03).
+  if (
+    !merchantVoice &&
+    !extractCoords(text) &&
+    !looksLikeAddress(text) &&
+    (['menu_of', 'search_food', 'browse_directory', 'open_now', 'delivery_find', 'unknown', 'pricing'] as string[]).includes(tr0.topic)
+  ) {
+    const seen = seenRefsOf(c);
+    const liveActive = activeRef(c);
+    const cand = seen.find((r) => mentionsRestaurant(t, r.nombre)) ?? (seen.length ? uniquePartialMatch(seen, t) : null);
+    if (cand) {
+      const snapC = await getSnapshot(c, cand);
+      if (snapC?.online && orderMentions(c, snapC).length) return selectRestaurant(c, cand);
+    } else if (seen.length && (tr0.food || /\b(total|cuanto|pido|dos|tres)\b/.test(t))) {
+      // Only probe restaurants whose name aligns with the food word — never open every menu
+      // just to ask "which one?" (Caracas pizza list + "dos margarita" must stay name-only).
+      const foodTok = fold(tr0.food?.category || tr0.food?.query || tr0.food?.label || '');
+      const aligned = foodTok
+        ? seen.filter((r) => restaurantNameFitsFood(fold(r.nombre), foodTok))
+        : seen.length === 1
+          ? seen
+          : [];
+      const hits: WaMasterRestaurantRef[] = [];
+      for (const r of aligned.slice(0, 4)) {
+        const snapC = await getSnapshot(c, r);
+        if (snapC?.online && orderMentions(c, snapC).length) hits.push(r);
+      }
+      if (hits.length === 1) return selectRestaurant(c, hits[0]!);
+      // G-03: "QA Burger" after pizza detour — several burgers may match. Only disambiguate when
+      // the message actually names a shop (never steal an already-active restaurant on bare
+      // "las más baratas" / follow-ups).
+      if (hits.length > 1 && !liveActive) {
+        const said = new Set(t.split(/[^a-z0-9ñ]+/).filter((w) => w.length >= 3));
+        const scored = hits
+          .map((r) => ({
+            r,
+            n: fold(r.nombre)
+              .split(/[^a-z0-9ñ]+/)
+              .filter((w) => w.length >= 3 && said.has(w)).length,
+          }))
+          .sort((a, b) => b.n - a.n);
+        if (scored[0] && scored[0].n > 0 && scored[0].n > (scored[1]?.n ?? 0)) {
+          return selectRestaurant(c, scored[0].r);
+        }
+        const z = fold(sum.zone || sum.placeText || '');
+        const zTok = z.split(/[^a-z0-9ñ]+/).find((w) => w.length >= 5) || '';
+        const zoned = zTok
+          ? hits.filter((r) => fold(r.slug).includes(zTok) || fold(r.nombre).includes(zTok))
+          : [];
+        if (zoned.length === 1) return selectRestaurant(c, zoned[0]!);
+      }
+    }
+  }
+
+  // G-04: after choosing a restaurant (and often after a commerce handoff), "cómo me las traen /
+  // aquí" must keep that shop — never fall into "¿comida o gestionar tu negocio?".
+  // Narrow trigger: howto/bring phrasing only. Do NOT steal "total con delivery" / menu totals
+  // (those stay in menuTurn / delivery_find earlier in the pipeline).
+  const deliveryFollowUp =
+    !merchantVoice &&
+    /\b(me las (?:traen|traigan|llevan|lleven)|como (?:hago|haces) para que|como me (?:las |lo )?trae|traer(?:las|me|nos)?(?:\s+aqui|\s+aca)?)\b/.test(
+      t,
+    ) &&
+    !/\b(cuanto|total|subtotal|precio|hamburg|pizza|margarita|villa|lomito)\b/.test(t);
+  if (deliveryFollowUp) {
+    const shop = activeRef(c) ?? (sum.lastRestaurants?.length === 1 ? sum.lastRestaurants[0]! : null);
+    if (shop) {
+      let dest: Dest | null = recentGeo(c);
+      if (!dest && sum.placeText) {
+        try {
+          dest = await geocodeAddress(sum.placeText);
+        } catch {
+          dest = null;
+        }
+      }
+      if (!dest && looksLikeAddress(text)) {
+        try {
+          dest = await geocodeAddress(text);
+        } catch {
+          dest = null;
+        }
+      }
+      const handoff =
+        sum.lastHandoffUrl && sum.lastHandoffAtMs && c.nowMs - sum.lastHandoffAtMs <= BRAIN_PENDING_TTL_MS
+          ? sum.lastHandoffUrl
+          : null;
+      if (handoff) {
+        return reply(
+          c,
+          'delivery_find',
+          [
+            P(
+              `Seguimos con *${shop.nombre}*. El delivery se confirma en su asistente (dirección y tarifa publicada):`,
+              handoff,
+              dest?.label
+                ? `Si quieres, también puedo revisar con lo publicado usando *${dest.label}* — dime un sector más preciso si hace falta.`
+                : `Si prefieres, dime tu sector o dirección y te digo lo que tiene publicado de delivery (sin inventar tarifas).`,
+            ),
+          ],
+          { skipCompose: true, memoryPatch: { activeRestaurant: shop, lastRestaurants: keepList(c, shop) } },
+        );
+      }
+      return deliveryFlow(c, shop, dest, { fresh: Boolean(dest), pendingTopic: 'delivery_find' });
     }
   }
 
@@ -3070,7 +4195,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
   }
 
   const liveActive = activeRef(c);
-  const otherMentioned = knownRefs.find((r) => r.id !== liveActive?.id && mentionsRestaurant(t, r.nombre));
+  const otherMentioned = seenRefsOf(c).find((r) => r.id !== liveActive?.id && mentionsRestaurant(t, r.nombre));
   const menuRef = otherMentioned ?? activeRef(c);
   const searchish =
     (tr0.topic === 'search_food' || tr0.topic === 'browse_directory' || tr0.topic === 'open_now') && tr0.cities.length > 0;
@@ -3096,7 +4221,6 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     const named = (sum.lastRestaurants || []).find((r) => mentionsRestaurant(t, r.nombre));
     if (named) return selectRestaurant(c, named);
   }
-
   // We asked where they are to quote a restaurant's delivery: location or address answers it.
   if (pending?.kind === 'delivery' && pending.comercioId) {
     const ref =
@@ -3154,14 +4278,63 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     return nearbyFlow(c, sharedPoint, pending?.kind === 'zone' ? pending : null, true);
   }
 
+  // Router: while we wait for a place, a sentence that asks for something else ("dime qué pizzas tienes",
+  // "quiero hacer el pedido ya") is a NEW request, not an address. The model decides; the geocoder
+  // (code) still validates any place. Unknown verdict → previous behaviour.
+  let notAPlace = false;
+  let placeKind: 'place' | 'request' | 'other' | null = null;
+  if (
+    params.router?.active &&
+    params.router.classifyPlace &&
+    pending?.kind === 'zone' &&
+    pending.near &&
+    !merchantVoice &&
+    t.split(/\s+/).filter(Boolean).length >= 4
+  ) {
+    const lastAssistant = [...memory.turns].reverse().find((x) => x.role === 'assistant')?.text ?? null;
+    const verdict = await params.router.classifyPlace({ text, lastAssistant }).catch(() => null);
+    if (verdict === 'request' || verdict === 'other') {
+      notAPlace = true;
+      placeKind = verdict;
+      params.router.audit?.({ kind: 'router_decision', detail: { source: 'model', decision: 'not_a_place' } });
+    }
+  }
+  // The model says it is a request, not a place: continue THAT request (the location was already
+  // asked once, so a second miss lists restaurants) unless a restaurant is named, in which case the
+  // normal restaurant flows answer.
+  if (notAPlace && placeKind === 'request' && pending?.kind === 'zone') {
+    const namesKnown = knownRefsOf(c).some((r) => mentionsRestaurant(t, r.nombre));
+    const searchy =
+      Boolean(tr0.food) ||
+      (['unknown', 'menu_of', 'contact_of', 'search_food', 'browse_directory', 'delivery_find', 'open_now'] as string[]).includes(tr0.topic);
+    if (!namesKnown && searchy) {
+      const nearTopic = (['search_food', 'open_now', 'delivery_find'] as const).includes(pending.topic as never)
+        ? (pending.topic as 'search_food' | 'open_now' | 'delivery_find')
+        : 'search_food';
+      return locationGate(
+        c,
+        nearTopic,
+        {
+          category: tr0.food?.category ?? pending.category ?? null,
+          query: tr0.food?.query ?? pending.query ?? null,
+          openOnly: nearTopic === 'open_now' || pending.openOnly,
+        },
+        tr0.food?.label ?? pending.query ?? null,
+      );
+    }
+  }
+
   // A typed address / sector in answer to "where are you?" (or clearly describing a place).
   if (
+    !notAPlace &&
     pending?.kind === 'zone' &&
     t.length <= 200 &&
     (pending.near || looksLikeAddress(text)) &&
     !CITY_ONLY(t, tr0.cities) &&
     // A greeting, filler or mis-heard voice note is not an address: never send it to the geocoder.
     looksLikePlaceAnswer(text) &&
+    // Router: an intent gate BEFORE the geocoder — the classifier already knows this is a greeting.
+    !(params.router?.active && tr0.topic === 'greeting') &&
     // "pizza cerca de mí" is a NEW request (it asks for the location again), not a place.
     !(NEAR_ME.test(t) && tr0.topic !== 'unknown')
   ) {
@@ -3196,7 +4369,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
         });
       }
     }
-    if (pending.kind === 'zone' && (tr0.topic === 'unknown' || tr0.topic === 'coverage' || tr0.topic === 'how_start') && t.length <= 60) {
+    if (!notAPlace && pending.kind === 'zone' && (tr0.topic === 'unknown' || tr0.topic === 'coverage' || tr0.topic === 'how_start') && t.length <= 60) {
       const zone = extractCities(t)[0] || cleanName(text) || null;
       if (zone) {
         const topic = (['search_food', 'browse_directory', 'open_now', 'delivery_find'] as const).includes(pending.topic as never)
@@ -3244,10 +4417,18 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
 
   // Ordinal pick from a list we just showed ("la segunda", "2").
   const last = sum.lastRestaurants || [];
-  if (!merchantVoice && last.length && (/\b(la |el )?(primera|primero|segunda|segundo|tercera|tercero)\b/.test(t) || /^[1-5]$/.test(t.trim()))) {
-    const idx = /primer|^1$/.test(t) ? 0 : /segund|^2$/.test(t) ? 1 : /tercer|^3$/.test(t) ? 2 : Number(t.trim()) - 1;
+  // Router on: also "el número 1", "la 2", "opción 3", and a restaurant named by a word only it has.
+  const ordNum = params.router?.active && t.length <= 60 ? /\b(?:numero|opcion|el|la|#)\s*([1-5])\b/.exec(t) : null;
+  if (!merchantVoice && last.length && (/\b(la |el )?(primera|primero|segunda|segundo|tercera|tercero)\b/.test(t) || /^[1-5]$/.test(t.trim()) || ordNum)) {
+    const idx = ordNum
+      ? Number(ordNum[1]) - 1
+      : /primer|^1$/.test(t) ? 0 : /segund|^2$/.test(t) ? 1 : /tercer|^3$/.test(t) ? 2 : Number(t.trim()) - 1;
     const pick = last[idx] || last[0];
     if (pick) return selectRestaurant(c, pick);
+  }
+  if (!merchantVoice && params.router?.active && last.length > 1 && t.length <= 60) {
+    const byWord = uniquePartialMatch(last, t);
+    if (byWord) return selectRestaurant(c, byWord);
   }
 
   // Bare digit with no open question: never invent a menu — ask naturally.
@@ -3316,7 +4497,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     };
     let geo = recentGeo(c);
     if (!geo && looksLikeAddress(text)) geo = await geocodeAddress(text);
-    if (!geo) return askLocation(c, nearTopic, extra);
+    if (!geo) return askLocationOnce(c, nearTopic, extra);
     return nearbyFlow(c, geo, { kind: 'zone', near: true, topic: nearTopic, atMs: c.nowMs, ...extra });
   }
 
@@ -3523,13 +4704,20 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     case 'official_number':
     case 'how_start':
     case 'no_app':
-    case 'vs_apps':
     case 'order_by_chat':
+    case 'order_howto': {
+      // Router: when we already know WHICH restaurant they mean, redirect there with context.
+      if (params.router?.active) {
+        const redirect = await orderRedirectFlow(c, topic);
+        if (redirect) return finish(redirect);
+      }
+      return finish(staticTopic(c, topic));
+    }
+    case 'vs_apps':
     case 'support_info':
     case 'sensitive':
     case 'order_issue':
     case 'link_broken':
-    case 'order_howto':
     case 'consumer_howto':
       return finish(staticTopic(c, topic));
     default:

@@ -20,6 +20,7 @@ import {
   detectReset,
   isRestaurantListAsk,
   mentionsRestaurant,
+  uniquePartialMatch,
   wantsCheap,
   wantsDeliveryFilter,
   wantsOthers,
@@ -193,8 +194,22 @@ export function planTurn(i: PlanInput): TurnPlan | null {
   const { t, text } = i;
   if (i.hasCoords || !t) return null;
   if (BLOCKED_TOPICS.has(i.tr.topic)) return null;
-  // "pricing"/"register" only when the person really talks about the platform.
-  if ((i.tr.topic === 'pricing' || i.tr.topic === 'register' || i.tr.topic === 'feature') && PLATFORM_WORDS.test(t)) return null;
+  // Platform topics must never start a food search. Register / what_is / how_start / … are blocked
+  // outright (G-02: visitor or keyword "tengo una empanadería…" used to fall into a diner gate).
+  // pricing/feature stay gated by PLATFORM_WORDS: the keyword classifier also tags diner lines that
+  // say "precios" ("no me muestres productos ni precios", "compara sus precios") as pricing.
+  if (
+    i.tr.topic === 'register' ||
+    i.tr.topic === 'what_is' ||
+    i.tr.topic === 'how_start' ||
+    i.tr.topic === 'no_app' ||
+    i.tr.topic === 'vs_apps' ||
+    i.tr.topic === 'assistant_info' ||
+    i.tr.topic === 'example_menu'
+  ) {
+    return null;
+  }
+  if ((i.tr.topic === 'pricing' || i.tr.topic === 'feature') && PLATFORM_WORDS.test(t)) return null;
 
   const food = cleanFood(i.tr.food);
   const prevKey = foodKey(i.task?.food) || fold(i.foodHint ?? '');
@@ -244,8 +259,10 @@ export function planTurn(i: PlanInput): TurnPlan | null {
     return mk('compare', ['compare']);
   }
 
-  // The person named a restaurant we know: that is a pick, not a search (unless they drop it/reset).
-  const namesKnown = i.known.some((r) => mentionsRestaurant(t, r.nombre));
+  // The person named a restaurant we know (full name or a unique short form like "QA Burger"):
+  // that is a pick, not a search (unless they drop it/reset).
+  const namesKnown =
+    i.known.some((r) => mentionsRestaurant(t, r.nombre)) || Boolean(uniquePartialMatch(i.known, t));
   if (namesKnown && !exclusion && !reset && !directoryWide && !wanted.all) return null;
   // A question about ONE restaurant's delivery is answered from that restaurant.
   const listAsk = isRestaurantListAsk(t) || (REST_PLURAL.test(t) && /\b(?:dame|dime|busca\w*|muestr\w*|quiero|hay|lista\w*|cuales|pasame|recomiend\w*|revisa\w*)\b/.test(t));
@@ -256,16 +273,43 @@ export function planTurn(i: PlanInput): TurnPlan | null {
   if (directoryWide || (wanted.all && (isRestNoun || food))) reasons.push('directory');
   if (listAsk && (wanted.count != null || wanted.all || others || recommend || food || zone || hasTask)) reasons.push('list');
   if (reset && (food || zone || isRestNoun)) reasons.push('reset');
-  if (food && foodChanged && (SWITCH_MARK.test(t) || isRestNoun || (i.tr.topic === 'search_food' && !i.active))) reasons.push('food_switch');
+  // "cuánto sería el total de dos hamburguesas" / "2 de las más baratas en QA Burger" after a pizza
+  // detour is an ORDER, not a new directory search (G-03). Continuity / menu totals handle it.
+  const orderOrTotal =
+    /\b(total|subtotal|cuanto (?:seria|serian|me sale|me salen|salen|saldria)|suma|calcula)\b/.test(t) ||
+    (/\b(?:\d{1,2}|dos|tres|cuatro|cinco)\s+(?:\w+\s+){0,3}(?:hamburgues|pizza|arepa|empanad|lomito|perro|salchi|mas barat|mas economic)\w*\b/.test(t) &&
+      /\b(pido|quiero|pedir|delivery|de esas|con delivery|cuanto|sale|salen)\b/.test(t)) ||
+    (/\b(?:\d{1,2}|dos|tres|cuatro|cinco)\s+de\s+las?\s+mas\s+barat\w*\b/.test(t) &&
+      /\b(pido|quiero|pedir|sale|salen|cuanto)\b/.test(t));
+  // A named known restaurant + order/total wins over any search reason (including cheap ranking).
+  if (namesKnown && orderOrTotal && !directoryWide && !wanted.all) return null;
+  if (
+    food &&
+    foodChanged &&
+    !orderOrTotal &&
+    (SWITCH_MARK.test(t) || isRestNoun || (i.tr.topic === 'search_food' && !i.active))
+  ) {
+    reasons.push('food_switch');
+  }
   // The same food said again with a change marker ("ahora quiero pizzas") is still a new search.
-  if (food && !foodChanged && hasTask && SWITCH_MARK.test(t) && SEARCH_TOPICS.has(i.tr.topic)) reasons.push('food_restated');
+  if (food && !foodChanged && !orderOrTotal && hasTask && SWITCH_MARK.test(t) && SEARCH_TOPICS.has(i.tr.topic)) {
+    reasons.push('food_restated');
+  }
   // "Busco pizzas en Caracas": a food and a city is a search of the directory, whatever we were on.
-  if (food && zone && i.tr.topic === 'search_food') reasons.push('food_city');
-  if (exclusion && (hasTask || isRestNoun)) reasons.push('exclusion');
-  if (others && hasTask) reasons.push('others');
+  if (food && zone && !orderOrTotal && i.tr.topic === 'search_food') reasons.push('food_city');
+  if (exclusion && (hasTask || isRestNoun) && !orderOrTotal) reasons.push('exclusion');
+  if (others && hasTask && !orderOrTotal) reasons.push('others');
   // "las 3 hamburguesas más baratas" inside a restaurant is a product question: price/delivery only
   // drive a SEARCH when a city or the word restaurants is there (or nothing is open).
-  if ((cheap || deliveryFilter) && food && SEARCH_TOPICS.has(i.tr.topic) && (zone || isRestNoun || (!i.active && (i.hasPlace || hasTask)))) reasons.push('criteria');
+  if (
+    (cheap || deliveryFilter) &&
+    food &&
+    !orderOrTotal &&
+    SEARCH_TOPICS.has(i.tr.topic) &&
+    (zone || isRestNoun || (!i.active && (i.hasPlace || hasTask)))
+  ) {
+    reasons.push('criteria');
+  }
   if (!reasons.length) return null;
   return mk('search', reasons);
 }

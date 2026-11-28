@@ -13,6 +13,7 @@
 import { resolveChatbotModelPair } from '../../../chat/_lib/models';
 import { buildThinkingConfigForModel } from '../../../chat/_lib/thinking';
 import { WA_MASTER_TURN_CAP } from '../memory';
+import { modelCallAllowed, recordModelCall } from '../router/metrics';
 import type { WaMasterIdentity, WaMasterMemory } from '../types';
 
 /** Low temperature: compose must stay close to the verified draft (deterministic wording). */
@@ -55,7 +56,7 @@ const trimUrl = (u: string) => u.replace(/[.,;:!?]+$/, '');
  * The composed text may only contain what the draft (or the user) already contained:
  * same links, no new numbers, no new bold names, no menus, no credential asks.
  */
-export function validateComposed(drafts: string[], composed: string, userText: string): boolean {
+export function validateComposed(drafts: string[], composed: string, userText: string, knownNames: string[] = []): boolean {
   const out = composed.trim();
   if (out.length < 8 || out.length > 1400) return false;
   const base = drafts.join('\n');
@@ -70,7 +71,11 @@ export function validateComposed(drafts: string[], composed: string, userText: s
   const outNoUrl = out.replace(URL_RE, ' ');
   for (const n of outNoUrl.match(NUM_RE) || []) if (!known.has(n.replace(',', '.'))) return false;
 
-  const knownText = fold(base + ' ' + userText);
+  // A bold name is a claim that the business/product EXISTS: it may only come from the verified draft
+  // or from names the system itself knows (restaurants already shown, the person's own businesses).
+  // A name that appears only in the person's message is NOT verified: echoing it in bold would bless
+  // a business that may not exist.
+  const knownText = fold(base + ' ' + knownNames.join(' '));
   for (const m of out.matchAll(BOLD_RE)) {
     if (!knownText.includes(fold(m[1]))) return false;
   }
@@ -108,11 +113,13 @@ const SYSTEM = [
   '6. Si el borrador manda al panel pero lo que el usuario pidió se puede hacer con el asistente del negocio (p. ej. cambiar la foto de un producto), da prioridad al asistente del negocio y menciona el panel solo como alternativa.',
   '7. Corto: 1 a 4 frases, más listas con viñetas si el borrador trae listas (mantén esas viñetas y sus enlaces tal cual). Máximo 2 emojis. Usa *negrita* de WhatsApp solo para nombres que ya vengan en el borrador.',
   '8. Nunca pidas contraseñas, códigos ni claves. No digas que eres una IA ni hables de "borrador" o "hechos".',
-  '9. Devuelve únicamente el texto del mensaje para enviar.',
+  '9. Si la persona nombra un negocio o restaurante que NO aparece en el borrador, no confirmes que existe ni lo pongas en negrita: dile que no lo ves entre los que conoces y pregunta, con una sola pregunta, a cuál se refiere o en qué zona está.',
+  '10. Devuelve únicamente el texto del mensaje para enviar.',
 ].join('\n');
 
 export async function geminiCompose(input: ComposeInput, env: NodeJS.ProcessEnv = process.env): Promise<string[] | null> {
   if (!composeEnabled(env)) return null;
+  if (!modelCallAllowed()) return null; // router pilot safe mode: keep the deterministic draft
   const apiKey = (env.GEMINI_API_KEY || '').trim();
   const models = resolveChatbotModelPair({
     primaryRaw: env.PLATFORM_WA_MASTER_COMPOSE_MODEL || env.CHATBOT_GEMINI_MODEL,
@@ -139,6 +146,7 @@ export async function geminiCompose(input: ComposeInput, env: NodeJS.ProcessEnv 
   for (const model of [models.model, models.modelFallback]) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), input.timeoutMs ?? 9_000);
+    const started = Date.now();
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
@@ -157,12 +165,23 @@ export async function geminiCompose(input: ComposeInput, env: NodeJS.ProcessEnv 
         }),
       });
       if (!res.ok) {
+        recordModelCall({ label: 'compose', model, ms: Date.now() - started, tokensIn: null, tokensOut: null, ok: false, status: res.status });
         if (model === models.modelFallback) return null;
         continue;
       }
       const json = (await res.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
       };
+      recordModelCall({
+        label: 'compose',
+        model,
+        ms: Date.now() - started,
+        tokensIn: json.usageMetadata?.promptTokenCount ?? null,
+        tokensOut: json.usageMetadata?.candidatesTokenCount ?? null,
+        ok: true,
+        status: res.status,
+      });
       const text = (json.candidates?.[0]?.content?.parts || [])
         .filter((p) => !p.thought && typeof p.text === 'string')
         .map((p) => p.text!.trim())
@@ -171,6 +190,7 @@ export async function geminiCompose(input: ComposeInput, env: NodeJS.ProcessEnv 
       if (!text) return null;
       return [text];
     } catch {
+      recordModelCall({ label: 'compose', model, ms: Date.now() - started, tokensIn: null, tokensOut: null, ok: false, status: 0 });
       if (model === models.modelFallback) return null;
     } finally {
       clearTimeout(timer);
@@ -189,5 +209,12 @@ export async function composeNatural(
   const out = await compose(input).catch(() => null);
   if (!out || !out.length) return null;
   const text = out.join('\n\n').trim();
-  return validateComposed(drafts, text, input.userText) ? [text] : null;
+  const sum = input.memory.summary;
+  const knownNames = [
+    ...(sum.lastRestaurants || []).map((r) => r.nombre),
+    ...(sum.seenRestaurants || []).map((r) => r.nombre),
+    ...(sum.activeRestaurant ? [sum.activeRestaurant.nombre] : []),
+    ...input.identity.comercios.map((s) => s.publicName),
+  ];
+  return validateComposed(drafts, text, input.userText, knownNames) ? [text] : null;
 }

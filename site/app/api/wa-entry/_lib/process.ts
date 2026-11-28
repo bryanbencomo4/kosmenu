@@ -1,6 +1,16 @@
 import { isAllowlisted, isMasterPilotAllowlisted, type WaEntryConfig } from './config';
 import { loadWaMasterIdentity } from '../../wa-master/_lib/identity-loader';
 import type { WaMasterIdentitySource } from '../../wa-master/_lib/identity-loader';
+import type { WaMasterIdentity } from '../../wa-master/_lib/types';
+import { routerActiveFor } from '../../wa-master/_lib/router/flags';
+import { loadIdentityForRouter } from '../../wa-master/_lib/router/identity-router';
+import { buildTurnScope, type RouterIdentityStatus, type WaMasterRouterTurn } from '../../wa-master/_lib/router/scope';
+import { routerKilled } from '../../wa-master/_lib/router/flags';
+import { routerBreakerState, runWithRouterTurn, summarizeCalls, type ModelCallRecord } from '../../wa-master/_lib/router/metrics';
+import { hashDigits } from '../../wa-master/_lib/security/audit';
+import { geminiClassifyPlace, geminiRouterInterpret, routerModelEnabled, type PlaceClassifyFn, type RouterModelFn, type VisitorModelFn, geminiVisitorInterpret } from '../../wa-master/_lib/router/gemini-interpret';
+import { createAuditSink } from '../../wa-master/_lib/security/audit';
+import type { WaSecurityKv } from '../../wa-master/_lib/security/kv';
 import {
   normalizeWaInboundPayload,
   type WaNormalizedEvent,
@@ -30,6 +40,7 @@ import type { WaMasterDiscoveryCtx, WaMasterDiscoveryExecute } from '../../wa-ma
 import type { AdminMenuLoader } from '../../wa-master/_lib/specialists/admin';
 import { isPlatformWaAutoReplyAllowed } from './auto-reply-policy';
 import { understandInboundWaMedia } from './inbound-media';
+import { tryCaptureQaWaTurn } from '../../_lib/qa-wa-capture';
 import {
   appendInboxMessage,
   upsertInboxConversationOnInbound,
@@ -82,6 +93,12 @@ export type ProcessWaEntryParams = {
   masterLoadMenu?: AdminMenuLoader;
   masterOrchestratorDeps?: WaMasterOrchestratorDeps;
   masterIdentitySource?: WaMasterIdentitySource | null;
+  /** Durable store for router confirmations/audit (service-role). Absent → in-process only. */
+  masterSecurityKv?: WaSecurityKv;
+  /** Router intent interpreter override (tests). Default: Gemini when enabled. */
+  masterRouterInterpret?: RouterModelFn;
+  masterRouterClassifyPlace?: PlaceClassifyFn;
+  masterRouterInterpretVisitor?: VisitorModelFn;
   /** Waits (ms) before giving up on the per-chat send lock. Default [250, 500, 1000]; tests shorten it. */
   sendLockWaitsMs?: number[];
 };
@@ -409,6 +426,9 @@ async function processWaEntryEventInner(
       masterLoadMenu: params.masterLoadMenu,
       masterOrchestratorDeps: params.masterOrchestratorDeps,
       masterIdentitySource: params.masterIdentitySource,
+      masterSecurityKv: params.masterSecurityKv,
+      masterRouterInterpret: params.masterRouterInterpret,
+      masterRouterClassifyPlace: params.masterRouterClassifyPlace,
       sendLockWaitsMs: params.sendLockWaitsMs,
     });
   }
@@ -484,6 +504,10 @@ async function processMasterAssistantBranch(params: {
   masterLoadMenu?: AdminMenuLoader;
   masterOrchestratorDeps?: WaMasterOrchestratorDeps;
   masterIdentitySource?: WaMasterIdentitySource | null;
+  masterSecurityKv?: WaSecurityKv;
+  masterRouterInterpret?: RouterModelFn;
+  masterRouterClassifyPlace?: PlaceClassifyFn;
+  masterRouterInterpretVisitor?: VisitorModelFn;
   sendLockWaitsMs?: number[];
 }): Promise<WaEntryProcessResult> {
   const { config, store, sender, event, nowMs } = params;
@@ -559,22 +583,64 @@ async function processMasterAssistantBranch(params: {
 
   // Production identity: live catalog only (no contract fixtures). Tests may inject catalog.
   const hasLiveIdentity = Boolean(params.masterIdentitySource || params.masterIdentityCatalog?.length);
-  const identity =
-    params.masterIdentityCatalog && params.masterIdentityCatalog.length
-      ? resolveWaMasterIdentity({
-          fromDigits: event.fromDigits,
-          catalog: params.masterIdentityCatalog,
-        })
-      : await loadWaMasterIdentity({
-          fromDigits: event.fromDigits,
-          source: params.masterIdentitySource ?? null,
-          includeFixtures: !hasLiveIdentity,
-        });
+  // Intelligent router: only when the switch is on AND this number is in the router allowlist.
+  let routerOn = routerActiveFor(masterConfig, event.fromDigits);
+  if (routerOn) {
+    // Runtime kill switch (no deploy needed): while it is engaged, or if it cannot be checked, this
+    // turn uses the previous behaviour.
+    const kill = await routerKilled(params.masterSecurityKv, nowMs);
+    if (kill.killed) {
+      routerOn = false;
+      console.warn('[wa-router] killed', { id: hashDigits(event.fromDigits), reason: kill.reason });
+    }
+  }
+  let routerStatus: RouterIdentityStatus = 'ok';
+  let identity: WaMasterIdentity;
+  if (params.masterIdentityCatalog && params.masterIdentityCatalog.length) {
+    identity = resolveWaMasterIdentity({
+      fromDigits: event.fromDigits,
+      catalog: params.masterIdentityCatalog,
+    });
+  } else if (routerOn && params.masterIdentitySource) {
+    const checked = await loadIdentityForRouter({
+      fromDigits: event.fromDigits,
+      source: params.masterIdentitySource,
+    });
+    identity = checked.identity;
+    routerStatus = checked.status;
+  } else {
+    identity = await loadWaMasterIdentity({
+      fromDigits: event.fromDigits,
+      source: params.masterIdentitySource ?? null,
+      includeFixtures: !hasLiveIdentity,
+    });
+  }
+  const routerTurn: WaMasterRouterTurn | undefined = routerOn
+    ? {
+        active: true,
+        scope: buildTurnScope({ channel: 'whatsapp', identity, identityStatus: routerStatus }),
+        interpret:
+          params.masterRouterInterpret ??
+          (routerModelEnabled(process.env)
+            ? (input) => geminiRouterInterpret(input, process.env)
+            : undefined),
+        classifyPlace:
+          params.masterRouterClassifyPlace ??
+          (routerModelEnabled(process.env) ? (input) => geminiClassifyPlace(input, process.env) : undefined),
+        interpretVisitor:
+          params.masterRouterInterpretVisitor ??
+          (routerModelEnabled(process.env) ? (input) => geminiVisitorInterpret(input, process.env) : undefined),
+        audit: createAuditSink({ fromDigits: event.fromDigits, kv: params.masterSecurityKv, nowMs: () => nowMs }),
+      }
+    : undefined;
 
   let orchestratorFailed = false;
   let orch: Awaited<ReturnType<typeof runWaMasterOrchestrator>>;
+  let turnCalls: ModelCallRecord[] = [];
+  let turnSkipped = 0;
+  const turnStartedMs = Date.now();
   try {
-  orch = await runWaMasterOrchestrator(
+  const runOrch = () => runWaMasterOrchestrator(
     {
       fromDigits: event.fromDigits,
       text: event.text,
@@ -583,6 +649,7 @@ async function processMasterAssistantBranch(params: {
       identity,
       memory,
       forceDeterministic: false,
+      ...(routerTurn ? { router: routerTurn } : {}),
     },
     masterConfig,
     {
@@ -599,6 +666,15 @@ async function processMasterAssistantBranch(params: {
         (masterConfig.simulateAgent || !masterConfig.allowGemini),
     },
   );
+  if (routerTurn) {
+    // Router pilot turn: collect model telemetry (and honour safe mode) for this turn only.
+    const run = await runWithRouterTurn(runOrch);
+    orch = run.result;
+    turnCalls = run.calls;
+    turnSkipped = run.skipped;
+  } else {
+    orch = await runOrch();
+  }
   } catch (err) {
     // The brain/specialists threw (bug, tool outage): answer with a safe fallback instead of a 500,
     // which would have dropped the message. Nothing from this turn is persisted.
@@ -621,6 +697,29 @@ async function processMasterAssistantBranch(params: {
       dedupeKey: `wa-master:fallback:${event.fromDigits}:${event.messageId}`,
       voiceScript: null,
     };
+  }
+
+  if (routerTurn) {
+    // One structured line per pilot turn: decisions, redirections, errors, latency, tokens.
+    // No message text, no replies, no phone number (hashed), no keys.
+    const s = summarizeCalls(turnCalls);
+    console.info('[wa-router] turn', {
+      id: hashDigits(event.fromDigits),
+      msg: String(event.messageId).slice(0, 12),
+      intent: orch.intents?.[0] ?? null,
+      specialist: orch.specialist ?? null,
+      mode: orch.mode,
+      identity: routerStatus,
+      fallback: orch.mode === 'fallback' || orchestratorFailed,
+      orchestratorFailed,
+      safeMode: turnSkipped > 0,
+      skippedModelCalls: turnSkipped,
+      redirected: (orch.toolsUsed || []).some((t) => String(t).startsWith('handoff_')),
+      tools: (orch.toolsUsed || []).slice(0, 8),
+      ms: Date.now() - turnStartedMs,
+      ...s,
+      breaker: routerBreakerState(),
+    });
   }
 
   // Write-back happens AFTER the reply is out (see persistMemory calls below). Saving first meant a failed
@@ -711,6 +810,28 @@ async function processMasterAssistantBranch(params: {
   storeOps = dispatched.metrics.storeOps;
   // Not answered (send failed / lock busy) → the provider retries from the previous memory; don't advance it.
   if (dispatched.action !== 'error') await persistMemory();
+
+  // QA lab capture (opt-in QA_WA_CAPTURE=1 + isolation; never on Vercel Production).
+  if (dispatched.action === 'replied' && dispatched.replies.length) {
+    const toolsUsed = (orch.toolsUsed || []).map(String);
+    tryCaptureQaWaTurn({
+      fromDigits: event.fromDigits,
+      userMessage: event.text,
+      assistantReply: dispatched.replies.map((r) => r.text).join('\n'),
+      assistant: 'wa_master',
+      intentDetected: orch.intents?.[0] ?? null,
+      intents: orch.intents || [],
+      toolsUsed,
+      handoffs: toolsUsed.filter((t) => t.startsWith('handoff_') || t.includes('handoff')),
+      operationResult: orch.mode || dispatched.reason || null,
+      latencyMs:
+        dispatched.metrics.repliedAtMs != null
+          ? dispatched.metrics.repliedAtMs - dispatched.metrics.receivedAtMs
+          : Date.now() - nowMs,
+      source: 'wa-entry',
+      messageId: event.messageId,
+    });
+  }
 
   // Optional voice note (best-effort; text already sent).
   if (

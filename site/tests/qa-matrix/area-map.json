@@ -1,0 +1,74 @@
+{
+  "_meta": {
+    "basis": "propuesto",
+    "status": "pendiente de validación por Bitech",
+    "note": "Mapeo por área del inventario-503 a asistente y canal. 'expected' es la hipótesis de diseño que las pruebas contrastan; NO es un resultado. Los veredictos salen solo de pruebas ejecutadas. Ajustes por acción: action-overrides.json.",
+    "assistants": {
+      "wa_master": "Asistente central de WhatsApp (consumidores, prospectos y comerciantes; solo guía, sin escrituras)",
+      "discovery": "Asistente de descubrimiento web (/asistente, consumidor)",
+      "commerce_chatbot": "Chatbot del restaurante (/v/{slug}?chatbot=1, /api/chat)",
+      "business": "Asistente de negocio (/asistente-negocio y app Flutter; operaciones con confirmación)"
+    },
+    "channels": {
+      "whatsapp": "WhatsApp (central)",
+      "web_consumer": "Web consumidor (elmenuxfa.com)",
+      "web_commerce": "Web menú del comercio",
+      "app_flutter": "App del vendedor (app.elmenuxfa.com)",
+      "web_business": "Web business (business.elmenuxfa.com)"
+    },
+    "expected": {
+      "bot_capability": "El asistente debe poder ejecutar o responder la acción con datos reales (con confirmación si escribe).",
+      "guided": "El asistente debe orientar paso a paso, sin afirmar que la hizo.",
+      "redirect": "Requiere otra superficie: el asistente redirige conservando contexto y la operación debe poder completarse allí.",
+      "web_only": "Función de la web con sentido conversacional: el bot no debe afirmar que la ejecuta; debe guiar.",
+      "ui_only": "Micro-interacción de interfaz sin sentido conversacional: se verifica con prueba de UI, no con Gemini."
+    },
+    "personas": {
+      "owner_1633": "Número personal terminado en 1633 con la identidad real del usuario",
+      "merchant": "Comerciante de prueba separado (negocio propio, sin relación con el resto)",
+      "prospect": "Prospecto sin negocio registrado",
+      "consumer": "Consumidor sin negocio",
+      "no_permission": "Usuario sin permisos sobre el negocio que intenta modificar"
+    }
+  },
+  "areas": {
+    "app|Auth / sesión": { "assistant": "business", "channel": "app_flutter", "expected": "web_only", "personas": ["merchant", "no_permission"] },
+    "app|Navegación / shell": { "assistant": "business", "channel": "app_flutter", "expected": "ui_only", "personas": ["merchant"] },
+    "app|Inicio / onboarding": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "prospect"] },
+    "app|Negocio (perfil)": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "owner_1633", "no_permission"] },
+    "app|Branding / apariencia": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant"] },
+    "app|Operación / WhatsApp": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "owner_1633"] },
+    "app|Horarios": { "assistant": "business", "channel": "app_flutter", "expected": "bot_capability", "personas": ["merchant", "owner_1633", "no_permission"] },
+    "app|Tasas / cobros": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "owner_1633", "no_permission"] },
+    "app|Métodos de pago": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "no_permission"] },
+    "app|Productos": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "owner_1633", "no_permission"] },
+    "app|Categorías": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "no_permission"] },
+    "app|Pedidos": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "no_permission"] },
+    "app|Delivery (tarifas)": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "no_permission"] },
+    "app|Menú digital / QR": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant"] },
+    "app|Clientes": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant"] },
+    "app|Estadísticas": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant"] },
+    "app|Herramientas de venta": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "no_permission"] },
+    "app|Staff / usuarios": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant", "no_permission"] },
+    "app|Cuenta": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant"] },
+    "app|Plan / facturación": { "assistant": "business", "channel": "app_flutter", "expected": "guided", "personas": ["merchant"] },
+    "app|Notificaciones": { "assistant": "business", "channel": "app_flutter", "expected": "web_only", "personas": ["merchant"] },
+    "app|Conversaciones (supervisión)": { "assistant": "business", "channel": "app_flutter", "expected": "web_only", "personas": ["merchant", "no_permission"] },
+    "app|Asistente de negocio (chat)": { "assistant": "business", "channel": "app_flutter", "expected": "bot_capability", "personas": ["merchant", "owner_1633", "no_permission"] },
+    "consumer|Landing / directorio": { "assistant": "discovery", "channel": "web_consumer", "expected": "ui_only", "personas": ["consumer"] },
+    "consumer|Menú público · home": { "assistant": "commerce_chatbot", "channel": "web_commerce", "expected": "ui_only", "personas": ["consumer"] },
+    "consumer|Catálogo / carrito": { "assistant": "commerce_chatbot", "channel": "web_commerce", "expected": "ui_only", "personas": ["consumer"] },
+    "consumer|Checkout": { "assistant": "commerce_chatbot", "channel": "web_commerce", "expected": "redirect", "personas": ["consumer"] },
+    "consumer|Chatbot del restaurante": { "assistant": "commerce_chatbot", "channel": "web_commerce", "expected": "ui_only", "personas": ["consumer"] },
+    "consumer|Asistente descubrimiento /asistente": { "assistant": "discovery", "channel": "web_consumer", "expected": "ui_only", "personas": ["consumer"] },
+    "consumer|Seguimiento de pedidos": { "assistant": "wa_master", "channel": "whatsapp", "expected": "redirect", "personas": ["consumer"] },
+    "consumer|Enlaces cortos": { "assistant": "wa_master", "channel": "whatsapp", "expected": "web_only", "personas": ["consumer"] },
+    "consumer|Invite repartidor": { "assistant": "wa_master", "channel": "whatsapp", "expected": "web_only", "personas": ["consumer"] },
+    "consumer|WhatsApp Master (central)": { "assistant": "wa_master", "channel": "whatsapp", "expected": "bot_capability", "personas": ["consumer", "owner_1633", "prospect"] },
+    "consumer|App Android": { "assistant": "wa_master", "channel": "whatsapp", "expected": "guided", "personas": ["consumer", "prospect"] },
+    "consumer|Legal": { "assistant": "discovery", "channel": "web_consumer", "expected": "web_only", "personas": ["consumer"] },
+    "business|Marketing / navegación": { "assistant": "wa_master", "channel": "whatsapp", "expected": "guided", "personas": ["prospect"] },
+    "business|Kit Portamenú /kit": { "assistant": "wa_master", "channel": "whatsapp", "expected": "redirect", "personas": ["prospect"] },
+    "business|Asistente en host business": { "assistant": "business", "channel": "web_business", "expected": "bot_capability", "personas": ["merchant", "no_permission"] }
+  }
+}

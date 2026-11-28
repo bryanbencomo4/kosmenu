@@ -1,3 +1,4 @@
+import { assertQaCommerceWriteAllowed } from '../../_lib/qa-isolation';
 import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import type { BusinessShop } from './auth';
 import { appendBusinessAudit } from './audit';
@@ -177,6 +178,20 @@ export async function listMenu(shop: BusinessShop): Promise<BusinessToolResult> 
         : `Aquí está el menú de *${shop.nombre}* ${status}\n\n${cats} categorí${cats === 1 ? 'a' : 'as'} · ${n} producto${n === 1 ? '' : 's'}.\nDesliza cada fila o toca *Ver* — y toca un plato para gestionarlo 👇`,
     productsSample: mapProductsSample(products),
     menuView,
+  };
+}
+
+/** Solo categorías (H2 lectura). */
+export async function listCategories(shop: BusinessShop): Promise<BusinessToolResult> {
+  const categories = await loadCategories(shop.comercioId);
+  if (!categories.length) {
+    return {
+      text: `Todavía no hay categorías en *${shop.nombre}*. ¿Creamos una?`,
+    };
+  }
+  const lines = categories.map((c) => `• ${c.nombre}`).join('\n');
+  return {
+    text: `Categorías de *${shop.nombre}*:\n${lines}`,
   };
 }
 
@@ -673,6 +688,17 @@ export async function applyConfirm(params: {
       text: hardFail
         ? `No pude aplicar el cambio (${hardFail}). Genera una propuesta nueva.`
         : 'La confirmación no es válida para tu sesión o negocio. Pide el cambio otra vez.',
+    };
+  }
+
+  try {
+    assertQaCommerceWriteAllowed(matchedShop.comercioId);
+  } catch (e) {
+    return {
+      text:
+        e instanceof Error
+          ? `No puedo aplicar cambios en este comercio bajo aislamiento QA (${e.message}).`
+          : 'No puedo aplicar cambios en este comercio bajo aislamiento QA.',
     };
   }
 

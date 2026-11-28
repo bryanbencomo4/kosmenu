@@ -4,6 +4,7 @@ import { verifyWaEntryWebhook } from '../_lib/auth';
 import { loadWaEntryConfig } from '../_lib/config';
 import { processWaEntryEvent } from '../_lib/process';
 import { getWaEntryRuntime } from '../_lib/runtime';
+import { createSupabaseSecurityKv } from '../../wa-master/_lib/security/kv';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -103,6 +104,7 @@ export async function POST(req: Request) {
       masterQuota: runtimeCtx.master?.quota,
       masterIdentitySource: runtimeCtx.master?.identitySource ?? null,
       masterLoadMenu: runtimeCtx.master?.loadMenu,
+      masterSecurityKv: runtimeCtx.master ? createSupabaseSecurityKv(runtimeCtx.master.client) : undefined,
     });
 
     console.info('[wa-entry] processed', {

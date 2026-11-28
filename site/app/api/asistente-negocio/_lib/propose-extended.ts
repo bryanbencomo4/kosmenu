@@ -1,3 +1,7 @@
+import {
+  assertQaCommerceWriteAllowed,
+  isQaIsolationMode,
+} from '../../_lib/qa-isolation';
 import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import type { BusinessShop } from './auth';
 import { getBusinessAssistantRuntimeConfig, type BusinessAllowedOp } from './config';
@@ -39,6 +43,7 @@ function makeProposal(
   data: Record<string, unknown>,
   summary: string,
 ): BusinessProposalCard {
+  assertQaCommerceWriteAllowed(shop.comercioId);
   const cfg = getBusinessAssistantRuntimeConfig();
   const issued = issueConfirmToken(
     { op, userId, comercioId: shop.comercioId, data },
@@ -52,6 +57,19 @@ function makeProposal(
     details: data,
     panelUrl: cfg.panelUrl,
   };
+}
+
+/** Soft deny text when QA isolation blocks a write proposal. */
+export function qaIsolationDeniedText(shop: BusinessShop): string | null {
+  if (!isQaIsolationMode()) return null;
+  try {
+    assertQaCommerceWriteAllowed(shop.comercioId);
+    return null;
+  } catch (e) {
+    return e instanceof Error
+      ? `Aislamiento QA: no puedo proponer cambios en *${shop.nombre}* (${e.message}).`
+      : `Aislamiento QA: comercio no permitido.`;
+  }
 }
 
 function parsePriceFromText(text: string): number | undefined {
@@ -153,7 +171,14 @@ export async function proposeDeleteProduct(
     .eq('comercio_id', shop.comercioId)
     .order('nombre')
     .limit(Math.max(cfg.maxProductsSample, 300));
-  const match = resolveProductMatch(products || [], productHint);
+  const cleaned = productHint
+    .replace(
+      /\b(elimina(r)?|borra(r)?|quita(r)?|el|la|los|las|producto|plato)\b/gi,
+      ' ',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+  const match = resolveProductMatch(products || [], cleaned || productHint);
   if (match.status === 'ambiguous') {
     return {
       text: `Varios productos parecidos 👀\n${match.candidates
@@ -208,7 +233,14 @@ export async function proposeDeleteCategory(
 ): Promise<BusinessToolResult> {
   if (!canManageCatalog(shop)) return { text: denied('eliminar categorías', shop) };
   const sb = getServiceSupabaseClient();
-  const hint = extractQuotedOrName(userText);
+  const hint =
+    userText
+      .replace(
+        /\b(elimina(r)?|borra(r)?|quita(r)?|la|el|las|los|categoria|categoría|categorias|categorías)\b/gi,
+        ' ',
+      )
+      .replace(/\s+/g, ' ')
+      .trim() || extractQuotedOrName(userText);
   const { data: cats } = await sb
     .from('categorias')
     .select('id,nombre')
@@ -228,6 +260,122 @@ export async function proposeDeleteCategory(
   );
   return {
     text: `¿Eliminamos la categoría *${hit.nombre}*? Solo si no tiene productos.`,
+    proposal,
+  };
+}
+
+function extractRenamePair(text: string): { from?: string; to?: string } {
+  const m =
+    text.match(
+      /\b(?:renombra|cambia(?:r)?(?:\s+el)?\s+nombre(?:\s+de)?|modifica(?:r)?)\s+(?:la\s+)?(?:categor[ií]a\s+)?(.+?)\s+(?:a|por|como)\s+(.+)$/i,
+    ) ||
+    text.match(/\b(?:pasa|deja)\s+(.+?)\s+(?:a|como)\s+["']?([^"']+)["']?\s*$/i);
+  if (!m) return {};
+  return {
+    from: m[1]?.replace(/\b(producto|categor[ií]a)\b/gi, '').trim(),
+    to: m[2]?.trim().replace(/[.“"']+$/g, ''),
+  };
+}
+
+/** Rename / patch product fields — confirmation required before apply. */
+export async function proposeUpdateProduct(
+  userId: string,
+  shop: BusinessShop,
+  userText: string,
+  hint?: { productHint?: string; newName?: string },
+): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('modificar productos', shop) };
+  const cfg = getBusinessAssistantRuntimeConfig();
+  const sb = getServiceSupabaseClient();
+  const pair = extractRenamePair(userText);
+  const productHint = hint?.productHint || pair.from || extractQuotedOrName(userText);
+  const { data: products } = await sb
+    .from('productos')
+    .select('id,nombre,precio,disponible,descripcion')
+    .eq('comercio_id', shop.comercioId)
+    .order('nombre')
+    .limit(Math.max(cfg.maxProductsSample, 300));
+  const match = resolveProductMatch(products || [], productHint);
+  if (match.status === 'ambiguous') {
+    return {
+      text: `Varios productos parecidos 👀\n${match.candidates
+        .map((p) => `• ${p.nombre}`)
+        .join('\n')}\n\nEscribe el nombre exacto.`,
+    };
+  }
+  if (match.status !== 'exact') {
+    return { text: `No encontré ese producto para modificar 🙈\n\nDime el nombre tal cual.` };
+  }
+  const p = match.product;
+  const newName = (hint?.newName || pair.to || '').trim();
+  if (newName.length < 2) {
+    return { text: `*${p.nombre}* — ¿cómo quieres que se llame ahora?` };
+  }
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'update_product',
+    {
+      productId: String(p.id),
+      productName: String(p.nombre),
+      nombre: newName,
+    },
+    `Renombrar ${p.nombre} → ${newName}`,
+  );
+  return {
+    text: `¿Renombramos *${p.nombre}* a *${newName}*? ✏️\n\nConfirma y lo actualizo.`,
+    proposal,
+  };
+}
+
+/** Rename category — confirmation required. */
+export async function proposeUpdateCategory(
+  userId: string,
+  shop: BusinessShop,
+  userText: string,
+  hint?: { categoryHint?: string; newName?: string },
+): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('modificar categorías', shop) };
+  const sb = getServiceSupabaseClient();
+  const pair = extractRenamePair(userText);
+  const categoryHint = hint?.categoryHint || pair.from || extractQuotedOrName(userText);
+  const { data: cats } = await sb
+    .from('categorias')
+    .select('id,nombre')
+    .eq('comercio_id', shop.comercioId)
+    .limit(40);
+  const folded = categoryHint.toLowerCase();
+  const hits = (cats || []).filter(
+    (c) =>
+      String(c.nombre).toLowerCase() === folded ||
+      String(c.nombre).toLowerCase().includes(folded),
+  );
+  if (hits.length > 1) {
+    return {
+      text: `Varias categorías parecidas:\n${hits
+        .map((c) => `• ${c.nombre}`)
+        .join('\n')}\n\n¿Cuál renombramos?`,
+    };
+  }
+  const hit = hits[0];
+  if (!hit) return { text: `No encontré esa categoría 📂` };
+  const newName = (hint?.newName || pair.to || '').trim();
+  if (newName.length < 2) {
+    return { text: `*${hit.nombre}* — ¿cómo quieres que se llame ahora?` };
+  }
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'update_category',
+    {
+      categoryId: String(hit.id),
+      previousName: String(hit.nombre),
+      nombre: newName,
+    },
+    `Renombrar categoría ${hit.nombre} → ${newName}`,
+  );
+  return {
+    text: `¿Renombramos la categoría *${hit.nombre}* a *${newName}*? Confirma.`,
     proposal,
   };
 }

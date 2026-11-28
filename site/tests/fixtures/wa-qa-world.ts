@@ -5,10 +5,20 @@
  * currencies, plus a directory mock that behaves like `search_restaurants` (region / category /
  * query / distance sorting / pagination with total + hasMore, dishes limited to AVAILABLE products).
  */
+import { createHash } from 'node:crypto';
 import fixture from './qa-bladi-menu.json';
 import { buildMenuSnapshot, type LoadMenu, type MenuSnapshot } from '../../app/api/wa-master/_lib/brain/menu';
 import type { WaMasterDiscoveryCard, WaMasterDiscoveryExecute } from '../../app/api/wa-master/_lib/discovery-bridge';
 import { haversineKm } from '../../app/_lib/delivery-config';
+
+/**
+ * Deterministic UUID per QA shop. Required so handoff sanitizeConversationContext
+ * keeps comercioId (it only accepts UUID-shaped ids — same gate as production).
+ */
+export function qaComercioId(key: string): string {
+  const h = createHash('md5').update(`kosmenu-qa:${key}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(12, 15)}-a${h.slice(15, 18)}-${h.slice(18, 30)}`;
+}
 
 type Source = Parameters<typeof buildMenuSnapshot>[0];
 type RawMenu = { comercio: Record<string, unknown>; productos: Array<Record<string, unknown>> };
@@ -64,7 +74,7 @@ const PIZZA_NAMES: Record<string, string> = {
 const BURGER_CAT = (RAW.categorias as Array<{ id: string; nombre: string }>).find((c) => c.nombre === 'HAMBURGUESAS')!.id;
 
 function sourceFor(def: QaShopDef): Source {
-  const id = `qa-${def.key}-0001`;
+  const id = qaComercioId(def.key);
   const tarifas = { ...(RAW.comercio.delivery_tarifas as Record<string, unknown>), enabled: def.delivery };
   const pizza = def.categoria === 'pizzas';
   return {
@@ -138,7 +148,17 @@ function availableNames(snap: MenuSnapshot): string[] {
 /** Behaves like the real `search_restaurants`: city filter, category/query match, distance sort, paging. */
 export const qaDiscovery: WaMasterDiscoveryExecute = async (name, args) => {
   directoryCalls.push({ tool: name, args });
-  const region = args.region ? fold(String(args.region)) : '';
+  const regionRaw = args.region ? fold(String(args.region)) : '';
+  // "Altamira, Caracas" → also try each comma/space part so barrio+city both match (G-09).
+  const regionParts = regionRaw
+    ? [regionRaw, ...regionRaw.split(/[,/|]+/).map((p) => p.trim()).filter((p) => p.length >= 3)]
+    : [];
+  const regionHit = (zona: string, barrio: string) => {
+    if (!regionParts.length) return true;
+    const z = fold(zona);
+    const b = fold(barrio);
+    return regionParts.some((region) => z.includes(region) || region.includes(z) || b.includes(region) || region.includes(b));
+  };
   const lat = typeof args.lat === 'number' ? args.lat : null;
   const lng = typeof args.lng === 'number' ? args.lng : null;
   const q = args.query ? fold(String(args.query)) : '';
@@ -148,7 +168,11 @@ export const qaDiscovery: WaMasterDiscoveryExecute = async (name, args) => {
   const all: WaMasterDiscoveryCard[] = [];
   for (const def of QA_SHOPS) {
     const snap = QA_SNAPS[def.key];
-    if (region && !fold(def.zona).includes(region) && !region.includes(fold(def.zona))) continue;
+    // Match city (zona) OR neighbourhood/sector (barrio): "Altamira" must find shops in Altamira,
+    // Caracas — otherwise discovery returns empty and re-asks the location (G-09).
+    if (!regionHit(def.zona, def.barrio)) {
+      continue;
+    }
     const dishNames = availableNames(snap);
     const nameHit = q && fold(def.nombre).includes(q);
     const dishHit = q && dishNames.some((n) => fold(n).includes(q.replace(/s$/, '')));

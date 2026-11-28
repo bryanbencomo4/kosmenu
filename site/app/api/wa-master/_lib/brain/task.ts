@@ -219,3 +219,19 @@ export function sameSearch(a: WaMasterTask | null, food: WaMasterTask['food'], z
   const key = (f: WaMasterTask['food']) => fold(f?.category || f?.query || f?.label || '');
   return key(a.food) === key(food) && fold(a.zone || '') === fold(zone || '');
 }
+
+/**
+ * Which restaurant of a list did they mean? Identified by a distinctive word only ONE of them has
+ * ("el de los palos grandes" → "QA Pizza Palos"). Several or none → null (never guess).
+ */
+export function uniquePartialMatch<T extends { nombre: string }>(refs: T[], t: string): T | null {
+  const hay = new Set(t.split(/[^a-z0-9ñ]+/).map(stem));
+  const words = (n: string) =>
+    fold(n)
+      .split(/[^a-z0-9ñ]+/)
+      .filter((w) => w.length >= 4 && !GENERIC_NAME_WORDS.has(w))
+      .map(stem);
+  const all = refs.map((r) => words(r.nombre));
+  const hits = refs.filter((_, i) => all[i]!.some((w) => hay.has(w) && all.every((o, j) => j === i || !o.includes(w))));
+  return hits.length === 1 ? hits[0]! : null;
+}

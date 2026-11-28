@@ -52,8 +52,10 @@ export function buildHandoffContextFromMemory(params: {
   }
   if (memory.summary.goal) openQuestions.push(`goal:${String(memory.summary.goal).slice(0, 80)}`);
 
+  // The turn being handled is usually already in memory: it goes once, at the end (not twice).
+  const earlierUser = lastUser.length && lastUser[lastUser.length - 1] === text ? lastUser.slice(0, -1) : lastUser;
   const transcriptParts = [
-    ...lastUser.map((t) => `U: ${t.slice(0, 120)}`),
+    ...earlierUser.map((t) => `U: ${t.slice(0, 120)}`),
     ...lastAssistant.map((t) => `A: ${t.slice(0, 120)}`),
     `U: ${text.slice(0, 200)}`,
   ];

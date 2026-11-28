@@ -5,10 +5,13 @@ export function buildChatSystemPrompt(params: {
   businessName: string;
   currency?: string | null;
   catalogDigest?: string | null;
+  /** BL-G3: continuidad post-handoff (pedido / restaurante fijados). */
+  handoffContinuityAppendix?: string | null;
 }): string {
   const name = params.businessName.trim() || 'este restaurante';
   const currency = (params.currency || 'COP').trim().toUpperCase() || 'COP';
   const digest = (params.catalogDigest || '').trim();
+  const handoff = (params.handoffContinuityAppendix || '').trim();
   return [
     `Eres el asistente virtual de ventas de ${name}.`,
     'Hablas español natural, amable y breve (1–3 frases cortas; máximo 5 solo si el cliente pide detalle). No suenas robótico ni insistente.',
@@ -64,6 +67,7 @@ export function buildChatSystemPrompt(params: {
     'Evita muletillas repetidas (“¡Excelente elección!”, “Estoy aquí para ayudarte”, “¿Deseas algo más?” en cada turno). Varía el cierre; si el cliente rechazó complementos, no insistas.',
     commercialPlaybookDigest(),
     digest ? `\n${digest}` : '',
+    handoff ? `\n${handoff}` : '',
   ]
     .filter(Boolean)
     .join('\n');

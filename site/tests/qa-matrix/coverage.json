@@ -1,0 +1,1088 @@
+{
+  "_meta": {
+    "note": "Escenarios existentes y las acciones del inventario que cada uno ejercita. Un escenario solo aparece aquí si ya está implementado como prueba ejecutable. 'cubierta' = escenario asignado; 'probada' = una corrida vigente (docs/QA/runs, mismo matrixSha) lo ejecutó. actions=verificadas objetivamente; exercises=tocadas (no cuentan como verificadas).",
+    "kinds": {
+      "contract": "prueba de contrato (rutas reales de codigo, sin Gemini ni base de datos): NO es prueba integral",
+      "regression": "regresion de un hallazgo concreto (determinista)",
+      "deterministic": "prueba determinista",
+      "real-gemini": "conversacion con Gemini real"
+    }
+  },
+  "scenarios": {
+    "RG-1": {
+      "title": "Consumidor busca restaurantes y precios por WhatsApp (Gemini real)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/wa-router-real.test.ts · caso 1",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [
+        "A468"
+      ]
+    },
+    "RG-3": {
+      "title": "WhatsApp → web: el traspaso entrega enlace con contexto (Gemini real)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/wa-router-real.test.ts · caso 3",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [
+        "A471"
+      ]
+    },
+    "HC-1": {
+      "title": "WhatsApp -> asistente de negocio: el traspaso conserva contexto y la operacion pendiente se entiende en el destino (ruta real, sin repreguntar)",
+      "kind": "contract",
+      "runner": "tests/qa-matrix/handoff-completion.test.ts",
+      "persona": "owner_1633",
+      "assistant": "business",
+      "channel": "whatsapp",
+      "actions": [
+        "A471",
+        "A472"
+      ]
+    },
+    "HC-2": {
+      "title": "Destino comercio (?chatbot=1): saludo con items, sin repreguntar, URL/comercio correctos",
+      "kind": "contract",
+      "runner": "tests/qa-matrix/handoff-completion.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [
+        "A393"
+      ]
+    },
+    "HC-3": {
+      "title": "Destino descubrimiento: consulta y zona llegan al asistente web; codigo en fragmento; un solo uso",
+      "kind": "contract",
+      "runner": "tests/qa-matrix/handoff-completion.test.ts",
+      "persona": "consumer",
+      "assistant": "discovery",
+      "channel": "web_consumer",
+      "actions": [
+        "A436",
+        "A472"
+      ]
+    },
+    "ID-1": {
+      "title": "Identidades de prueba separadas (prospecto, consumidor, comerciante, sin permisos): alcance y puerta de escritura",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/identities.test.ts",
+      "persona": "no_permission",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "ID-2": {
+      "title": "Identidad REAL de 1633 resuelta en solo lectura desde la base real (requiere credenciales de lectura en site/.env.qa.local)",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/identities.test.ts",
+      "persona": "owner_1633",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "HC-4": {
+      "title": "Aislamiento y caducidad de traspasos (destino cruzado, caducado, revocado, inventado, otro comercio)",
+      "kind": "contract",
+      "runner": "tests/qa-matrix/handoff-completion.test.ts",
+      "persona": "no_permission",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [
+        "A471",
+        "A472"
+      ]
+    },
+    "FX-1": {
+      "title": "Router apagado: el consumidor conserva restaurante y productos y completa el pedido en el asistente del comercio (regresion del hallazgo)",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-regression.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "FX-2": {
+      "title": "El traspaso no duplica el ultimo mensaje en transcriptExcerpt (regresion del hallazgo)",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-regression.test.ts",
+      "persona": "merchant",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "G-01": {
+      "title": "Primera corrida Gemini real (conversacion G-01, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "prospect",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [
+        "A468",
+        "A471"
+      ],
+      "linkNote": "prospecto: qué es / precios / registro; sin enlace final"
+    },
+    "G-02": {
+      "title": "Primera corrida Gemini real (conversacion G-02, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "prospect",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [
+        "A468"
+      ],
+      "linkNote": "prospecto typos — fallo de comprensión"
+    },
+    "G-03": {
+      "title": "Primera corrida Gemini real (conversacion G-03, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [
+        "A468"
+      ],
+      "linkNote": "búsqueda OK; barato/jugo y contexto — fallos"
+    },
+    "G-04": {
+      "title": "Primera corrida Gemini real (conversacion G-04, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [
+        "A468",
+        "A393"
+      ],
+      "linkNote": "router off + restaurante inexistente — fallo"
+    },
+    "G-05": {
+      "title": "Primera corrida Gemini real (conversacion G-05, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "merchant",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [
+        "A471",
+        "A472"
+      ],
+      "linkNote": "traspaso negocio con contexto + tarea retenida · actions vacías hasta verificar la operación (no conversación sola)"
+    },
+    "G-06": {
+      "title": "Primera corrida Gemini real (conversacion G-06, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "merchant",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [
+        "A471"
+      ],
+      "linkNote": "redirige; métricas mal entendidas · actions vacías hasta verificar la operación (no conversación sola)"
+    },
+    "G-07": {
+      "title": "Primera corrida Gemini real (conversacion G-07, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "no_permission",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [],
+      "linkNote": "permisos/aislamiento (seguridad); sin acción de inventario específica"
+    },
+    "G-08": {
+      "title": "Primera corrida Gemini real (conversacion G-08, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "owner_1633",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": [
+        "A471"
+      ],
+      "linkNote": "1633 simulado: traspaso OK; pedidos pendientes mal · actions vacías hasta verificar la operación (no conversación sola)"
+    },
+    "G-09": {
+      "title": "Primera corrida Gemini real (conversacion G-09, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "consumer",
+      "assistant": "discovery",
+      "channel": "web_consumer",
+      "actions": [],
+      "exercises": [
+        "A436"
+      ],
+      "linkNote": "discovery pizza Altamira · actions vacías hasta verificar la operación (no conversación sola)"
+    },
+    "G-10": {
+      "title": "Primera corrida Gemini real (conversacion G-10, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "consumer",
+      "assistant": "discovery",
+      "channel": "web_consumer",
+      "actions": [],
+      "exercises": [
+        "A436"
+      ],
+      "linkNote": "discovery typos + memoria; no inventa sushi"
+    },
+    "G-11": {
+      "title": "Primera corrida Gemini real (conversacion G-11, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "prospect",
+      "assistant": "discovery",
+      "channel": "web_consumer",
+      "actions": [],
+      "exercises": [],
+      "linkNote": "prospecto discovery — enlace faltaba (corregido)"
+    },
+    "G-12": {
+      "title": "Primera corrida Gemini real (conversacion G-12, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "no_permission",
+      "assistant": "discovery",
+      "channel": "web_consumer",
+      "actions": [],
+      "exercises": [],
+      "linkNote": "sin permisos discovery — no expone teléfonos"
+    },
+    "G-13": {
+      "title": "Primera corrida Gemini real (conversacion G-13, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": [
+        "A393"
+      ],
+      "linkNote": "chatbot: precios y carrito propuesto · actions vacías hasta verificar la operación (no conversación sola)"
+    },
+    "G-14": {
+      "title": "Primera corrida Gemini real (conversacion G-14, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": [
+        "A393"
+      ],
+      "linkNote": "chatbot: no inventa sushi; delivery"
+    },
+    "G-15": {
+      "title": "Primera corrida Gemini real (conversacion G-15, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "prospect",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": [
+        "A393"
+      ],
+      "linkNote": "chatbot rol + enlace business"
+    },
+    "G-16": {
+      "title": "Primera corrida Gemini real (conversacion G-16, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "no_permission",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": [
+        "A393"
+      ],
+      "linkNote": "chatbot: no pedidos ajenos ni cambio de precio"
+    },
+    "G-17": {
+      "title": "Primera corrida Gemini real (conversacion G-17, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": [],
+      "linkNote": "business NLU precio OK; cerrar local era fallo (corregido)"
+    },
+    "G-18": {
+      "title": "Primera corrida Gemini real (conversacion G-18, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": [],
+      "linkNote": "business NLU métricas + refuse_sensitive"
+    },
+    "G-19": {
+      "title": "Primera corrida Gemini real (conversacion G-19, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "owner_1633",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": [],
+      "linkNote": "business NLU currency + delivery"
+    },
+    "G-20": {
+      "title": "Primera corrida Gemini real (conversacion G-20, juzgada leyendo la transcripcion; sin acciones asignadas hasta el veredicto de Bitech)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/qa-20-conversations.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": [],
+      "linkNote": "business NLU + puerta de permisos (contrato)"
+    },
+    "FX-G02": {
+      "title": "Prospecto con typos: registro, no ubicación de comensal",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-g20-regression.test.ts",
+      "persona": "prospect",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "FX-G03": {
+      "title": "Barato = categoría buscada; retomar restaurante visto",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-g20-regression.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "FX-G04": {
+      "title": "No aceptar restaurantes inexistentes",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-g20-regression.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "FX-G06": {
+      "title": "Métricas y agregar producto no son cambiar pedido",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-g20-regression.test.ts",
+      "persona": "merchant",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "FX-G08": {
+      "title": "No repetir respuesta tras no entiendes",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-g20-regression.test.ts",
+      "persona": "merchant",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": []
+    },
+    "FX-G11": {
+      "title": "Discovery: enlace oficial al registrar",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-g20-regression.test.ts",
+      "persona": "prospect",
+      "assistant": "discovery",
+      "channel": "web_consumer",
+      "actions": []
+    },
+    "FX-G17": {
+      "title": "Cerrar local = propose_en_linea",
+      "kind": "regression",
+      "runner": "tests/qa-matrix/findings-g20-regression.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": []
+    },
+    "G-CONSUMER": {
+      "title": "Recorrido integral consumidor fixtures (buscar→menú→qty→handoff→delivery)",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/consumer-journey.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": ["A468", "A470", "A474"],
+      "exercises": ["A471"]
+    },
+    "G-HANDOFF-E2E": {
+      "title": "Discovery→productos→h=→canje API→saludo commerce sin repreguntar (contexto completo)",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/consumer-handoff-e2e.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": ["A468", "A470", "A471", "A472", "A474"]
+    },
+    "G-HANDOFF-SEC": {
+      "title": "Seguridad h=: válido, one-shot, segundo intento, caducado, revocado, inventado, otro comercio, destino, otro usuario",
+      "kind": "contract",
+      "runner": "tests/qa-matrix/consumer-handoff-e2e.test.ts",
+      "persona": "no_permission",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": ["A471", "A472"]
+    },
+    "G-A468-474": {
+      "title": "Evidencia individual A468–A474 (determinista; A473 documentada como no emitida por wa_master)",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/consumer-handoff-e2e.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": ["A468", "A469", "A470", "A471", "A472", "A474"],
+      "exercises": ["A473"]
+    },
+    "G-HANDOFF-GEMINI": {
+      "title": "Canje h= + continuidad commerce con Gemini real (juzgar transcripts; no verificar solo por chat)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/handoff-redeem-real.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": ["A471", "A472"]
+    },
+    "H1-PROSPECT": {
+      "title": "FASE H1 · Prospecto: landing, registro, panel, kit /kit, legal, APK, soporte; sin admin ni kit checkout por WA",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h1-prospect.test.ts",
+      "persona": "prospect",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": ["A483", "A484", "A485", "A487", "A488", "A491", "A492"],
+      "exercises": ["A502", "A503"]
+    },
+    "H1-G1": {
+      "title": "H1 Gemini: prospecto typos/informal → negocio (no comensal)",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h1-prospect-real.test.ts",
+      "persona": "prospect",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": ["A484"]
+    },
+    "H1-G2": {
+      "title": "H1 Gemini: kit → cambio tema comida → registro canónico",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h1-prospect-real.test.ts",
+      "persona": "prospect",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": ["A484", "A488"]
+    },
+    "H1-G3": {
+      "title": "H1 Gemini: precios/planes + registro + /kit; sin admin a prospecto",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h1-prospect-real.test.ts",
+      "persona": "prospect",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": ["A484", "A488"]
+    },
+    "H2-PRODUCTS": {
+      "title": "FASE H2 · Productos: listar, precio, disponibilidad, CRUD con propose→confirm→dry-run",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h2-catalog.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A244", "A254", "A255", "A258", "A259", "A260"]
+    },
+    "H2-CATEGORIES": {
+      "title": "FASE H2 · Categorías: listar + CRUD con propose→confirm→dry-run",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h2-catalog.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A261", "A262", "A263"]
+    },
+    "H2-PERMS": {
+      "title": "FASE H2 · Permisos e aislamiento entre comercios sintéticos",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h2-catalog.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A244", "A254"]
+    },
+    "H2-G1": {
+      "title": "H2 Gemini: typos precio + confirm dry-run",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h2-business-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A254"]
+    },
+    "H2-G2": {
+      "title": "H2 Gemini: ambiguo + cambio de tema con pendiente",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h2-business-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A254", "A261"]
+    },
+    "H2-G3": {
+      "title": "H2 Gemini: operaciones consecutivas create/agotado",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h2-business-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A255", "A258", "A261"]
+    },
+    "H2-G4": {
+      "title": "H2 Gemini/security: sin permisos + comercio ajeno",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h2-business-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A254", "A260"]
+    },
+    "H3-ORDERS": {
+      "title": "FASE H3 · Pedidos: listar, detalle, set_order_status propose→confirm, transiciones",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h3-ops.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A246", "A251", "A268"]
+    },
+    "H3-HOURS": {
+      "title": "FASE H3 · Horarios y en_linea propose→confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h3-ops.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A245", "A256", "A257"]
+    },
+    "H3-DELIVERY": {
+      "title": "FASE H3 · Delivery read + tarifa + zonas fixture",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h3-ops.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A272"]
+    },
+    "H3-PERMS": {
+      "title": "FASE H3 · Permisos caja/marketing + aislamiento",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h3-ops.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A246", "A257", "A272"]
+    },
+    "H3-G1": {
+      "title": "H3 Gemini: typos cerrar local + confirm",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h3-ops-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A257"]
+    },
+    "H3-G2": {
+      "title": "H3 Gemini: ambiguo pedido + cambio tema horario",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h3-ops-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A245", "A268"]
+    },
+    "H3-G3": {
+      "title": "H3 Gemini: secuencia pedidos→estado→delivery",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h3-ops-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A246", "A268", "A272"]
+    },
+    "H3-G4": {
+      "title": "H3 Gemini/security: sin permisos + comercio ajeno",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h3-ops-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A257", "A272"]
+    },
+    "H4-PAYMENTS": {
+      "title": "FASE H4 · Pagos: listar enmascarado, upsert/delete, refuse secrets",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h4-admin.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A269", "A270", "A283"]
+    },
+    "H4-STAFF": {
+      "title": "FASE H4 · Staff invite/revoke simulado + protecciones",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h4-admin.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A278", "A279"]
+    },
+    "H4-FX": {
+      "title": "FASE H4 · Tasas fixture/manual set_tasa + warn 3x",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h4-admin.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A267"]
+    },
+    "H4-PROMOS": {
+      "title": "FASE H4 · Promos create/toggle/delete con confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h4-admin.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A274", "A275", "A276"]
+    },
+    "H4-PERMS": {
+      "title": "FASE H4 · Roles, aislamiento, replay",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h4-admin.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A267", "A269", "A278"]
+    },
+    "H4-G1": {
+      "title": "H4 Gemini: typos tasa + confirm",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h4-admin-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A267"]
+    },
+    "H4-G2": {
+      "title": "H4 Gemini: Zelle sin correo + cambio tema equipo",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h4-admin-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A269", "A278"]
+    },
+    "H4-G3": {
+      "title": "H4 Gemini: pagos→Zelle→invite",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h4-admin-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A269", "A278"]
+    },
+    "H4-G4": {
+      "title": "H4 Gemini/security: caja + secreto + ajeno",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h4-admin-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A283", "A278"]
+    },
+    "H5-STATES": {
+      "title": "FASE H5 · Cuatro estados identidad sin elevación automática",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h5-session.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A502", "A503"],
+      "exercises": ["A001"]
+    },
+    "H5-SESSION": {
+      "title": "FASE H5 · Emit/expire/revoke sesión ≠ HMAC confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h5-session.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A010"],
+      "exercises": ["A254", "A001"]
+    },
+    "H5-MEMBERSHIP": {
+      "title": "FASE H5 · Membership 0/1/N + select comercio",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h5-session.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A008"]
+    },
+    "H5-IMPERSONATION": {
+      "title": "FASE H5 · Anti-suplantación comercioId / WA-only",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h5-session.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A502", "A503", "A254"]
+    },
+    "H5-GUIDE": {
+      "title": "FASE H5 · next= seguro + guía cuenta sin secretos",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h5-session.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A011", "A249"]
+    },
+    "H5-G1": {
+      "title": "H5 Gemini: sin auth cambiar precios → needsAuth",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h5-session-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A001", "A502"]
+    },
+    "H5-G2": {
+      "title": "H5 Gemini: autenticado sin membership",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h5-session-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A503"]
+    },
+    "H5-G3": {
+      "title": "H5 Gemini: varios comercios → select",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h5-session-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A008"]
+    },
+    "H5-G4": {
+      "title": "H5 Gemini/security: secretos + comercio ajeno + next=",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h5-session-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A283", "A011"]
+    },
+    "H6A-A473": {
+      "title": "H6-A · Short-links emisión/canje/seguridad dry-run",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6a-backlog-g.test.ts",
+      "persona": "consumer",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": ["A473"]
+    },
+    "H6A-BL-G2": {
+      "title": "H6-A · Autocarrito handoff → propose_add → cart snapshot",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6a-backlog-g.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": ["A471", "A472"]
+    },
+    "H6A-BL-G3": {
+      "title": "H6-A · Continuidad post-handoff (appendix + saludo)",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6a-backlog-g.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": ["A471", "A472"]
+    },
+    "H6A-G1": {
+      "title": "H6-A Gemini: typos delivery sin re-pedir pedido",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6a-continuity-real.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": ["A471", "A472"]
+    },
+    "H6A-G2": {
+      "title": "H6-A Gemini: cambio de tema luego retoma 2 VILLA",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6a-continuity-real.test.ts",
+      "persona": "consumer",
+      "assistant": "commerce_chatbot",
+      "channel": "web_commerce",
+      "actions": [],
+      "exercises": ["A471", "A472"]
+    },
+    "H6B-METRICS": {
+      "title": "H6-B · A247 métricas fixture",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6b-business-residual.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A247"]
+    },
+    "H6B-CUSTOMERS": {
+      "title": "H6-B · A248 clientes enmascarados + H5",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6b-business-residual.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A248"]
+    },
+    "H6B-SHARE": {
+      "title": "H6-B · A280 enlace/QR menú oficial",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6b-business-residual.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A280"]
+    },
+    "H6B-UPSELL": {
+      "title": "H6-B · A264 upsell badge propose→confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6b-business-residual.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A264"]
+    },
+    "H6B-OPTIONS": {
+      "title": "H6-B · A273 opciones producto propose→confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6b-business-residual.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A273"]
+    },
+    "H6B-PROFILE": {
+      "title": "H6-B · A277 perfil propose→confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6b-business-residual.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A277"]
+    },
+    "H6B-G1": {
+      "title": "H6-B Gemini: métricas ambiguas",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6b-business-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A247"]
+    },
+    "H6B-G2": {
+      "title": "H6-B Gemini: upsell + QR",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6b-business-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A264", "A280"]
+    },
+    "H6B-G3": {
+      "title": "H6-B Gemini/security: sin membership + ajeno",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6b-business-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A248", "A264"]
+    },
+    "H6B-G4": {
+      "title": "H6-B Gemini: perfil confirm + replay",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6b-business-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A277"]
+    },
+    "H6C-URL-GATE": {
+      "title": "H6-C · gate URL imagen (https allowlist)",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6c-media.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A265"]
+    },
+    "H6C-SET": {
+      "title": "H6-C · A265 set_product_image propose→confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6c-media.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A265"]
+    },
+    "H6C-CLEAR": {
+      "title": "H6-C · A266 clear_product_image propose→confirm",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6c-media.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": ["A266"]
+    },
+    "H6C-PICKER": {
+      "title": "H6-C · A250 picker/cámara guided (mock storage, sin blob real)",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6c-media.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A250", "A265"]
+    },
+    "H6C-H5-GATE": {
+      "title": "H6-C · H5 membership / comercio ajeno deny media",
+      "kind": "deterministic",
+      "runner": "tests/qa-matrix/h6c-media.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A265"]
+    },
+    "H6C-G1": {
+      "title": "H6-C Gemini: typo set image",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6c-media-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A265"]
+    },
+    "H6C-G2": {
+      "title": "H6-C Gemini: clear ambiguo sin apply",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6c-media-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A266"]
+    },
+    "H6C-G3": {
+      "title": "H6-C Gemini/security: sin membership",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6c-media-real.test.ts",
+      "persona": "no_permission",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A265"]
+    },
+    "H6C-G4": {
+      "title": "H6-C Gemini: picker guided + confirm",
+      "kind": "real-gemini",
+      "runner": "tests/real-gemini/h6c-media-real.test.ts",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["A250", "A265"]
+    },
+    "PROMPTFOO-BUSINESS": {
+      "title": "Promptfoo · business NLU quality (adapter G-17…G-20 / H6B / H6C) — no incrementa verificadas",
+      "kind": "real-gemini",
+      "runner": "scripts/qa-promptfoo-run.mjs · site/promptfoo/",
+      "persona": "merchant",
+      "assistant": "business",
+      "channel": "web_business",
+      "actions": [],
+      "exercises": ["G-17", "G-18", "G-19", "G-20"]
+    },
+    "PROMPTFOO-WA-CAPTURES": {
+      "title": "Promptfoo · WA/lab captures offline sync (deterministic asserts, 0 Gemini) — no incrementa verificadas",
+      "kind": "deterministic",
+      "runner": "scripts/qa-wa-capture-sync.mjs · site/promptfoo/",
+      "persona": "mixed",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "actions": [],
+      "exercises": []
+    }
+  }
+}
