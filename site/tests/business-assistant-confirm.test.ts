@@ -67,7 +67,7 @@ describe('business assistant confirm tokens', () => {
       1_600,
     );
     expect(replay.ok).toBe(false);
-    if (!replay.ok) expect(replay.error).toBe('replay');
+    expect('error' in replay && replay.error).toBe('replay');
   });
 
   it('rejects expired tokens', () => {
@@ -87,7 +87,7 @@ describe('business assistant confirm tokens', () => {
       5_000,
     );
     expect(expired.ok).toBe(false);
-    if (!expired.ok) expect(expired.error).toBe('expired');
+    expect('error' in expired && expired.error).toBe('expired');
   });
 });
 

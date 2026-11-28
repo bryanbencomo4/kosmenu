@@ -35,8 +35,10 @@ import type {
   WaMasterTask,
 } from '../types';
 import { ADVISOR_OFFER, matchFeature, pricingNote } from './kb';
+import { isPizzaOffering } from '../../../_lib/public-directory-geo';
 import {
   MAX_SANE_DELIVERY_KM,
+  NEARBY_LOCALITY_KM,
   describeDelivery,
   loadShopDeliveryFromDb,
   quoteShopDelivery,
@@ -216,14 +218,51 @@ export function dishEvidence(card: WaMasterDiscoveryCard, query: string): string
         (q.length >= 5 && editDistanceAtMost1(h, q)),
     );
   const names = [card.matchedDish, ...(card.productNames || [])].filter((n): n is string => Boolean(n));
+  const pizzaAsk = qTokens.some((q) => q === 'pizza' || q.startsWith('pizzer'));
+  const accepts = (name: string) => !pizzaAsk || isPizzaOffering(name);
   for (const name of names) {
     const hay = fold(name).split(/\s+/).map(stem);
-    if (qTokens.every((q) => hasToken(hay, q))) return name;
+    if (qTokens.every((q) => hasToken(hay, q)) && accepts(name)) return name;
   }
-  // A restaurant literally named after the dish ("Tequeñería Don Pepe").
+  // A restaurant literally named after the dish ("Tequeñería Don Pepe", "Auto Pizzas").
   const nameHay = fold(card.nombre).split(/\s+/).map(stem);
-  if (qTokens.every((q) => hasToken(nameHay, q))) return card.nombre;
+  if (qTokens.every((q) => hasToken(nameHay, q)) && accepts(card.nombre)) return card.nombre;
   return null;
+}
+
+/** A known distance that is another state, or too far from the city the person named. */
+function inSearchArea(km: number | null | undefined, anchored: boolean): boolean {
+  if (typeof km !== 'number' || !Number.isFinite(km) || km < 0) return true;
+  if (km > MAX_SANE_DELIVERY_KM) return false;
+  if (anchored && km > NEARBY_LOCALITY_KM) return false;
+  return true;
+}
+
+/**
+ * "Pastel de pizza" is not a pizza. Only applied to a pizza search, and only
+ * when the card actually names a dish or the business. Other cuisines are untouched.
+ */
+function withoutFalsePizza(cards: WaMasterDiscoveryCard[], query: string | null): WaMasterDiscoveryCard[] {
+  if (!query || !/pizza|pizzer/.test(fold(query))) return cards;
+  return cards.filter((card) => {
+    const names = [card.nombre, card.matchedDish || '', ...(card.productNames || [])].filter(Boolean);
+    if (!names.length) return true;
+    if (!names.some((name) => isPizzaOffering(name))) return false;
+    return true;
+  }).map((card) => {
+    const dish =
+      (card.matchedDish && isPizzaOffering(card.matchedDish) ? card.matchedDish : null) ||
+      (card.productNames || []).find((name) => isPizzaOffering(name)) ||
+      null;
+    return dish ? { ...card, matchedDish: dish } : card;
+  });
+}
+
+/** Drop far fillers when a real nearby match exists. If every match is far, keep them and say so. */
+function dropDistantFillers(cards: WaMasterDiscoveryCard[], anchored: boolean): WaMasterDiscoveryCard[] {
+  if (!anchored) return cards;
+  const near = cards.filter((card) => inSearchArea(card.distanceKm, true));
+  return near.length ? near : cards;
 }
 
 async function dirSearch(
@@ -714,17 +753,18 @@ async function foodFlow(c: Ctx, topic: 'search_food' | 'browse_directory' | 'ope
   // A dish search must be backed by the menu: fetch more candidates + their product names,
   // then keep only restaurants that really list that dish (the directory ranks fuzzily).
   const dishQuery = !opts.category && opts.query ? opts.query : null;
-  if (dishQuery) {
+  if (dishQuery || (opts.query && /pizza|pizzer/.test(fold(opts.query)))) {
     args.limit = 15;
     args.includeDishes = true;
   }
-  const verify = (list: WaMasterDiscoveryCard[]) =>
-    dishQuery
+  const verify = (list: WaMasterDiscoveryCard[]) => {
+    const checked = dishQuery
       ? list
           .map((card) => ({ ...card, matchedDish: dishEvidence(card, dishQuery) }))
           .filter((card) => card.matchedDish)
-          .slice(0, 5)
       : list;
+    return withoutFalsePizza(checked, opts.query ?? null).slice(0, 5);
+  };
   const tool = opts.openOnly ? 'filter_restaurants' : 'search_restaurants';
   if (opts.openOnly) args.openOnly = true;
   const first = await dirSearch(c, tool, args);
@@ -2297,11 +2337,13 @@ async function otherCitiesNote(
   const res = await dirSearch(c, 'search_restaurants', args);
   if (!res.ok) return null;
   const dishQuery = !food.category && food.query ? food.query : null;
-  const extra = res.cards
-    .map((card) => (dishQuery ? { ...card, matchedDish: dishEvidence(card, dishQuery) } : card))
-    .filter((card) => (dishQuery ? card.matchedDish : true))
-    .filter((card) => !skipIds.has(card.id) && !isExcluded(card.nombre, excluded))
-    .slice(0, 4);
+  const extra = withoutFalsePizza(
+    res.cards
+      .map((card) => (dishQuery ? { ...card, matchedDish: dishEvidence(card, dishQuery) } : card))
+      .filter((card) => (dishQuery ? card.matchedDish : true))
+      .filter((card) => !skipIds.has(card.id) && !isExcluded(card.nombre, excluded)),
+    food?.query ?? null,
+  ).slice(0, 4);
   if (!extra.length) return null;
   const nearest = extra.map((x) => x.distanceKm).filter((d): d is number => typeof d === 'number').sort((a, b) => a - b)[0];
   const label = (x: WaMasterDiscoveryCard) => {
@@ -2310,7 +2352,9 @@ async function otherCitiesNote(
   };
   const note = P(
     `En otras zonas del directorio (fuera de *${zone}*) también hay: ${extra.map(label).join(', ')}.`,
-    nearest != null && nearest > MAX_SANE_DELIVERY_KM ? 'Quedan demasiado lejos: lo más probable es que no te llegue con delivery desde ahí.' : null,
+    nearest != null && nearest > MAX_SANE_DELIVERY_KM
+      ? 'Quedan demasiado lejos: lo más probable es que no te llegue con delivery desde ahí.'
+      : null,
   );
   return { note, cards: extra };
 }
@@ -2375,14 +2419,20 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
     args.lng = dest.lng;
   }
   if (food?.category) args.category = food.category;
-  else if (food?.query) args.query = food.query;
+  if (food?.query) args.query = food.query;
   const dishQuery = !food?.category && food?.query ? food.query : null;
-  if (dishQuery) args.includeDishes = true;
+  if (dishQuery || (food?.query && /pizza|pizzer/.test(food.query))) args.includeDishes = true;
   const got = await collectDirectory(c, args, { exhaustive: plan.all, need: (plan.count ?? 5) + excluded.length + 4 });
   if (!got.ok) return null;
-  const matched = dishQuery
-    ? got.cards.map((card) => ({ ...card, matchedDish: dishEvidence(card, dishQuery) })).filter((card) => card.matchedDish)
-    : got.cards;
+  const matched = dropDistantFillers(
+    withoutFalsePizza(
+      dishQuery
+        ? got.cards.map((card) => ({ ...card, matchedDish: dishEvidence(card, dishQuery) })).filter((card) => card.matchedDish)
+        : got.cards,
+      food?.query ?? null,
+    ),
+    Boolean(zone || dest),
+  );
   const droppedCards = matched.filter((card) => isExcluded(card.nombre, excluded));
   const kept = matched.filter((card) => !isExcluded(card.nombre, excluded));
 
@@ -2455,7 +2505,7 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
   });
   const partial = plan.all && !got.complete ? 'No logré leer todas las páginas del directorio, así que puede haber más restaurantes de los que te muestro.' : null;
   const otherFound =
-    zone && food && rows.length < (plan.count ?? (plan.all ? 0 : 3)) ? await otherCitiesNote(c, food, zone, new Set(got.cards.map((x) => x.id)), excluded, dest ? { lat: dest.lat, lng: dest.lng } : null) : null;
+    zone && food && rows.length === 0 ? await otherCitiesNote(c, food, zone, new Set(got.cards.map((x) => x.id)), excluded, dest ? { lat: dest.lat, lng: dest.lng } : null) : null;
   const otherCities = otherFound?.note ?? null;
 
   // Nothing matched: say so, with the real scope that was checked.
@@ -2506,14 +2556,19 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
   }
   const list = shown
     .map((x, i) => {
+      const place = shortPlace(x.card.zona);
+      const placeLabel =
+        place && zone && x.km != null && x.km <= NEARBY_LOCALITY_KM && !fold(place).includes(fold(zone))
+          ? `${place} (cerca de ${zone}; no es la misma ciudad)`
+          : place;
       const bits = [
-        shortPlace(x.card.zona),
+        placeLabel,
         x.km != null ? `a ${km1(x.km)} km` : null,
         x.card.isOpen === true ? 'abierto ahora' : x.card.isOpen === false ? 'cerrado ahora' : null,
         showPrices && x.cheapest && x.snap ? `${foodName ?? 'lo más barato'} desde ${money(x.snap, x.cheapest.price)}` : null,
         delivery ? deliveryTag(x) : null,
       ].filter(Boolean);
-      const dish = dishQuery && x.card.matchedDish ? `\n   🍽 ${x.card.matchedDish}` : '';
+      const dish = x.card.matchedDish && (dishQuery || /pizza|pizzer/.test(fold(food?.query || ''))) ? `\n   🍽 ${x.card.matchedDish}` : '';
       // Short lists keep each menu link; long or names-only lists stay compact.
       const link = shown.length <= 5 && !plan.noProducts && !plan.noDelivery ? `\n   ${absMenu(x.card, c.config)}` : '';
       return `${i + 1}. *${x.card.nombre}*${bits.length ? ` — ${bits.join(' · ')}` : ''}${dish}${link}`;
@@ -2698,12 +2753,18 @@ async function compareMenusFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | n
     if (food.category) args.category = food.category;
     else if (food.query) args.query = food.query;
     const dishQuery = !food.category && food.query ? food.query : null;
-    if (dishQuery) args.includeDishes = true;
+    if (dishQuery || (food.query && /pizza|pizzer/.test(food.query))) args.includeDishes = true;
     const want = plan.count ?? 3;
     const got = await collectDirectory(c, args, { exhaustive: false, need: want + excluded.length + 4 });
     if (!got.ok) return null;
-    const cards = (dishQuery ? got.cards.map((x) => ({ ...x, matchedDish: dishEvidence(x, dishQuery) })).filter((x) => x.matchedDish) : got.cards).filter(
-      (x) => !isExcluded(x.nombre, excluded),
+    const cards = dropDistantFillers(
+      withoutFalsePizza(
+        (dishQuery ? got.cards.map((x) => ({ ...x, matchedDish: dishEvidence(x, dishQuery) })).filter((x) => x.matchedDish) : got.cards).filter(
+          (x) => !isExcluded(x.nombre, excluded),
+        ),
+        food.query ?? null,
+      ),
+      Boolean(zone),
     );
     foundInDirectory = cards.length;
     refs = refsOf(cards.slice(0, want), c.config);
@@ -2921,6 +2982,81 @@ async function productIntentTurn(c: Ctx, merchantVoice: boolean): Promise<BrainR
   });
 }
 
+const FRESH_DIRECTORY_SEARCH =
+  /\b(donde (?:puedo|consigo|hay|venden|encuentro|conseguir)|busco|se me antoja|antojo de|quiero (?:comer|pedir|pizza|hamburgues|sushi|arepas))\b/;
+
+/** A follow-up about a restaurant already on the table. Null when this message is a new directory search. */
+async function continuationTurn(c: Ctx): Promise<BrainResult | null> {
+  if (FRESH_DIRECTORY_SEARCH.test(c.t)) return null;
+  const list = c.memory.summary.lastRestaurants || [];
+  const active = activeRef(c);
+  if (!list.length && !active) return null;
+
+  const other = /\b(?:el|la)\s+otro\b|\botro restaurante\b/.test(c.t);
+  const hours = /\b(?:a que hora|que hora|horario|abre|abren|cierra|cierran)\b/.test(c.t);
+  const where = /\b(?:donde queda|donde esta|donde quedan|su direccion|la direccion)\b/.test(c.t);
+  const menu =
+    (/\b(?:pasame|mandame|enviame)\b/.test(c.t) && /\b(?:menu|carta)\b/.test(c.t)) ||
+    /\b(?:su|ese) menu\b/.test(c.t);
+  const delivery = /\b(?:tienen|tiene|hacen|hace)\s+(?:delivery|domicilio)\b/.test(c.t);
+  const deictic = /\b(?:esa|ese|este|esta|ahi|alli|el que me (?:recomendaste|mencionaste|dijiste))\b/.test(c.t);
+  if (!other && !hours && !where && !menu && !delivery) return null;
+
+  let ref: WaMasterRestaurantRef | null = null;
+  if (other && list.length >= 2) {
+    ref = (active ? list.find((item) => item.id !== active.id) : null) ?? list[1] ?? null;
+  } else if (/\bpizzer/.test(c.t)) {
+    const pizzas = list.filter((item) => isPizzaOffering(item.nombre));
+    if (pizzas.length === 1) ref = pizzas[0];
+    else if (active && pizzas.some((item) => item.id === active.id)) ref = active;
+    else ref = pizzas[0] ?? null;
+  } else if (deictic || /\b(?:su|sus)\b/.test(c.t)) {
+    ref = active ?? (list.length === 1 ? list[0] : list[0] ?? null);
+  } else if (active || list.length === 1) {
+    ref = active ?? list[0] ?? null;
+  } else {
+    return null;
+  }
+  if (!ref) return null;
+
+  const focus = { activeRestaurant: ref, lastRestaurants: keepList(c, ref), brainPending: null };
+  if (other && !hours && !where && !menu && !delivery) {
+    return reply(c, 'menu_of', [`El otro es *${ref.nombre}*. Menú: ${ref.menuUrl}`], {
+      skipCompose: true,
+      memoryPatch: focus,
+    });
+  }
+  if (hours) {
+    const found = await findByName(c, ref.nombre);
+    const card = found.card && fold(found.card.nombre) === fold(ref.nombre) ? found.card : null;
+    const schedule = card?.openLabel?.trim();
+    const text = schedule
+      ? `*${ref.nombre}*: ${schedule}.`
+      : `No tengo el horario de atención de *${ref.nombre}* registrado, así que no voy a inventarlo.`;
+    return reply(c, 'hours_of', [P(text, `Menú: ${ref.menuUrl}`)], { skipCompose: true, memoryPatch: focus });
+  }
+  if (where) {
+    const found = await findByName(c, ref.nombre);
+    const card = found.card && fold(found.card.nombre) === fold(ref.nombre) ? found.card : null;
+    const place = card?.zona?.split('\n')[0]?.trim();
+    const text = place
+      ? `*${ref.nombre}* queda en ${place}.`
+      : `No tengo la dirección de *${ref.nombre}* publicada, así que no voy a inventarla.`;
+    return reply(c, 'contact_of', [text], { skipCompose: true, memoryPatch: focus });
+  }
+  if (menu) {
+    return reply(c, 'menu_of', [`El menú de *${ref.nombre}*: ${ref.menuUrl}`], {
+      skipCompose: true,
+      memoryPatch: focus,
+    });
+  }
+  if (delivery) {
+    const { dest, fresh } = await resolveDest(c);
+    return deliveryFlow(c, ref, dest, { fresh });
+  }
+  return null;
+}
+
 export async function runCentralBrain(params: BrainParams): Promise<BrainResult | null> {
   const out = await runCentralBrainInner(params);
   // The restaurant we are "on" expires: stamp it whenever the brain (re)selects or clears one.
@@ -2979,6 +3115,8 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
   // Decided before any keyword flow can swallow the message: the active restaurant never blocks a
   // new search, a food change replaces the task, and "precios" next to restaurants is not "planes".
   if (!merchantVoice) {
+    const continued = await continuationTurn(c);
+    if (continued) return continued;
     const live = taskOf(c);
     const plan = planTurn({
       text,

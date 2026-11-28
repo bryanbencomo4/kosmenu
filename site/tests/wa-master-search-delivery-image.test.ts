@@ -2,7 +2,8 @@
  * WhatsApp Master: precise dish search (verified against menus), location first,
  * delivery quote to the person's place, and photos / payment receipts.
  */
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createEmptyMemory,
@@ -15,6 +16,7 @@ import { shopDeliveryFromRow } from '../app/api/wa-master/_lib/brain/delivery';
 import { dishEvidence } from '../app/api/wa-master/_lib/brain/respond';
 import { extractDishQuery } from '../app/api/wa-master/_lib/brain/topics';
 import type { WaMasterDiscoveryExecute } from '../app/api/wa-master/_lib/discovery-bridge';
+import { transcribeAudio } from '../app/api/_lib/assistant-media';
 import { buildImageTurnText, parseImageTurn } from '../app/api/wa-master/_lib/image-turn';
 import { createMemoryWaHandoffStore } from '../app/api/_lib/wa-handoff';
 
@@ -113,6 +115,27 @@ describe('dish extraction + evidence', () => {
     expect(dishEvidence(card, 'tequeno')).toBe('Tequeños x12');
     expect(dishEvidence(card, 'cachapas')).toBeNull();
     expect(dishEvidence({ ...card, productNames: ['Pizza Margarita'] }, 'tequeños')).toBeNull();
+  });
+
+  it('G-NEW-02 a pastel de pizza is not evidence of a pizzería', () => {
+    expect(
+      dishEvidence(
+        { id: 'pq', slug: 'pa-que-komais', nombre: "Pa' Que Komais", menuUrl: 'u', productNames: ['Pastel de pizza'] },
+        'pizza',
+      ),
+    ).toBeNull();
+    expect(
+      dishEvidence(
+        {
+          id: 'nap',
+          slug: 'auto-pizzas-napoles',
+          nombre: 'Auto Pizzas Nápoles',
+          menuUrl: 'u',
+          productNames: ['Pizza Margarita'],
+        },
+        'pizza',
+      ),
+    ).toBe('Pizza Margarita');
   });
 });
 
@@ -239,6 +262,184 @@ describe('photos and payment receipts', () => {
     expect(body(plain)).toMatch(/qué necesitas/i);
     const withCaption = await say(buildImageTurnText({ tipo: 'otro', resumen: 'Captura de pantalla', pie: 'cuánto cuesta el plan' }), fresh());
     expect(body(withCaption)).toMatch(/\$10/);
+  });
+});
+
+describe('G-NEW San Cristóbal pizza search and continuity', () => {
+  const PLACES = [
+    {
+      id: 'napoles',
+      slug: 'auto-pizzas-napoles',
+      nombre: 'Auto Pizzas Nápoles',
+      zona: 'Barrio Obrero, San Cristóbal',
+      distanceKm: 1.4,
+      openLabel: 'Lun a Dom 11:00–22:00',
+      products: ['Pizza Margarita', 'Pizza Pepperoni'],
+      delivery: false,
+    },
+    {
+      id: 'andino',
+      slug: 'pizzeria-el-andino',
+      nombre: 'Pizzería El Andino',
+      zona: 'Táriba',
+      distanceKm: 8.2,
+      openLabel: 'Mar a Dom 12:00–21:00',
+      products: ['Pizza napolitana'],
+      delivery: true,
+    },
+    {
+      id: 'pastel',
+      slug: 'pa-que-komais',
+      nombre: "Pa' Que Komais",
+      zona: 'San Cristóbal',
+      distanceKm: 2.1,
+      openLabel: null,
+      products: ['Pastel de pizza'],
+      delivery: false,
+    },
+    {
+      id: 'coro',
+      slug: 'sushi-delivery-coro',
+      nombre: 'Sushi Delivery Coro',
+      zona: 'Coro',
+      distanceKm: 484,
+      openLabel: null,
+      products: ['Roll de atún'],
+      delivery: true,
+    },
+    {
+      id: 'burger',
+      slug: 'burgers-sc',
+      nombre: 'Burgers San Cristóbal',
+      zona: 'San Cristóbal',
+      distanceKm: 1.1,
+      openLabel: null,
+      products: ['Hamburguesa clásica'],
+      delivery: false,
+    },
+  ];
+
+  const discovery: WaMasterDiscoveryExecute = async (name, args) => {
+    const q = String(args.query || args.category || '').toLowerCase();
+    const wantsBurger = /hamburg|burger/.test(q);
+    const wantsPizza = /pizza|pizzer/.test(q);
+    const pool = wantsBurger
+      ? PLACES.filter((p) => p.id === 'burger')
+      : wantsPizza
+        ? PLACES.filter((p) => p.id !== 'burger')
+        : PLACES;
+    return {
+      ok: true,
+      tool: name,
+      restaurants: pool.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        nombre: p.nombre,
+        zona: p.zona,
+        distanceKm: p.distanceKm,
+        isOpen: true,
+        openLabel: p.openLabel,
+        menuUrl: `https://elmenuxfa.com/v/${p.slug}`,
+        productNames: p.products,
+        matchedDish: null,
+      })),
+    };
+  };
+
+  const loadShopDelivery = async (id: string) => {
+    const place = PLACES.find((p) => p.id === id);
+    if (!place) return null;
+    return shopDeliveryFromRow({
+      id: place.id,
+      nombre: place.nombre,
+      slug: place.slug,
+      moneda: 'USD',
+      permite_delivery: place.delivery,
+      direccion: place.zona,
+      latitud: 7.77,
+      longitud: -72.22,
+    });
+  };
+
+  async function ask(text: string, memory: WaMasterMemory) {
+    const identity = resolveWaMasterIdentity({ fromDigits: USER, catalog: [] });
+    return runWaMasterOrchestrator(
+      { fromDigits: USER, text, messageId: `m_${Math.random().toString(36).slice(2)}`, nowMs: Date.now(), identity, memory },
+      cfg(),
+      { executeDiscovery: discovery, loadShopDelivery, handoffStore: createMemoryWaHandoffStore() },
+    );
+  }
+
+  it('G-NEW-01/03/04 lists real pizza nearby and drops the pastel and Coro', async () => {
+    const out = await ask('¿Dónde puedo conseguir pizza en San Cristóbal?', fresh());
+    const text = body(out);
+    expect(text).toMatch(/Auto Pizzas Nápoles/);
+    expect(text).toMatch(/Pizza Margarita/);
+    expect(text).toMatch(/Táriba/);
+    expect(text).toMatch(/cerca de San Cristóbal/i);
+    expect(text).not.toMatch(/Pa' Que Komais|Pastel de pizza|Sushi Delivery Coro|484/);
+    expect(out.memory.summary.zone).toMatch(/San Cristóbal/);
+  });
+
+  it('G-NEW-05 to 09 keeps the same pizzería, then the other one', async () => {
+    let memory = (await ask('¿Dónde puedo conseguir pizza en San Cristóbal?', fresh())).memory;
+    const hours = await ask('¿A qué hora abre esa pizzería?', memory);
+    expect(body(hours)).toMatch(/Auto Pizzas Nápoles/);
+    expect(body(hours)).toMatch(/11:00/);
+    expect(body(hours)).not.toMatch(/Encontré|Sushi Delivery|Pa' Que Komais/);
+    memory = hours.memory;
+    const where = await ask('¿Y dónde queda?', memory);
+    expect(body(where)).toMatch(/Auto Pizzas Nápoles/);
+    expect(body(where)).toMatch(/Barrio Obrero, San Cristóbal/);
+    expect(body(where)).not.toMatch(/Encontré estas/);
+    memory = where.memory;
+    const delivery = await ask('¿Tienen delivery?', memory);
+    expect(body(delivery)).toMatch(/Auto Pizzas Nápoles/);
+    expect(body(delivery)).toMatch(/no tiene delivery|sin delivery/i);
+    expect(body(delivery)).not.toMatch(/Sushi Delivery Coro/);
+    memory = delivery.memory;
+    const menu = await ask('Pásame su menú', memory);
+    expect(body(menu)).toMatch(/auto-pizzas-napoles/);
+    expect(body(menu)).not.toMatch(/pizzeria-el-andino/);
+    memory = menu.memory;
+    const other = await ask('¿Y el otro restaurante que mencionaste?', memory);
+    expect(body(other)).toMatch(/Pizzería El Andino/);
+    expect(body(other)).not.toMatch(/Auto Pizzas Nápoles/);
+  });
+
+  it('G-NEW-10 a new food keeps the city and does not reuse the pizzería', async () => {
+    const first = await ask('¿Dónde puedo conseguir pizza en San Cristóbal?', fresh());
+    const next = await ask('Ahora busco hamburguesas en San Cristóbal', first.memory);
+    expect(body(next)).toMatch(/Burgers San Cristóbal/);
+    expect(body(next)).toMatch(/San Cristóbal/);
+    expect(body(next)).not.toMatch(/Auto Pizzas|Sushi Delivery Coro|Pastel de pizza/);
+    expect(next.memory.summary.zone).toMatch(/San Cristóbal/);
+  });
+
+  it('G-NEW-11/12 a real transcript continues the written turn', async () => {
+    const first = await ask('¿Dónde puedo conseguir pizza en San Cristóbal?', fresh());
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: '¿A qué hora abre esa pizzería?' }] } }],
+        }),
+      })),
+    );
+    const transcript = await transcribeAudio({
+      bytes: Buffer.alloc(500),
+      mime: 'audio/ogg',
+      env: { GEMINI_API_KEY: 'test-key' } as unknown as NodeJS.ProcessEnv,
+    });
+    vi.unstubAllGlobals();
+    expect(transcript).toBe('¿A qué hora abre esa pizzería?');
+    const hours = await ask(transcript!, first.memory);
+    expect(body(hours)).toMatch(/Auto Pizzas Nápoles/);
+    expect(body(hours)).toMatch(/11:00/);
+    expect(body(hours)).not.toMatch(/Encontré estas|Sushi Delivery Coro/);
+    const source = readFileSync(new URL('../app/api/wa-entry/_lib/process.ts', import.meta.url), 'utf8');
+    expect(source).toMatch(/event\.text = understood\.text/);
   });
 });
 

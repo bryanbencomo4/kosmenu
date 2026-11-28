@@ -5,6 +5,8 @@ import {
   categoryChipMatches,
   dishMatchesDirectoryCategory,
   distanceKm,
+  isPizzaOffering,
+  isUsableVenueCoord,
   toFiniteCoord,
 } from '../app/api/_lib/public-directory-geo';
 
@@ -29,6 +31,30 @@ describe('categoryChipMatches', () => {
 
   it('does not treat comida rápida as hamburguesas', () => {
     expect(categoryChipMatches('Comida rápida', 'hamburguesas')).toBe(false);
+  });
+
+  it('does not treat a pizza-flavoured other dish as pizza', () => {
+    expect(isPizzaOffering('Pizza Margarita')).toBe(true);
+    expect(isPizzaOffering('Auto Pizzas Nápoles')).toBe(true);
+    expect(isPizzaOffering('Pizzería')).toBe(true);
+    expect(isPizzaOffering('Pastel de pizza')).toBe(false);
+    expect(isPizzaOffering('Empanada de pizza')).toBe(false);
+    expect(isPizzaOffering('sabor pizza')).toBe(false);
+    expect(categoryChipMatches('Pastel de pizza', 'pizzas')).toBe(false);
+    expect(categoryChipMatches('Sushi Delivery Coro', 'pizzas')).toBe(false);
+    expect(categoryChipMatches('Auto Pizzas Nápoles', 'pizzas')).toBe(true);
+  });
+
+  it('rejects coordinates that cannot support a distance', () => {
+    expect(isUsableVenueCoord(0, 0)).toBe(false);
+    expect(isUsableVenueCoord(40.4, -3.7)).toBe(false);
+    expect(isUsableVenueCoord(7.77, -72.22)).toBe(true);
+  });
+
+  it('San Cristóbal to Coro is hundreds of kilometres, not a nearby town', () => {
+    const km = distanceKm(7.7669, -72.225, 11.4045, -69.6734);
+    expect(km).toBeGreaterThan(450);
+    expect(km).toBeLessThan(520);
   });
 
   it('matches arepas and pollo dishes without inventing empty chips', () => {
