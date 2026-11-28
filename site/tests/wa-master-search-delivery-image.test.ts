@@ -430,7 +430,7 @@ describe('G-NEW San Cristóbal pizza search and continuity', () => {
     const transcript = await transcribeAudio({
       bytes: Buffer.alloc(500),
       mime: 'audio/ogg',
-      env: { GEMINI_API_KEY: 'test-key' } as NodeJS.ProcessEnv,
+      env: { GEMINI_API_KEY: 'test-key' } as unknown as NodeJS.ProcessEnv,
     });
     vi.unstubAllGlobals();
     expect(transcript).toBe('¿A qué hora abre esa pizzería?');
