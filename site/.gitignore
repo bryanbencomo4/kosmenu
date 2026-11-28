@@ -4,6 +4,7 @@
 .data/
 
 .qa-preview-user.local
+.qa-capture-export.token.local
 promptfoo/.cache/
 promptfoo/suites/wa-captures.generated.yaml
 promptfoo/suites/business-tests.generated.yaml
