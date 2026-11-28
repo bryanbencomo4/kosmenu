@@ -36,12 +36,49 @@ function redact(s) {
     .slice(0, 2000);
 }
 
-const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+function loadEnvFile(p) {
+  try {
+    const out = {};
+    for (const line of fs.readFileSync(p, 'utf8').split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const i = t.indexOf('=');
+      if (i <= 0) continue;
+      let v = t.slice(i + 1).trim();
+      if (
+        (v.startsWith('"') && v.endsWith('"')) ||
+        (v.startsWith("'") && v.endsWith("'"))
+      ) {
+        v = v.slice(1, -1);
+      }
+      out[t.slice(0, i).trim()] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+// Prefer process env; fall back to gitignored Preview key files (never printed).
+const previewLocal = {
+  ...loadEnvFile(path.resolve(__dirname, '../../.env.preview.local')),
+  ...loadEnvFile(path.resolve(__dirname, '../../.env.preview.keys')),
+};
+const url = (
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  previewLocal.NEXT_PUBLIC_SUPABASE_URL ||
+  previewLocal.PLATFORM_WA_PREVIEW_SUPABASE_URL ||
+  ''
+).trim();
+const key = (
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  previewLocal.SUPABASE_SERVICE_ROLE_KEY ||
+  ''
+).trim();
 const ref = refOf(url);
 
 if (!url || !key) {
-  console.error('✖ missing Preview supabase url/service role (run under vercel env run -e preview)');
+  console.error('✖ missing Preview supabase url/service role');
   process.exit(2);
 }
 if (ref !== PREVIEW_REF) {
