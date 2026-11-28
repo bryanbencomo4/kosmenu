@@ -17,6 +17,7 @@ import {
   DIRECTORY_REGIONS,
   directoryEntryMatchesRegion,
   distanceKm,
+  isUsableVenueCoord,
   toFiniteCoord,
 } from './public-directory-geo';
 import {
@@ -879,8 +880,9 @@ function withDistances(
   entries: ClientDirectoryCached[],
   origin: { lat: number; lng: number } | null,
 ): ClientDirectoryCached[] {
+  const originOk = origin != null && isUsableVenueCoord(origin.lat, origin.lng);
   return entries.map((entry) => {
-    if (origin && entry.lat != null && entry.lng != null) {
+    if (originOk && entry.lat != null && entry.lng != null && isUsableVenueCoord(entry.lat, entry.lng)) {
       return {
         ...entry,
         distanceKm: Math.round(distanceKm(origin.lat, origin.lng, entry.lat, entry.lng) * 10) / 10,

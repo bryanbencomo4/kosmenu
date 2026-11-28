@@ -187,9 +187,37 @@ function hayHasCategoryToken(hay: string, token: string): boolean {
   return re.test(hay);
 }
 
+const PIZZA_OTHER_FOOD =
+  /\b(pastel|empanada|arepa|cachapa|tequeno|hamburguesa|hamburguesas|perro|hotdog|sushi|helado|postre|torta|brownie|galleta|palito)\b/;
+
+/**
+ * A real pizza offering, not a different dish that only mentions pizza.
+ * "Pizza Margarita" and "Pizzería" count. "Pastel de pizza", "empanada de pizza"
+ * and "sabor pizza" do not.
+ */
+export function isPizzaOffering(value: string | null | undefined): boolean {
+  const hay = foldCategoryHay(value);
+  if (!hay || !/\bpizzas?\b|\bpizzer/.test(hay)) return false;
+  if (/\b(sabor|estilo|tipo)\s+(a\s+)?pizzas?\b/.test(hay)) return false;
+  if (!PIZZA_OTHER_FOOD.test(hay)) return true;
+  const head = hay
+    .split(/\s+/)
+    .find((word) => word.length > 2 && !/^(de|del|con|sin|la|el|los|las|un|una|y|al|para|en)$/.test(word));
+  return Boolean(head && /^(pizza|pizzas|pizzeria)$/.test(head));
+}
+
+/** Reject null-island, swapped, and out-of-Venezuela points before a distance is shown. */
+export function isUsableVenueCoord(lat: number, lng: number): boolean {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (Math.abs(lat) < 0.01 && Math.abs(lng) < 0.01) return false;
+  if (lat < 0.5 || lat > 13 || lng < -73.6 || lng > -59.5) return false;
+  return true;
+}
+
 export function categoryChipMatches(categoria: string | null | undefined, chipId: string) {
   const hay = foldCategoryHay(categoria);
   if (!hay) return false;
+  if (chipId === 'pizzas') return isPizzaOffering(hay);
   return (CATEGORY_TOKENS[chipId] ?? []).some((token) => hayHasCategoryToken(hay, token));
 }
 
