@@ -37,6 +37,34 @@ export function formatPublishedPricing(businessLandingUrl: string): string {
   ].join('\n');
 }
 
+/** Official prospect / marketing URLs (wa_master guides or redirects; never invents). */
+export function officialProspectLinks(params: {
+  publicSiteUrl: string;
+  businessLandingUrl: string;
+  businessRegisterUrl: string;
+  businessManageUrl: string;
+}) {
+  const site = (params.publicSiteUrl || 'https://elmenuxfa.com').replace(/\/$/, '');
+  return {
+    landing: params.businessLandingUrl || 'https://business.elmenuxfa.com/',
+    register: params.businessRegisterUrl || 'https://app.elmenuxfa.com/?tab=register',
+    panel: params.businessManageUrl || 'https://app.elmenuxfa.com/',
+    kit: `${site}/kit`,
+    privacy: `${site}/privacidad`,
+    terms: `${site}/terminos`,
+    androidApk: `${site}/api/app/android-download`,
+  };
+}
+
+/** Kit Portamenú: guide + redirect to web; WA never collects kit shipping/payment. */
+export function formatKitRedirect(kitUrl: string, landingUrl: string): string {
+  return [
+    `El *${PLATFORM_PLANS.kitLabel}* se pide en la web (aquí por chat no tomo los datos de envío ni el pago del kit).`,
+    `Ábrelo aquí: ${kitUrl}`,
+    `Ahí eliges extras, destinatario y comprobante. Precios y condiciones también en ${landingUrl}.`,
+  ].join('\n');
+}
+
 export const PLATFORM_MERCHANT_FEATURES = [
   'Menú digital con categorías, precios y disponibilidad.',
   'Pedidos con delivery / retiro (según lo configures).',
