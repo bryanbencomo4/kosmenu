@@ -8,8 +8,18 @@ import {
 import { phonesMatchDigits, waMasterDigitsKey } from './phone';
 import type { WaMasterIdentity } from './types';
 
+export type WaMasterCatalogCheck = {
+  rows: WaMasterIdentityCatalogRow[];
+  /** False when the database could not be read: callers must NOT treat that as "no business". */
+  ok: boolean;
+  /** True when more businesses exist than were read. */
+  truncated: boolean;
+};
+
 export type WaMasterIdentitySource = {
   loadCatalog: () => Promise<WaMasterIdentityCatalogRow[]>;
+  /** Router-only: same catalog, but reports failure/truncation instead of hiding it. */
+  loadCatalogChecked?: () => Promise<WaMasterCatalogCheck>;
   loadConsumerOrderDigits?: () => Promise<string[]>;
   loadOwnerAuthPhonesByComercio?: () => Promise<Record<string, string[]>>;
 };
@@ -21,6 +31,29 @@ export type WaMasterIdentitySource = {
 export function createSupabaseWaMasterIdentitySource(
   client: SupabaseClient,
 ): WaMasterIdentitySource {
+  const mapRow = (row: Record<string, unknown>): WaMasterIdentityCatalogRow => {
+    const branding =
+      row.branding_ia && typeof row.branding_ia === 'object'
+        ? (row.branding_ia as Record<string, unknown>)
+        : {};
+    const config =
+      branding.config_negocio && typeof branding.config_negocio === 'object'
+        ? (branding.config_negocio as Record<string, unknown>)
+        : {};
+    const supervision =
+      (typeof config.supervision_whatsapp === 'string' && config.supervision_whatsapp) ||
+      (typeof config.notify_whatsapp === 'string' && config.notify_whatsapp) ||
+      null;
+    return {
+      comercioId: String(row.id),
+      publicName: String(row.nombre || 'Comercio'),
+      slug: row.slug ? String(row.slug) : null,
+      whatsapp: row.whatsapp ? String(row.whatsapp) : null,
+      telefonos: row.telefonos ? String(row.telefonos) : null,
+      supervisionWhatsapp: supervision,
+    };
+  };
+
   return {
     async loadCatalog() {
       const { data, error } = await client
@@ -28,28 +61,28 @@ export function createSupabaseWaMasterIdentitySource(
         .select('id,nombre,slug,whatsapp,telefonos,branding_ia')
         .limit(500);
       if (error || !data) return [];
-      return data.map((row) => {
-        const branding =
-          row.branding_ia && typeof row.branding_ia === 'object'
-            ? (row.branding_ia as Record<string, unknown>)
-            : {};
-        const config =
-          branding.config_negocio && typeof branding.config_negocio === 'object'
-            ? (branding.config_negocio as Record<string, unknown>)
-            : {};
-        const supervision =
-          (typeof config.supervision_whatsapp === 'string' && config.supervision_whatsapp) ||
-          (typeof config.notify_whatsapp === 'string' && config.notify_whatsapp) ||
-          null;
-        return {
-          comercioId: String(row.id),
-          publicName: String(row.nombre || 'Comercio'),
-          slug: row.slug ? String(row.slug) : null,
-          whatsapp: row.whatsapp ? String(row.whatsapp) : null,
-          telefonos: row.telefonos ? String(row.telefonos) : null,
-          supervisionWhatsapp: supervision,
-        } satisfies WaMasterIdentityCatalogRow;
-      });
+      return data.map((row) => mapRow(row as Record<string, unknown>));
+    },
+
+    /**
+     * Router version: pages through ALL businesses (1000 per page, up to 10 pages) and says so when
+     * the read failed or was cut short, instead of silently returning a partial/empty catalog.
+     */
+    async loadCatalogChecked() {
+      const PAGE = 1000;
+      const MAX_PAGES = 10;
+      const rows: WaMasterIdentityCatalogRow[] = [];
+      for (let page = 0; page < MAX_PAGES; page += 1) {
+        const { data, error } = await client
+          .from('comercios')
+          .select('id,nombre,slug,whatsapp,telefonos,branding_ia')
+          .order('id', { ascending: true })
+          .range(page * PAGE, page * PAGE + PAGE - 1);
+        if (error || !data) return { rows, ok: false, truncated: false };
+        rows.push(...data.map((row) => mapRow(row as Record<string, unknown>)));
+        if (data.length < PAGE) return { rows, ok: true, truncated: false };
+      }
+      return { rows, ok: true, truncated: true };
     },
 
     async loadConsumerOrderDigits() {
