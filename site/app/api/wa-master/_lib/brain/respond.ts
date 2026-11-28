@@ -120,6 +120,8 @@ import {
   extractCities,
   extractRestaurantName,
   fold,
+  foldColloquial,
+  prospectSignal,
   type CentralTopic,
   type MerchantDomain,
   type TopicResult,
@@ -4209,6 +4211,39 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
   const sum = memory.summary;
 
   // Legacy multi-step flows keep their own logic.
+  if (sum.pendingQuestion === 'prospect_or_diner') {
+    const x = foldColloquial(fold(text));
+    const join =
+      prospectSignal(text) === 'register' ||
+      /\b(registrar|negocio|restaurante|local|afiliar|unirme|formar parte|la primera|tengo uno|tengo un)\b/.test(x);
+    const diner = /\b(pedir|comer|buscar|cliente|la segunda|pizza|hamburgues|soy cliente)\b/.test(x) && !join;
+    if (join) {
+      const shopsNow = identity.comercios || [];
+      const tr = classifyCentralTopic({ text, hasShops: shopsNow.length > 0 });
+      const c: Ctx = { ...params, tr: { ...tr, topic: 'register' }, t: fold(text), shops: shopsNow, tools: [] };
+      return registerFlow(c);
+    }
+    if (!diner) {
+      const shopsNow = identity.comercios || [];
+      const tr = classifyCentralTopic({ text, hasShops: shopsNow.length > 0 });
+      const c: Ctx = { ...params, tr, t: fold(text), shops: shopsNow, tools: [] };
+      return reply(
+        c,
+        'register',
+        [
+          P(
+            'Puedo ayudarte de dos formas: registrar tu negocio en El Menú Xfa, o buscar el menú de un restaurante para pedir.',
+            '¿Cuál de las dos quieres?',
+          ),
+        ],
+        { skipCompose: true, memoryPatch: { pendingQuestion: 'prospect_or_diner', activeService: 'commercial' } },
+      );
+    }
+    return runCentralBrainInner({
+      ...params,
+      memory: { ...memory, summary: { ...sum, pendingQuestion: null } },
+    });
+  }
   if (sum.pendingQuestion === 'business_name' || sum.pendingQuestion === 'comercio_select') return null;
 
   const shops = identity.comercios || [];
@@ -4228,9 +4263,24 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     !params.visitorTopic &&
     consumerCtx &&
     (tr1.topic === 'pricing' || tr1.topic === 'register' || tr1.topic === 'feature') &&
-    !PLATFORM_WORDS.test(t);
+    !PLATFORM_WORDS.test(foldColloquial(t)) &&
+    prospectSignal(text) !== 'register';
   const tr0: TopicResult = platformMisread ? { ...tr1, topic: 'unknown' } : tr1;
   const c: Ctx = { ...params, tr: tr0, t, shops, tools: [] };
+
+  if (!shops.length && prospectSignal(text) === 'ask' && !['register', 'pricing', 'how_start', 'what_is'].includes(tr0.topic)) {
+    return reply(
+      c,
+      'register',
+      [
+        P(
+          'Puedo ayudarte de dos formas: registrar tu negocio en El Menú Xfa, o buscar el menú de un restaurante para pedir.',
+          '¿Cuál de las dos quieres?',
+        ),
+      ],
+      { skipCompose: true, memoryPatch: { pendingQuestion: 'prospect_or_diner', activeService: 'commercial' } },
+    );
+  }
 
   // A photo / PDF the vision model already described (payment receipt, dish, menu, …).
   const imageTurn = parseImageTurn(text);

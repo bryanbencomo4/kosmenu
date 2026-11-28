@@ -320,6 +320,13 @@ export function looksLikeOwnBusinessIntent(text: string): boolean {
   // Explicit correction away from diner search
   if (/\bno\s+(?:quiero|es)\s+(?:buscar|ver)\b/.test(t) && /\b(?:mi|negocio|yo)\b/.test(t)) return true;
   if (/\bes para mi\b|\byo quiero es para mi\b|\bpara mi negocio\b/.test(t)) return true;
+  const branded = t
+    .replace(/\b(?:el\s+)?menu\s*x\s*f\s*a\b/g, 'elmenuxfa')
+    .replace(/\b(?:el\s+)?menu\s*xfa\b/g, 'elmenuxfa')
+    .replace(/\b(?:el\s+)?menuxfa\b/g, 'elmenuxfa')
+    .replace(/\b(?:el\s+)?xfa\b/g, 'elmenuxfa');
+  if (/\b(formar parte|ser parte|unirme|afiliarme|registrar mi)\b/.test(branded)) return true;
+  if (/\b(trabajar|colaborar) con (ustedes|elmenuxfa)\b/.test(branded)) return true;
   return false;
 }
 
