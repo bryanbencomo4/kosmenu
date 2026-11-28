@@ -1,0 +1,20 @@
+# Stage A — business NLU pilot (production classifier path only)
+# Caps: 10 scenarios × 1 provider ≈ ≤10 Gemini calls (+ retries).
+# Verificadas objetivas: NO se incrementan.
+description: "El Menú Xfa · Promptfoo · business production NLU"
+
+prompts:
+  - "production-classifier"
+
+providers:
+  - id: file://providers/business-nlu.mjs
+    label: business-production
+    config:
+      mode: production
+
+tests: file://suites/business-tests.generated.yaml
+
+evaluateOptions:
+  maxConcurrency: 1
+  cache: true
+  timeoutMs: 20000

@@ -13,7 +13,21 @@
     "test:wa-master": "vitest run tests/wa-master-orchestrator.test.ts tests/wa-master-closure.test.ts tests/wa-master-e2e-integrated.test.ts",
     "test:wa-entry-preview": "node scripts/wa-entry-preview-integration.mjs",
     "test:supervision-e2e": "node scripts/chat-supervision-ci-e2e.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "qa:run": "node scripts/qa-run.mjs run",
+    "qa:baseline": "node scripts/qa-run.mjs baseline",
+    "qa:regress": "node scripts/qa-run.mjs regress",
+    "qa:report": "node scripts/qa-matrix-report.mjs",
+    "qa:import": "node scripts/qa-import-inventory.mjs",
+    "qa:trueno": "node scripts/qa-verify-trueno.mjs",
+    "qa:gemini": "node scripts/qa-gemini-run.mjs",
+    "qa:det": "node scripts/qa-run.mjs run",
+    "qa:pf": "node scripts/qa-promptfoo-run.mjs",
+    "qa:pf:catalog": "node scripts/qa-promptfoo-run.mjs --catalog",
+    "qa:pf:ab": "node scripts/qa-promptfoo-run.mjs --ab",
+    "qa:pf:view": "node scripts/qa-promptfoo-view.mjs",
+    "qa:pf:sync-wa": "node scripts/qa-wa-capture-sync.mjs",
+    "qa:pf:lab": "node scripts/qa-pf-lab.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
@@ -35,6 +49,7 @@
     "eslint": "^9.26.0",
     "eslint-config-next": "15.5.20",
     "playwright": "^1.51.1",
+    "promptfoo": "0.119.5",
     "tailwindcss": "^4.1.12",
     "typescript": "6.0.2",
     "vitest": "^3.2.4"
