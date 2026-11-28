@@ -41,6 +41,15 @@ export type WaMasterConfig = {
   businessAssistantUrl: string;
   /** Public site origin for commerce chatbot handoff URLs (/v/{slug}?chatbot=1). */
   publicSiteUrl: string;
+  /**
+   * Intelligent router (identity scope + work items + intent interpretation). Default OFF.
+   * It only runs for numbers in `routerDigits`; everybody else keeps the previous behaviour.
+   * Instant rollback: set PLATFORM_WA_MASTER_ROUTER=0 (or remove it) and redeploy, or roll back
+   * the deployment in Vercel.
+   */
+  routerEnabled: boolean;
+  /** Numbers (digits) the router may run for. Default: only Bitech's authorised number. */
+  routerDigits: string[];
 };
 
 function envBool(env: NodeJS.ProcessEnv, key: string, fallback = false): boolean {
@@ -104,5 +113,10 @@ export function loadWaMasterConfig(env: NodeJS.ProcessEnv = process.env): WaMast
       'https://app.elmenuxfa.com/asistente',
     ),
     publicSiteUrl: envStr(env, 'NEXT_PUBLIC_SITE_URL', 'https://elmenuxfa.com'),
+    routerEnabled: envBool(env, 'PLATFORM_WA_MASTER_ROUTER', false),
+    routerDigits: envStr(env, 'PLATFORM_WA_MASTER_ROUTER_DIGITS', '')
+      .split(/[,\s]+/)
+      .map((d) => d.replace(/\D/g, ''))
+      .filter(Boolean),
   };
 }

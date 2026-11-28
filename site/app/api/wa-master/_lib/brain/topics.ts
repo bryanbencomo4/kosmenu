@@ -500,8 +500,15 @@ export function classifyCentralTopic(params: {
   if (/\bayudan a configurar\b|\bconfigurar el menu\b|\bconfigure el menu\b/.test(t)) return res('feature');
   if (/\bcambiar los precios\b/.test(t)) return res('feature');
 
-  // A clear signup must win over "qué hacen" / platform trivia ("tengo un negocio y me interesa lo que hacen").
-  if (!hasShops && prospectSignal(original) === 'register') return res('register');
+  // A clear signup must win over "qué hacen" ("tengo un negocio y me interesa lo que hacen").
+  // Price and plan questions stay on the published pricing answer ("¿cuánto cuesta afiliar?").
+  if (
+    !hasShops &&
+    prospectSignal(original) === 'register' &&
+    !/\b(cuanto cuesta|cuanto vale|precio|precios|planes|plan anual|plan mensual|mensualidad|suscripcion|membresia)\b/.test(t)
+  ) {
+    return res('register');
+  }
 
   // --- Platform info (new users) ---
   if (/\b(que es elmenuxfa|que hace(n)? (ustedes|elmenuxfa)|que hacen|explic\w+ que hacen|quienes son|a que se dedican|ustedes son un restaurante|que servicio ofrecen|como funciona (su|la|esta) plataforma|primera vez|no conozco la plataforma|como funciona esto|lo de los asistentes)\b/.test(t) && !/\bcomo funciona lo de los asistentes\b/.test(t)) {
