@@ -18,6 +18,7 @@ type LinkMatch = {
   end: number;
   kind: LinkKind;
   raw: string;
+  label?: string;
 };
 
 const MARKER_TAG: Record<Marker, 'strong' | 'em' | 's' | 'code'> = {
@@ -125,6 +126,22 @@ export function phoneDigitsForWhatsApp(raw: string): string {
 function collectLinkMatches(line: string): LinkMatch[] {
   const found: LinkMatch[] = [];
 
+  // Markdown links emitted by Gemini: [Ver menú aquí](https://...)
+  const mdLinkRe = /\[([^\]\n]{1,120})\]\((https?:\/\/[^\s)<>"']+)\)/gi;
+  for (const m of line.matchAll(mdLinkRe)) {
+    const start = m.index ?? 0;
+    const label = m[1]?.trim();
+    const url = m[2]?.replace(/[.,;:!?)\]}>]+$/, '');
+    if (!label || !url) continue;
+    found.push({
+      start,
+      end: start + m[0].length,
+      kind: 'url',
+      raw: url,
+      label,
+    });
+  }
+
   const pushAll = (re: RegExp, kind: LinkKind, ok?: (raw: string) => boolean) => {
     re.lastIndex = 0;
     for (const m of line.matchAll(re)) {
@@ -178,6 +195,7 @@ function renderLink(
   kind: LinkKind,
   raw: string,
   key: string,
+  label?: string,
 ): ReactNode {
   if (kind === 'phone') {
     // Keep tel: as progressive-enhancement fallback; the chat shell intercepts
@@ -191,7 +209,7 @@ function renderLink(
         data-chat-phone-raw={raw}
         data-chat-phone-display={raw}
       >
-        {raw}
+        {label || raw}
       </a>
     );
   }
@@ -204,7 +222,7 @@ function renderLink(
       target={kind === 'url' ? '_blank' : undefined}
       rel={kind === 'url' ? 'noreferrer noopener' : undefined}
     >
-      {raw}
+      {label || raw}
     </a>
   );
 }
@@ -227,7 +245,7 @@ function renderLine(line: string, keyPrefix: string): ReactNode[] {
         </Fragment>,
       );
     }
-    nodes.push(renderLink(m.kind, m.raw, `${keyPrefix}-l${n}`));
+    nodes.push(renderLink(m.kind, m.raw, `${keyPrefix}-l${n}`, m.label));
     last = m.end;
     n += 1;
   }
@@ -246,9 +264,10 @@ function renderLine(line: string, keyPrefix: string): ReactNode[] {
  * wrappers; single newlines become `<br />`.
  */
 export function formatChatText(text: string): ReactNode {
-  // Gemini often emits **bold**; WhatsApp-style UI expects *bold*.
+  // Gemini often emits **bold** and "* bullet" lines; normalize to WhatsApp style.
   const normalized = (text ?? '')
     .replace(/\r\n?/g, '\n')
+    .replace(/^(\s*)\*\s+/gm, '$1• ')
     .replace(/\*\*([^*\n]+)\*\*/g, '*$1*');
   if (!normalized.trim()) return null;
   const paragraphs = normalized.split(/\n{2,}/);

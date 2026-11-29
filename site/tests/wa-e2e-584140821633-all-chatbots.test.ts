@@ -231,7 +231,7 @@ describe('E2E simulation from WhatsApp +584140821633 to every chatbot & action',
     handoffStore = createMemoryWaHandoffStore();
     (globalThis as unknown as { __waHandoffStore?: WaHandoffStore }).__waHandoffStore =
       handoffStore;
-    now = Date.UTC(2026, 10, 29, 12, 0, 0);
+    now = Date.now();
     memory = createEmptyMemory(OWNER_PHONE, now, 86_400_000);
 
     fakeDb.updates.length = 0;
