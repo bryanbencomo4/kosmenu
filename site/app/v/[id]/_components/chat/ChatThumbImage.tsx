@@ -109,6 +109,29 @@ export function ChatThumbImage({
   const [sharpReady, setSharpReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [activeSrc, setActiveSrc] = useState('');
+  // Off-screen thumbs (e.g. later cards in a horizontal carousel) must not run the
+  // failure timers before the browser even starts fetching them.
+  const hostRef = useRef<HTMLSpanElement | null>(null);
+  const [inView, setInView] = useState(
+    () => priority || typeof IntersectionObserver === 'undefined',
+  );
+
+  useEffect(() => {
+    if (inView) return;
+    const node = hostRef.current;
+    if (!node) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [inView]);
 
   const letter = (fallbackLetter || '?').trim().charAt(0).toUpperCase() || '?';
   const shown = Boolean(activeSrc) && !failed && sharpReady;
@@ -270,6 +293,7 @@ export function ChatThumbImage({
   }
 
   useLayoutEffect(() => {
+    if (!inView) return;
     beginCascade(true);
     return () => {
       clearPhaseTimer();
@@ -277,7 +301,7 @@ export function ChatThumbImage({
       loadGenRef.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- remount cascade only when identity inputs change
-  }, [src, sourceUrl, displayWidth]);
+  }, [src, sourceUrl, displayWidth, inView]);
 
   useEffect(
     () => () => {
@@ -296,6 +320,17 @@ export function ChatThumbImage({
     }
     autoRetriesRef.current = 0;
     beginCascade(true);
+  }
+
+  if (!inView) {
+    return (
+      <span ref={hostRef} className="relative block h-full w-full" data-chat-thumb="pending">
+        <span
+          className="absolute inset-0 animate-pulse bg-[color-mix(in_srgb,var(--chat-text-muted)_18%,var(--chat-input))]"
+          aria-hidden
+        />
+      </span>
+    );
   }
 
   if (failed || !activeSrc) {
@@ -341,7 +376,7 @@ export function ChatThumbImage({
         src={activeSrc}
         alt={alt}
         className={`${className} ${shown ? 'opacity-100' : 'opacity-0'} transition-opacity duration-200`}
-        loading={priority ? 'eager' : 'lazy'}
+        loading="eager"
         decoding="async"
         fetchPriority={priority ? 'high' : 'auto'}
         draggable={false}

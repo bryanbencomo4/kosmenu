@@ -1,7 +1,7 @@
 /** Client-safe commercial / admin intent detection for Discovery → business handoff. */
 
 import { PLATFORM_PLANS } from '../api/wa-master/_lib/knowledge/platform';
-import { appSignupHref, marketingWhatsappHref, publicSiteUrl } from './public-site-config';
+import { appSignupHref, marketingWhatsappDigits, publicSiteUrl } from './public-site-config';
 
 function fold(text: string): string {
   return text
@@ -68,8 +68,9 @@ export function buildProspectPitch(kind: 'register' | 'pricing'): string {
     '',
     `👀 Mira un menú de ejemplo: ${site}/v/demo`,
     `✅ Empieza aquí: ${appSignupHref}`,
-    '',
-    `Si prefieres que un asesor te acompañe paso a paso, [escríbenos por WhatsApp](${marketingWhatsappHref}) 😊`,
+    ...(marketingWhatsappDigits
+      ? ['', `💬 ¿Prefieres que un asesor te acompañe paso a paso? Escríbenos: https://wa.me/${marketingWhatsappDigits}`]
+      : []),
   ].join('\n');
 }
 

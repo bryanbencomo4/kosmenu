@@ -66,7 +66,7 @@ export function ChatCategoryCarousel({
                 src={c.imageUrl}
                 sourceUrl={c.imageSourceUrl || c.imageUrl}
                 displayWidth={VARIANT_WIDTHS.card}
-                priority={index < 3}
+                priority={index < 8}
                 fallbackLetter={c.name}
                 className="h-full w-full object-cover object-center"
               />
