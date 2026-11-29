@@ -278,7 +278,8 @@ export function formatChatText(text: string): ReactNode {
         return (
           <span
             key={`p${pi}`}
-            className={`block break-words ${pi > 0 ? 'mt-2' : ''}`}
+            // The last paragraph stays inline so a bubble timestamp can share its last line.
+            className={`break-words ${pi < paragraphs.length - 1 ? 'mb-2 block' : 'inline'}`}
             data-chat-paragraph="1"
           >
             {lines.map((line, li) => (

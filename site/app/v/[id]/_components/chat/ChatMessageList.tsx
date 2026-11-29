@@ -1,6 +1,5 @@
 'use client';
 
-import { ChevronsDown } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -13,6 +12,7 @@ import {
 import { chatDayKey, chatDayLabel } from '../../../../_lib/conversation-continuity';
 import { ChatDayChip } from './ChatDayChip';
 import { ChatMessageBubble } from './ChatMessageBubble';
+import { ChatJumpToLatest, ChatTypingBubble } from './chat-bubble-parts';
 import type { ChatThemeMode } from './chat-theme';
 import type { ChatCartActionData, ChatMessage } from './chat-types';
 
@@ -481,13 +481,9 @@ export function ChatMessageList({
               aria-label="El asistente está escribiendo"
               data-chat-typing="1"
             >
-              <div className="rounded-2xl rounded-bl-md bg-[var(--chat-bubble-in)] px-3.5 py-2.5 shadow-sm">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-duration:900ms]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:120ms] [animation-duration:900ms]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:240ms] [animation-duration:900ms]" />
-                </span>
-              </div>
+              <ChatTypingBubble
+                groupedWithPrev={messages[messages.length - 1]?.role === 'assistant'}
+              />
             </div>
           ) : null}
 
@@ -506,17 +502,7 @@ export function ChatMessageList({
         </div>
       </div>
 
-      {showJumpLatest ? (
-        <button
-          type="button"
-          data-chat-jump-latest="1"
-          aria-label="Ir al mensaje más reciente"
-          onClick={() => scrollToEnd('smooth')}
-          className="absolute bottom-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] text-[var(--chat-text-muted)] shadow-md transition hover:bg-[color-mix(in_srgb,var(--chat-text)_6%,var(--chat-card))] active:scale-95"
-        >
-          <ChevronsDown className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-        </button>
-      ) : null}
+      {showJumpLatest ? <ChatJumpToLatest onClick={() => scrollToEnd('smooth')} /> : null}
     </div>
   );
 }

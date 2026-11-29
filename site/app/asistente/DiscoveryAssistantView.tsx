@@ -36,7 +36,15 @@ import {
 import type { ChatSharedLocation } from '../v/[id]/_components/chat/chat-types';
 import { ChatHeader } from '../v/[id]/_components/chat/ChatHeader';
 import { ChatHorizontalScroller } from '../v/[id]/_components/chat/ChatHorizontalScroller';
-import { ChatReceiptTicks } from '../v/[id]/_components/chat/ChatReceiptTicks';
+import {
+  ChatBubbleMetaRow,
+  ChatBubbleTail,
+  ChatBubbleTextWithMeta,
+  ChatJumpToLatest,
+  ChatTypingBubble,
+  chatBubbleRadius,
+  formatChatClock,
+} from '../v/[id]/_components/chat/chat-bubble-parts';
 import {
   playChatSound,
   prefetchChatSounds,
@@ -305,18 +313,6 @@ async function withHumanTyping<T>(
   return result;
 }
 
-function formatBubbleTime(ts?: number) {
-  if (!ts) return '';
-  try {
-    return new Intl.DateTimeFormat('es-VE', {
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(new Date(ts));
-  } catch {
-    return '';
-  }
-}
-
 function mapDirectoryRow(row: Record<string, unknown>): DiscoveryUiRestaurant {
   const isOpen = row.isOpen;
   const cover =
@@ -543,6 +539,8 @@ export function DiscoveryAssistantView({
   });
   const endRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const lastAutoScrollRef = useRef(0);
+  const [showJump, setShowJump] = useState(false);
   const sessionIdRef = useRef('ssr');
 
   useEffect(() => {
@@ -851,9 +849,18 @@ export function DiscoveryAssistantView({
     };
   }, [theme]);
 
+  const scrollThreadToEnd = useCallback(() => {
+    lastAutoScrollRef.current = Date.now();
+    setShowJump(false);
+    // Scroll only the thread (scrollIntoView can also shift the outer frame on mobile).
+    const list = scrollRef.current;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+    else endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, []);
+
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, busy, composerFocusTick]);
+    scrollThreadToEnd();
+  }, [messages, busy, composerFocusTick, scrollThreadToEnd]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -1431,31 +1438,24 @@ export function DiscoveryAssistantView({
             aria-relevant="additions"
             data-testid="discovery-thread"
             data-chat-scroll="1"
+            onScroll={(e) => {
+              if (Date.now() - lastAutoScrollRef.current < 700) return;
+              const el = e.currentTarget;
+              setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 160);
+            }}
           >
             <div className="mx-auto flex w-full max-w-5xl flex-col pb-1">
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
-                const next = messages[index + 1];
                 const isUser = m.role === 'user';
                 const at = m.createdAt || Date.now();
                 const dayChanged =
                   !prev || chatDayKey(prev.createdAt || at) !== chatDayKey(at);
                 const groupedWithPrev =
                   Boolean(prev) && !dayChanged && prev.role === m.role && m.role !== 'system';
-                const groupedWithNext =
-                  Boolean(next) && next.role === m.role && m.role !== 'system';
-                const radius = isUser
-                  ? [
-                      'rounded-2xl',
-                      groupedWithPrev ? 'rounded-tr-md' : 'rounded-tr-2xl',
-                      groupedWithNext ? 'rounded-br-md' : 'rounded-br-md',
-                    ].join(' ')
-                  : [
-                      'rounded-2xl',
-                      groupedWithPrev ? 'rounded-tl-md' : 'rounded-tl-2xl',
-                      groupedWithNext ? 'rounded-bl-md' : 'rounded-bl-md',
-                    ].join(' ');
-                const timeLabel = formatBubbleTime(m.createdAt);
+                const radius = chatBubbleRadius(isUser, groupedWithPrev);
+                const timeLabel = formatChatClock(m.createdAt);
+                const ticks = isUser ? 'read' : null;
                 const hasVoice = Boolean(m.voiceUrl);
                 const hasImage = Boolean(m.imageUrl);
                 const hasText = Boolean((m.text || '').trim());
@@ -1484,6 +1484,7 @@ export function DiscoveryAssistantView({
                         ].join(' ')}
                         data-chat-bubble="1"
                       >
+                        {groupedWithPrev ? null : <ChatBubbleTail isUser={isUser} />}
                         {hasVoice ? (
                           <div className="mb-1">
                             <ChatVoiceNote
@@ -1506,14 +1507,16 @@ export function DiscoveryAssistantView({
                           />
                         ) : null}
                         {hasText ? (
-                          <div className="whitespace-pre-wrap break-words" data-chat-text="1">
+                          <ChatBubbleTextWithMeta
+                            time={timeLabel}
+                            ticks={ticks}
+                            className="whitespace-pre-wrap"
+                          >
                             {formatChatText(toWhatsAppText(m.text))}
-                          </div>
-                        ) : null}
-                        <span className="mt-0.5 flex items-center justify-end gap-0.5 self-end pl-2 text-[10.5px] tabular-nums leading-none text-[var(--chat-text-muted)]">
-                          {timeLabel ? <span>{timeLabel}</span> : null}
-                          {isUser ? <ChatReceiptTicks status="read" /> : null}
-                        </span>
+                          </ChatBubbleTextWithMeta>
+                        ) : (
+                          <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
+                        )}
                       </div>
                     ) : null}
 
@@ -1626,19 +1629,16 @@ export function DiscoveryAssistantView({
                   data-testid="discovery-typing"
                   data-chat-typing="1"
                 >
-                  <div className="rounded-2xl rounded-bl-md bg-[var(--chat-bubble-in)] px-3.5 py-2.5 shadow-sm">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-duration:900ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:120ms] [animation-duration:900ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:240ms] [animation-duration:900ms]" />
-                    </span>
-                  </div>
+                  <ChatTypingBubble
+                    groupedWithPrev={messages[messages.length - 1]?.role === 'assistant'}
+                  />
                 </div>
               ) : null}
 
               <div ref={endRef} className="h-px w-full shrink-0" />
             </div>
           </div>
+          {showJump ? <ChatJumpToLatest onClick={scrollThreadToEnd} /> : null}
         </div>
 
         {showSuggestions ? (

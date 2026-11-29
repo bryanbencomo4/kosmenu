@@ -11,7 +11,6 @@ import {
   Mic,
   Paperclip,
   Pause,
-  SendHorizontal,
   Smile,
   Trash2,
   X,
@@ -144,6 +143,23 @@ function pickRecorderMime(preferWhatsapp = false): string {
     }
   }
   return '';
+}
+
+/** WhatsApp uses filled glyphs for send / mic (outlined icons read as a different app). */
+function WaSendIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+      <path d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" />
+    </svg>
+  );
+}
+
+function WaMicIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+      <path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" />
+    </svg>
+  );
 }
 
 function formatDuration(ms: number) {
@@ -941,8 +957,9 @@ export function ChatComposer({
     );
   }
 
-  const canSend = !disabled && Boolean(value.trim()) && !recording && !voiceDraft;
-  const showMic = !canSend && Boolean(onSendVoice) && !voiceDraft;
+  const hasDraftText = Boolean(value.trim());
+  const canSend = !disabled && hasDraftText && !recording && !voiceDraft;
+  const showMic = !hasDraftText && Boolean(onSendVoice) && !voiceDraft;
   const holdRecording = recording && !voiceLocked;
   const lockedRecording = recording && voiceLocked;
   const cancelTint = Math.round(slide.cancelProgress * 38);
@@ -1068,7 +1085,7 @@ export function ChatComposer({
             onClick={confirmVoiceDraft}
             data-chat-voice-confirm="1"
           >
-            <SendHorizontal className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+            <WaSendIcon className="h-[18px] w-[18px]" />
           </button>
         </div>
       ) : null}
@@ -1159,7 +1176,7 @@ export function ChatComposer({
         </div>
       ) : null}
 
-      <div className="relative mx-auto flex w-full max-w-5xl items-center gap-1.5">
+      <div className="relative mx-auto flex w-full max-w-5xl items-end gap-1.5">
         {lockedRecording ? (
           // Locked (hands-free), like WhatsApp: trash → discard, live waveform + timer,
           // pause → preview, send → send now.
@@ -1223,7 +1240,7 @@ export function ChatComposer({
               onClick={() => stopRecording({ sendNow: true })}
               data-chat-voice-send-locked="1"
             >
-              <SendHorizontal className="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden />
+              <WaSendIcon className="h-5 w-5" />
             </button>
           </>
         ) : (
@@ -1289,7 +1306,7 @@ export function ChatComposer({
             ) : (
             <div
               key="pane-input"
-              className="flex min-h-[40px] flex-1 items-center rounded-full border-0 py-0 pl-0.5 pr-1 outline-none ring-0 focus-within:outline-none focus-within:ring-0"
+              className="flex min-h-[44px] flex-1 items-end rounded-[22px] border-0 py-1 pl-0.5 pr-1 outline-none ring-0 focus-within:outline-none focus-within:ring-0"
               style={{ backgroundColor: 'var(--chat-input)' }}
               data-chat-composer-input-shell="1"
             >
@@ -1299,7 +1316,7 @@ export function ChatComposer({
                 aria-label="Emojis"
                 aria-expanded={emojiOpen}
                 aria-controls={emojiPanelId}
-                disabled={disabled || Boolean(voiceDraft)}
+                disabled={Boolean(voiceDraft)}
                 onClick={() => {
                   setAttachOpen(false);
                   setEmojiOpen((v) => !v);
@@ -1317,9 +1334,10 @@ export function ChatComposer({
                 ref={textareaRef}
                 rows={1}
                 value={value}
-                // readOnly (not disabled) while sending keeps focus / mobile keyboard open
-                readOnly={disabled || Boolean(voiceDraft)}
-                aria-disabled={disabled || Boolean(voiceDraft)}
+                // Like WhatsApp, typing stays possible while the reply is on its way;
+                // only sending waits (`canSend`). readOnly keeps focus for voice drafts.
+                readOnly={Boolean(voiceDraft)}
+                aria-disabled={Boolean(voiceDraft)}
                 onChange={(event) => {
                   onChange(event.target.value);
                   if (event.target.value.trim()) onTypingActivity?.();
@@ -1353,6 +1371,22 @@ export function ChatComposer({
                   data-chat-attach-toggle="1"
                 >
                   <Paperclip className="h-[18px] w-[18px]" strokeWidth={1.85} aria-hidden />
+                </button>
+              )}
+              {hideAttach || !onSendFile || value.trim() ? null : (
+                <button
+                  type="button"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)]"
+                  aria-label="Cámara"
+                  disabled={disabled || Boolean(voiceDraft)}
+                  onClick={() => {
+                    setEmojiOpen(false);
+                    setAttachOpen(false);
+                    cameraInputRef.current?.click();
+                  }}
+                  data-chat-composer-camera="1"
+                >
+                  <Camera className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden />
                 </button>
               )}
             </div>
@@ -1397,7 +1431,7 @@ export function ChatComposer({
                   type="button"
                   disabled={disabled}
                   className={[
-                    'relative z-10 inline-flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition-transform enabled:hover:brightness-110 disabled:opacity-40',
+                    'relative z-10 inline-flex h-11 w-11 shrink-0 select-none items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition-transform enabled:hover:brightness-110 disabled:opacity-40',
                     // Only the mic opts out of browser panning, so chat scroll stays native elsewhere.
                     'touch-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]',
                   ].join(' ')}
@@ -1428,7 +1462,7 @@ export function ChatComposer({
                       }}
                     />
                   ) : null}
-                  <Mic className="relative h-[20px] w-[20px]" strokeWidth={2.1} aria-hidden />
+                  <WaMicIcon className="relative h-6 w-6" />
                 </button>
                 <span id={`${emojiPanelId}-mic-hint`} className="sr-only">
                   Mantén presionado para grabar y suelta para enviar. Desliza a la izquierda
@@ -1442,7 +1476,7 @@ export function ChatComposer({
                 type="submit"
                 disabled={!canSend}
                 data-testid={sendTestId}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)]"
                 style={{ backgroundColor: 'var(--chat-send)' }}
                 aria-label="Enviar mensaje"
               >
@@ -1452,7 +1486,7 @@ export function ChatComposer({
                     aria-hidden
                   />
                 ) : (
-                  <SendHorizontal className="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden />
+                  <WaSendIcon className="h-5 w-5" />
                 )}
               </button>
             )}

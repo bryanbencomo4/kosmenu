@@ -16,7 +16,7 @@ export function BusinessAuthCard(_props: BusinessAuthCardProps) {
 
   return (
     <div
-      className="mt-1.5 w-[min(92%,20.5rem)] shrink-0 overflow-hidden rounded-2xl rounded-tl-md border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-3 shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+      className="mt-1.5 w-[min(92%,20.5rem)] shrink-0 overflow-hidden rounded-[7.5px] border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-3 shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
       data-business-auth-card="1"
     >
       <p className="text-[13px] font-semibold text-[var(--chat-text)]">🔐 Entrar al panel</p>
@@ -25,7 +25,7 @@ export function BusinessAuthCard(_props: BusinessAuthCardProps) {
       </p>
       <a
         href={href}
-        className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-[#5B21B6] px-3 py-2.5 text-[13px] font-semibold text-white transition active:opacity-90"
+        className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-[var(--chat-send)] px-3 py-2.5 text-[13px] font-semibold text-[var(--chat-send-fg)] transition active:opacity-90"
         data-testid="business-auth-app-login"
       >
         Ir a iniciar sesión

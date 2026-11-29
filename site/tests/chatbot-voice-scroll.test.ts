@@ -22,9 +22,17 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
 
   it('shows a floating jump-to-latest control when scrolled up', () => {
     const list = read('app/v/[id]/_components/chat/ChatMessageList.tsx');
-    expect(list).toMatch(/data-chat-jump-latest="1"/);
+    expect(list).toMatch(/ChatJumpToLatest/);
     expect(list).toMatch(/showJumpLatest/);
-    expect(list).toMatch(/ChevronsDown/);
     expect(list).toMatch(/scrollToEnd\('smooth'\)/);
+    const parts = read('app/v/[id]/_components/chat/chat-bubble-parts.tsx');
+    expect(parts).toMatch(/data-chat-jump-latest="1"/);
+    expect(parts).toMatch(/ChevronDown/);
+    for (const view of [
+      'app/asistente/DiscoveryAssistantView.tsx',
+      'app/asistente-negocio/BusinessAssistantView.tsx',
+    ]) {
+      expect(read(view)).toMatch(/<ChatJumpToLatest/);
+    }
   });
 });

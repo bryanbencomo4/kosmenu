@@ -167,11 +167,11 @@ export function ChatHeader({
         aria-label={`Ver info de ${businessName}`}
         data-chat-header-profile="1"
       >
-        <p className="truncate text-[15.5px] font-semibold leading-tight tracking-[-0.01em] text-[var(--chat-text)]">
+        <p className="truncate text-[16.5px] font-medium leading-tight text-[var(--chat-text)]">
           {businessName}
         </p>
         <p
-          className="truncate text-[12px] leading-tight text-[var(--chat-text-muted)]"
+          className="mt-px truncate text-[13px] leading-tight text-[var(--chat-text-muted)]"
           data-chat-subtitle={isTyping ? 'typing' : 'idle'}
           data-testid={subtitleTestId}
           data-status={subtitleStatus}

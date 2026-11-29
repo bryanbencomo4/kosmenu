@@ -38,7 +38,15 @@ import {
 } from '../v/[id]/_components/chat/ChatComposer';
 import { ChatVoiceNote } from '../v/[id]/_components/chat/ChatVoiceNote';
 import { ChatHeader } from '../v/[id]/_components/chat/ChatHeader';
-import { ChatReceiptTicks } from '../v/[id]/_components/chat/ChatReceiptTicks';
+import {
+  ChatBubbleMetaRow,
+  ChatBubbleTail,
+  ChatBubbleTextWithMeta,
+  ChatJumpToLatest,
+  ChatTypingBubble,
+  chatBubbleRadius,
+  formatChatClock,
+} from '../v/[id]/_components/chat/chat-bubble-parts';
 import {
   ChatSuggestedReplies,
   type ChatSuggestedChip,
@@ -221,17 +229,6 @@ function writeStoredShop(id: string | null) {
   }
 }
 
-function formatBubbleTime(ts: number) {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(ts));
-  } catch {
-    return null;
-  }
-}
-
 export function BusinessAssistantView(props: { initialHandoffCode: string | null }) {
   const listId = useId();
   const [mounted, setMounted] = useState(false);
@@ -275,6 +272,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
   const listRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const stickRef = useRef(true);
+  const [showJump, setShowJump] = useState(false);
   const lastAutoScrollRef = useRef(0);
 
   const unlockAudio = useCallback(() => {
@@ -479,6 +477,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
 
   useEffect(() => {
     stickRef.current = true;
+    setShowJump(false);
     lastAutoScrollRef.current = Date.now();
     // Scroll only the message list (scrollIntoView can also shift the outer frame on mobile).
     const list = listRef.current;
@@ -1180,7 +1179,9 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
             onScroll={(e) => {
               if (Date.now() - lastAutoScrollRef.current < 700) return;
               const el = e.currentTarget;
-              stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+              const near = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+              stickRef.current = near;
+              setShowJump(!near);
             }}
             className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2 [touch-action:pan-y]"
             role="log"
@@ -1193,10 +1194,9 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
                 const isUser = m.role === 'user';
                 const dayChanged = !prev || chatDayKey(prev.createdAt) !== chatDayKey(m.createdAt);
                 const groupedWithPrev = Boolean(prev) && !dayChanged && prev.role === m.role;
-                const radius = isUser
-                  ? `rounded-2xl rounded-br-md ${groupedWithPrev ? 'rounded-tr-md' : ''}`
-                  : `rounded-2xl rounded-bl-md ${groupedWithPrev ? 'rounded-tl-md' : ''}`;
-                const timeLabel = formatBubbleTime(m.createdAt);
+                const radius = chatBubbleRadius(isUser, groupedWithPrev);
+                const timeLabel = formatChatClock(m.createdAt);
+                const ticks = isUser ? 'read' : null;
                 const isLast = index === messages.length - 1;
                 return (
                   <div key={m.id} className="flex w-full flex-col">
@@ -1208,7 +1208,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
                   >
                     <div
                       className={[
-                        'max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm',
+                        'relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm',
                         radius,
                         isUser
                           ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
@@ -1216,6 +1216,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
                       ].join(' ')}
                       data-chat-bubble="1"
                     >
+                      {groupedWithPrev ? null : <ChatBubbleTail isUser={isUser} />}
                       {m.voiceUrl ? (
                         <div className="mb-1">
                           <ChatVoiceNote
@@ -1237,18 +1238,18 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
                         />
                       ) : null}
                       {m.text ? (
-                        <div
-                          className={`whitespace-pre-wrap break-words ${
+                        <ChatBubbleTextWithMeta
+                          time={timeLabel}
+                          ticks={ticks}
+                          className={`whitespace-pre-wrap ${
                             m.voiceUrl ? 'text-[12.5px] italic text-[var(--chat-text-muted)]' : ''
                           }`}
                         >
                           {formatChatText(m.voiceUrl ? `“${m.text}”` : m.text)}
-                        </div>
-                      ) : null}
-                      <span className="mt-0.5 flex items-center justify-end gap-0.5 self-end pl-2 text-[10.5px] tabular-nums leading-none text-[var(--chat-text-muted)]">
-                        {timeLabel ? <span>{timeLabel}</span> : null}
-                        {isUser ? <ChatReceiptTicks status="read" /> : null}
-                      </span>
+                        </ChatBubbleTextWithMeta>
+                      ) : (
+                        <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
+                      )}
                     </div>
 
                     {m.menuView && m.menuView.categories.length > 0 ? (
@@ -1351,18 +1352,25 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
 
               {busy || mediaBusy ? (
                 <div className="mt-1.5 flex justify-start px-3" data-chat-typing="1">
-                  <div className="rounded-2xl rounded-bl-md bg-[var(--chat-bubble-in)] px-3.5 py-2.5 shadow-sm">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-duration:900ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:120ms] [animation-duration:900ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:240ms] [animation-duration:900ms]" />
-                    </span>
-                  </div>
+                  <ChatTypingBubble
+                    groupedWithPrev={messages[messages.length - 1]?.role === 'assistant'}
+                  />
                 </div>
               ) : null}
               <div ref={bottomRef} className="h-px w-full shrink-0" />
             </div>
           </div>
+          {showJump ? (
+            <ChatJumpToLatest
+              onClick={() => {
+                stickRef.current = true;
+                setShowJump(false);
+                lastAutoScrollRef.current = Date.now();
+                const list = listRef.current;
+                if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+              }}
+            />
+          ) : null}
         </div>
 
         <div

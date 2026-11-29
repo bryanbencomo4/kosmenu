@@ -18,8 +18,14 @@ import { ChatHoursCard } from './ChatHoursCard';
 import { ChatPaymentMethodsCard } from './ChatPaymentMethodsCard';
 import { ChatProductCard } from './ChatProductCard';
 import { ChatProductCarousel } from './ChatProductCarousel';
-import { ChatReceiptTicks } from './ChatReceiptTicks';
 import { ChatVoiceNote } from './ChatVoiceNote';
+import {
+  ChatBubbleMetaRow,
+  ChatBubbleTail,
+  ChatBubbleTextWithMeta,
+  chatBubbleRadius,
+  formatChatClock,
+} from './chat-bubble-parts';
 import { formatChatText } from './chat-format';
 import { staticMapPreviewUrl } from './chat-location';
 import {
@@ -237,18 +243,6 @@ type ChatMessageBubbleProps = {
   voiceAvatarLetter?: string;
 };
 
-function formatChatTime(ts: number) {
-  if (!Number.isFinite(ts) || ts <= 0) return null;
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(ts));
-  } catch {
-    return null;
-  }
-}
-
 function ChatLocationCard({
   location,
 }: {
@@ -364,7 +358,6 @@ function ChatLocationCard({
 export function ChatMessageBubble({
   message,
   groupedWithPrev = false,
-  groupedWithNext = false,
   confirmedProposalIds,
   onConfirmCartAction,
   onDismissCartAction,
@@ -385,7 +378,7 @@ export function ChatMessageBubble({
 }: ChatMessageBubbleProps) {
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
-  const timeLabel = formatChatTime(message.createdAt);
+  const timeLabel = formatChatClock(message.createdAt);
   const replyEnabled = Boolean(onReply) && !isSystem;
   const reactEnabled = Boolean(onReact) && !isSystem;
   const [reactionOpen, setReactionOpen] = useState(false);
@@ -451,24 +444,8 @@ export function ChatMessageBubble({
   const hasLocation = Boolean(message.location);
   const hasText = Boolean(message.text.trim());
 
-  const radius = isUser
-    ? [
-        'rounded-2xl',
-        groupedWithPrev ? 'rounded-tr-md' : 'rounded-tr-2xl',
-        groupedWithNext ? 'rounded-br-md' : 'rounded-br-md',
-      ].join(' ')
-    : [
-        'rounded-2xl',
-        groupedWithPrev ? 'rounded-tl-md' : 'rounded-tl-2xl',
-        groupedWithNext ? 'rounded-bl-md' : 'rounded-bl-md',
-      ].join(' ');
-
-  const meta = (
-    <span className="mt-0.5 flex items-center justify-end gap-0.5 self-end pl-2 text-[10.5px] tabular-nums leading-none text-[var(--chat-text-muted)]">
-      {timeLabel ? <span>{timeLabel}</span> : null}
-      {isUser ? <ChatReceiptTicks status={message.deliveryStatus || 'sent'} /> : null}
-    </span>
-  );
+  const radius = chatBubbleRadius(isUser, groupedWithPrev);
+  const ticks = isUser ? message.deliveryStatus || 'sent' : null;
 
   return (
     <div
@@ -496,6 +473,7 @@ export function ChatMessageBubble({
           data-chat-reply-armed={replyGesture.armed ? '1' : undefined}
           {...(replyEnabled ? replyGesture.handlers : {})}
         >
+          {groupedWithPrev ? null : <ChatBubbleTail isUser={isUser} />}
           {replyEnabled ? (
             <>
               {/* Swipe affordance, revealed to the left of the bubble while dragging. */}
@@ -678,11 +656,12 @@ export function ChatMessageBubble({
             <ChatLocationCard location={message.location} />
           ) : null}
           {hasText ? (
-            <div className="break-words" data-chat-text="1">
+            <ChatBubbleTextWithMeta time={timeLabel} ticks={ticks}>
               {formatChatText(message.text)}
-            </div>
-          ) : null}
-          <div className="mt-1 flex justify-end">{meta}</div>
+            </ChatBubbleTextWithMeta>
+          ) : (
+            <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
+          )}
         </div>
       ) : null}
 
