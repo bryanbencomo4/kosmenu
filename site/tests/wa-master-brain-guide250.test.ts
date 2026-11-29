@@ -272,7 +272,7 @@ describe('Central brain — guide of 250 messages', () => {
     const r = await turn(PILOT, 'necesito cambiar la tasa', stale);
     const txt = r.out.replies.join('\n');
     expect(txt).toMatch(/Tasas y cobros/);
-    expect(txt).not.toMatch(/[1-9]️⃣|Elige cómo/);
+    expect(txt).not.toMatch(/Elige cómo/);
     expect(r.out.memory.summary.pendingAdminProposal ?? null).toBeNull();
   });
 
@@ -282,11 +282,13 @@ describe('Central brain — guide of 250 messages', () => {
     expect(r1).toMatch(/Pizzas El Trueno/);
     expect(r1).toMatch(/Tasas y cobros/);
     expect(r1).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
-    expect(r1).not.toMatch(/[12]️⃣|\*Asistente del negocio\*|Elige cómo/);
+    // Numbered options are fine now; what must never come back is the old legacy menu.
+    expect(r1).not.toMatch(/\*Asistente del negocio\*|Elige cómo/);
 
+    // "1" is the first option of this answer (its own sentence), not a legacy menu.
     const second = await turn(PILOT, '1', first.out.memory, Date.now() + 1000, first.store);
     const r2 = second.out.replies.join('\n');
-    expect(r2).not.toMatch(/Enlaces de tu men[uú]|Obtener enlaces|[1-9]️⃣/);
+    expect(r2).not.toMatch(/Enlaces de tu men[uú]|Obtener enlaces|Elige cómo/);
     expect(r2).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
   });
 
@@ -295,7 +297,9 @@ describe('Central brain — guide of 250 messages', () => {
     expect(out.replies.join('\n')).toMatch(/Tasas y cobros/);
     const digit = await turn(STRANGER, '3');
     expect(digit.out.replies.join('\n')).toMatch(/no te entend/i);
-    expect(digit.out.replies.join('\n')).not.toMatch(/[1-9]️⃣/);
+    // The reply offers the real main menu (numbered), never a legacy one.
+    expect(digit.out.replies.join('\n')).not.toMatch(/Elige cómo|\*Asistente del negocio\*/);
+    expect(digit.out.replies.join('\n')).toMatch(/0️⃣ Menú principal/);
   });
 
   it('merchant links come from the real slug', async () => {

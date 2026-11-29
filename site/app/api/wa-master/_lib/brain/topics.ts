@@ -405,7 +405,7 @@ export function classifyCentralTopic(params: {
   if (!t || /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|hi|hello|saludos|buen dia|epa|que tal)([!?. ]*)$/.test(t)) {
     return res('greeting');
   }
-  if (/^(gracias|muchas gracias|mil gracias|ok gracias|listo gracias|perfecto gracias|chao|adios|hasta luego)([!?. ]*)$/.test(t)) {
+  if (/^(gracias|muchas gracias|mil gracias|ok gracias|listo gracias|perfecto gracias|chao|adios|hasta luego)( por (todo|tu ayuda|la ayuda|esto|eso|lo de hoy))?([!?. ]*)$/.test(t)) {
     return res('thanks');
   }
 

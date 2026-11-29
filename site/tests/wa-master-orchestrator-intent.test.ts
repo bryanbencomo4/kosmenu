@@ -104,7 +104,8 @@ const feeTo = (key: string) => {
 const numbered = (text: string) =>
   text
     .split('\n')
-    .filter((l) => /^(\d+\.|\d️⃣)\s/.test(l))
+    // Restaurant lines are "1️⃣ *Name* · …"; the numbered menu options below them carry no bold name.
+    .filter((l) => /^(\d+\.|\d️⃣)\s+\*/.test(l))
     .map((l) => l.replace(/^(\d+\.|\d️⃣)\s+/, ''));
 
 const SCRIPT = [

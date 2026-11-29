@@ -12,6 +12,7 @@ import {
 import { classifyWaMasterIntents } from './intents';
 import {
   appendTurn,
+  emptySummary,
   normalizeSummary,
   patchSummary,
   rememberAskedField,
@@ -31,8 +32,8 @@ import {
 import { runCommercialSpecialist } from './specialists/commercial';
 import { runConsumerSpecialist } from './specialists/consumer';
 import { tryHandleSmartMenu } from './menus';
-import { runCentralBrain } from './brain/respond';
-import { resolveQuick } from './brain/quick';
+import { mainMenuFooter, mainMenuOptions, runCentralBrain } from './brain/respond';
+import { MAIN_MENU_LINE, isMainMenuCommand, resolveQuick } from './brain/quick';
 import { composeNatural, geminiCompose, type ComposeFn } from './brain/compose';
 import type { LoadMenu } from './brain/menu';
 import type {
@@ -78,12 +79,15 @@ export async function runWaMasterOrchestrator(
   // A bare number answers the numbered options the last reply offered: from here on everyone reads
   // the sentence that option stands for, as if the person had typed it.
   const picked = config.brainEnabled ? resolveQuick(input.text, input.memory.summary.quickOptions, nowMs) : null;
-  const brainText = picked ? picked.say : input.text;
+  // "0", "menú", "inicio": the conversation starts again from the main menu (a clean task, no
+  // restaurant on the table, no pending question). The person's profile and history stay.
+  const restart = config.brainEnabled && !picked && isMainMenuCommand(input.text);
+  const brainText = restart ? 'hola' : picked ? picked.say : input.text;
   const imageTurn = parseImageTurn(brainText);
   const text = imageTurn ? describeImageTurn(imageTurn) : brainText;
   let memory: WaMasterMemory = {
     ...input.memory,
-    summary: normalizeSummary(input.memory.summary, nowMs),
+    summary: restart ? emptySummary(nowMs) : normalizeSummary(input.memory.summary, nowMs),
   };
   memory = appendTurn(memory, { role: 'user', text, atMs: nowMs });
 
@@ -602,6 +606,27 @@ export async function runWaMasterOrchestrator(
       replies = composed;
       toolsUsed = [...toolsUsed, 'compose'];
       mode = 'gemini';
+    }
+  }
+
+  // The numbered options and the way back to the main menu close every reply while the brain is on,
+  // added after the composer so its wording never removes them. A brain reply carries its own footer;
+  // a reply from an older path gets this person's main menu. Nothing is added to an escalation to a
+  // person, nor while a question is open (its numbers are its own answers).
+  if (config.brainEnabled && !escalateHuman && replies.length) {
+    const open = Boolean(memory.summary.brainPending || memory.summary.signupDraft || memory.summary.pendingAdminProposal);
+    const hasShops = Boolean(identity.comercios?.length);
+    let footer: string | null = null;
+    if (brainOwned && brainHit?.footer) {
+      footer = brainHit.footer; // its options are already in the brain's memory patch
+    } else if (!open && !replies.some((r) => r.includes(MAIN_MENU_LINE))) {
+      footer = mainMenuFooter(hasShops);
+      // The numbers shown are the numbers that answer: remember them like any other menu.
+      memory = patchSummary(memory, { quickOptions: { atMs: nowMs, options: mainMenuOptions(hasShops) } }, nowMs);
+    }
+    if (footer) {
+      const lastIndex = replies.length - 1;
+      replies = replies.map((r, i) => (i === lastIndex ? `${r}\n\n${footer}` : r));
     }
   }
 

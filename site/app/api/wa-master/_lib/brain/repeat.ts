@@ -11,9 +11,13 @@ import type { WaMasterMemory } from '../types';
 
 const URL_RE = /https?:\/\/\S+/gi;
 
-/** Wording-insensitive fingerprint: no links (they carry a per-turn code), accents, case or spacing. */
+/** The numbered options and the "0 Menú principal" line that close a reply (they are not the answer). */
+const MENU_FOOTER_RE = /\n*(?:[1-9]️⃣ [^\n]*\n?)*0️⃣ Menú principal[\s\S]*$/;
+
+/** Wording-insensitive fingerprint: no links (they carry a per-turn code), no menu footer, accents, case or spacing. */
 export function replyFingerprint(text: string): string {
   return text
+    .replace(MENU_FOOTER_RE, '')
     .replace(URL_RE, ' ')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

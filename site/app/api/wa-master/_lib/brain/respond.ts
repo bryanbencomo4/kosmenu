@@ -75,7 +75,7 @@ import {
   type ConfiguredOffer,
 } from './offer';
 import { extractPlaceText, isBareCity } from './place';
-import { QUICK_MAX, keycap, renderQuick, type QuickOption } from './quick';
+import { MAIN_MENU_LINE, QUICK_MAX, keycap, renderQuick, type QuickOption } from './quick';
 import { PLATFORM_WORDS, foodKey, planTurn, type TurnPlan } from './plan';
 import { detectAmbiguousProduct, parseProductIntentAnswer, productIntentQuestion } from './product-intent';
 import {
@@ -146,6 +146,11 @@ export type BrainResult = {
    * composer must not reword them (it could drop a line or blur a coverage verdict).
    */
   skipCompose?: boolean;
+  /**
+   * The numbered options and the way back to the main menu. Kept apart from the body so the
+   * composer can word the body; the orchestrator adds it to the last reply (never on an escalation).
+   */
+  footer?: string;
 };
 
 export type BrainParams = {
@@ -184,6 +189,34 @@ function P(...parts: Array<string | null | undefined | false>): string {
 }
 
 /** What a person with no business linked can really do from here. Each line is a sentence the brain already answers. */
+/** The menu for a person who also owns a business (their number is linked to one or more shops). */
+const MERCHANT_OPTIONS: QuickOption[] = [
+  { label: 'Gestionar mi negocio 🏪', say: 'quiero gestionar mi negocio' },
+  { label: 'Cambiar tasas y cobros 💱', say: 'quiero cambiar la tasa' },
+  { label: 'Ver el enlace de mi menú 🔗', say: 'cuál es el enlace de mi menú' },
+  { label: 'Buscar comida para mí 📍', say: 'quiero comer algo' },
+  { label: 'Hablar con una persona 🙋', say: 'necesito un asesor' },
+];
+
+/** The two answers to a business handoff offer ("sí" → the link again; "lo hago yo" → the panel path). */
+const OFFER_OPTIONS: QuickOption[] = [
+  { label: 'Hacerlo con el asistente del negocio 🤖', say: 'sí' },
+  { label: 'Lo hago yo en el panel 🧭', say: 'lo hago yo' },
+];
+
+/** Default options for a reply that did not bring its own: the person's real main menu. */
+function defaultQuick(c: Pick<Ctx, 'shops'>): QuickOption[] {
+  return c.shops.length ? MERCHANT_OPTIONS : GREETING_OPTIONS;
+}
+
+/** The main menu footer for a person with (or without) a linked business: used by replies from older paths. */
+export function mainMenuOptions(hasShops: boolean): QuickOption[] {
+  return hasShops ? MERCHANT_OPTIONS : GREETING_OPTIONS;
+}
+export function mainMenuFooter(hasShops: boolean): string {
+  return renderQuick(mainMenuOptions(hasShops));
+}
+
 const GREETING_OPTIONS: QuickOption[] = [
   { label: 'Buscar comida cerca de mí 📍', say: 'quiero comer algo' },
   { label: 'Ver el menú de un restaurante 🍽️', say: 'quiero ver el menú de un restaurante' },
@@ -657,18 +690,43 @@ function reply(
   c: Ctx,
   topic: CentralTopic,
   replies: string[],
-  extraIn: Partial<BrainResult> & { quick?: QuickOption[]; quickMemo?: QuickOption[] } = {},
+  extraIn: Partial<BrainResult> & { quick?: QuickOption[]; quickMemo?: QuickOption[]; plain?: boolean } = {},
 ): BrainResult {
-  // `quick` renders the numbered options at the end of the message; `quickMemo` only remembers them
-  // (the message already shows them, e.g. a numbered list of restaurants).
-  const { quick: quickShown, quickMemo, ...extra } = extraIn;
-  const quick = quickShown?.length ? quickShown : quickMemo;
+  // Every reply gives the person something to answer with: `quick` are the options of this reply,
+  // `quickMemo` are options the message already shows (a numbered list), and `plain` is a question
+  // where a number would mean nothing (only the way back is offered). Otherwise the default options
+  // of the person's situation are shown: the same menu a program offers, always ending in 0.
+  const { quick: quickShown, quickMemo, plain, ...extra } = extraIn;
+  // A question the brain is waiting on ("¿consumir o gestionar?", "¿dónde estás?") owns the next
+  // number: its own answers are read, the default menu is not offered over them.
+  const asking = Boolean(extra.memoryPatch?.brainPending);
+  // A business handoff offer is answered with its two real ways: the assistant (sí) or the panel.
+  const pendingOffer = extra.memoryPatch?.brainPending?.kind === 'offer';
+  const offered: QuickOption[] | undefined = quickShown?.length
+    ? quickShown
+    : quickMemo?.length
+      ? quickMemo
+      : pendingOffer
+        ? OFFER_OPTIONS
+        : plain || asking
+          ? undefined
+          : defaultQuick(c);
+  const quick = offered?.length ? offered : undefined;
+  const last = replies.length - 1;
+  // Options that are part of the text (a numbered list, figures) reach the person exactly as written.
+  // Any other menu is a footer: the composer words the body, then the orchestrator adds the footer.
+  let footer: string | undefined;
   if (quickShown?.length) {
-    const last = replies.length - 1;
     replies = replies.map((r, i) => (i === last ? P(r, renderQuick(quickShown)) : r));
+    extra.skipCompose = true;
+  } else if (quickMemo?.length) {
+    if (last >= 0 && !replies[last]!.includes(MAIN_MENU_LINE)) {
+      replies = replies.map((r, i) => (i === last ? P(r, MAIN_MENU_LINE) : r));
+    }
+    extra.skipCompose = true;
+  } else {
+    footer = quick ? renderQuick(quick) : MAIN_MENU_LINE;
   }
-  // Numbered replies carry figures and names that must reach the person as written.
-  if (quick?.length) extra.skipCompose = true;
   const specialistByTopic: Partial<Record<CentralTopic, WaMasterSpecialist>> = {
     search_food: 'consumer',
     browse_directory: 'consumer',
@@ -731,6 +789,7 @@ function reply(
     intent: intentByTopic[topic] ?? 'unknown',
     topic,
     ...extra,
+    ...(footer ? { footer } : {}),
     // Numbers are only valid for the reply that offered them: any other reply clears them.
     memoryPatch: {
       ...(extra.memoryPatch ?? { menuId: null, menuProfile: null }),
@@ -4888,6 +4947,15 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
           memoryPatch: { brainPending: null },
         });
       }
+    }
+    // A bare number while we wait for a place is not a place ("1" is not a zone): ask for the place again.
+    if (pending.kind === 'zone' && /^\d{1,2}$/.test(t.trim())) {
+      return reply(
+        c,
+        'search_food',
+        [P('📍 Para mostrarte lo más cercano necesito saber dónde estás.', 'Comparte tu *ubicación actual* (clip 📎 → *Ubicación*) o escríbeme tu sector o dirección.')],
+        { memoryPatch: { brainPending: pending } },
+      );
     }
     if (!notAPlace && pending.kind === 'zone' && (tr0.topic === 'unknown' || tr0.topic === 'coverage' || tr0.topic === 'how_start') && t.length <= 60) {
       const zone = extractCities(t)[0] || cleanName(text) || null;

@@ -93,7 +93,8 @@ describe('dynamic replies in the Master', () => {
     const a = await say('quiero cambiar la tasa', m);
     m = a.memory;
     const b = await say('ahora quiero cambiar una imagen', m);
-    const text = b.replies.join('\n');
+    // The body is the answer about the image; the numbered options below it may still list the usual menu.
+    const text = b.replies.join('\n').replace(/\n*(?:[1-9]️⃣ [^\n]*\n?)*0️⃣ Menú principal[\s\S]*$/, '');
     expect(text).toMatch(/foto|imagen/i);
     expect(text).not.toMatch(/tasa/i);
     expect(b.specialist).toBe('admin');

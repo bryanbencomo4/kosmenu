@@ -68,7 +68,8 @@ const body = (r: { replies: string[] }) => r.replies.join('\n');
 const numbered = (text: string) =>
   text
     .split('\n')
-    .filter((l) => /^(\d+\.|\d️⃣)\s/.test(l))
+    // Restaurant lines are "1️⃣ *Name* · …"; the numbered menu options below them carry no bold name.
+    .filter((l) => /^(\d+\.|\d️⃣)\s+\*/.test(l))
     .map((l) => /\*(.+?)\*/.exec(l)![1]);
 
 /** Runs a scripted conversation and returns every turn's reply, tool traffic and memory. */

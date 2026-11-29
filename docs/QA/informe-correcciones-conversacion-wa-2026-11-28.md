@@ -62,3 +62,20 @@ Esa línea **no estaba en esta rama**: se unió primero (`d6582be`, rama `releas
 - **Otro hallazgo corregido**: «quiero hablar con una persona» escalaba pero respondía «no te entendí»; ahora responde el aviso de asesor.
 - **Verificación**: Vitest completo 1784 pasan / 0 fallan (45 omitidas); `tsc` limpio; `qa:det` 224/224; informe 503 inventariadas / 55 implementadas / 54 verificadas. Pruebas antiguas actualizadas porque su contrato cambió a propósito: el listado ya no lleva enlaces, y se retiró la prohibición de «1️⃣» del corpus de 250 (ahora es una función).
 - **Sin cambios** de variables de entorno, Wasender, webhook ni allowlist.
+
+## Ronda 4 (29-nov-2026): menú principal y opciones en todos los mensajes
+
+Origen: prueba real desde el número piloto tras el despliegue de la ronda 3. Cambios:
+
+- **Menú principal siempre disponible**: escribir `0`, `menú`, `inicio`, `volver` o `reiniciar` reinicia la conversación (tarea, restaurante en mesa, búsqueda y preguntas pendientes se borran; el perfil y el historial se conservan) y devuelve el saludo con opciones.
+- **Cada respuesta cierra con opciones**: opciones propias cuando las hay (lista de restaurantes, ficha, combinaciones, oferta de asistente); si no, el menú de la persona (consumidor: buscar comida / ver menú / registrar negocio / asesor; negocio vinculado: gestionar negocio / tasas y cobros / enlace de mi menú / buscar comida / asesor). Siempre termina en `0️⃣ Menú principal`. Excepción: una escalación a persona no lleva menú.
+- **Pie separado del texto**: el redactor (Gemini) sigue redactando el cuerpo; el pie de opciones se añade después, así no se pierde.
+- **Pregunta abierta manda**: si el bot espera una respuesta (p. ej. consumir o gestionar, o la ubicación), no pone menú por encima; un número suelto ahí pide la ubicación de nuevo en vez de listar restaurantes.
+- **Oferta del asistente de negocio**: "1" = hacerlo con el asistente (enlace), "2" = lo hago yo en el panel.
+- **«gracias por todo»** ya no responde «no te entendí».
+- **«quiero hablar con una persona»** (y similares) escala con el aviso de asesor, sin «no te entendí».
+- **Guardia anti-repetición**: compara sin el pie (si no, un eco pasaba desapercibido).
+
+Verificación: Vitest 1793 pruebas pasan / 0 fallan; `qa:det` 224/224; informe 503 / 55 / 54. Pruebas nuevas: `wa-master-quick-replies.test.ts` (menú principal, pie en cada respuesta, negocio vinculado, ubicación con número). Pruebas antiguas actualizadas por cambio de contrato a propósito (listas sin enlaces, cuerpo + pie en vez de texto exacto).
+
+Estado: en la rama, **sin desplegar a Production** en esta ronda.

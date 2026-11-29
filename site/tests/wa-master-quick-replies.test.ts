@@ -13,7 +13,7 @@ import {
   type WaMasterMemory,
 } from '../app/api/wa-master/_lib';
 import { createMemoryWaHandoffStore } from '../app/api/_lib/wa-handoff';
-import { QUICK_TTL_MS, quickDigit, renderQuick, resolveQuick } from '../app/api/wa-master/_lib/brain/quick';
+import { QUICK_TTL_MS, isMainMenuCommand, quickDigit, renderQuick, resolveQuick } from '../app/api/wa-master/_lib/brain/quick';
 import { loadQaDelivery, loadQaMenu, qaDiscovery } from './fixtures/wa-qa-world';
 
 vi.mock('../app/api/_lib/geocode', async (importOriginal) => {
@@ -93,7 +93,15 @@ describe('quickDigit / resolveQuick', () => {
     expect(resolveQuick('1', undefined, 2_000)).toBeNull();
   });
   it('renders keycap lines', () => {
-    expect(renderQuick(state.options, '_pista_')).toMatch(/1️⃣ A\n2️⃣ B\n\n_pista_/);
+    expect(renderQuick(state.options, '_pista_')).toMatch(/1️⃣ A\n2️⃣ B\n0️⃣ Menú principal\n\n_pista_/);
+  });
+  it('recognises the ways back to the main menu, and nothing else', () => {
+    for (const ok of ['0', '0️⃣', 'menu', 'Menú', 'menú principal', 'inicio', 'volver', 'reiniciar']) {
+      expect(isMainMenuCommand(ok), ok).toBe(true);
+    }
+    for (const no of ['quiero ver el menu de toro bravo', 'menu de pizzas', '10', 'el 0 de la lista']) {
+      expect(isMainMenuCommand(no), no).toBe(false);
+    }
   });
 });
 
@@ -133,14 +141,22 @@ describe('greeting with numbered options', () => {
     expect(t[1]!.body).toMatch(/restaurante|menú/i);
   });
 
+  it('while the place is being asked, a bare number asks for the place again (never a list of "1")', async () => {
+    const t = await conversation(['hola', '1', '1']);
+    expect(t[2]!.body).toMatch(/dónde estás/);
+    expect(t[2]!.body).not.toMatch(/directorio|1️⃣ \*/);
+    expect(t[2]!.body).toMatch(/0️⃣ Menú principal/);
+  });
+
   it('options expire: a digit long after is not an option', async () => {
     const t = await conversation(['hola', { text: '1', afterMs: QUICK_TTL_MS + 60_000 }]);
     expect(t[1]!.tools).not.toContain('quick_option');
   });
 
-  it('a reply without options clears the old ones', async () => {
+  it('a reply without numbers of its own shows the main menu, and the next number reads that menu', async () => {
     const t = await conversation(['hola', 'gracias por todo']);
-    expect(t[1]!.memory.summary.quickOptions ?? null).toBeNull();
+    expect(t[1]!.body).toMatch(/0️⃣ Menú principal/);
+    expect(t[1]!.memory.summary.quickOptions?.options).toHaveLength(4);
   });
 });
 
@@ -183,7 +199,32 @@ describe('restaurant list and restaurant actions', () => {
   it('"hacer mi pedido" hands off to the restaurant assistant with the context', async () => {
     const t = await conversation([search, '1', '3']);
     expect(t[2]!.body).toMatch(/chatbot=1&h=/);
-    expect(t[2]!.body.length).toBeLessThan(350);
+    expect(t[2]!.body.length).toBeLessThan(500);
+  });
+
+  it('"0" from a restaurant starts again at the main menu: the restaurant on the table is gone', async () => {
+    const t = await conversation([search, '1', '0']);
+    expect(t[1]!.memory.summary.activeRestaurant?.nombre).toBeTruthy();
+    expect(t[2]!.body).toMatch(/Soy el asistente de \*ElMenúXFA\*/);
+    expect(t[2]!.body).toMatch(/1️⃣ Buscar comida cerca de mí/);
+    expect(t[2]!.body).toMatch(/0️⃣ Menú principal/);
+    expect(t[2]!.memory.summary.activeRestaurant).toBeNull();
+    expect(t[2]!.memory.summary.lastRestaurants).toEqual([]);
+    expect(t[2]!.memory.summary.quickOptions?.options.length).toBe(4);
+  });
+
+  it('"menú" typed at any point restarts too, and a pending question does not block it', async () => {
+    const t = await conversation(['hola', '1', 'menú']);
+    expect(t[2]!.body).toMatch(/Soy el asistente de \*ElMenúXFA\*/);
+    expect(t[2]!.memory.summary.brainPending).toBeNull();
+  });
+
+  it('every reply of the consumer closes with the way back to the main menu (escalations excepted)', async () => {
+    const t = await conversation([search, '1', '2', '3', 'cuánto cuesta el delivery', 'gracias por todo', 'no entiendo nada de esto']);
+    for (const turn of t) {
+      if (turn.escalate) continue;
+      expect(turn.body, turn.text).toMatch(/0️⃣ Menú principal/);
+    }
   });
 
   it('"Ver más opciones" is a number too and does not repeat shops', async () => {
@@ -205,5 +246,61 @@ describe('restaurant list and restaurant actions', () => {
   it('a number of items is not an option', async () => {
     const t = await conversation([search, 'quiero 2 hamburguesas']);
     expect(t[1]!.tools).not.toContain('quick_option');
+  });
+});
+
+describe('the business number: its own numbered menu', () => {
+  const MERCHANT = '584140821633';
+  const CATALOG_ROW = [
+    { comercioId: 'c-qa-trueno', publicName: 'Pizzas El Trueno', slug: 'pizzas-el-trueno', whatsapp: MERCHANT, telefonos: null, supervisionWhatsapp: null },
+  ];
+
+  async function merchantTalk(lines: string[]) {
+    let memory: WaMasterMemory = createEmptyMemory(MERCHANT, Date.now(), 86_400_000);
+    let now = Date.UTC(2026, 10, 29, 12, 0, 0);
+    const out: Array<{ body: string; memory: WaMasterMemory; escalate: boolean }> = [];
+    for (const text of lines) {
+      now += 20_000;
+      const r = await runWaMasterOrchestrator(
+        {
+          fromDigits: MERCHANT,
+          text,
+          messageId: `m_${Math.random().toString(36).slice(2)}`,
+          nowMs: now,
+          identity: resolveWaMasterIdentity({ fromDigits: MERCHANT, catalog: CATALOG_ROW }),
+          memory,
+        },
+        cfg(),
+        { executeDiscovery: qaDiscovery, loadShopDelivery: loadQaDelivery, loadPublicMenu: loadQaMenu, handoffStore: createMemoryWaHandoffStore(), compose: async () => null },
+      );
+      memory = r.memory;
+      out.push({ body: body(r), memory, escalate: Boolean(r.escalateHuman) });
+    }
+    return out;
+  }
+
+  it('the greeting offers the business actions, and each number is a real one', async () => {
+    const t = await merchantTalk(['hola']);
+    expect(t[0]!.body).toMatch(/Pizzas El Trueno/);
+    expect(t[0]!.body).toMatch(/1️⃣ Gestionar mi negocio/);
+    expect(t[0]!.body).toMatch(/2️⃣ Cambiar tasas y cobros/);
+    expect(t[0]!.body).toMatch(/0️⃣ Menú principal/);
+  });
+
+  it('"2" changes the rate through the business assistant, and "0" brings the menu back', async () => {
+    const t = await merchantTalk(['hola', '2', '0']);
+    expect(t[1]!.body).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
+    expect(t[2]!.body).toMatch(/Veo \*Pizzas El Trueno\* ligado/);
+    expect(t[2]!.memory.summary.quickOptions?.options.length).toBe(5);
+  });
+
+  it('a rate answer offers its two real ways (the assistant, or the panel) and "1" takes the first', async () => {
+    const t = await merchantTalk(['hola', 'quiero cambiar la tasa']);
+    expect(t[1]!.body).toMatch(/1️⃣ Hacerlo con el asistente del negocio/);
+    expect(t[1]!.body).toMatch(/2️⃣ Lo hago yo en el panel/);
+    expect(t[1]!.body).toMatch(/0️⃣ Menú principal/);
+    expect(t[1]!.memory.summary.quickOptions?.options.map((o) => o.say)).toEqual(['sí', 'lo hago yo']);
+    const again = await merchantTalk(['hola', 'quiero cambiar la tasa', '1']);
+    expect(again[2]!.body).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
   });
 });

@@ -459,8 +459,11 @@ describe('Gemini simulation (controlled fetch mock — no real key, no network)'
       seen.push(body(r));
     }
     expect(calls).toHaveLength(8);
+    // The body is exactly the verified draft; the numbered options and the main-menu line follow it.
+    const bodyOnly = (s: string) => s.split('\n\n')[0];
     for (const [i, reply] of seen.entries()) {
-      expect(reply, `reply ${i + 1} must be exactly the verified draft the model was given`).toBe(calls[i].draft);
+      expect(bodyOnly(reply), `reply ${i + 1} must be exactly the verified draft the model was given`).toBe(calls[i].draft);
+      expect(reply).toMatch(/0️⃣ Menú principal/);
       expect(reply).not.toMatch(/9\.999|evil\.example|Fantasma/);
     }
     expect(new Set(seen).size).toBe(1); // identical input → identical output
@@ -476,7 +479,9 @@ describe('Gemini simulation (controlled fetch mock — no real key, no network)'
       const r = await say('gracias', m, { nowMs: base + 5000, useGemini: true });
       outs.push(body(r));
     }
-    expect(outs[0]).toBe('Claro. ¡Con gusto! Si necesitas algo más, aquí estoy. 🙌');
+    // The composer may word the body; the options that follow it are always the same.
+    const bodyOnly = (s: string) => s.split('\n\n')[0];
+    expect(bodyOnly(outs[0]!)).toBe('Claro. ¡Con gusto! Si necesitas algo más, aquí estoy. 🙌');
     outs.forEach((o, i) => expect(o, `repetition ${i + 1}`).toBe(outs[0]));
   });
 
