@@ -303,4 +303,52 @@ describe('the business number: its own numbered menu', () => {
     const again = await merchantTalk(['hola', 'quiero cambiar la tasa', '1']);
     expect(again[2]!.body).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
   });
+
+  it.each(['hola buenas noches', 'hey que tal', 'buenas tardes amigo', 'holaaa'])(
+    '"%s" is a greeting: the business greeting with its numbered actions, never the raw menu dump',
+    async (text) => {
+      const t = await merchantTalk([text]);
+      expect(t[0]!.body).toMatch(/Veo \*Pizzas El Trueno\* ligado/);
+      expect(t[0]!.body).toMatch(/1️⃣ Gestionar mi negocio/);
+      expect(t[0]!.body).not.toMatch(/lectura pública|Sin productos visibles/);
+    },
+  );
+
+  it.each(['ayuda', 'me ayudas', 'buenas tardes, me ayudas?', 'que puedes hacer', 'hola alguien?'])(
+    '"%s" explains what can be done and shows the actions, not the menu dump',
+    async (text) => {
+      const t = await merchantTalk([text]);
+      expect(t[0]!.body).toMatch(/Esto puedo hacer por ti/);
+      expect(t[0]!.body).toMatch(/1️⃣ Gestionar mi negocio/);
+      expect(t[0]!.body).toMatch(/0️⃣ Menú principal/);
+      expect(t[0]!.body).not.toMatch(/lectura pública|Sin productos visibles|No pude cargar/);
+    },
+  );
+});
+
+describe('small talk always gets a friendly answer with the options (consumer)', () => {
+  it.each(['ok', 'dale', 'si', 'no', 'jajaja', '👍'])('"%s" is acknowledged, no "no te entendí"', async (text) => {
+    const t = await conversation([text]);
+    expect(t[0]!.body).toMatch(/Qué quieres hacer ahora/);
+    expect(t[0]!.body).toMatch(/1️⃣ Buscar comida/);
+    expect(t[0]!.body).toMatch(/0️⃣ Menú principal/);
+    expect(t[0]!.body).not.toMatch(/no te entend/i);
+  });
+
+  it.each(['ayuda', 'me ayudas', 'info', 'que haces', '?'])('"%s" says what the assistant does and offers the options', async (text) => {
+    const t = await conversation([text]);
+    expect(t[0]!.body).toMatch(/Esto puedo hacer por ti/);
+    expect(t[0]!.body).toMatch(/1️⃣ Buscar comida/);
+    expect(t[0]!.body).not.toMatch(/no te entend/i);
+  });
+
+  it('a real request that merely contains these words is not swallowed', async () => {
+    const t = await conversation(['quiero pizza ok']);
+    expect(t[0]!.body).not.toMatch(/Qué quieres hacer ahora|Esto puedo hacer por ti/);
+  });
+
+  it('an answer to an open question is still read as an answer ("si" to a pending offer)', async () => {
+    const t = await conversation(['quiero comer algo', 'si']);
+    expect(t[1]!.body).not.toMatch(/Qué quieres hacer ahora/);
+  });
 });

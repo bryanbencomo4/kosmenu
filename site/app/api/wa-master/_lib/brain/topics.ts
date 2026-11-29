@@ -10,6 +10,8 @@
 export type CentralTopic =
   | 'greeting'
   | 'thanks'
+  | 'help'
+  | 'ack'
   | 'what_is'
   | 'who_are_you'
   | 'official_number'
@@ -384,6 +386,36 @@ export function merchantDomain(t: string, opts: { mine: boolean }): MerchantDoma
 const SENSITIVE =
   /\b(contrasena|clave|password|token|codigo de verificacion|otp)\b.*\b(de|del|ajena|otro|otra|dueno|dueña)\b|\b(telefono|numero) (personal|privado) (del|de la) (dueno|dueña)|datos (privados|personales) de (otro|otra|un|una)|ventas de (otro|otra|la competencia)/;
 
+/**
+ * A message made ONLY of greeting words ("hola buenas noches", "hey que tal", "holaaa buenas tardes
+ * amigo") is a greeting. It is a closed vocabulary of courtesy words with at least one real greeting
+ * word in it: nothing about food, a restaurant or the business can hide in there.
+ */
+const GREETING_CORE = /^(h?ola+|buenas+|buenos|buen|hey+|hi|hello|saludos|epa|ey|wenas|buenisimas)$/;
+const GREETING_FILLER = /^(dias?|tardes|noches|que|tal|como|estas?|estan|andas|todo|bien|amigo|amiga|amigos|hermano|bro|mi|gente|a|todos|todas|y|vale)$/;
+export function isOnlyGreeting(folded: string): boolean {
+  const tokens = folded.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  if (tokens.length === 0 || tokens.length > 6) return false;
+  return tokens.some((w) => GREETING_CORE.test(w)) && tokens.every((w) => GREETING_CORE.test(w) || GREETING_FILLER.test(w));
+}
+
+/** "ayuda", "me ayudas", "qué puedes hacer", "info": the person asks what this chat does, nothing more. */
+const HELP_ASK =
+  /^(?:(?:por favor|porfa|xfa|pls)\s+)?(?:ayuda|ayudame|ayudenme|ayudanos|auxilio|help|info|informacion|opciones|necesito ayuda|quiero ayuda|(?:me )?(?:ayudas|ayudan|puedes ayudarme|pueden ayudarme|puedes ayudar|pueden ayudar)|me puedes ayudar|me pueden ayudar|en que (?:me )?(?:ayudas|ayudan|puedes ayudarme|puedes ayudar|pueden ayudarme)|que (?:haces|hacen|puedes hacer|pueden hacer|sabes hacer|ofreces|ofrecen)|para que sirves|como (?:me )?(?:ayudas|puedes ayudarme)|alguien|hay alguien|hay alguien ahi|alguien ahi)(?:\s+(?:por favor|porfa|xfa))?$/;
+/** A bare acknowledgement, answer or reaction with nothing to answer: "ok", "dale", "si", "no", "jajaja", "👍". */
+const ACK_ONLY =
+  /^(?:ok+|okey|okay|oki|vale|dale|listo|lista|si+|sip|claro|no+|nop|nada|aja|ya|bueno|bien|perfecto|genial|excelente|super|entiendo|entendido|de acuerdo|(?:ja|je|ji|jo)+|jaj\w*|jej\w*|lol|xd+|haha+|ah|ahh|uh|mmm+|hmm+|ajam)$/;
+const EMOJI_ONLY = /^[\p{Extended_Pictographic}\p{Emoji_Component}\s]+$/u;
+const GREETING_LEAD = /^(?:h?ola+|buenas+|buenos|buen|hey+|hi|hello|saludos|epa|ey|wenas|dias?|tardes|noches|amigo|amiga|hermano|bro|gente)$/;
+
+/** Strips the greeting words in front ("hola buenas noches, me ayudas?" → "me ayudas"). */
+function afterGreeting(folded: string): string {
+  const tokens = folded.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < tokens.length && GREETING_LEAD.test(tokens[i]!)) i += 1;
+  return tokens.slice(i).join(' ');
+}
+
 export function classifyCentralTopic(params: {
   text: string;
   hasShops: boolean;
@@ -402,11 +434,16 @@ export function classifyCentralTopic(params: {
     ...extra,
   });
 
-  if (!t || /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|hi|hello|saludos|buen dia|epa|que tal)([!?. ]*)$/.test(t)) {
+  if (!t || /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|hi|hello|saludos|buen dia|epa|que tal)([!?. ]*)$/.test(t) || isOnlyGreeting(t)) {
     return res('greeting');
   }
   if (/^(gracias|muchas gracias|mil gracias|ok gracias|listo gracias|perfecto gracias|chao|adios|hasta luego)( por (todo|tu ayuda|la ayuda|esto|eso|lo de hoy))?([!?. ]*)$/.test(t)) {
     return res('thanks');
+  }
+  {
+    const bare = t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (HELP_ASK.test(afterGreeting(t)) || /^[?¿!¡.\s]+$/.test(original)) return res('help');
+    if (ACK_ONLY.test(bare) || (original.trim() && EMOJI_ONLY.test(original.trim()))) return res('ack');
   }
 
   if (SENSITIVE.test(t)) return res('sensitive');

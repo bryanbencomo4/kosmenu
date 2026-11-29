@@ -19,6 +19,7 @@ import {
   type WaThreadState,
 } from './contract';
 import { routeWaEntryEvent } from './router';
+import { burstOptionsFromEnv, coalesceBurst, floodVerdict, withSenderTurn, type BurstOptions } from './burst';
 import type { WaEntrySender } from './sender';
 import type { WaEntryAsyncStore } from './store-async';
 import { asAsyncStore } from './store-async';
@@ -101,6 +102,8 @@ export type ProcessWaEntryParams = {
   masterRouterInterpretVisitor?: VisitorModelFn;
   /** Waits (ms) before giving up on the per-chat send lock. Default [250, 500, 1000]; tests shorten it. */
   sendLockWaitsMs?: number[];
+  /** Burst control for the Master pilot: `false` turns it off; undefined → default (off under Vitest). */
+  burst?: BurstOptions | false;
 };
 
 function safeParseJson(raw: string): { ok: true; value: unknown } | { ok: false; error: string } {
@@ -408,12 +411,16 @@ async function processWaEntryEventInner(
 
   // Master Assistant pilot gate (fail-closed allowlist). Non-pilot → classic router.
   if (config.masterAssistantEnabled && isMasterPilotAllowlisted(config, event.fromDigits)) {
-    return processMasterAssistantBranch({
+    // Many messages in a row get ONE answer (see burst.ts). Off in unit tests unless injected.
+    const burst = params.burst === undefined ? burstOptionsFromEnv(process.env) : params.burst;
+    let turnEvent = event;
+    let turnThread = threadBefore;
+    const runMaster = () => processMasterAssistantBranch({
       config,
       store,
       sender,
-      event,
-      threadBefore,
+      event: turnEvent,
+      threadBefore: turnThread,
       nowMs,
       storeOps,
       forceSendFail: params.forceSendFail,
@@ -429,7 +436,31 @@ async function processWaEntryEventInner(
       masterSecurityKv: params.masterSecurityKv,
       masterRouterInterpret: params.masterRouterInterpret,
       masterRouterClassifyPlace: params.masterRouterClassifyPlace,
+      masterRouterInterpretVisitor: params.masterRouterInterpretVisitor,
       sendLockWaitsMs: params.sendLockWaitsMs,
+      floodGuard: Boolean(burst),
+    });
+    if (!burst) return runMaster();
+    if (!event.media) {
+      const verdict = await coalesceBurst(event.fromDigits, event.text, burst);
+      if (!verdict.go) {
+        return {
+          accepted: true,
+          action: 'ignored',
+          reason: 'coalesced_into_next',
+          eventId: event.messageId,
+          chatId: event.fromDigits,
+          state: threadBefore?.state,
+          replies: [],
+          metrics: { receivedAtMs: nowMs, repliedAtMs: null, storeOps },
+        };
+      }
+      if (verdict.merged > 1) turnEvent = { ...event, text: verdict.text };
+    }
+    return withSenderTurn(event.fromDigits, async () => {
+      // The previous turn of this person may have just changed the conversation (memory, a human taking it).
+      turnThread = await store.getThread(event.fromDigits);
+      return runMaster();
     });
   }
 
@@ -509,6 +540,8 @@ async function processMasterAssistantBranch(params: {
   masterRouterClassifyPlace?: PlaceClassifyFn;
   masterRouterInterpretVisitor?: VisitorModelFn;
   sendLockWaitsMs?: number[];
+  /** Apply the per-minute / per-hour reply ceiling (on together with burst control). */
+  floodGuard?: boolean;
 }): Promise<WaEntryProcessResult> {
   const { config, store, sender, event, nowMs } = params;
   let storeOps = params.storeOps;
@@ -525,6 +558,25 @@ async function processMasterAssistantBranch(params: {
         eventId: event.messageId,
         chatId: event.fromDigits,
         state: control.closed ? 'closed' : 'human_handling',
+        replies: [],
+        metrics: { receivedAtMs: nowMs, repliedAtMs: null, storeOps },
+      };
+    }
+  }
+
+  // Ceiling against floods: after N replies in a minute (or M in an hour) this person gets silence until the
+  // window clears, so a script or a storm of messages cannot drain the model quota or flood the chat.
+  if (params.floodGuard) {
+    const flood = floodVerdict(params.threadBefore?.repliesLastHour ?? [], nowMs);
+    if (flood.limited) {
+      console.warn('[wa-entry] flood_limited', { window: flood.window, chat: hashDigits(event.fromDigits) });
+      return {
+        accepted: true,
+        action: 'ignored',
+        reason: 'rate_limited',
+        eventId: event.messageId,
+        chatId: event.fromDigits,
+        state: params.threadBefore?.state,
         replies: [],
         metrics: { receivedAtMs: nowMs, repliedAtMs: null, storeOps },
       };
@@ -760,7 +812,8 @@ async function processMasterAssistantBranch(params: {
       updatedAtMs: nowMs,
       expiresAtMs: nowMs + config.threadTtlMs,
       humanPausedUntilMs: null,
-      repliesLastHour: params.threadBefore?.repliesLastHour ?? [],
+      // Each turn answered counts toward the flood ceiling (one hour of history, bounded).
+      repliesLastHour: [...(params.threadBefore?.repliesLastHour ?? []).filter((t) => nowMs - t < 3_600_000), nowMs].slice(-120),
       lastOutboundDedupeKey: stampAttentionVersion(expectedAttentionVersion, orch.dedupeKey),
     });
     storeOps += 1;

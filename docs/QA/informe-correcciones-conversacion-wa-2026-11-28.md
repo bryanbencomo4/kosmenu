@@ -79,3 +79,15 @@ Origen: prueba real desde el número piloto tras el despliegue de la ronda 3. Ca
 Verificación: Vitest 1793 pruebas pasan / 0 fallan; `qa:det` 224/224; informe 503 / 55 / 54. Pruebas nuevas: `wa-master-quick-replies.test.ts` (menú principal, pie en cada respuesta, negocio vinculado, ubicación con número). Pruebas antiguas actualizadas por cambio de contrato a propósito (listas sin enlaces, cuerpo + pie en vez de texto exacto).
 
 Estado: en la rama, **sin desplegar a Production** en esta ronda.
+
+## Ronda 5 (2026-11-29): saludo, ayuda, reacciones y ráfagas
+
+Captura de producción: "hola buenas noches" desde el número del negocio devolvió el volcado del menú público ("Menú de … (lectura pública): Sin productos visibles") sin opciones, y dos mensajes seguidos dieron dos respuestas.
+
+- Causa 1: el saludo solo se reconocía si el mensaje era exactamente "hola", "buenas noches", etc. Cualquier combinación ("hola buenas noches", "hey que tal") salía del cerebro y caía al flujo antiguo del especialista de administración.
+- Causa 2: no había nada que agrupara mensajes seguidos ni un tope de respuestas por persona en la rama del asistente maestro.
+- Corrección 1 (`brain/topics.ts`, `brain/respond.ts`): un mensaje formado solo por palabras de saludo es saludo (vocabulario cerrado); nuevos temas `help` ("ayuda", "me ayudas", "qué puedes hacer", "info", "?", "hola alguien?") y `ack` ("ok", "dale", "sí", "no", "jajaja", "👍"). Ambos responden corto, con las opciones numeradas y `0️⃣ Menú principal`. Si hay una pregunta abierta (lugar o nombre del restaurante), "ok/sí" la repite en vez de descartarla.
+- Corrección 2 (`wa-entry/_lib/burst.ts`, `process.ts`): ráfagas. El primer mensaje tras una pausa se responde de inmediato; si llegan más en menos de 8 s, el último espera 2,5 s de silencio y responde UNA vez con todo lo dicho (máximo de espera 12 s). Los turnos de una misma persona se ejecutan uno tras otro (la memoria no se pisa). Tope duro: 6 respuestas por minuto y 60 por hora; pasado el tope el asistente calla hasta que la ventana se libere. Solo rige en el piloto (rama maestra); apagado en pruebas unitarias (`VITEST`) y con `PLATFORM_WA_BURST_QUIET_MS=0` (no se tocó ninguna variable de entorno).
+- También se reenvía `masterRouterInterpretVisitor` a la rama maestra (estaba declarado y no se pasaba).
+- Pruebas: `tests/wa-entry-burst.test.ts` (nuevo, 11) y ampliación de `tests/wa-master-quick-replies.test.ts`. Suite completa 1825 pasan, 0 fallan; tsc limpio; `qa:det` 224/224.
+- Límites conocidos: la agrupación es por instancia del servidor (si dos mensajes caen en instancias distintas se responden por separado, pero el tope por minuto, guardado en el hilo, sigue protegiendo); "asdf" desde un negocio sigue preguntando si es un producto.

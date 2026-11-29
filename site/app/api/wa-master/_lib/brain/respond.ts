@@ -1459,6 +1459,18 @@ function staticTopic(c: Ctx, topic: CentralTopic): BrainResult | null {
     }
     case 'thanks':
       return reply(c, topic, ['¡Con gusto! Si necesitas algo más, aquí estoy. 🙌']);
+    case 'help':
+      return reply(c, topic, [
+        P(
+          '¡Claro, con gusto! 🙌 Esto puedo hacer por ti:',
+          hasShops
+            ? 'Ayudarte con tu negocio, buscar comida cerca, mostrarte el menú de un restaurante o pasarte con una persona.'
+            : 'Buscar comida cerca de ti, mostrarte el menú de un restaurante, registrar tu negocio o pasarte con una persona.',
+          'Elige un número o cuéntame con tus palabras 👇',
+        ),
+      ]);
+    case 'ack':
+      return reply(c, topic, ['👌 Perfecto. ¿Qué quieres hacer ahora?']);
     case 'what_is':
       return reply(c, topic, [
         P(
@@ -4949,7 +4961,11 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
       }
     }
     // A bare number while we wait for a place is not a place ("1" is not a zone): ask for the place again.
-    if (pending.kind === 'zone' && /^\d{1,2}$/.test(t.trim())) {
+    if (pending.kind === 'name' && tr0.topic === 'ack') {
+      // "ok" / "si" while the restaurant's name is being asked: ask again, do not drop the question.
+      return reply(c, 'menu_of', [P('🍽️ Dime el *nombre del restaurante* para seguir.')], { memoryPatch: { brainPending: pending } });
+    }
+    if (pending.kind === 'zone' && (/^\d{1,2}$/.test(t.trim()) || tr0.topic === 'ack')) {
       return reply(
         c,
         'search_food',
@@ -5301,6 +5317,8 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     }
     case 'greeting':
     case 'thanks':
+    case 'help':
+    case 'ack':
     case 'what_is':
     case 'who_are_you':
     case 'official_number':
