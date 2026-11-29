@@ -1,0 +1,99 @@
+{
+ "scenarioId": "H3-ORDERS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:02:24.954Z",
+ "durationMs": 34,
+ "checks": [
+  {
+   "name": "intent recent_orders",
+   "pass": true,
+   "evidence": "recent_orders"
+  },
+  {
+   "name": "incluye #1001",
+   "pass": true,
+   "evidence": "Pedidos de *Arepera QA Merchant*:\n• #1001 · María López · pendiente · 12.5 USD\n• #1002 · José Pérez · confirmado / en preparación · 8 USD\n• #1003 · Ana Ruiz · en camino / despachado · 15 USD\n• #1004 ·"
+  },
+  {
+   "name": "no inventa pedido",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "consulta"
+  },
+  {
+   "name": "intent order_detail",
+   "pass": true,
+   "evidence": "order_detail"
+  },
+  {
+   "name": "cliente José",
+   "pass": true,
+   "evidence": "Pedido *#1002*\n• Cliente: José Pérez\n• Estado: confirmado / en preparación\n• Total: 8 USD"
+  },
+  {
+   "name": "estado confirmado",
+   "pass": true,
+   "evidence": "Pedido *#1002*\n• Cliente: José Pérez\n• Estado: confirmado / en preparación\n• Total: 8 USD"
+  },
+  {
+   "name": "intent set_order_status",
+   "pass": true,
+   "evidence": "set_order_status"
+  },
+  {
+   "name": "proposal set_order_status",
+   "pass": true,
+   "evidence": "set_order_status"
+  },
+  {
+   "name": "to=confirmado",
+   "pass": true,
+   "evidence": "{\"orderId\":\"7d571065-6ecb-4d5a-a28f-25934696fbfc\",\"codigo\":\"1001\",\"from\":\"pendiente\",\"to\":\"confirmado\"}"
+  },
+  {
+   "name": "sin mutar aún",
+   "pass": true,
+   "evidence": "pendiente"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Listo ✅ Pedido *#1001* → *confirmado / en preparación*."
+  },
+  {
+   "name": "estado en fixture",
+   "pass": true,
+   "evidence": "confirmado"
+  },
+  {
+   "name": "auditId",
+   "pass": true,
+   "evidence": "ba_mwztrbud_wwwlud"
+  },
+  {
+   "name": "replay rechazado",
+   "pass": true,
+   "evidence": "No pude aplicar el cambio (replay). Genera una propuesta nueva.",
+   "security": true
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "No puedo pasar #1004 de *entregado* a *confirmado / en preparación*."
+  },
+  {
+   "name": "explica bloqueo",
+   "pass": true,
+   "evidence": "No puedo pasar #1004 de *entregado* a *confirmado / en preparación*."
+  },
+  {
+   "name": "pide número",
+   "pass": true,
+   "evidence": "¿De qué pedido? Indica el número (ej. pedido 1001)."
+  }
+ ]
+}

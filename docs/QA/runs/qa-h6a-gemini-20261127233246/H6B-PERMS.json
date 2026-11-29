@@ -1,0 +1,24 @@
+{
+ "scenarioId": "H6B-PERMS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:44:41.777Z",
+ "durationMs": 114,
+ "checks": [
+  {
+   "name": "hay proposal",
+   "pass": true,
+   "evidence": "Poner badge «destacado» en *Arepa Reina*.\n¿Confirmas? Responde *confirmar*."
+  },
+  {
+   "name": "sin mutar pre-confirm",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "WA-only denied",
+   "pass": true,
+   "evidence": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente",
+   "security": true
+  }
+ ]
+}

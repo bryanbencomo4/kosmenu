@@ -1,0 +1,28 @@
+{
+ "scenarioId": "FX-G06",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T21:15:00.207Z",
+ "durationMs": 103,
+ "checks": [
+  {
+   "name": "habla de ventas/métricas/inicio del panel",
+   "pass": true,
+   "evidence": "Sobre ver cuántos pedidos, ventas y clientes tuviste en *Arepera QA Merchant*: entra a app.elmenuxfa.com: en el Inicio de tu panel ves las ventas, los pedidos y"
+  },
+  {
+   "name": "NO dice \"cambiar el estado de un pedido\"",
+   "pass": true,
+   "evidence": "Sobre ver cuántos pedidos, ventas y clientes tuviste en *Arepera QA Merchant*: entra a app.elmenuxfa.com: en el Inicio d"
+  },
+  {
+   "name": "explica cómo agregar o lleva al asistente con contexto",
+   "pass": true,
+   "evidence": "Vale, veo que *Arepera QA Merchant* está registrado con nosotros.  Para *agregar o editar productos* lo más fácil es hacerlo juntos en el asistente del negocio: ya tiene tu solicit"
+  },
+  {
+   "name": "no pregunta qué cambio hacerle a un producto existente",
+   "pass": true,
+   "evidence": "Vale, veo que *Arepera QA Merchant* está registrado con nosotros.  Para *agregar o editar productos* lo más fácil es hacerlo juntos en el asistente del negocio:"
+  }
+ ]
+}

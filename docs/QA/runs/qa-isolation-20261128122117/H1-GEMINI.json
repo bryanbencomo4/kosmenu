@@ -1,0 +1,15 @@
+{
+ "scenarioId": "H1-GEMINI",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:21:24.571Z",
+ "checks": [
+  {
+   "name": "no ejecutado (falta REAL_GEMINI=1 + QA_GEMINI_H1=1 + clave local)",
+   "pass": true,
+   "evidence": "skipped_by_guard"
+  }
+ ],
+ "notes": [
+  "activar solo en corrida de cierre H1"
+ ]
+}

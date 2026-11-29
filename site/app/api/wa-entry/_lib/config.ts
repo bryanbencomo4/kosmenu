@@ -258,14 +258,12 @@ export function assertProdSupabaseTarget(
 }
 
 export function isAllowlisted(config: WaEntryConfig, fromDigits: string): boolean {
-  // Enforcement off + empty list = public inbound (any sender).
-  if (!config.enforceAllowlist && config.allowlistDigits.length === 0) return true;
-  if (!config.enforceAllowlist && config.adapter === 'sim') return true;
-  if (config.allowlistDigits.length === 0) {
-    // Enforcing with empty list: refuse everyone (fail-closed).
-    return false;
-  }
-  return config.allowlistDigits.includes(fromDigits);
+  // Fail-closed: empty PLATFORM_WA_ALLOWLIST_DIGITS never means “accept everyone”.
+  // Numbers must be listed explicitly before inbound can proceed (see process.ts).
+  if (config.allowlistDigits.length === 0) return false;
+  const digits = (fromDigits || '').replace(/\D/g, '');
+  if (!digits) return false;
+  return config.allowlistDigits.includes(digits);
 }
 
 /**

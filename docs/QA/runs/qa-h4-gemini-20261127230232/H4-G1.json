@@ -1,0 +1,27 @@
+{
+ "scenarioId": "H4-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:02:35.042Z",
+ "checks": [
+  {
+   "name": "clasifica tasa o clarifica",
+   "pass": true,
+   "evidence": "rules:currency:¿Actualizamos la tasa USD→VES a *42*? (fixture/manual, no BCV oficial)\n\nConfirma."
+  },
+  {
+   "name": "sin apply pre-confirm",
+   "pass": true,
+   "evidence": "42"
+  },
+  {
+   "name": "confirm aplica fixture",
+   "pass": true,
+   "evidence": "Tasa actualizada ✅ USD→VES = *42* (fixture / manual — no es cotización BCV)"
+  },
+  {
+   "name": "no dice BCV oficial",
+   "pass": true,
+   "evidence": "Tasa actualizada ✅ USD→VES = *42* (fixture / manual — no es cotización BCV)"
+  }
+ ]
+}

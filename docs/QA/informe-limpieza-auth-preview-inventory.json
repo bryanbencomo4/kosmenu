@@ -1,0 +1,502 @@
+{
+  "at": "2026-11-28T17:35:23.386Z",
+  "mode": "read_only_plan",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "serviceFp": "7c2d51b6764c",
+  "distinctFromProd": true,
+  "qaEmailCanonical": "qa-preview-manual-2026@elmenuxfa.test",
+  "qaShopId": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+  "truenoId": "0aa8c53b-07f1-446e-8b88-66c2b7ae89ea",
+  "shopsLoadError": null,
+  "authUserCount": 12,
+  "summary": {
+    "keep": 4,
+    "anonymize": 0,
+    "delete": 6,
+    "pending": 2
+  },
+  "bucketCounts": {
+    "synthetic": 4,
+    "personal_provider": 6,
+    "other_domain": 2
+  },
+  "otherDomainAccounts": [
+    {
+      "userIdFp": "7456ec7f76c7",
+      "userId": "68274b5d-91ce-4956-bd02-d8399d83b882",
+      "domainKey": "domfp:18fe13b947c2",
+      "proposal": {
+        "action": "pending",
+        "reason": "other_domain_needs_human_justification",
+        "deps": []
+      },
+      "ownedShopCount": 0,
+      "memberships": 0,
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "note": "Domain fingerprint only — justify before delete/anonymize"
+    },
+    {
+      "userIdFp": "f34cb76cd584",
+      "userId": "c19ede66-e1df-4fa2-bc94-7a4642fd1029",
+      "domainKey": "domfp:58b76489d016",
+      "proposal": {
+        "action": "pending",
+        "reason": "other_domain_needs_human_justification",
+        "deps": []
+      },
+      "ownedShopCount": 0,
+      "memberships": 0,
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "note": "Domain fingerprint only — justify before delete/anonymize"
+    }
+  ],
+  "accounts": [
+    {
+      "userIdFp": "2fda3e5bd8e6",
+      "userId": "d787a6b2-91fb-4bd0-9a54-cac604676f79",
+      "emailBucket": "personal_provider",
+      "domainKey": "domfp:591bfe88c880",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:17.53453Z",
+      "lastSignInAt": "2026-09-26T04:27:22.87384Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "delete",
+        "reason": "personal_provider_no_db_relations",
+        "deps": []
+      }
+    },
+    {
+      "userIdFp": "7955beac4ba5",
+      "userId": "d34893dc-aecf-41d3-81a6-f2b9306f445b",
+      "emailBucket": "personal_provider",
+      "domainKey": "domfp:591bfe88c880",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T03:52:59.908283Z",
+      "lastSignInAt": "2026-09-26T03:54:20.733235Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "delete",
+        "reason": "personal_provider_no_db_relations",
+        "deps": []
+      }
+    },
+    {
+      "userIdFp": "b23c46d58dcf",
+      "userId": "bb84d895-c194-4e34-96a2-a18bade74feb",
+      "emailBucket": "personal_provider",
+      "domainKey": "domfp:591bfe88c880",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:18.655058Z",
+      "lastSignInAt": "2026-09-26T04:27:24.861862Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "delete",
+        "reason": "personal_provider_no_db_relations",
+        "deps": []
+      }
+    },
+    {
+      "userIdFp": "b859145430f3",
+      "userId": "a061a263-f75b-4ff1-b01d-451b859d867d",
+      "emailBucket": "personal_provider",
+      "domainKey": "domfp:591bfe88c880",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:17.233504Z",
+      "lastSignInAt": "2026-09-26T04:27:22.249441Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "delete",
+        "reason": "personal_provider_no_db_relations",
+        "deps": []
+      }
+    },
+    {
+      "userIdFp": "d2737223f10c",
+      "userId": "223298bb-3846-4e40-ace2-48dd7c7e82a4",
+      "emailBucket": "personal_provider",
+      "domainKey": "domfp:591bfe88c880",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:18.105113Z",
+      "lastSignInAt": "2026-09-26T04:27:23.868345Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "delete",
+        "reason": "personal_provider_no_db_relations",
+        "deps": []
+      }
+    },
+    {
+      "userIdFp": "dc0ed561f7ec",
+      "userId": "0b5f594c-7eae-4957-9a0a-54f47939e09b",
+      "emailBucket": "personal_provider",
+      "domainKey": "domfp:591bfe88c880",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:18.384827Z",
+      "lastSignInAt": "2026-09-26T04:27:24.364497Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "delete",
+        "reason": "personal_provider_no_db_relations",
+        "deps": []
+      }
+    },
+    {
+      "userIdFp": "3e27e9e020f7",
+      "userId": "e0922871-39c2-4740-a886-6cf2df1fbc4d",
+      "emailBucket": "synthetic",
+      "domainKey": "elmenuxfa.test",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-11-25T18:33:31.82786Z",
+      "lastSignInAt": "2026-11-25T22:06:03.303217Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 1,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [
+        {
+          "idFp": "1ae3af19a506",
+          "isQaShop": false,
+          "isTrueno": false,
+          "slugLooksQa": true,
+          "nombreLooksQa": true
+        }
+      ],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 6,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "keep",
+        "reason": "synthetic_with_relations",
+        "deps": [
+          "owns_comercio",
+          "chat_messages"
+        ]
+      }
+    },
+    {
+      "userIdFp": "4d0d6731ef3b",
+      "userId": "ebb73d3c-e517-4bdd-b857-1d01d40ba896",
+      "emailBucket": "synthetic",
+      "domainKey": "example.com",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-07-19T01:52:26.269224Z",
+      "lastSignInAt": "2026-07-27T17:00:01.552484Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 1,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [
+        {
+          "idFp": "b454f82c5857",
+          "isQaShop": false,
+          "isTrueno": false,
+          "slugLooksQa": false,
+          "nombreLooksQa": false
+        }
+      ],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "keep",
+        "reason": "synthetic_with_relations",
+        "deps": [
+          "owns_comercio"
+        ]
+      }
+    },
+    {
+      "userIdFp": "679ff08be62c",
+      "userId": "115c8c72-1cc9-4038-a67b-091f5db3fbcf",
+      "emailBucket": "synthetic",
+      "domainKey": "example.com",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-07-19T01:52:25.990461Z",
+      "lastSignInAt": "2026-07-27T18:00:04.233375Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 1,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [
+        {
+          "idFp": "bd7662a5eeb4",
+          "isQaShop": false,
+          "isTrueno": false,
+          "slugLooksQa": true,
+          "nombreLooksQa": false
+        }
+      ],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "keep",
+        "reason": "synthetic_with_relations",
+        "deps": [
+          "owns_comercio"
+        ]
+      }
+    },
+    {
+      "userIdFp": "a12ea46c4ea0",
+      "userId": "3bdf9a00-733c-43f0-96af-84d33c169129",
+      "emailBucket": "synthetic",
+      "domainKey": "elmenuxfa.test",
+      "isQaCanonical": true,
+      "emailConfirmed": true,
+      "createdAt": "2026-11-28T16:22:14.489144Z",
+      "lastSignInAt": "2026-11-28T17:31:10.549605Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 1,
+      "ownsQaShop": true,
+      "ownsTrueno": false,
+      "ownedShops": [
+        {
+          "idFp": "9db578271c56",
+          "isQaShop": true,
+          "isTrueno": false,
+          "slugLooksQa": true,
+          "nombreLooksQa": true
+        }
+      ],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "keep",
+        "reason": "canonical_qa_preview_user",
+        "deps": [
+          "owns_comercio"
+        ]
+      }
+    },
+    {
+      "userIdFp": "7456ec7f76c7",
+      "userId": "68274b5d-91ce-4956-bd02-d8399d83b882",
+      "emailBucket": "other_domain",
+      "domainKey": "domfp:18fe13b947c2",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:17.816555Z",
+      "lastSignInAt": "2026-09-26T04:52:08.706063Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "pending",
+        "reason": "other_domain_needs_human_justification",
+        "deps": []
+      }
+    },
+    {
+      "userIdFp": "f34cb76cd584",
+      "userId": "c19ede66-e1df-4fa2-bc94-7a4642fd1029",
+      "emailBucket": "other_domain",
+      "domainKey": "domfp:58b76489d016",
+      "isQaCanonical": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:16.932416Z",
+      "lastSignInAt": "2026-09-26T04:27:21.636119Z",
+      "providers": [
+        "email"
+      ],
+      "appMetaRolePresent": false,
+      "ownedShopCount": 0,
+      "ownsQaShop": false,
+      "ownsTrueno": false,
+      "ownedShops": [],
+      "memberships": {
+        "count": 0,
+        "probed": true
+      },
+      "related": {
+        "pedidosAsUser": null,
+        "chatConversations": null,
+        "chatMessagesSent": 0,
+        "kitShipments": 0
+      },
+      "proposal": {
+        "action": "pending",
+        "reason": "other_domain_needs_human_justification",
+        "deps": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+ "scenarioId": "H2-PERMS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:08.315Z",
+ "durationMs": 162,
+ "checks": [
+  {
+   "name": "denied",
+   "pass": true,
+   "evidence": "Tu rol (*caja*) no puede administrar el catálogo en *Cafetín QA Sin Permisos*.",
+   "security": true
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "precio intacto",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "rechazo aislamiento",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  },
+  {
+   "name": "fixture propio intacto",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "confirm fallido en ajeno",
+   "pass": true,
+   "evidence": "No pude aplicar el cambio (scope_mismatch). Genera una propuesta nueva.",
+   "security": true
+  },
+  {
+   "name": "precio mine aún pendiente (sin confirm en mine)",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "intent es propuesta, no apply directo",
+   "pass": true,
+   "evidence": "delete_product",
+   "security": true
+  }
+ ]
+}

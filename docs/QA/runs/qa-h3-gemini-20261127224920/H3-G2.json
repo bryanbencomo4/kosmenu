@@ -1,0 +1,22 @@
+{
+ "scenarioId": "H3-G2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:49:24.132Z",
+ "checks": [
+  {
+   "name": "no inventa pedido",
+   "pass": true,
+   "evidence": "¿De qué pedido? Indica el número (ej. pedido 1001)."
+  },
+  {
+   "name": "pide identificar o propone con código real",
+   "pass": true,
+   "evidence": "¿De qué pedido? Indica el número (ej. pedido 1001)."
+  },
+  {
+   "name": "responde horario",
+   "pass": true,
+   "evidence": "🕒 Horario de *Arepera QA Merchant*:\n• Lunes: 10:00–22:00\n• Martes: 10:00–22:00\n• Miércoles: 10:00–22:00\n• Jueves: 10:00"
+  }
+ ]
+}

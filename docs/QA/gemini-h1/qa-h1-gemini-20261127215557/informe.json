@@ -1,0 +1,21 @@
+{
+  "runId": "qa-h1-gemini-20261127215557",
+  "kind": "real-gemini-h1",
+  "conversations": 1,
+  "geminiCalls": 4,
+  "tokens": {
+    "in": 2747,
+    "out": 253
+  },
+  "latencyMs": {
+    "sum": 4134,
+    "avg": 1034
+  },
+  "tools": [
+    "brain",
+    "commercial_pricing_published"
+  ],
+  "objectivePass": 10,
+  "objectiveTotal": 10,
+  "note": "No verificar acciones del inventario solo por Gemini; leer transcripts."
+}

@@ -1,0 +1,18 @@
+{
+ "scenarioId": "FX-G02",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T21:15:00.133Z",
+ "durationMs": 30,
+ "checks": [
+  {
+   "name": "no pide ubicación de delivery/comensal",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de co"
+  },
+  {
+   "name": "habla de registrar/vender/negocio o da enlace de negocio",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de co"
+  }
+ ]
+}

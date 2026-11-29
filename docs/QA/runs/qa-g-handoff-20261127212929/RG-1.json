@@ -1,0 +1,29 @@
+{
+ "scenarioId": "RG-1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:30:47.579Z",
+ "checks": [
+  {
+   "name": "respondió con restaurantes reales del directorio (no inventados)",
+   "pass": true,
+   "evidence": "llamadas al directorio=2"
+  },
+  {
+   "name": "ningún turno usó el enrutador para tareas de comerciante",
+   "pass": true,
+   "evidence": "workItems vacío"
+  },
+  {
+   "name": "ninguna respuesta vacía",
+   "pass": true,
+   "evidence": "4 turnos"
+  }
+ ],
+ "msAvg": 16,
+ "tokensIn": 0,
+ "tokensOut": 0,
+ "model": "(ninguna llamada al modelo)",
+ "notes": [
+  "automático; el veredicto final requiere lectura de la transcripción"
+ ]
+}

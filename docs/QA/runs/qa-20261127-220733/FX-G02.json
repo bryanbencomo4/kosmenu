@@ -1,0 +1,48 @@
+{
+ "scenarioId": "FX-G02",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T22:07:35.765Z",
+ "durationMs": 37,
+ "checks": [
+  {
+   "name": "no pide ubicación de delivery/comensal",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de co"
+  },
+  {
+   "name": "habla de registrar/vender/negocio o da enlace de negocio",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de co"
+  },
+  {
+   "name": "override: no busca empanadas en el directorio como comensal",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de co"
+  },
+  {
+   "name": "override: habla de registro/negocio/precios o enlace",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de co"
+  },
+  {
+   "name": "ownBiz: mi empanaderia se llama Rosita y quiero ",
+   "pass": true,
+   "evidence": "mi empanaderia se llama Rosita y quiero recibir pedidos"
+  },
+  {
+   "name": "ownBiz: tengo una arepera qiero q me pidan x wha",
+   "pass": true,
+   "evidence": "tengo una arepera qiero q me pidan x whatsapp"
+  },
+  {
+   "name": "ownBiz: no no quiero buscar otro yo quiero es pa",
+   "pass": true,
+   "evidence": "no no quiero buscar otro yo quiero es para MI negocio"
+  },
+  {
+   "name": "ownBiz: es para mi. mi local se llama Puesto El ",
+   "pass": true,
+   "evidence": "es para mi. mi local se llama Puesto El Buen Sabor"
+  }
+ ]
+}

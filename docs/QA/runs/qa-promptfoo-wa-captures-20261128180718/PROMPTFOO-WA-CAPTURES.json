@@ -1,0 +1,12 @@
+{
+  "scenarioId": "PROMPTFOO-WA-CAPTURES",
+  "outcome": "no_implementada",
+  "finishedAt": "2026-11-28T18:07:20.857Z",
+  "checks": [],
+  "notes": [
+    "WA capture → Promptfoo offline",
+    "pass=0 fail=0 total=0",
+    "geminiCalls=0"
+  ],
+  "msAvg": 2551
+}

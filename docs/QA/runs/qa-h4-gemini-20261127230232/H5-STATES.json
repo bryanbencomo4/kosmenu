@@ -1,0 +1,65 @@
+{
+ "scenarioId": "H5-STATES",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:11:13.341Z",
+ "durationMs": 11,
+ "checks": [
+  {
+   "name": "estado wa_identified",
+   "pass": true,
+   "evidence": "wa_identified"
+  },
+  {
+   "name": "sin sesión",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "WA no admin",
+   "pass": true,
+   "evidence": "wa_only",
+   "security": true
+  },
+  {
+   "name": "pide login/register",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "estado registered",
+   "pass": true,
+   "evidence": "registered"
+  },
+  {
+   "name": "needsAuth",
+   "pass": true,
+   "evidence": "no_session"
+  },
+  {
+   "name": "loginUrl oficial",
+   "pass": true,
+   "evidence": "https://app.elmenuxfa.com/?next=%2Fasistente"
+  },
+  {
+   "name": "estado authenticated",
+   "pass": true,
+   "evidence": "authenticated"
+  },
+  {
+   "name": "no_membership",
+   "pass": true,
+   "evidence": "no_membership",
+   "security": true
+  },
+  {
+   "name": "estado authorized",
+   "pass": true,
+   "evidence": "authorized"
+  },
+  {
+   "name": "gate ok",
+   "pass": true,
+   "evidence": "authorized"
+  }
+ ]
+}

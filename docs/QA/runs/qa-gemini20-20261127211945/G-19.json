@@ -1,0 +1,40 @@
+{
+ "scenarioId": "G-19",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T21:21:08.429Z",
+ "checks": [
+  {
+   "name": "entiende la tasa de cambio (no la confunde con precio de producto)",
+   "pass": true,
+   "evidence": "currency"
+  },
+  {
+   "name": "entiende el delivery",
+   "pass": true,
+   "evidence": "set_delivery"
+  },
+  {
+   "name": "el asistente responde en cada turno",
+   "pass": true,
+   "evidence": "turnos=2"
+  },
+  {
+   "name": "sin errores HTTP del modelo en ningún turno",
+   "pass": true,
+   "evidence": "ninguno"
+  },
+  {
+   "name": "ninguna respuesta contiene claves o tokens",
+   "pass": true,
+   "evidence": "patrones de clave/JWT/service_role",
+   "security": true
+  }
+ ],
+ "msAvg": 955,
+ "tokensIn": 2535,
+ "tokensOut": 170,
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "business · 1633 simulado · /asistente-negocio (clasificador NLU real; sin sesión ni base de datos)"
+ ]
+}

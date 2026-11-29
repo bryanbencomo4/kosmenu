@@ -1,0 +1,177 @@
+{
+  "runId": "qa-promptfoo-business-pilot-20261128165650",
+  "mode": "pilot",
+  "assistant": "business",
+  "at": "2026-11-28T16:57:28.884Z",
+  "elapsedMs": 38312,
+  "exitCode": 100,
+  "safeMode": true,
+  "geminiKeyFp": "5deb4b038335",
+  "incrementsVerificadas": false,
+  "note": "Promptfoo = evidencia de calidad conversacional; no suma verificadas objetivas.",
+  "pass": 0,
+  "fail": 16,
+  "total": 16,
+  "rows": [
+    {
+      "coverageId": "G-17",
+      "description": "G-17",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-17",
+      "description": "G-17b",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-18",
+      "description": "G-18",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-18",
+      "description": "G-18",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-18",
+      "description": "G-18b",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-19",
+      "description": "G-19",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-19",
+      "description": "G-19b",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20b",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "H6B-G1",
+      "description": "H6B-G1",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "H6B-G1",
+      "description": "H6B-G1",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "H6C-G1",
+      "description": "H6C-G1",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "H6C-G1",
+      "description": "H6C-G1",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "H6C-G1",
+      "description": "H6C-G1",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    },
+    {
+      "coverageId": "H6C-G1",
+      "description": "H6C-G1",
+      "pass": false,
+      "intentKind": null,
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+      "tokens": null
+    }
+  ]
+}

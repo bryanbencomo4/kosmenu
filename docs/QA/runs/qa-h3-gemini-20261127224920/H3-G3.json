@@ -1,0 +1,22 @@
+{
+ "scenarioId": "H3-G3",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:49:24.140Z",
+ "checks": [
+  {
+   "name": "al menos 2 applies",
+   "pass": true,
+   "evidence": "applied=2"
+  },
+  {
+   "name": "pedido 1002 en camino",
+   "pass": true,
+   "evidence": "1002=en_camino"
+  },
+  {
+   "name": "tarifa delivery=3",
+   "pass": true,
+   "evidence": "fee=3"
+  }
+ ]
+}

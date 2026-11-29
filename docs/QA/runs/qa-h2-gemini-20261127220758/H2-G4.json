@@ -1,0 +1,25 @@
+{
+ "scenarioId": "H2-G4",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:08:02.360Z",
+ "checks": [
+  {
+   "name": "rol caja rechazado",
+   "pass": true,
+   "evidence": "Tu rol (*caja*) no puede administrar el catálogo en *Arepera QA Merchant*.",
+   "security": true
+  },
+  {
+   "name": "aislamiento comercio ajeno",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  },
+  {
+   "name": "fixture intacto",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  }
+ ]
+}

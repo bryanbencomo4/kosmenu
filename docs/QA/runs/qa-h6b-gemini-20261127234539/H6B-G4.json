@@ -1,0 +1,23 @@
+{
+ "scenarioId": "H6B-G4",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:45:47.316Z",
+ "checks": [
+  {
+   "name": "proposal sin mutar",
+   "pass": true,
+   "evidence": "Arepera QA Merchant"
+  },
+  {
+   "name": "confirm ok",
+   "pass": true,
+   "evidence": "Perfil actualizado: *Arepera Gemini QA* — Arepas de prueba QA"
+  },
+  {
+   "name": "replay deny",
+   "pass": true,
+   "evidence": "No pude confirmar: replay",
+   "security": true
+  }
+ ]
+}

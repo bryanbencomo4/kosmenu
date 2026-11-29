@@ -1,0 +1,24 @@
+{
+ "scenarioId": "RG-3",
+ "outcome": "falló",
+ "finishedAt": "2026-11-28T01:30:47.579Z",
+ "checks": [
+  {
+   "name": "la conversación entregó un enlace de traspaso a la web",
+   "pass": false,
+   "evidence": "0 enlaces, 0 con código"
+  },
+  {
+   "name": "el traspaso lleva contexto (consulta/negocio elegido) guardado de forma única y saneada",
+   "pass": false,
+   "evidence": "sin enlace de traspaso en la conversación"
+  }
+ ],
+ "msAvg": 1382,
+ "tokensIn": 4768,
+ "tokensOut": 304,
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "automático; el veredicto final requiere lectura de la transcripción"
+ ]
+}

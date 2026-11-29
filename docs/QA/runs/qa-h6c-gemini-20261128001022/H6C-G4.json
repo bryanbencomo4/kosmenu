@@ -1,0 +1,26 @@
+{
+ "scenarioId": "H6C-G4",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:10:30.823Z",
+ "checks": [
+  {
+   "name": "guided or proposal",
+   "pass": true,
+   "evidence": "gemini:change_image:guided=true:op=set_product_image"
+  },
+  {
+   "name": "apply ok",
+   "pass": true,
+   "evidence": "Foto actualizada en *Arepa Domino* (fixture)."
+  },
+  {
+   "name": "domino has image",
+   "pass": true,
+   "evidence": "https://storage.elmenuxfa.test/qa/44444444-4444-4444-8444-444444444441%2F4ed52660-39a4-45c8-8072-bd7be68389c5%2F7b95299b-aa80-46bd-9e7d-9042ecc7cc8e.jpg"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "tokensIn": 1352,
+ "tokensOut": 83,
+ "msAvg": 1839
+}

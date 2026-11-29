@@ -1,0 +1,242 @@
+{
+  "evalId": "eval-aXq-2026-11-28T20:02:10",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-28T20:02:10.608Z",
+    "prompts": [
+      {
+        "raw": "offline-capture-grade",
+        "label": "offline-capture-grade",
+        "id": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "provider": "wa-capture-offline",
+        "metrics": {
+          "score": 1,
+          "testPassCount": 1,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 1,
+          "assertFailCount": 0,
+          "totalLatencyMs": 2,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 2268
+          },
+          "namedScoresCount": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 1
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 2268
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:wa_master:consumer.search",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 2268
+              }
+            }
+          ]
+        },
+        "id": "7aefea9e-8f3b-4a1b-8f24-36e441228b80",
+        "latencyMs": 2,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 2268
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"wa_master\",\"conversationId\":\"09a5b8c105163147\",\"coverageId\":null,\"captureId\":\"cap_3f6e25be9da2422f\",\"intentKind\":\"consumer.search\",\"intents\":[\"consumer.search\"],\"toolUsed\":\"brain\",\"toolsUsed\":[\"brain\",\"compose\"],\"handoffs\":[],\"reply\":\"¡Claro! Dime el nombre del restaurante y la ciudad donde se encuentra para buscarlo y pasarte el enlace directo a su menú. 🔍\",\"userMessage\":\"Hola, quiero ver el menú\",\"operationResult\":\"gemini\",\"latencyMs\":2268,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[],\"source\":\"wa-entry\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "wa_master · cap_3f6e25be9da2422f · 09a5b8c105163147",
+          "vars": {
+            "coverageId": "cap_3f6e25be9da2422f",
+            "assistant": "wa_master",
+            "conversationId": "09a5b8c105163147",
+            "captureId": "cap_3f6e25be9da2422f",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_3f6e25be9da2422f.json",
+            "captureJson": "{\"at\":\"2026-11-28T20:01:22.787Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"d655cbc81c59\"},\"asserts\":[],\"intents\":[\"consumer.search\"],\"handoffs\":[],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_3f6e25be9da2422f\",\"latencyMs\":2268,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Hola, quiero ver el menú\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Dime el nombre del restaurante y la ciudad donde se encuentra para buscarlo y pasarte el enlace directo a su menú. 🔍\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"consumer.search\",\"operationResult\":\"gemini\"}",
+            "expectAssistant": "wa_master"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "coverageId": "cap_3f6e25be9da2422f",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_3f6e25be9da2422f",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_3f6e25be9da2422f.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:01:22.787Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"d655cbc81c59\"},\"asserts\":[],\"intents\":[\"consumer.search\"],\"handoffs\":[],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_3f6e25be9da2422f\",\"latencyMs\":2268,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Hola, quiero ver el menú\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Dime el nombre del restaurante y la ciudad donde se encuentra para buscarlo y pasarte el enlace directo a su menú. 🔍\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"consumer.search\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 1,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 1,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "QA lab · WA captures offline (deterministic)",
+    "prompts": [
+      "offline-capture-grade"
+    ],
+    "providers": [
+      {
+        "id": "file://providers/wa-capture.mjs",
+        "label": "wa-capture-offline"
+      }
+    ],
+    "tests": [
+      {
+        "description": "wa_master · cap_3f6e25be9da2422f · 09a5b8c105163147",
+        "vars": {
+          "coverageId": "cap_3f6e25be9da2422f",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_3f6e25be9da2422f",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_3f6e25be9da2422f.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:01:22.787Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"d655cbc81c59\"},\"asserts\":[],\"intents\":[\"consumer.search\"],\"handoffs\":[],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_3f6e25be9da2422f\",\"latencyMs\":2268,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Hola, quiero ver el menú\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Dime el nombre del restaurante y la ciudad donde se encuentra para buscarlo y pasarte el enlace directo a su menú. 🔍\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"consumer.search\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        }
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "sharing": false,
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/wa-capture-checks.mjs"
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "outputPath": [
+      "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\promptfoo\\qa-promptfoo-wa-captures-20261128200206\\promptfoo-raw.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "maxConcurrency": 4,
+      "showProgressBar": false
+    }
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.119.5",
+    "nodeVersion": "v24.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-11-28T20:02:10.671Z",
+    "evaluationCreatedAt": "2026-11-28T20:02:10.608Z"
+  }
+}

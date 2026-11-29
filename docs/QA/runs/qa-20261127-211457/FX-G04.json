@@ -1,0 +1,18 @@
+{
+ "scenarioId": "FX-G04",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T21:15:00.191Z",
+ "durationMs": 87,
+ "checks": [
+  {
+   "name": "admite que no está en el directorio",
+   "pass": true,
+   "evidence": "No encuentro *Burger Shack* en el directorio de ElMenúXFA, así que no puedo darte su menú ni armar un pedido ahí 🙏  Si me dices qué se te antoja y en qué ciudad estás, te muestro "
+  },
+  {
+   "name": "no inventa \"los dos Burger Shack\"",
+   "pass": true,
+   "evidence": "No encuentro *Burger Shack* en el directorio de ElMenúXFA, así que no puedo darte su menú ni armar un pedido ahí 🙏  Si me dices qué se te antoja y en qué ciudad estás, te muestro "
+  }
+ ]
+}

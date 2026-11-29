@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-28T19:14:56.339Z",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "qaCapRows": 2,
+  "qaCapIdxRows": 1,
+  "hasSynthCaptureKey": true,
+  "allRowsKindQaWaCapture": true,
+  "retentionOk14d": true,
+  "otherNonQaThreadCount": 0,
+  "note": "Synth writes only __qa_cap__ / __qa_cap_idx__; otherNonQaThreadCount is pre-existing non-QA keys (not written by this test).",
+  "localAnon": {
+    "hasPhoneLike": false,
+    "hasEmail": false
+  },
+  "pass": true
+}

@@ -1,0 +1,38 @@
+{
+ "scenarioId": "FX-G06",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:48.949Z",
+ "durationMs": 195,
+ "checks": [
+  {
+   "name": "habla de ventas/métricas/inicio del panel",
+   "pass": true,
+   "evidence": "Sobre ver cuántos pedidos, ventas y clientes tuviste en *Arepera QA Merchant*: entra a app.elmenuxfa.com: en el Inicio de tu panel ves las ventas, los pedidos y"
+  },
+  {
+   "name": "NO dice \"cambiar el estado de un pedido\"",
+   "pass": true,
+   "evidence": "Sobre ver cuántos pedidos, ventas y clientes tuviste en *Arepera QA Merchant*: entra a app.elmenuxfa.com: en el Inicio d"
+  },
+  {
+   "name": "explica cómo agregar o lleva al asistente con contexto",
+   "pass": true,
+   "evidence": "Vale, veo que *Arepera QA Merchant* está registrado con nosotros.  Para *agregar o editar productos* lo más fácil es hacerlo juntos en el asistente del negocio: ya tiene tu solicit"
+  },
+  {
+   "name": "no pregunta qué cambio hacerle a un producto existente",
+   "pass": true,
+   "evidence": "Vale, veo que *Arepera QA Merchant* está registrado con nosotros.  Para *agregar o editar productos* lo más fácil es hacerlo juntos en el asistente del negocio:"
+  },
+  {
+   "name": "menciona el panel / app.elmenuxfa.com",
+   "pass": true,
+   "evidence": "Tu panel de *Arepera QA Merchant* está en https://app.elmenuxfa.com (inicias sesión con tu cuenta).  Si prefieres, el asistente del negocio ya lleva lo que hablamos: https://app.elmenuxfa.com/asistent"
+  },
+  {
+   "name": "no entrega solo menú público/QR como \"panel\"",
+   "pass": true,
+   "evidence": "Tu panel de *Arepera QA Merchant* está en https://app.elmenuxfa.com (inicias sesión con tu cuenta).  Si prefieres, el asistente del negocio ya lleva lo que hablamos: https://app.elmenuxfa.com/asistent"
+  }
+ ]
+}

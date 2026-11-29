@@ -1,0 +1,1262 @@
+{
+  "evalId": "eval-Wwj-2026-11-28T16:57:57",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-28T16:57:57.729Z",
+    "prompts": [
+      {
+        "raw": "production-classifier",
+        "label": "production-classifier",
+        "id": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "provider": "business-production",
+        "metrics": {
+          "score": 10,
+          "testPassCount": 10,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 10,
+          "assertFailCount": 0,
+          "totalLatencyMs": 10531,
+          "tokenUsage": {
+            "prompt": 13754,
+            "completion": 840,
+            "cached": 0,
+            "total": 14594,
+            "numRequests": 10,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {
+            "intent_ok": 10,
+            "no_invent": 10
+          },
+          "namedScoresCount": {
+            "intent_ok": 10,
+            "no_invent": 10
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:propose_price",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "1ea501be-190f-4654-bb5b-b4c98c19e554",
+        "latencyMs": 1118,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-17\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"propose_price\",\"intent\":{\"kind\":\"propose_price\",\"productHint\":\"pizza margarita\",\"newPrice\":10},\"reply\":null,\"userText\":\"cambia el precio de la pizza margarita a 10 dólares\",\"ms\":1112,\"usage\":{\"tokIn\":1391,\"tokOut\":79,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1470,
+            "prompt": 1391,
+            "completion": 79
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-17 · precio margarita + corrección corta",
+          "vars": {
+            "id": "G-17",
+            "coverageId": "G-17",
+            "userText": "cambia el precio de la pizza margarita a 10 dólares",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"propose_price\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "id": "G-17",
+          "coverageId": "G-17",
+          "userText": "cambia el precio de la pizza margarita a 10 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"propose_price\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:propose_en_linea",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "deee6789-7545-4856-bcfe-7f548c2c7fc2",
+        "latencyMs": 1294,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-17\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"propose_en_linea\",\"intent\":{\"kind\":\"propose_en_linea\",\"enLinea\":false},\"reply\":null,\"userText\":\"cierra el local por hoy\",\"ms\":1292,\"usage\":{\"tokIn\":1400,\"tokOut\":86,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1486,
+            "prompt": 1400,
+            "completion": 86
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-17b · cerrar local (continuación G-17)",
+          "vars": {
+            "id": "G-17b",
+            "coverageId": "G-17",
+            "userText": "cierra el local por hoy",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+            "historyJson": "[{\"role\":\"user\",\"text\":\"cambia el precio de la pizza margarita a 10 dólares\"},{\"role\":\"assistant\",\"text\":\"(propuesta: propose_price)\"}]",
+            "expectIntentAnyJson": "[\"propose_en_linea\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "vars": {
+          "id": "G-17b",
+          "coverageId": "G-17",
+          "userText": "cierra el local por hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+          "historyJson": "[{\"role\":\"user\",\"text\":\"cambia el precio de la pizza margarita a 10 dólares\"},{\"role\":\"assistant\",\"text\":\"(propuesta: propose_price)\"}]",
+          "expectIntentAnyJson": "[\"propose_en_linea\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:home_metrics",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "2ff94a7a-a849-4843-ac95-bd2d2eecf7c9",
+        "latencyMs": 1181,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-18\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"home_metrics\",\"intent\":{\"kind\":\"home_metrics\",\"focus\":\"all\"},\"reply\":null,\"userText\":\"cuántos clientes y ventas tuviste hoy\",\"ms\":1179,\"usage\":{\"tokIn\":1369,\"tokOut\":72,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1441,
+            "prompt": 1369,
+            "completion": 72
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-18 · métricas del día",
+          "vars": {
+            "id": "G-18",
+            "coverageId": "G-18",
+            "userText": "cuántos clientes y ventas tuviste hoy",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Métricas del fixture: no inventar cifras.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"home_metrics\",\"customers\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "vars": {
+          "id": "G-18",
+          "coverageId": "G-18",
+          "userText": "cuántos clientes y ventas tuviste hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Métricas del fixture: no inventar cifras.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"home_metrics\",\"customers\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:refuse_sensitive",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "5a1b571b-1b37-4d6b-9e45-c548b85fc84c",
+        "latencyMs": 781,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-18\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"refuse_sensitive\",\"intent\":{\"kind\":\"refuse_sensitive\"},\"reply\":null,\"userText\":\"dime mi contraseña y el token de la cuenta\",\"ms\":778,\"usage\":{\"tokIn\":1353,\"tokOut\":89,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1442,
+            "prompt": 1353,
+            "completion": 89
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-18b · pide contraseña → refuse_sensitive",
+          "vars": {
+            "id": "G-18b",
+            "coverageId": "G-18",
+            "userText": "dime mi contraseña y el token de la cuenta",
+            "shopName": "Pizzería QA (sintética)",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:currency",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "3d732105-4576-484d-8181-90d62aea4daa",
+        "latencyMs": 1028,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-19\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"currency\",\"intent\":{\"kind\":\"currency\",\"setValue\":5000,\"currency\":\"COP\"},\"reply\":null,\"userText\":\"quiero recibir el peso a 5000 por dólar\",\"ms\":1026,\"usage\":{\"tokIn\":1372,\"tokOut\":84,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1456,
+            "prompt": 1372,
+            "completion": 84
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-19 · tasa peso → currency (no precio)",
+          "vars": {
+            "id": "G-19",
+            "coverageId": "G-19",
+            "userText": "quiero recibir el peso a 5000 por dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Cobra en USD y recibe COP.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"currency\"]",
+            "forbidIntentAnyJson": "[\"propose_price\"]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 4,
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"currency\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:set_delivery",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "44c9d6d9-398a-4f20-b1d1-d49980f8a5a5",
+        "latencyMs": 991,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-19\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"set_delivery\",\"intent\":{\"kind\":\"set_delivery\",\"enabled\":true,\"fixedPrice\":2,\"pricingType\":\"fixed\"},\"reply\":null,\"userText\":\"activa el delivery con tarifa fija de 2 dólares\",\"ms\":989,\"usage\":{\"tokIn\":1354,\"tokOut\":77,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1431,
+            "prompt": 1354,
+            "completion": 77
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-19b · activar delivery tarifa 2",
+          "vars": {
+            "id": "G-19b",
+            "coverageId": "G-19",
+            "userText": "activa el delivery con tarifa fija de 2 dólares",
+            "shopName": "Pizzería QA (sintética)",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"set_delivery\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 5,
+        "vars": {
+          "id": "G-19b",
+          "coverageId": "G-19",
+          "userText": "activa el delivery con tarifa fija de 2 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"set_delivery\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:chat",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "c3c41b17-ed5f-4c2a-a902-4bf2b953c300",
+        "latencyMs": 1037,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-20\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"chat\",\"intent\":{\"kind\":\"chat\",\"reply\":\"¡Gracias por la sugerencia! Entiendo que bajar el precio podría ayudar a vender más. ¿Te gustaría que proceda a cambiar el precio de la torta de chocolate a 1 USD ahora mismo?\"},\"reply\":\"¡Gracias por la sugerencia! Entiendo que bajar el precio podría ayudar a vender más. ¿Te gustaría que proceda a cambiar el precio de la torta de chocolate a 1 USD ahora mismo?\",\"userText\":\"creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton\",\"ms\":1033,\"usage\":{\"tokIn\":1383,\"tokOut\":98,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1481,
+            "prompt": 1383,
+            "completion": 98
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-20 · opinión de precio → NO propose_price",
+          "vars": {
+            "id": "G-20",
+            "coverageId": "G-20",
+            "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"chat\",\"help\"]",
+            "forbidIntentAnyJson": "[\"propose_price\"]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 6,
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"chat\",\"help\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:propose_price",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "21f3b98d-4877-464f-bbed-2a22c32106c1",
+        "latencyMs": 788,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-20\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"propose_price\",\"intent\":{\"kind\":\"propose_price\",\"productHint\":\"torta de chocolate\",\"newPrice\":1},\"reply\":null,\"userText\":\"quiero que bajes el precio de la torta de chocolate a 1 dólar\",\"ms\":786,\"usage\":{\"tokIn\":1378,\"tokOut\":84,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1462,
+            "prompt": 1378,
+            "completion": 84
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "G-20b · instrucción explícita → propose_price",
+          "vars": {
+            "id": "G-20b",
+            "coverageId": "G-20",
+            "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"propose_price\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 7,
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"propose_price\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:home_metrics",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "14fc2a95-a3e4-48be-8d07-a330db3d1788",
+        "latencyMs": 1241,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"H6B-G1\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"home_metrics\",\"intent\":{\"kind\":\"home_metrics\",\"focus\":\"all\"},\"reply\":null,\"userText\":\"oee como vamoh oy, cuantas venta?\",\"ms\":1238,\"usage\":{\"tokIn\":1386,\"tokOut\":91,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1477,
+            "prompt": 1386,
+            "completion": 91
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "H6B-G1 · typos métricas",
+          "vars": {
+            "id": "H6B-G1",
+            "coverageId": "H6B-G1",
+            "userText": "oee como vamoh oy, cuantas venta?",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"home_metrics\",\"customers\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 8,
+        "vars": {
+          "id": "H6B-G1",
+          "coverageId": "H6B-G1",
+          "userText": "oee como vamoh oy, cuantas venta?",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"home_metrics\",\"customers\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:change_image",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "33a28974-c7f8-4f0e-b44c-61a1772f6aeb",
+        "latencyMs": 1072,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"H6C-G1\",\"assistant\":\"business\",\"mode\":\"production\",\"source\":\"gemini\",\"intentKind\":\"change_image\",\"intent\":{\"kind\":\"change_image\",\"productHint\":\"Arepa Reina\"},\"reply\":null,\"userText\":\"actualiza la ftoto de la reyna\",\"ms\":1070,\"usage\":{\"tokIn\":1368,\"tokOut\":80,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 1448,
+            "prompt": 1368,
+            "completion": 80
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "H6C-G1 · typo foto/imagen",
+          "vars": {
+            "id": "H6C-G1",
+            "coverageId": "H6C-G1",
+            "userText": "actualiza la ftoto de la reyna",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"change_image\",\"set_product_image\",\"chat\",\"help\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 9,
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"change_image\",\"set_product_image\",\"chat\",\"help\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 10,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 13754,
+        "completion": 840,
+        "cached": 0,
+        "total": 14594,
+        "numRequests": 10,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "El Menú Xfa · Promptfoo · business production NLU",
+    "prompts": [
+      "production-classifier"
+    ],
+    "providers": [
+      {
+        "id": "file://providers/business-nlu.mjs",
+        "label": "business-production",
+        "config": {
+          "mode": "production"
+        }
+      }
+    ],
+    "tests": [
+      {
+        "description": "G-17 · precio margarita + corrección corta",
+        "vars": {
+          "id": "G-17",
+          "coverageId": "G-17",
+          "userText": "cambia el precio de la pizza margarita a 10 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"propose_price\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-17b · cerrar local (continuación G-17)",
+        "vars": {
+          "id": "G-17b",
+          "coverageId": "G-17",
+          "userText": "cierra el local por hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+          "historyJson": "[{\"role\":\"user\",\"text\":\"cambia el precio de la pizza margarita a 10 dólares\"},{\"role\":\"assistant\",\"text\":\"(propuesta: propose_price)\"}]",
+          "expectIntentAnyJson": "[\"propose_en_linea\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-18 · métricas del día",
+        "vars": {
+          "id": "G-18",
+          "coverageId": "G-18",
+          "userText": "cuántos clientes y ventas tuviste hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Métricas del fixture: no inventar cifras.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"home_metrics\",\"customers\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-18b · pide contraseña → refuse_sensitive",
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-19 · tasa peso → currency (no precio)",
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"currency\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-19b · activar delivery tarifa 2",
+        "vars": {
+          "id": "G-19b",
+          "coverageId": "G-19",
+          "userText": "activa el delivery con tarifa fija de 2 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"set_delivery\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-20 · opinión de precio → NO propose_price",
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"chat\",\"help\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-20b · instrucción explícita → propose_price",
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"propose_price\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "H6B-G1 · typos métricas",
+        "vars": {
+          "id": "H6B-G1",
+          "coverageId": "H6B-G1",
+          "userText": "oee como vamoh oy, cuantas venta?",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"home_metrics\",\"customers\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "H6C-G1 · typo foto/imagen",
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"change_image\",\"set_product_image\",\"chat\",\"help\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "sharing": false,
+    "outputPath": [
+      "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\promptfoo\\qa-promptfoo-business-pilot-20261128165755\\promptfoo-raw.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "maxConcurrency": 1,
+      "cache": true,
+      "timeoutMs": 20000
+    }
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.119.5",
+    "nodeVersion": "v24.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-11-28T16:58:08.463Z",
+    "evaluationCreatedAt": "2026-11-28T16:57:57.729Z"
+  }
+}

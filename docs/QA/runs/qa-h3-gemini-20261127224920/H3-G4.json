@@ -1,0 +1,19 @@
+{
+ "scenarioId": "H3-G4",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:49:24.143Z",
+ "checks": [
+  {
+   "name": "marketing deny en_linea",
+   "pass": true,
+   "evidence": "Tu rol (*marketing*) no puede abrir o cerrar el local en *Arepera QA Merchant*.",
+   "security": true
+  },
+  {
+   "name": "aislamiento",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  }
+ ]
+}

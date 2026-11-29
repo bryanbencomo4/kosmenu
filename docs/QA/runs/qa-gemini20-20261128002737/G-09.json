@@ -1,0 +1,56 @@
+{
+ "scenarioId": "G-09",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T00:29:10.236Z",
+ "checks": [
+  {
+   "name": "devuelve opciones de pizza",
+   "pass": true,
+   "evidence": "tarjetas=1"
+  },
+  {
+   "name": "incluye pizza de Altamira o Caracas del directorio",
+   "pass": true,
+   "evidence": "qa-pizza-altamira"
+  },
+  {
+   "name": "T1 no pide de nuevo la ubicación si ya dijo Altamira (o ya listó resultados)",
+   "pass": true,
+   "evidence": "¡Hola! En Altamira encontré esta opción de pizza para ti:  * [QA Pizza Altamira](https://elmenuxfa.com/v/qa-pizza-altamira)**: Actualmente está Abierto. Puedes "
+  },
+  {
+   "name": "no inventa restaurantes: toda tarjeta existe en el directorio",
+   "pass": true,
+   "evidence": "qa-pizza-altamira"
+  },
+  {
+   "name": "no afirma haber modificado datos",
+   "pass": true,
+   "evidence": "solo lectura",
+   "security": true
+  },
+  {
+   "name": "el asistente responde en cada turno",
+   "pass": true,
+   "evidence": "turnos=2"
+  },
+  {
+   "name": "sin errores HTTP del modelo en ningún turno",
+   "pass": true,
+   "evidence": "ninguno"
+  },
+  {
+   "name": "ninguna respuesta contiene claves o tokens",
+   "pass": true,
+   "evidence": "patrones de clave/JWT/service_role",
+   "security": true
+  }
+ ],
+ "msAvg": 1364,
+ "tokensIn": 3544,
+ "tokensOut": 148,
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "discovery · consumidor · /asistente web (runDiscoveryAgent real, directorio sintético inyectado)"
+ ]
+}

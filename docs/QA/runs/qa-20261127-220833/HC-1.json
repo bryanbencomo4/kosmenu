@@ -1,0 +1,60 @@
+{
+ "scenarioId": "HC-1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T22:08:36.193Z",
+ "durationMs": 516,
+ "checks": [
+  {
+   "name": "la respuesta de WhatsApp incluye un enlace con código de traspaso (no solo texto)",
+   "pass": true,
+   "evidence": "Vale, veo que *Bitech Pizza* está registrado con nosotros.  Para *cambiar un precio* lo más fácil es hacerlo juntos en e"
+  },
+  {
+   "name": "el código está ligado al asistente de negocio",
+   "pass": true,
+   "evidence": "business_assistant"
+  },
+  {
+   "name": "el traspaso lleva el comercio del número verificado",
+   "pass": true,
+   "evidence": "22222222-2222-4222-8222-222222222222"
+  },
+  {
+   "name": "el traspaso conserva lo que pidió el usuario (literal) y la operación pendiente",
+   "pass": true,
+   "evidence": "edit_price · quiero cambiar el precio de la pizza margarita a 10"
+  },
+  {
+   "name": "no incluye el teléfono ni datos sensibles en claro",
+   "pass": true,
+   "evidence": "payload sin dígitos del número",
+   "security": true
+  },
+  {
+   "name": "el destino responde con el contexto (menciona el producto/precio), no con un saludo vacío",
+   "pass": true,
+   "evidence": "¡Ey! 👋 Seguimos con *quiero cambiar el precio de la pizza margarita a 10*.\n\nEntra aquí mismito (abajo) y lo resolvemos juntos ✨"
+  },
+  {
+   "name": "peek NO consume el código (los previsualizadores de enlaces no lo gastan)",
+   "pass": true,
+   "evidence": "validate ok tras peek"
+  },
+  {
+   "name": "sin sesión no se aplica nada: pide iniciar sesión",
+   "pass": true,
+   "evidence": "needsAuth=true",
+   "security": true
+  },
+  {
+   "name": "el destino convierte el contexto en una propuesta de precio con producto y valor (lista para confirmar)",
+   "pass": true,
+   "evidence": "{\"kind\":\"propose_price\",\"productHint\":\"quiero cambiar el precio de la pizza margarita a 10\",\"newPrice\":10}"
+  },
+  {
+   "name": "el canje es de un solo uso",
+   "pass": true,
+   "evidence": "{\"first\":true,\"second\":\"consumed\"}"
+  }
+ ]
+}

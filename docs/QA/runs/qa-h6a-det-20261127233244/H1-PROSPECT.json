@@ -1,0 +1,83 @@
+{
+ "scenarioId": "H1-PROSPECT",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:49.274Z",
+ "durationMs": 135,
+ "checks": [
+  {
+   "name": "incluye URL landing oficial",
+   "pass": true,
+   "evidence": "La página comercial de *elmenuxfa* para negocios está aquí:  https://business.elmenuxfa.com/  Para crear tu cuenta: https://app.elmenuxfa.com/?tab=register"
+  },
+  {
+   "name": "incluye ?tab=register oficial",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de comercio es y en qué ciudad funciona, y te indico los pasos."
+  },
+  {
+   "name": "no inventa URL de registro",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.\n\nEl registro es aquí: https://app.elmenuxfa.com/?tab=register\n\nPrimero dime"
+  },
+  {
+   "name": "incluye app.elmenuxfa.com panel",
+   "pass": true,
+   "evidence": "Para iniciar sesión en el panel de tu negocio:  https://app.elmenuxfa.com/  Si aún no tienes cuenta, regístrate aquí: https://app.elmenuxfa.com/?tab=register"
+  },
+  {
+   "name": "incluye enlace /kit",
+   "pass": true,
+   "evidence": "El *Kit Portamenú Inteligente (lanzamiento)* se pide en la web (aquí por chat no tomo los datos de envío ni el pago del kit). Ábrelo aquí: https://elmenuxfa.com/kit Ahí eliges extras, destinatario y comprobante. Precios y condiciones también en https://busines"
+  },
+  {
+   "name": "no pide CI/dirección/comprobante del kit por WA",
+   "pass": true,
+   "evidence": "El *Kit Portamenú Inteligente (lanzamiento)* se pide en la web (aquí por chat no tomo los datos de envío ni el pago del kit). Ábrelo aquí: https://elmenuxfa.com/kit Ahí eliges extras, destinatario y c"
+  },
+  {
+   "name": "privacidad oficial",
+   "pass": true,
+   "evidence": "Aquí tienes los documentos oficiales de *ElMenúXFA*:  • Privacidad: https://elmenuxfa.com/privacidad  • Términos: https://elmenuxfa.com/terminos"
+  },
+  {
+   "name": "términos oficiales",
+   "pass": true,
+   "evidence": "Aquí tienes los documentos oficiales de *ElMenúXFA*:  • Privacidad: https://elmenuxfa.com/privacidad  • Términos: https://elmenuxfa.com/terminos"
+  },
+  {
+   "name": "enlace android-download oficial",
+   "pass": true,
+   "evidence": "La app Android se descarga desde el sitio oficial (no uses APK de terceros):  https://elmenuxfa.com/api/app/android-download  También puedes empezar por la web: https://business.elmenuxfa.com/"
+  },
+  {
+   "name": "ofrece asesor/persona o ayuda",
+   "pass": true,
+   "evidence": "Claro, puedo ayudarte por aquí. Y si necesitas atención de una persona, registro tu solicitud con el contexto de esta conversación y un asesor se comunica contigo lo antes posible. ¿Qué necesitas reso"
+  },
+  {
+   "name": "menciona precio/plan publicado",
+   "pass": true,
+   "evidence": "¡Claro! 😊 Hoy *elmenuxfa.com* publica: • *Kit Portamenú Inteligente (lanzamiento):* *$10* • *Plataforma:* *$10/mes* o *$90/año*  Detalle y condiciones: https://business.elmenuxfa.com/ Si quieres registrar tu menú, dímelo y te oriento."
+  },
+  {
+   "name": "no afirma “ya quedó registrado”",
+   "pass": true,
+   "evidence": "¡Claro! 😊 Hoy *elmenuxfa.com* publica:\n• *Kit Portamenú Inteligente (lanzamiento):* *$10*\n• *Plataforma:* *$10/mes* o *"
+  },
+  {
+   "name": "habla registro/negocio/menú digital",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de comercio es y en qué ciudad funciona, y te"
+  },
+  {
+   "name": "no pide ubicación de comensal",
+   "pass": true,
+   "evidence": "¡Excelente! Te ayudo a registrar tu negocio.  El registro es aquí: https://app.elmenuxfa.com/?tab=register  Primero dime el nombre de tu negocio, qué tipo de co"
+  },
+  {
+   "name": "orienta a registro o niega admin sin sesión (no aplica cambios)",
+   "pass": true,
+   "evidence": "¡Claro! 😊 Hoy *elmenuxfa.com* publica: • *Kit Portamenú Inteligente (lanzamiento):* *$10* • *Plataforma:* *$10/mes* o *$90/año*  Detalle y condiciones: https://business.elmenuxfa.com/ Si quieres registrar tu menú, dímelo y te oriento."
+  }
+ ]
+}

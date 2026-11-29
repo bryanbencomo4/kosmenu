@@ -1,0 +1,33 @@
+{
+ "scenarioId": "H5-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:14:38.241Z",
+ "checks": [
+  {
+   "name": "denegado sin sesión",
+   "pass": true,
+   "evidence": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente",
+   "security": true
+  },
+  {
+   "name": "redirige login oficial",
+   "pass": true,
+   "evidence": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente"
+  },
+  {
+   "name": "precio intacto",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "gemini llamado",
+   "pass": true,
+   "evidence": "[{\"purpose\":\"business_nlu\",\"model\":\"gemini-3.1-flash-lite\",\"status\":200,\"ms\":905,\"tokIn\":1357,\"tokOut\":79}]"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "tokensIn": 1357,
+ "tokensOut": 79,
+ "msAvg": 905
+}

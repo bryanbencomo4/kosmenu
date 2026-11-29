@@ -1,0 +1,38 @@
+{
+ "scenarioId": "HC-2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:46.458Z",
+ "durationMs": 296,
+ "checks": [
+  {
+   "name": "el saludo retoma los ítems pedidos",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *Bitech Pizza*. Vamos con 2 Pizza margarita. ¿Me confirmas tu dirección para el delivery?"
+  },
+  {
+   "name": "NO vuelve a preguntar qué desea pedir",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *Bitech Pizza*. Vamos con 2 Pizza margarita. ¿Me confirmas tu dirección para el delivery?"
+  },
+  {
+   "name": "avanza al siguiente dato que falta (dirección)",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *Bitech Pizza*. Vamos con 2 Pizza margarita. ¿Me confirmas tu dirección para el delivery?"
+  },
+  {
+   "name": "la URL apunta al chat del comercio con el código",
+   "pass": true,
+   "evidence": "https://elmenuxfa.com/v/bitech-pizza?chatbot=1&h=<codigo>"
+  },
+  {
+   "name": "al canjear, el comercio del contexto coincide con el del enlace",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "el resumen se conserva en el saludo",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya traigo el contexto de *Bitech Pizza*: quiere una pizza para delivery. ¿Seguimos?"
+  }
+ ]
+}

@@ -111,6 +111,16 @@ describe('allowlist fail-closed (no hardcoded phones)', () => {
     expect(isAllowlisted(cfg, OTHER)).toBe(false);
   });
 
+  it('wa-entry enforce off + empty allowlist ⇒ still refuse all (no public fallback)', () => {
+    const cfg = loadWaEntryConfig({
+      PLATFORM_WA_ENFORCE_ALLOWLIST: '0',
+      PLATFORM_WA_ALLOWLIST_DIGITS: '',
+      PLATFORM_WA_ADAPTER: 'sim',
+    } as unknown as NodeJS.ProcessEnv);
+    expect(isAllowlisted(cfg, PILOT)).toBe(false);
+    expect(isAllowlisted(cfg, OTHER)).toBe(false);
+  });
+
   it('wa-entry allowlist exact match', () => {
     const cfg = loadWaEntryConfig({
       PLATFORM_WA_ENFORCE_ALLOWLIST: '1',

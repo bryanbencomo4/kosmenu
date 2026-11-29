@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-28T19:36:33.902Z",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "captureId": "cap_synth_87e9cb8f77c3",
+  "conversationId": "0f5bbe623a5d5242",
+  "coverageId": "SYNTH-PREVIEW-3",
+  "assistant": "wa_master",
+  "intentDetected": "search_food",
+  "expiresInDays": 14,
+  "namespace": "__qa_cap__:",
+  "localPath": "docs/QA/wa-captures/_from_preview/0f5bbe623a5d5242/cap_synth_87e9cb8f77c3.json",
+  "dedupeRejected": true,
+  "containsPhoneLike": false,
+  "containsEmail": false
+}

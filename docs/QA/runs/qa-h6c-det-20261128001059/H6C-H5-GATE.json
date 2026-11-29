@@ -1,0 +1,20 @@
+{
+ "scenarioId": "H6C-H5-GATE",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:05.507Z",
+ "durationMs": 115,
+ "checks": [
+  {
+   "name": "denied",
+   "pass": true,
+   "evidence": "Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel.",
+   "security": true
+  },
+  {
+   "name": "denied scope",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  }
+ ]
+}

@@ -25,6 +25,7 @@ const importedManifestPath = path.join(storeDir, 'imported-runs.json');
 
 const port = String(process.env.PROMPTFOO_VIEW_PORT || '15500');
 const noOpen = process.argv.includes('--no-open') || process.argv.includes('-n');
+const importOnly = process.argv.includes('--import-only');
 
 process.env.PROMPTFOO_SAFE_MODE = process.env.PROMPTFOO_SAFE_MODE || '1';
 process.env.PROMPTFOO_CONFIG_DIR = storeDir;
@@ -103,6 +104,11 @@ console.log(`  URL:     http://localhost:${port}`);
 console.log('  SAFE_MODE=1 · sin Cloud · sin nuevas evals · sin Gemini key en este proceso');
 console.log('  Informes consolidados siguen en docs/QA/runs/ y docs/QA/promptfoo/<runId>/');
 console.log('');
+
+if (importOnly) {
+  console.log('· --import-only: store actualizado; no se abre otra instancia del visor');
+  process.exit(0);
+}
 
 const args = ['promptfoo', 'view', storeDir, '-p', port];
 if (noOpen) args.push('-n');

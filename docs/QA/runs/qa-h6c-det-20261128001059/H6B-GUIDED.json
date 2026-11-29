@@ -1,0 +1,13 @@
+{
+ "scenarioId": "H6B-GUIDED",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:05.546Z",
+ "durationMs": 152,
+ "checks": [
+  {
+   "name": "política A082-A086 bajo A256",
+   "pass": true,
+   "evidence": "no nuevas verificadas de franjas"
+  }
+ ]
+}

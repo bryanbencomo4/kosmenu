@@ -1,0 +1,80 @@
+{
+  "deploymentExpected": "dpl_5Fag29wspN79hHUrnQzz6UYDcAkt",
+  "commitExpected": "20c4e9b",
+  "target": "qqhberaayhohxlbbhdyi.supabase.co",
+  "checks": {
+    "getAsistente": {
+      "ok": true,
+      "enabled": true,
+      "simulate": false,
+      "liveGemini": false,
+      "liveReason": "gemini_not_opted_in",
+      "quotaBackend": "postgres",
+      "requestLedgerReady": true,
+      "pageSize": 24,
+      "maxGeminiHttpCallsPerRequest": 3,
+      "geminiHttpBudget": null,
+      "maxOutputTokens": 512,
+      "maxToolRounds": 2,
+      "status": 200
+    },
+    "postPizza": {
+      "ok": true,
+      "status": 200,
+      "model": "directory-fallback",
+      "skippedLlm": true,
+      "fallback": true,
+      "count": 1,
+      "first": "Auto Pizzas Nápoles"
+    },
+    "directory": {
+      "ok": true,
+      "status": 200
+    },
+    "asistentePage": {
+      "ok": true,
+      "status": 200
+    },
+    "menuTrueno": {
+      "ok": true,
+      "status": 200
+    },
+    "menuNapoles": {
+      "ok": true,
+      "status": 200
+    },
+    "chatbotTrueno": {
+      "ok": true,
+      "authorized": true,
+      "status": 200
+    },
+    "chatbotUsage": {
+      "ok": true,
+      "rows": [
+        {
+          "period_month": "2026-11",
+          "requests": 111,
+          "tokens_input": 725390,
+          "tokens_output": 6457
+        }
+      ],
+      "error": null
+    },
+    "ledgerTable": {
+      "ok": true,
+      "count": 0,
+      "error": null
+    },
+    "discoveryUsageMonth": {
+      "ok": true,
+      "rows": [],
+      "error": null
+    },
+    "wasenderTable": {
+      "ok": true,
+      "count": 18,
+      "error": null
+    }
+  },
+  "ok": true
+}

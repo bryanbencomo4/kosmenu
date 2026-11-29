@@ -182,13 +182,8 @@ export function createPreparedWasenderSender(params: {
         await asyncStore.appendOutbound(record);
         return { ok: false, alreadySent: false, record };
       }
-      // Public mode (enforce off + empty list): process already gated inbound.
-      // If a list exists, still require membership before real send.
-      const sendGate =
-        config.allowlistDigits.length > 0
-          ? { ...config, enforceAllowlist: true }
-          : config;
-      if (!isAllowlisted(sendGate, digits)) {
+      // Fail-closed: empty PLATFORM_WA_ALLOWLIST_DIGITS refuses all sends.
+      if (!isAllowlisted(config, digits)) {
         throw new Error('wa_entry_refused: recipient not in PLATFORM_WA_ALLOWLIST_DIGITS');
       }
 

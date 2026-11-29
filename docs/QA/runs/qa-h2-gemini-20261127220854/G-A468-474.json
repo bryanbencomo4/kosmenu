@@ -1,0 +1,53 @@
+{
+ "scenarioId": "G-A468-474",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:09:04.517Z",
+ "durationMs": 162,
+ "checks": [
+  {
+   "name": "A468 implementada+ejecutada: lista QA Burger Maracaibo",
+   "pass": true,
+   "evidence": "Estos son *1* restaurante de *hamburguesas* en *Maracaibo*:  1. *QA Burger Maracaibo* — Centro, Maracaibo · abierto ahora    https://elmenux"
+  },
+  {
+   "name": "A469 ubicación: geocodifica Altamira y la recuerda",
+   "pass": true,
+   "evidence": "{\"geo\":{\"lat\":10.5185,\"lng\":-66.8495,\"label\":\"Altamira, Caracas\",\"atMs\":1795831744501},\"excerpt\":\"Claro 📍 Para decirte los más cercanos necesito saber dónde estás.  Compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → *Enviar tu ubicación actua\"}"
+  },
+  {
+   "name": "A469 foto: responde a imagen de plato (no ignora)",
+   "pass": true,
+   "evidence": "Por tu foto parece *hamburguesa* 😋  Claro 📍 Para decirte dónde conseguir *hamburguesas* cerca de ti, primero necesito saber dónde estás.  Compárteme tu *ubicación actual* (toca e"
+  },
+  {
+   "name": "A470 ofrece /v/qa-burger-maracaibo o chatbot",
+   "pass": true,
+   "evidence": "Estos son *1* restaurante de *hamburguesas* en *Maracaibo*:  1. *QA Burger Maracaibo* — Centro, Maracaibo · abierto ahora    https://elmenuxfa.com/v/qa-burger-maracaibo  En otras zonas del directorio (fuera de *Maracaibo"
+  },
+  {
+   "name": "A471 genera h= commerce",
+   "pass": true,
+   "evidence": "commerce_chatbot"
+  },
+  {
+   "name": "A472 canje recovera items",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "A473 capacidad web /o/[code] implementada en repo",
+   "pass": true,
+   "evidence": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\app\\o\\[code]\\route.ts"
+  },
+  {
+   "name": "A473 wa_master no emite short-links de pedido/calificación en este recorrido (esperado pendiente FASE H/checkout)",
+   "pass": true,
+   "evidence": "no_implementada_en_wa_master_consumer_journey"
+  },
+  {
+   "name": "A474 habla delivery/tarifa sin inventar menú ajeno",
+   "pass": true,
+   "evidence": "Estos son *1* restaurante de *hamburguesas* en *Maracaibo*:  1. *QA Burger Maracaibo* — Centro, Maracaibo · abierto ahora    https://elmenuxfa.com/v/qa-burger-maracaibo  En otras zonas del directorio (fuera de *Maracaibo"
+  }
+ ]
+}

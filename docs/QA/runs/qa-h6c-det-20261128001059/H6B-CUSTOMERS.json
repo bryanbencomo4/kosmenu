@@ -1,0 +1,30 @@
+{
+ "scenarioId": "H6B-CUSTOMERS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:05.459Z",
+ "durationMs": 67,
+ "checks": [
+  {
+   "name": "intent customers",
+   "pass": true,
+   "evidence": "customers"
+  },
+  {
+   "name": "María G.",
+   "pass": true,
+   "evidence": "Clientes recientes (*fixture*, datos enmascarados) — *Arepera QA Merchant*:\n• María G. (+58 414 *** **21)\n• Luis P. (+58 424 *** **08)\n• Ana R. (+58 412 *** **55)"
+  },
+  {
+   "name": "enmascara teléfono",
+   "pass": true,
+   "evidence": "Clientes recientes (*fixture*, datos enmascarados) — *Arepera QA Merchant*:\n• María G. (+58 414 *** **21)\n• Luis P. (+58 424 *** **08)\n• Ana R. (+58 412 *** **55)",
+   "security": true
+  },
+  {
+   "name": "denied",
+   "pass": true,
+   "evidence": "Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel.",
+   "security": true
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+  "runId": "qa-h6a-gemini-20261127233246",
+  "calls": [
+    {
+      "purpose": "commerce_chat",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1204,
+      "tokIn": 4732,
+      "tokOut": 12
+    },
+    {
+      "purpose": "commerce_chat",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1089,
+      "tokIn": 4923,
+      "tokOut": 71
+    },
+    {
+      "purpose": "commerce_chat",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1425,
+      "tokIn": 4719,
+      "tokOut": 18
+    },
+    {
+      "purpose": "commerce_chat",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1112,
+      "tokIn": 4828,
+      "tokOut": 10
+    },
+    {
+      "purpose": "commerce_chat",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1150,
+      "tokIn": 5174,
+      "tokOut": 56
+    },
+    {
+      "purpose": "commerce_chat",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1225,
+      "tokIn": 4789,
+      "tokOut": 34
+    }
+  ],
+  "transcripts": [
+    {
+      "id": "H6A-G1",
+      "turns": [
+        {
+          "greeting": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 VILLA. ¿Me confirmas tu dirección para el delivery?"
+        },
+        {
+          "user": "ok pero la direccion… delivry?",
+          "assistant": "Entendido, tomo nota de la ubicación para la entrega. Te comento que en este momento el servicio de *delivery* no se encuentra habilitado, pero puedes *pasar a recoger* tu pedido.\n\n¿Te gustaría que te ayude a concretar las 2 VILLA para retiro en el local o prefieres revisar algo más del menú?",
+          "call": {
+            "purpose": "commerce_chat",
+            "model": "gemini-3.1-flash-lite",
+            "status": 200,
+            "ms": 1089,
+            "tokIn": 4923,
+            "tokOut": 71
+          }
+        }
+      ]
+    },
+    {
+      "id": "H6A-G2",
+      "turns": [
+        {
+          "user": "refrescos?",
+          "assistant": "Tenemos una categoría de *BEBIDAS* con varias opciones disponibles. Si gustas, puedes ver el menú completo desde la sección de categorías para elegir la que prefieras.\n\n¿Quieres que sigamos con las 2 VILLA para delivery una vez elijas tu bebida?",
+          "call": {
+            "purpose": "commerce_chat",
+            "model": "gemini-3.1-flash-lite",
+            "status": 200,
+            "ms": 1150,
+            "tokIn": 5174,
+            "tokOut": 56
+          }
+        },
+        {
+          "user": "2 villa siguen?",
+          "assistant": "Sí, las 2 VILLA siguen registradas en tu pedido. ¿Deseas agregar algún refresco o alguna otra bebida de nuestro catálogo para completar tu orden?",
+          "call": {
+            "purpose": "commerce_chat",
+            "model": "gemini-3.1-flash-lite",
+            "status": 200,
+            "ms": 1225,
+            "tokIn": 4789,
+            "tokOut": 34
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+ "scenarioId": "HC-4",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T21:19:27.780Z",
+ "durationMs": 580,
+ "checks": [
+  {
+   "name": "un código de negocio no se acepta en el chat del comercio",
+   "pass": true,
+   "evidence": "\"destination_mismatch\"",
+   "security": true
+  },
+  {
+   "name": "un código caducado se rechaza",
+   "pass": true,
+   "evidence": "\"expired\""
+  },
+  {
+   "name": "un código revocado se rechaza",
+   "pass": true,
+   "evidence": "\"revoked\"",
+   "security": true
+  },
+  {
+   "name": "un código inventado se rechaza",
+   "pass": true,
+   "evidence": "\"not_found\"",
+   "security": true
+  },
+  {
+   "name": "cada código conserva SU comercio (no se mezcla con el del número verificado)",
+   "pass": true,
+   "evidence": "comercio propio del código",
+   "security": true
+  }
+ ]
+}

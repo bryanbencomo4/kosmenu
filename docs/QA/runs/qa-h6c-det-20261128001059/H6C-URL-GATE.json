@@ -1,0 +1,47 @@
+{
+ "scenarioId": "H6C-URL-GATE",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:05.433Z",
+ "durationMs": 43,
+ "checks": [
+  {
+   "name": "cdn fixture",
+   "pass": true,
+   "evidence": "https://cdn.elmenuxfa.test/qa-fixtures/nuevo.jpg"
+  },
+  {
+   "name": "storage mock",
+   "pass": true,
+   "evidence": "storage"
+  },
+  {
+   "name": "oficial",
+   "pass": true,
+   "evidence": "oficial"
+  },
+  {
+   "name": "data:",
+   "pass": true,
+   "evidence": "data",
+   "security": true
+  },
+  {
+   "name": "file:",
+   "pass": true,
+   "evidence": "file",
+   "security": true
+  },
+  {
+   "name": "http:",
+   "pass": true,
+   "evidence": "http",
+   "security": true
+  },
+  {
+   "name": "ajeno",
+   "pass": true,
+   "evidence": "evil",
+   "security": true
+  }
+ ]
+}

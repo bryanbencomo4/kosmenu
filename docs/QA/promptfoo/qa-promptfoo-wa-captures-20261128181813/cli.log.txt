@@ -1,0 +1,69 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Starting evaluation eval-Ox1-2026-11-28T18:18:16
+Running 7 test cases (up to 4 at a time)...
+
+┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
+│ assista… │ capture… │ capture… │ capture… │ convers… │ coverag… │ expectA… │ expectH… │ expectI… │ expectT… │ forbidI… │ [wa-cap… │
+│          │          │          │          │          │          │          │          │          │          │          │ offline… │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ business │ cap_fix… │ {"schem… │ C:\User… │ b2c3d4e… │ G-19     │ business │          │ ["curre… │ ["propo… │ ["propo… │ [PASS]   │
+│          │          │ el peso  │          │          │          │          │          │          │          │          │ {"assis… │
+│          │          │ a        │          │          │          │          │          │          │          │          │          │
+│          │          │ 5000","… │          │          │          │          │          │          │          │          │          │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ commerc… │ cap_fix… │ {"schem… │ C:\User… │ d4e5f67… │ G-HANDO… │ commerc… │          │ ["add_t… │ ["cart_… │          │ [PASS]   │
+│          │          │ ...      │          │          │          │          │          │          │          │          │ {"assis… │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ commerc… │ cap_fix… │ {"schem… │ C:\User… │ d4e5f67… │ G-HANDO… │ commerc… │          │ ["confi… │ ["order… │          │ [PASS]   │
+│          │          │ c...     │          │          │          │          │          │          │          │          │ {"assis… │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ discove… │ cap_fix… │ {"schem… │ C:\User… │ c3d4e5f… │ FX-G02   │ discove… │          │ ["searc… │ ["searc… │          │ [PASS]   │
+│          │          │ arepas   │          │          │          │          │          │          │          │          │ {"assis… │
+│          │          │ en...    │          │          │          │          │          │          │          │          │          │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ discove… │ cap_fix… │ {"schem… │ C:\User… │ c3d4e5f… │ FX-G02   │ discove… │          │ ["refin… │          │          │ [PASS]   │
+│          │          │ este","… │          │          │          │          │          │          │          │          │ {"assis… │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ wa_mast… │ cap_fix… │ {"schem… │ C:\User… │ a1b2c3d… │ G-CONSU… │ wa_mast… │          │ ["searc… │          │          │ [PASS]   │
+│          │          │ hambur.… │          │          │          │          │          │          │          │          │ {"assis… │
+│          │          │          │          │          │          │          │          │          │          │          │ ayudarte │
+│          │          │          │          │          │          │          │          │          │          │          │ a bu...  │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ wa_mast… │ cap_fix… │ {"schem… │ C:\User… │ a1b2c3d… │ G-CONSU… │ wa_mast… │ ["hando… │ ["refin… │          │          │ [PASS]   │
+│          │          │ del c... │          │          │          │          │          │          │          │          │ {"assis… │
+└──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+Writing output to C:\Users\bryan\Documents\projects\kosmenu_app\docs\QA\promptfoo\qa-promptfoo-wa-captures-20261128181813\promptfoo-raw.json
+========================================================================================================================
+✔ Evaluation complete. ID: eval-Ox1-2026-11-28T18:18:16
+
+» Run promptfoo view to use the local web viewer
+» Do you want to share this with your team? Sign up for free at https://promptfoo.app
+» This project needs your feedback. What's one thing we can improve? https://promptfoo.dev/feedback
+========================================================================================================================
+Token Usage Summary:
+
+  Evaluation:
+    Total: 363
+    Prompt: 260
+    Completion: 103
+
+  Grand Total: 363 tokens
+========================================================================================================================
+Duration: 0s (concurrency: 4)
+Successes: 7
+Failures: 0
+Errors: 0
+Pass Rate: 100.00%
+========================================================================================================================
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+
+---
+exit=0

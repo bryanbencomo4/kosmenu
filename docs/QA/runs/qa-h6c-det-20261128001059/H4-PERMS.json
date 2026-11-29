@@ -1,0 +1,48 @@
+{
+ "scenarioId": "H4-PERMS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:05.530Z",
+ "durationMs": 138,
+ "checks": [
+  {
+   "name": "caja deny invite",
+   "pass": true,
+   "evidence": "Tu rol (*caja*) no puede invitar trabajadores en *Arepera QA Merchant*.",
+   "security": true
+  },
+  {
+   "name": "caja deny tasa",
+   "pass": true,
+   "evidence": "Tu rol (*caja*) no puede cambiar la tasa en *Arepera QA Merchant*.",
+   "security": true
+  },
+  {
+   "name": "mkt promo ok",
+   "pass": true,
+   "evidence": "upsert_promo_rule"
+  },
+  {
+   "name": "mkt deny pagos",
+   "pass": true,
+   "evidence": "Tu rol (*marketing*) no puede gestionar pagos en *Arepera QA Merchant*.",
+   "security": true
+  },
+  {
+   "name": "foreign deny",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  },
+  {
+   "name": "first apply",
+   "pass": true,
+   "evidence": "Tasa actualizada ✅ USD→COP = *4300* (fixture / manual — no es cotización BCV)"
+  },
+  {
+   "name": "replay fail",
+   "pass": true,
+   "evidence": "No pude aplicar el cambio (replay). Genera una propuesta nueva.",
+   "security": true
+  }
+ ]
+}

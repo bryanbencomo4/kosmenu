@@ -208,9 +208,14 @@ function entryConfig() {
       PLATFORM_WA_ADAPTER: 'sim',
       PLATFORM_WA_MASTER: '1',
       PLATFORM_WA_MASTER_ALLOWLIST_DIGITS: PILOT,
+      PLATFORM_WA_ALLOWLIST_DIGITS: PILOT,
+      PLATFORM_WA_ENFORCE_ALLOWLIST: '1',
+      PLATFORM_WA_AUTO_REPLY_DIGITS: PILOT,
     } as unknown as NodeJS.ProcessEnv),
     masterAssistantEnabled: true,
     masterAllowlistDigits: [PILOT],
+    allowlistDigits: [PILOT],
+    enforceAllowlist: true,
   };
 }
 

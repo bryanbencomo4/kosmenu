@@ -19,7 +19,10 @@ export const QA_CAP_IDX_PREFIX = '__qa_cap_idx__:';
 export const QA_CAP_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 const PREVIEW_REF = 'gsfxqzvmyzjjgpigrste';
-const PROD_REF = 'mavjkoqhtdxvafmtlton';
+/** Legacy/blocked refs that must never be used for Preview captures. */
+const BLOCKED_LEGACY_PROD_REF = 'mavjkoqhtdxvafmtlton';
+/** Authoritative Production project ref (wa-entry). */
+export const QA_CAP_PROD_PROJECT_REF = 'qqhberaayhohxlbbhdyi';
 
 export type QaWaCaptureStore = {
   put(turn: QaWaCaptureTurn): Promise<boolean>;
@@ -33,9 +36,11 @@ function envFlag(env: NodeJS.ProcessEnv, name: string): boolean {
 
 export function qaWaCapturePersistAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
   if (!envFlag(env, 'QA_WA_CAPTURE')) return false;
-  if ((env.VERCEL_ENV || '').trim().toLowerCase() === 'production') return false;
-  if (!isQaIsolationMode(env)) return false;
   const vercelEnv = (env.VERCEL_ENV || '').trim().toLowerCase();
+  if (vercelEnv === 'production') {
+    return envFlag(env, 'QA_WA_PROD_TEST_CAPTURE');
+  }
+  if (!isQaIsolationMode(env)) return false;
   // Local/dev may persist to memory/fs without Vercel preview mark.
   if (vercelEnv && vercelEnv !== 'preview') return false;
   return true;
@@ -44,9 +49,28 @@ export function qaWaCapturePersistAllowed(env: NodeJS.ProcessEnv = process.env):
 export function assertPreviewSupabaseForCaptures(url: string, env: NodeJS.ProcessEnv = process.env): void {
   const u = String(url || '');
   if (!u) throw new Error('qa_cap_refused: missing supabase url');
-  if (u.includes(PROD_REF)) throw new Error('qa_cap_refused: production supabase');
+  if (u.includes(BLOCKED_LEGACY_PROD_REF) || u.includes(QA_CAP_PROD_PROJECT_REF)) {
+    throw new Error('qa_cap_refused: production supabase');
+  }
   const expected = (env.QA_CAPTURE_PREVIEW_REF || PREVIEW_REF).trim();
   if (!u.includes(expected)) throw new Error(`qa_cap_refused: supabase ref ≠ ${expected}`);
+}
+
+/** Preview isolation OR Production test-capture (explicit flag). */
+export function assertSupabaseTargetForCaptures(
+  url: string,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
+  const vercelEnv = (env.VERCEL_ENV || '').trim().toLowerCase();
+  if (vercelEnv === 'production' && envFlag(env, 'QA_WA_PROD_TEST_CAPTURE')) {
+    const u = String(url || '');
+    if (!u) throw new Error('qa_cap_refused: missing supabase url');
+    if (!u.includes(QA_CAP_PROD_PROJECT_REF)) {
+      throw new Error(`qa_cap_refused: supabase ref ≠ ${QA_CAP_PROD_PROJECT_REF}`);
+    }
+    return;
+  }
+  assertPreviewSupabaseForCaptures(url, env);
 }
 
 function dayKey(atIso: string): string {

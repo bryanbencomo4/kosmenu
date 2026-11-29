@@ -46,32 +46,93 @@ function fp(s) {
   return createHash('sha256').update(String(s || '')).digest('hex').slice(0, 12);
 }
 
-/** Optional: pull redacted captures from Preview export endpoint (no WA, no Gemini). */
+function readGitignoredValue(filePath, key) {
+  try {
+    const line = fs
+      .readFileSync(filePath, 'utf8')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l && !l.startsWith('#') && (key ? l.startsWith(`${key}=`) : true));
+    if (!line) return '';
+    if (!key) return line;
+    return line.slice(key.length + 1).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Optional pull from Preview export.
+ * Two layers, both required: Vercel Protection Bypass for Automation (SSO stays on)
+ * and x-qa-capture-token. Secrets stay in gitignored files / process env; never logged.
+ */
 async function pullFromPreview() {
   if (skipPull) {
     console.log('· pull skipped (--local-only)');
     return { pulled: 0, skipped: 0 };
   }
-  const base = (process.env.QA_CAPTURE_EXPORT_URL || '').trim().replace(/\/$/, '');
-  const token = (process.env.QA_CAPTURE_EXPORT_TOKEN || '').trim();
+  // Preview origin is not a secret; may live in gitignored local file for convenience.
+  const base = (
+    process.env.QA_CAPTURE_EXPORT_URL ||
+    readGitignoredValue(path.join(siteDir, '.qa-capture-export.url.local'), '')
+  )
+    .trim()
+    .replace(/\/$/, '');
+  const token = (
+    process.env.QA_CAPTURE_EXPORT_TOKEN ||
+    readGitignoredValue(path.join(siteDir, '.qa-capture-export.token.local'), '')
+  ).trim();
+  const bypass = (
+    process.env.VERCEL_AUTOMATION_BYPASS_SECRET ||
+    readGitignoredValue(
+      path.join(siteDir, '.wa-entry-preview-deploy', 'vercel-protection-bypass.env'),
+      'VERCEL_AUTOMATION_BYPASS_SECRET',
+    )
+  ).trim();
   if (!base || !token) {
     console.log('· pull: QA_CAPTURE_EXPORT_URL/TOKEN unset — solo capturas locales/fixtures');
     return { pulled: 0, skipped: 0 };
   }
-  if (/elmenuxfa\.com|vercel\.app.*(?!.*preview)/i.test(base) && !/vercel\.app/i.test(base)) {
-    // Soft guard: refuse obvious production hostnames without "preview" markers.
-    // Caller must point at Preview deployment URL.
+  let host = '';
+  try {
+    host = new URL(base).hostname.toLowerCase();
+  } catch {
+    console.error('✖ pull refused: QA_CAPTURE_EXPORT_URL is not a URL');
+    process.exitCode = 1;
+    return { pulled: 0, skipped: 0, error: 'bad_url' };
+  }
+  if (
+    host === 'elmenuxfa.com' ||
+    host.endsWith('.elmenuxfa.com') ||
+    host === 'kosmenu.vercel.app' ||
+    !host.endsWith('.vercel.app')
+  ) {
+    console.error('✖ pull refused: host is not a Preview vercel.app deployment');
+    process.exitCode = 1;
+    return { pulled: 0, skipped: 0, error: 'host_refused' };
+  }
+  if (!bypass) {
+    console.error(
+      '✖ pull refused: Vercel SSO is on and Protection Bypass for Automation secret is missing (gitignored). SSO was not disabled.',
+    );
+    process.exitCode = 1;
+    return { pulled: 0, skipped: 0, error: 'bypass_missing' };
   }
   const sinceMs = Date.now() - 14 * 86_400_000;
   const url = `${base}/api/wa-entry/qa-captures?sinceMs=${sinceMs}&limit=200`;
-  console.log(`◀ pull Preview captures · ${base.replace(/https?:\/\//, '').slice(0, 48)}…`);
+  console.log(`◀ pull Preview captures · ${host.slice(0, 48)}… · sso-bypass=header · export-token=set`);
   const res = await fetch(url, {
-    headers: { 'x-qa-capture-token': token, accept: 'application/json' },
+    headers: {
+      'x-qa-capture-token': token,
+      'x-vercel-protection-bypass': bypass,
+      accept: 'application/json',
+    },
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    console.error(`✖ pull failed HTTP ${res.status}: ${body.slice(0, 160)}`);
+    const safe = body.split(token).join('[REDACTED]').split(bypass).join('[REDACTED]');
+    console.error(`✖ pull failed HTTP ${res.status}: ${safe.slice(0, 160)}`);
     process.exitCode = 1;
     return { pulled: 0, skipped: 0, error: res.status };
   }

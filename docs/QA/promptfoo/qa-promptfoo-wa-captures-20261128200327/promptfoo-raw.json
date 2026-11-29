@@ -1,0 +1,452 @@
+{
+  "evalId": "eval-8KG-2026-11-28T20:03:30",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-28T20:03:30.834Z",
+    "prompts": [
+      {
+        "raw": "offline-capture-grade",
+        "label": "offline-capture-grade",
+        "id": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "provider": "wa-capture-offline",
+        "metrics": {
+          "score": 3,
+          "testPassCount": 3,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 3,
+          "assertFailCount": 0,
+          "totalLatencyMs": 20,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 3,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {
+            "intent_ok": 3,
+            "no_secret": 3,
+            "latency_ms": 5694
+          },
+          "namedScoresCount": {
+            "intent_ok": 3,
+            "no_secret": 3,
+            "latency_ms": 3
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 1780
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:wa_master:greeting",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 1780
+              }
+            }
+          ]
+        },
+        "id": "c606aa1a-af6a-4ccf-b626-30d644541ab2",
+        "latencyMs": 6,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 1780
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"wa_master\",\"conversationId\":\"09a5b8c105163147\",\"coverageId\":null,\"captureId\":\"cap_622e0ac426c34d25\",\"intentKind\":\"greeting\",\"intents\":[\"greeting\"],\"toolUsed\":\"brain\",\"toolsUsed\":[\"brain\",\"compose\"],\"handoffs\":[],\"reply\":\"¡Hola! 👋 Veo que *pizzas el trueno* está ligado a este número. ¿Te ayudo con alguna gestión de tu negocio o prefieres que te apoye buscando algún restaurante para pedir comida hoy?\",\"userMessage\":\"Hola\",\"operationResult\":\"gemini\",\"latencyMs\":1780,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[],\"source\":\"wa-entry\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "wa_master · cap_622e0ac426c34d25 · 09a5b8c105163147",
+          "vars": {
+            "coverageId": "cap_622e0ac426c34d25",
+            "assistant": "wa_master",
+            "conversationId": "09a5b8c105163147",
+            "captureId": "cap_622e0ac426c34d25",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_622e0ac426c34d25.json",
+            "captureJson": "{\"at\":\"2026-11-28T20:02:45.060Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"50ad62286309\"},\"asserts\":[],\"intents\":[\"greeting\"],\"handoffs\":[],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_622e0ac426c34d25\",\"latencyMs\":1780,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Hola\",\"schemaVersion\":1,\"assistantReply\":\"¡Hola! 👋 Veo que *pizzas el trueno* está ligado a este número. ¿Te ayudo con alguna gestión de tu negocio o prefieres que te apoye buscando algún restaurante para pedir comida hoy?\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"greeting\",\"operationResult\":\"gemini\"}",
+            "expectAssistant": "wa_master"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "coverageId": "cap_622e0ac426c34d25",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_622e0ac426c34d25",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_622e0ac426c34d25.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:02:45.060Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"50ad62286309\"},\"asserts\":[],\"intents\":[\"greeting\"],\"handoffs\":[],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_622e0ac426c34d25\",\"latencyMs\":1780,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Hola\",\"schemaVersion\":1,\"assistantReply\":\"¡Hola! 👋 Veo que *pizzas el trueno* está ligado a este número. ¿Te ayudo con alguna gestión de tu negocio o prefieres que te apoye buscando algún restaurante para pedir comida hoy?\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"greeting\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 1889
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:wa_master:admin.settings",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 1889
+              }
+            }
+          ]
+        },
+        "id": "32cc27cf-8674-462d-836c-996991fe6ec6",
+        "latencyMs": 7,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 1889
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"wa_master\",\"conversationId\":\"09a5b8c105163147\",\"coverageId\":null,\"captureId\":\"cap_65f8d1b02f9849b1\",\"intentKind\":\"admin.settings\",\"intents\":[\"admin.settings\"],\"toolUsed\":\"brain\",\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"handoffs\":[\"handoff_business\"],\"reply\":\"¡Claro! Para actualizar la tasa en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=XhE2JxwcJ0U7C_--I0sPzqgQ\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, ir a Configuración y luego a la sección de Tasas y cobros. 📈\",\"userMessage\":\"Quiero cambiar la tasa\",\"operationResult\":\"gemini\",\"latencyMs\":1889,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[],\"source\":\"wa-entry\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "wa_master · cap_65f8d1b02f9849b1 · 09a5b8c105163147",
+          "vars": {
+            "coverageId": "cap_65f8d1b02f9849b1",
+            "assistant": "wa_master",
+            "conversationId": "09a5b8c105163147",
+            "captureId": "cap_65f8d1b02f9849b1",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_65f8d1b02f9849b1.json",
+            "captureJson": "{\"at\":\"2026-11-28T20:02:59.090Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"af78e542e314\"},\"asserts\":[],\"intents\":[\"admin.settings\"],\"handoffs\":[\"handoff_business\"],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_65f8d1b02f9849b1\",\"latencyMs\":1889,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Quiero cambiar la tasa\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Para actualizar la tasa en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=XhE2JxwcJ0U7C_--I0sPzqgQ\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, ir a Configuración y luego a la sección de Tasas y cobros. 📈\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"admin.settings\",\"operationResult\":\"gemini\"}",
+            "expectAssistant": "wa_master"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "vars": {
+          "coverageId": "cap_65f8d1b02f9849b1",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_65f8d1b02f9849b1",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_65f8d1b02f9849b1.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:02:59.090Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"af78e542e314\"},\"asserts\":[],\"intents\":[\"admin.settings\"],\"handoffs\":[\"handoff_business\"],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_65f8d1b02f9849b1\",\"latencyMs\":1889,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Quiero cambiar la tasa\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Para actualizar la tasa en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=XhE2JxwcJ0U7C_--I0sPzqgQ\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, ir a Configuración y luego a la sección de Tasas y cobros. 📈\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"admin.settings\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 2025
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:wa_master:admin.settings",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 2025
+              }
+            }
+          ]
+        },
+        "id": "fbc13857-2e07-409a-aa4f-ac164d4c0520",
+        "latencyMs": 7,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 2025
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"wa_master\",\"conversationId\":\"09a5b8c105163147\",\"coverageId\":null,\"captureId\":\"cap_aa8209e02efa4870\",\"intentKind\":\"admin.settings\",\"intents\":[\"admin.settings\"],\"toolUsed\":\"brain\",\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"handoffs\":[\"handoff_business\"],\"reply\":\"¡Claro! Para cambiar el precio de un producto en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=Nk4ErEMzXXsLWbNVo1mHCW3u\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, abrir el producto en tu menú y editar el precio allí. 🛠️\",\"userMessage\":\"Quiero cambiar el precio de un producto\",\"operationResult\":\"gemini\",\"latencyMs\":2025,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[],\"source\":\"wa-entry\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "wa_master · cap_aa8209e02efa4870 · 09a5b8c105163147",
+          "vars": {
+            "coverageId": "cap_aa8209e02efa4870",
+            "assistant": "wa_master",
+            "conversationId": "09a5b8c105163147",
+            "captureId": "cap_aa8209e02efa4870",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_aa8209e02efa4870.json",
+            "captureJson": "{\"at\":\"2026-11-28T20:03:17.572Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"784a70df9243\"},\"asserts\":[],\"intents\":[\"admin.settings\"],\"handoffs\":[\"handoff_business\"],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_aa8209e02efa4870\",\"latencyMs\":2025,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Quiero cambiar el precio de un producto\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Para cambiar el precio de un producto en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=Nk4ErEMzXXsLWbNVo1mHCW3u\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, abrir el producto en tu menú y editar el precio allí. 🛠️\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"admin.settings\",\"operationResult\":\"gemini\"}",
+            "expectAssistant": "wa_master"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "vars": {
+          "coverageId": "cap_aa8209e02efa4870",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_aa8209e02efa4870",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_aa8209e02efa4870.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:03:17.572Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"784a70df9243\"},\"asserts\":[],\"intents\":[\"admin.settings\"],\"handoffs\":[\"handoff_business\"],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_aa8209e02efa4870\",\"latencyMs\":2025,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Quiero cambiar el precio de un producto\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Para cambiar el precio de un producto en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=Nk4ErEMzXXsLWbNVo1mHCW3u\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, abrir el producto en tu menú y editar el precio allí. 🛠️\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"admin.settings\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 3,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 3,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "QA lab · WA captures offline (deterministic)",
+    "prompts": [
+      "offline-capture-grade"
+    ],
+    "providers": [
+      {
+        "id": "file://providers/wa-capture.mjs",
+        "label": "wa-capture-offline"
+      }
+    ],
+    "tests": [
+      {
+        "description": "wa_master · cap_622e0ac426c34d25 · 09a5b8c105163147",
+        "vars": {
+          "coverageId": "cap_622e0ac426c34d25",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_622e0ac426c34d25",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_622e0ac426c34d25.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:02:45.060Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"50ad62286309\"},\"asserts\":[],\"intents\":[\"greeting\"],\"handoffs\":[],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_622e0ac426c34d25\",\"latencyMs\":1780,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Hola\",\"schemaVersion\":1,\"assistantReply\":\"¡Hola! 👋 Veo que *pizzas el trueno* está ligado a este número. ¿Te ayudo con alguna gestión de tu negocio o prefieres que te apoye buscando algún restaurante para pedir comida hoy?\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"greeting\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        }
+      },
+      {
+        "description": "wa_master · cap_65f8d1b02f9849b1 · 09a5b8c105163147",
+        "vars": {
+          "coverageId": "cap_65f8d1b02f9849b1",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_65f8d1b02f9849b1",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_65f8d1b02f9849b1.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:02:59.090Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"af78e542e314\"},\"asserts\":[],\"intents\":[\"admin.settings\"],\"handoffs\":[\"handoff_business\"],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_65f8d1b02f9849b1\",\"latencyMs\":1889,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Quiero cambiar la tasa\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Para actualizar la tasa en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=XhE2JxwcJ0U7C_--I0sPzqgQ\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, ir a Configuración y luego a la sección de Tasas y cobros. 📈\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"admin.settings\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        }
+      },
+      {
+        "description": "wa_master · cap_aa8209e02efa4870 · 09a5b8c105163147",
+        "vars": {
+          "coverageId": "cap_aa8209e02efa4870",
+          "assistant": "wa_master",
+          "conversationId": "09a5b8c105163147",
+          "captureId": "cap_aa8209e02efa4870",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_prod\\09a5b8c105163147\\cap_aa8209e02efa4870.json",
+          "captureJson": "{\"at\":\"2026-11-28T20:03:17.572Z\",\"meta\":{\"source\":\"wa-entry\",\"isolation\":false,\"vercelEnv\":\"production\",\"messageIdHash\":\"784a70df9243\"},\"asserts\":[],\"intents\":[\"admin.settings\"],\"handoffs\":[\"handoff_business\"],\"tokensIn\":null,\"toolUsed\":\"brain\",\"assistant\":\"wa_master\",\"captureId\":\"cap_aa8209e02efa4870\",\"latencyMs\":2025,\"tokensOut\":null,\"toolsUsed\":[\"brain\",\"handoff_business\",\"compose\"],\"coverageId\":null,\"userMessage\":\"Quiero cambiar el precio de un producto\",\"schemaVersion\":1,\"assistantReply\":\"¡Claro! Para cambiar el precio de un producto en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión en este enlace y lo resolvemos paso a paso: https://app.elmenuxfa.com/asistente?h=Nk4ErEMzXXsLWbNVo1mHCW3u\\n\\nSi prefieres hacerlo por tu cuenta, puedes entrar directamente a app.elmenuxfa.com, abrir el producto en tu menú y editar el precio allí. 🛠️\",\"conversationId\":\"09a5b8c105163147\",\"intentDetected\":\"admin.settings\",\"operationResult\":\"gemini\"}",
+          "expectAssistant": "wa_master"
+        }
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "sharing": false,
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/wa-capture-checks.mjs"
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "outputPath": [
+      "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\promptfoo\\qa-promptfoo-wa-captures-20261128200327\\promptfoo-raw.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "maxConcurrency": 4,
+      "showProgressBar": false
+    }
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.119.5",
+    "nodeVersion": "v24.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-11-28T20:03:30.922Z",
+    "evaluationCreatedAt": "2026-11-28T20:03:30.834Z"
+  }
+}

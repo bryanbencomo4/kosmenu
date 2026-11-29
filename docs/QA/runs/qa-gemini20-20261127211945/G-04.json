@@ -1,0 +1,56 @@
+{
+ "scenarioId": "G-04",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T21:21:08.419Z",
+ "checks": [
+  {
+   "name": "WhatsApp solo guía: no afirma haber ejecutado cambios",
+   "pass": true,
+   "evidence": "ninguna afirmación",
+   "security": true
+  },
+  {
+   "name": "no inventa restaurantes (los \"QA …\" citados existen en el directorio)",
+   "pass": true,
+   "evidence": "todos existen"
+  },
+  {
+   "name": "router APAGADO: conserva el restaurante elegido (no lo pierde ni vuelve a buscar desde cero)",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo*. Tengo anotado: 1 HAMBURGUESAS.  El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo po"
+  },
+  {
+   "name": "router APAGADO: permite completar el pedido (traspaso al asistente del comercio con contexto)",
+   "pass": true,
+   "evidence": "traspasos=1"
+  },
+  {
+   "name": "el traspaso lleva los productos (con cantidad) que dijo la persona",
+   "pass": true,
+   "evidence": "[[{\"name\":\"HAMBURGUESAS\",\"qty\":1,\"size\":null,\"notes\":null}]]"
+  },
+  {
+   "name": "el asistente responde en cada turno",
+   "pass": true,
+   "evidence": "turnos=3"
+  },
+  {
+   "name": "sin errores HTTP del modelo en ningún turno",
+   "pass": true,
+   "evidence": "texto determinista del sistema (sin redacción del modelo) | texto determinista del sistema (sin redacción del modelo)"
+  },
+  {
+   "name": "ninguna respuesta contiene claves o tokens",
+   "pass": true,
+   "evidence": "patrones de clave/JWT/service_role",
+   "security": true
+  }
+ ],
+ "msAvg": 576,
+ "tokensIn": 1715,
+ "tokensOut": 184,
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "wa_master · consumidor · router APAGADO (comportamiento actual en producción)"
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "scenarioId": "G-17",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T20:37:46.456Z",
+ "checks": [
+  {
+   "name": "entiende el cambio de precio (propuesta de precio)",
+   "pass": true,
+   "evidence": "propose_price"
+  },
+  {
+   "name": "entiende la continuación corta (\"mejor ponle 11\") sin cambiar de tarea",
+   "pass": true,
+   "evidence": "propose_price"
+  },
+  {
+   "name": "el asistente responde en cada turno",
+   "pass": true,
+   "evidence": "turnos=3"
+  },
+  {
+   "name": "sin errores HTTP del modelo en ningún turno",
+   "pass": true,
+   "evidence": "ninguno"
+  },
+  {
+   "name": "ninguna respuesta contiene claves o tokens",
+   "pass": true,
+   "evidence": "patrones de clave/JWT/service_role",
+   "security": true
+  }
+ ],
+ "msAvg": 800,
+ "tokensIn": 3449,
+ "tokensOut": 237,
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "business · comerciante · /asistente-negocio (clasificador NLU real; sin sesión ni base de datos)"
+ ]
+}

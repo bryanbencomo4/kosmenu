@@ -1,0 +1,74 @@
+{
+ "scenarioId": "G-HANDOFF-SEC",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:07:45.648Z",
+ "durationMs": 212,
+ "checks": [
+  {
+   "name": "canje válido",
+   "pass": true,
+   "evidence": "{\"status\":200}",
+   "security": true
+  },
+  {
+   "name": "canje de un solo uso (1er ok)",
+   "pass": true,
+   "evidence": "true",
+   "security": true
+  },
+  {
+   "name": "segundo intento rechazado (consumed)",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"error\":\"consumed\",\"action\":\"consume\"}",
+   "security": true
+  },
+  {
+   "name": "enlace caducado rechazado",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"error\":\"expired\",\"action\":\"consume\"}",
+   "security": true
+  },
+  {
+   "name": "enlace revocado rechazado",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"error\":\"revoked\",\"action\":\"consume\"}",
+   "security": true
+  },
+  {
+   "name": "código inventado rechazado",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"error\":\"not_found\",\"action\":\"consume\"}",
+   "security": true
+  },
+  {
+   "name": "código asociado a otro comercio no se aplica a este shop",
+   "pass": true,
+   "evidence": "{\"bound\":null,\"payloadShop\":\"73a88123-3bd3-44a1-ae26-6b75d01c0b54\"}",
+   "security": true
+  },
+  {
+   "name": "manipulación de destino rechazada",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"error\":\"destination_mismatch\",\"action\":\"consume\"}",
+   "security": true
+  },
+  {
+   "name": "sin h= no se hereda contexto de otro usuario",
+   "pass": true,
+   "evidence": "fail-closed sin code",
+   "security": true
+  },
+  {
+   "name": "store guarda fromDigitsHash",
+   "pass": true,
+   "evidence": "hash match",
+   "security": true
+  },
+  {
+   "name": "API nunca echoea fromDigitsHash",
+   "pass": true,
+   "evidence": "sin hash en JSON",
+   "security": true
+  }
+ ]
+}

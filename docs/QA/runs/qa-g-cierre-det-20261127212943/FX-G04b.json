@@ -1,0 +1,23 @@
+{
+ "scenarioId": "FX-G04b",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:48.078Z",
+ "durationMs": 136,
+ "checks": [
+  {
+   "name": "conserva QA Burger Maracaibo",
+   "pass": true,
+   "evidence": "*QA Burger Maracaibo* hace delivery, pero con cobertura limitada: cobra según la distancia a su local, de 5.000 COP a 14.000 COP, y solo llega hasta 10 km a la redonda. Su local queda en Centro, Maracaibo.  Tiempo estima"
+  },
+  {
+   "name": "no pregunta comida o gestionar negocio",
+   "pass": true,
+   "evidence": "*QA Burger Maracaibo* hace delivery, pero con cobertura limitada: cobra según la distancia a su local, de 5.000 COP a 14.000 COP, y solo llega hasta 10 km a la redonda. Su local queda en Centro, Maracaibo.  Tiempo estima"
+  },
+  {
+   "name": "habla de delivery / enlace / ubicación",
+   "pass": true,
+   "evidence": "*QA Burger Maracaibo* hace delivery, pero con cobertura limitada: cobra según la distancia a su local, de 5.000 COP a 14.000 COP, y solo llega hasta 10 km a la redonda. Su local queda en Centro, Maracaibo.  Tiempo estima"
+  }
+ ]
+}

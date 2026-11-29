@@ -1,0 +1,38 @@
+{
+ "scenarioId": "FX-G03",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T00:26:14.793Z",
+ "durationMs": 179,
+ "checks": [
+  {
+   "name": "menciona hamburguesa o producto de esa categoría",
+   "pass": true,
+   "evidence": "Las 3 más económicas de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • VILLA — 7.500 COP • CROQ. DE CARNE — 10.500 COP • LOMITO — 10.500 COP  Ojo: MECHADO-CARNE cuesta lo mismo (10.500 COP"
+  },
+  {
+   "name": "no responde una bebida como lo más barato",
+   "pass": true,
+   "evidence": "Las 3 más económicas de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • VILLA — 7.500 COP • CROQ. DE CARNE — 10.500 COP • LOMITO — 10.500 COP  Ojo: M"
+  },
+  {
+   "name": "no vuelve a pedir ubicación genérica",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo*. Tengo anotado: 2 HAMBURGUESAS.  El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo po"
+  },
+  {
+   "name": "nombra QA Burger Maracaibo",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo*. Tengo anotado: 2 HAMBURGUESAS.  El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo po"
+  },
+  {
+   "name": "no lista de nuevo el directorio como búsqueda genérica",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Subtotal: 15.000 COP Total estimado sin delivery: 15.000 COP Si lo quieres co"
+  },
+  {
+   "name": "retoma QA Burger o da total/enlace de pedido",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Subtotal: 15.000 COP Total estimado sin delivery: 15.000 COP Si lo quieres co"
+  }
+ ]
+}

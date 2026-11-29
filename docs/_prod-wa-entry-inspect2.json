@@ -1,0 +1,4695 @@
+{
+  "id": "dpl_8uu2Xykhop2TGftXj8hNUvWX198X",
+  "name": "kosmenu",
+  "url": "kosmenu-atu82qrbo-bryanbencomo4s-projects.vercel.app",
+  "target": "production",
+  "readyState": "READY",
+  "createdAt": 1795465357699,
+  "aliases": [
+    "elmenuxfa.com",
+    "www.elmenuxfa.com",
+    "admin.elmenuxfa.com",
+    "business.elmenuxfa.com",
+    "kosmenu.vercel.app",
+    "kosmenu-bryanbencomo4s-projects.vercel.app"
+  ],
+  "builds": [
+    {
+      "id": "bld_5kocyg0go",
+      "deploymentId": "dpl_8uu2Xykhop2TGftXj8hNUvWX198X",
+      "entrypoint": ".",
+      "readyState": "READY",
+      "readyStateAt": 1795465357432,
+      "createdAt": 1795465357432,
+      "createdIn": "sfo1",
+      "use": "@vercel/vc-build",
+      "config": {
+        "framework": "nextjs",
+        "nodeVersion": "24.x",
+        "projectCreatedAt": 1774677909011,
+        "vercelConfig": {
+          "name": "kosmenu",
+          "version": 2
+        }
+      },
+      "middleware": [],
+      "output": [
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "index",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "_not-found",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "_not-found.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "index.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "kit",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "kit.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-dependent-prices",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-dependent-prices.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-kiosk-image",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-kiosk-image.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-pre-checkout-upsell",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-pre-checkout-upsell.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-product-customization",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "preview/dev-product-customization.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "privacidad",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "privacidad.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "terminos",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "terminos.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/086734ef9851bcd74bba53ae7a86509fd10fc398e811c1a8879540b62d8ce55f",
+          "mode": 49590,
+          "size": 1278638,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ca8c9c82dc0b123991e3356a442523d55d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/app-android",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/app-android.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/envios-kit",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/envios-kit.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/forgot-password",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/forgot-password.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/login",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/login.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/negocios",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/negocios.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/negocios/[id]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/negocios/[id].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/ops",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/ops.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/pagos",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/pagos-bdv",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/pagos-bdv.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/pagos.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/pedidos",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/pedidos.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/reset-password",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/reset-password.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/sectores",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/sectores.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/suscripciones",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/suscripciones.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/unauthorized",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/unauthorized.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "asistente",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "asistente.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "business",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "business.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "delivery/invite/[token]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "delivery/invite/[token].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "orders/[orderId]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "orders/[orderId].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "p/[code]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "p/[code].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "panel/conversaciones",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "panel/conversaciones.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "panel/conversaciones/[conversationId]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "panel/conversaciones/[conversationId].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "panel/login",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "panel/login.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "preview/[id]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "preview/[id].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "preview/dev-chatbot-trueno",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "preview/dev-chatbot-trueno.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "v/[id]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "v/[id].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "v/[id]/orders/[orderId]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "v/[id]/orders/[orderId].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/b280594d470deeade79ffabe5e2b03ce033b92a7c7fa63c5143392474ffc28fc",
+          "mode": 49590,
+          "size": 19547850,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-122917df18244ee1b78374d4eea9d573f4",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/app-android",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/app-android.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/audit",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/audit.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/auth/recover",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/auth/recover.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/advisors",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/advisors.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/bdv",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/bdv.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/gift-cards",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/gift-cards.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/methods",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/methods.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/payments",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/payments.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/submissions",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/billing/submissions.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/dashboard/chart",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/dashboard/chart.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/kit/shipments",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/kit/shipments.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/me",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/me.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/[id]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/[id].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/[id]/ai-credits",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/[id]/ai-credits.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/[id]/membership",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/[id]/membership.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/promo-stats",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/negocios/promo-stats.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/ops/overview",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/ops/overview.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/pedidos",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/pedidos.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/pedidos/[id]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/pedidos/[id].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/pedidos/[id]/comprobantes",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/pedidos/[id]/comprobantes.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/sectores",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "admin/api/sectores.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/app/android-download",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/app/android-download.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/app/android-release",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/app/android-release.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/bdv/payment",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/bdv/payment.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/bdv/ping",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/bdv/ping.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/bdv/test-payment",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/bdv/test-payment.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/billing/payment-notify",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/billing/payment-notify.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/delivery-invite/notify",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/delivery-invite/notify.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/comprobante",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/comprobante.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/notify",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/notify.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/rating",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/rating.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/staff-invite/accept",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/staff-invite/accept.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/staff-invite/lookup",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/staff-invite/lookup.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/staff-invite/notify",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/staff-invite/notify.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/media",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/media.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/presence",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/presence.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/react",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/react.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/supervision-feed",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/supervision-feed.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/supervision-sync",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]/supervision-sync.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/comercios/directory",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/comercios/directory.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/comercios/directory/promo-events",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/comercios/directory/promo-events.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/delivery/invite/[token]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/delivery/invite/[token].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/dev/hang-image",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/dev/hang-image.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/images/variants",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/images/variants.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/merchant-ship",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/merchant-ship.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/orders",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/orders.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/payment-info",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/payment-info.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/zoom-offices",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/kit/zoom-offices.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/me/merchant",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/me/merchant.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/menu/[comercioId]/events",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/menu/[comercioId]/events.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/menu/[comercioId]/preview",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/menu/[comercioId]/preview.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders/[orderId]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders/[orderId].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders/comprobantes",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders/comprobantes.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders/comprobantes/permit",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders/comprobantes/permit.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/panel/conversaciones",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/panel/conversaciones.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/panel/conversaciones/[conversationId]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/panel/conversaciones/[conversationId].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/panel/conversaciones/me",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/panel/conversaciones/me.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/send-order",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/send-order.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/upsell/events",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/upsell/events.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "d/[code]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "d/[code].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "o/[code]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "o/[code].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/ed4ff930c90d947e87c678cce4cfacd3a99eb4b859cfd0fbfbe95e9ee6714e1d",
+          "mode": 49590,
+          "size": 20421856,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-7fe3a6be346e44fca705824e38695900c2",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/asistente",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/43b40ff37bbe8982b8ab41745c148244fe4894e2ef2940817f127ac66145217f",
+          "mode": 49590,
+          "size": 19222774,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d8bd7f7523de1d3b882e2b938ab66c212d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 60,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/asistente.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/43b40ff37bbe8982b8ab41745c148244fe4894e2ef2940817f127ac66145217f",
+          "mode": 49590,
+          "size": 19222774,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d8bd7f7523de1d3b882e2b938ab66c212d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 60,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/43b40ff37bbe8982b8ab41745c148244fe4894e2ef2940817f127ac66145217f",
+          "mode": 49590,
+          "size": 19222774,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d8bd7f7523de1d3b882e2b938ab66c212d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 60,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/chat/[comercioId].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/43b40ff37bbe8982b8ab41745c148244fe4894e2ef2940817f127ac66145217f",
+          "mode": 49590,
+          "size": 19222774,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d8bd7f7523de1d3b882e2b938ab66c212d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 60,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/images/variants/backfill",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/43b40ff37bbe8982b8ab41745c148244fe4894e2ef2940817f127ac66145217f",
+          "mode": 49590,
+          "size": 19222774,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d8bd7f7523de1d3b882e2b938ab66c212d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 60,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/images/variants/backfill.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/43b40ff37bbe8982b8ab41745c148244fe4894e2ef2940817f127ac66145217f",
+          "mode": 49590,
+          "size": 19222774,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d8bd7f7523de1d3b882e2b938ab66c212d",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 60,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/comprobante/media",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/f2754aa95840f699c38a313ebdaf411f33ff621e408f6e9a4fec6e4eb85af5bc",
+          "mode": 49590,
+          "size": 18797027,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d6723c7a916085c013a1c22bae7333ba45",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 25,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/business/orders/[orderId]/comprobante/media.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/f2754aa95840f699c38a313ebdaf411f33ff621e408f6e9a4fec6e4eb85af5bc",
+          "mode": 49590,
+          "size": 18797027,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d6723c7a916085c013a1c22bae7333ba45",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 25,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/p/[code]/image",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/f2754aa95840f699c38a313ebdaf411f33ff621e408f6e9a4fec6e4eb85af5bc",
+          "mode": 49590,
+          "size": 18797027,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d6723c7a916085c013a1c22bae7333ba45",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 25,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/p/[code]/image.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/f2754aa95840f699c38a313ebdaf411f33ff621e408f6e9a4fec6e4eb85af5bc",
+          "mode": 49590,
+          "size": 18797027,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d6723c7a916085c013a1c22bae7333ba45",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 25,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/health",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/aafcf2d9ee5bfa366667431d9e2c19c177d8c9a084a6dc6a6f999fea1800936f",
+          "mode": 49590,
+          "size": 124857,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-13d1e47f9feda9f1f4c3518d6560543e65",
+            "deployedTo": [
+              "arn1",
+              "bom1",
+              "cdg1",
+              "cle1",
+              "cpt1",
+              "dub1",
+              "fra1",
+              "gru1",
+              "hkg1",
+              "hnd1",
+              "iad1",
+              "icn1",
+              "kix1",
+              "lhr1",
+              "pdx1",
+              "sfo1",
+              "sin1",
+              "syd1",
+              "yul1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-edge-worker-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/health.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/aafcf2d9ee5bfa366667431d9e2c19c177d8c9a084a6dc6a6f999fea1800936f",
+          "mode": 49590,
+          "size": 124857,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-13d1e47f9feda9f1f4c3518d6560543e65",
+            "deployedTo": [
+              "arn1",
+              "bom1",
+              "cdg1",
+              "cle1",
+              "cpt1",
+              "dub1",
+              "fra1",
+              "gru1",
+              "hkg1",
+              "hnd1",
+              "iad1",
+              "icn1",
+              "kix1",
+              "lhr1",
+              "pdx1",
+              "sfo1",
+              "sin1",
+              "syd1",
+              "yul1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-edge-worker-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/menu/[comercioId]",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/52d63d01a3e7e3843ccb4cbec681a484161430a560f43f32acc3cc18d7e7e255",
+          "mode": 49590,
+          "size": 1255857,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ed76f3049888ab6bc8d01b72e9edf14131",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 8,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/menu/[comercioId].rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/52d63d01a3e7e3843ccb4cbec681a484161430a560f43f32acc3cc18d7e7e255",
+          "mode": 49590,
+          "size": 1255857,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-ed76f3049888ab6bc8d01b72e9edf14131",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 8,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/bf655d3e913336cb98da50b36e81cc40713eb33af72e3a4d020c414b692d885e",
+          "mode": 49590,
+          "size": 1573228,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d403cdeb07f28a2adb11d309d4c15b03ef",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 10,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "api/orders.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/bf655d3e913336cb98da50b36e81cc40713eb33af72e3a4d020c414b692d885e",
+          "mode": 49590,
+          "size": 1573228,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-d403cdeb07f28a2adb11d309d4c15b03ef",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 10,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "apple-icon.png.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/8226008f351c47d140912edb49aa0a7b31dda18699e529673ef53c0ef39b15fd",
+          "mode": 49590,
+          "size": 1359799,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-eaab2380d0fb42283ce5179eed63ce08d1",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "icon.png.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/8226008f351c47d140912edb49aa0a7b31dda18699e529673ef53c0ef39b15fd",
+          "mode": 49590,
+          "size": 1359799,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-eaab2380d0fb42283ce5179eed63ce08d1",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "robots.txt.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/8226008f351c47d140912edb49aa0a7b31dda18699e529673ef53c0ef39b15fd",
+          "mode": 49590,
+          "size": 1359799,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-eaab2380d0fb42283ce5179eed63ce08d1",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "sitemap.xml.rsc",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/8226008f351c47d140912edb49aa0a7b31dda18699e529673ef53c0ef39b15fd",
+          "mode": 49590,
+          "size": 1359799,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-eaab2380d0fb42283ce5179eed63ce08d1",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "robots.txt",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/8226008f351c47d140912edb49aa0a7b31dda18699e529673ef53c0ef39b15fd",
+          "mode": 49590,
+          "size": 1359799,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-eaab2380d0fb42283ce5179eed63ce08d1",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "sitemap.xml",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/8226008f351c47d140912edb49aa0a7b31dda18699e529673ef53c0ef39b15fd",
+          "mode": 49590,
+          "size": 1359799,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-eaab2380d0fb42283ce5179eed63ce08d1",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": null,
+          "type": "lambda",
+          "path": "middleware",
+          "digest": "prj_rU10evVMxdVcMPv3vzQINiPsdJZ4/58070806a4a93185f017ab76f963117462a6cd7da681f9990435529023a11929",
+          "mode": 49590,
+          "size": 59518,
+          "lambda": {
+            "functionName": "team_MTP9T2ScABEOq7wgYBXrlHqI-271088522f22545483906c74b3c5c05a9e",
+            "deployedTo": [
+              "arn1",
+              "bom1",
+              "cdg1",
+              "cle1",
+              "cpt1",
+              "dub1",
+              "fra1",
+              "gru1",
+              "hkg1",
+              "hnd1",
+              "iad1",
+              "icn1",
+              "kix1",
+              "lhr1",
+              "pdx1",
+              "sfo1",
+              "sin1",
+              "syd1",
+              "yul1"
+            ],
+            "runtime": "nodejs24.x",
+            "memorySize": 2048,
+            "timeout": 60,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-edge-1_51_21-production-01404ab466-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        }
+      ],
+      "fingerprint": null
+    }
+  ],
+  "contextName": "bryanbencomo4s-projects"
+}

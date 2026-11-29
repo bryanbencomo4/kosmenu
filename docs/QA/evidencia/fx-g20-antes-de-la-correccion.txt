@@ -1,0 +1,131 @@
+﻿node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" "C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...version of npm.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v3.2.4 C:/Users/bryan/Documents/projects/kosmenu_app/site
+
+ ❯ tests/qa-matrix/findings-g20-regression.test.ts (10 tests | 4 failed) 73ms
+   × FX-G02 · prospecto con typos no se trata como comensal > "tengo una empanaderia y quiero q me pidan" → registro/precios, no ubicación de comensal 34ms
+     → FX-G02 · no pide ubicación de delivery/comensal — Claro 📍 Para decirte dónde conseguir *q me pidan por* cerca de ti, primero necesito saber dónde estás.  Compárteme tu *ubicación actual* (toca el clip 📎 → *Ub: expected false to be true // Object.is equality
+   ✓ FX-G03 · barato = de la categoría buscada; retomar restaurante visto > "cuál es la más barata" tras hamburguesas → no responde una bebida 16ms
+   ✓ FX-G03 · barato = de la categoría buscada; retomar restaurante visto > tras buscar pizza, "2 hamburguesas en QA Burger" retoma ese restaurante 9ms
+   × FX-G04 · no aceptar restaurantes inexistentes > "Burger Shack" que no está en el directorio → lo dice y no inventa locales 3ms
+     → FX-G04 · admite que no está en el directorio — Claro 📍 Para decirte dónde conseguir *hamburguesas* cerca de ti, primero necesito saber dónde estás.  Compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → *Enviar tu : expected false to be true // Object.is equality
+   ✓ FX-G06 · métricas y agregar producto no son cambiar pedido > "cuántos pedidos y cuánto vendimos" → métricas / panel, no "cambiar estado de un pedido" 4ms
+   ✓ FX-G06 · métricas y agregar producto no son cambiar pedido > "cómo agrego un producto" → howto de producto, no "qué producto cambiar" 1ms
+   × FX-G08 · no repetir la misma respuesta tras "no entiendes" > segunda respuesta distinta cuando repair=true y el dominio volvería a copiar lo mismo 3ms
+     → FX-G08 · la segunda respuesta no es un eco de la primera — A=Disculpa, no te entendí. Explícame mejor qué necesitas, porfa. ¿Buscas comida o  | B=Disculpa, no te entendí. Explícame mejor qué necesitas, porfa. ¿Buscas comida o : expected false to be true // Object.is equality
+   ✓ FX-G11 · discovery da enlace oficial al registrar > sanitizeDiscoveryLinks conserva enlaces oficiales y un texto sin enlace de registro se puede completar 0ms
+   ✓ FX-G17 · cerrar el local ≠ agotar un producto > mapGeminiClassifyToTurn: cerrar pizzería → propose_en_linea 0ms
+   × FX-G17 · cerrar el local ≠ agotar un producto > propose_availability sin productHint no debe usarse para cerrar el local (contrato) 1ms
+     → FX-G17 · o bien no es availability, o bien exige productHint — {"kind":"propose_availability","available":false}: expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/qa-matrix/findings-g20-regression.test.ts > FX-G02 · prospecto con typos no se trata como comensal > 
+"tengo una empanaderia y quiero q me pidan" → registro/precios, no ubicación de comensal
+AssertionError: FX-G02 · no pide ubicación de delivery/comensal — Claro 📍 Para decirte dónde conseguir *q me pidan 
+por* cerca de ti, primero necesito saber dónde estás.  Compárteme tu *ubicación actual* (toca el clip 📎 → *Ub: 
+expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ tests/qa-matrix/findings-g20-regression.test.ts:148:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/qa-matrix/findings-g20-regression.test.ts > FX-G04 · no aceptar restaurantes inexistentes > "Burger 
+Shack" que no está en el directorio → lo dice y no inventa locales
+AssertionError: FX-G04 · admite que no está en el directorio — Claro 📍 Para decirte dónde conseguir *hamburguesas* 
+cerca de ti, primero necesito saber dónde estás.  Compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → 
+*Enviar tu : expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ tests/qa-matrix/findings-g20-regression.test.ts:195:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/qa-matrix/findings-g20-regression.test.ts > FX-G08 · no repetir la misma respuesta tras "no entiendes" > 
+segunda respuesta distinta cuando repair=true y el dominio volvería a copiar lo mismo
+AssertionError: FX-G08 · la segunda respuesta no es un eco de la primera — A=Disculpa, no te entendí. Explícame mejor 
+qué necesitas, porfa. ¿Buscas comida o  | B=Disculpa, no te entendí. Explícame mejor qué necesitas, porfa. ¿Buscas 
+comida o : expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ tests/qa-matrix/findings-g20-regression.test.ts:260:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/qa-matrix/findings-g20-regression.test.ts > FX-G17 · cerrar el local ≠ agotar un producto > 
+propose_availability sin productHint no debe usarse para cerrar el local (contrato)
+AssertionError: FX-G17 · o bien no es availability, o bien exige productHint — 
+{"kind":"propose_availability","available":false}: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ tests/qa-matrix/findings-g20-regression.test.ts:306:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 6 passed (10)
+   Start at  17:07:30
+   Duration  1.15s (transform 416ms, setup 0ms, collect 676ms, tests 73ms, environment 0ms, prepare 114ms)
+
+G-02 root cause (2026-11-27, post 2nd Gemini run):
+- Real harness WaSession.say() wired interpret + classifyPlace but NOT interpretVisitor.
+- Production wa-entry DOES wire geminiVisitorInterpret.
+- Result: visitorPre always returned none in QA Gemini runs → prospect with typos fell into consumer search.
+- Evidence: G-02 transcripts in qa-gemini20-20261127211945 (Busqué *empanadas* en *Caracas*).
+- Fix: wire interpretVisitor in harness + ownership validator looksLikeOwnBusinessIntent + prompt.

@@ -1,0 +1,29 @@
+{
+ "scenarioId": "H6A-G2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:58.471Z",
+ "checks": [
+  {
+   "name": "tema bebidas respondido",
+   "pass": true,
+   "evidence": "Tenemos una categoría de *BEBIDAS* con varias opciones disponibles. Si gustas, puedes ver el menú completo desde la sección de categorías para elegir la que prefieras.\n\n¿Quieres que sigamos con las 2 "
+  },
+  {
+   "name": "retoma 2 / villa",
+   "pass": true,
+   "evidence": "Sí, las 2 VILLA siguen registradas en tu pedido. ¿Deseas agregar algún refresco o alguna otra bebida de nuestro catálogo para completar tu orden?"
+  },
+  {
+   "name": "sigue en QA Burger (no otro local)",
+   "pass": true,
+   "evidence": "Sí, las 2 VILLA siguen registradas en tu pedido. ¿Deseas agregar algún refresco o alguna otra bebida de nuestro catálogo",
+   "security": true
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "tokensIn": 29165,
+ "tokensOut": 201,
+ "notes": [
+  "lectura manual; no suma verificadas"
+ ]
+}

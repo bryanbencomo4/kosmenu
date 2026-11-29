@@ -1,0 +1,18 @@
+{
+ "scenarioId": "FX-G08",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:44:01.556Z",
+ "durationMs": 167,
+ "checks": [
+  {
+   "name": "la segunda respuesta no es un eco de la primera",
+   "pass": true,
+   "evidence": "A=Sobre ver tus pedidos pendientes en *Arepera QA Merchant*: entra a app.elmenuxfa | B=Perdona, creo que no te estoy entendiendo bien 🙏 Cuéntamelo con otras palabras:"
+  },
+  {
+   "name": "admite el malentendido o reformula",
+   "pass": true,
+   "evidence": "Perdona, creo que no te estoy entendiendo bien 🙏 Cuéntamelo con otras palabras: ¿quieres consultar un dato de tu negocio (pedidos, ventas, horario), cambiar al"
+  }
+ ]
+}

@@ -1,0 +1,245 @@
+{
+  "evalId": "eval-hAW-2026-11-28T19:04:23",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-28T19:04:23.648Z",
+    "prompts": [
+      {
+        "raw": "offline-capture-grade",
+        "label": "offline-capture-grade",
+        "id": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "provider": "wa-capture-offline",
+        "metrics": {
+          "score": 1,
+          "testPassCount": 1,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 1,
+          "assertFailCount": 0,
+          "totalLatencyMs": 3,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 321
+          },
+          "namedScoresCount": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 1
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 321
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:wa_master:search_food",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 321
+              }
+            }
+          ]
+        },
+        "id": "0d715e20-ff12-4bf0-b9b1-b70aa6c9075d",
+        "latencyMs": 3,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 321
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"wa_master\",\"conversationId\":\"7acf4ec8060101d6\",\"coverageId\":\"SYNTH-PREVIEW-1\",\"captureId\":\"cap_synth_3b1e73738b3c\",\"intentKind\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"handoffs\":[],\"reply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"userMessage\":\"hola, busco una hamburguesa de prueba QA\",\"operationResult\":\"ok\",\"latencyMs\":321,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[{\"name\":\"synthetic_seed\",\"pass\":true}],\"source\":\"manual\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "wa_master · SYNTH-PREVIEW-1 · 7acf4ec8060101d6",
+          "vars": {
+            "coverageId": "SYNTH-PREVIEW-1",
+            "assistant": "wa_master",
+            "conversationId": "7acf4ec8060101d6",
+            "captureId": "cap_synth_3b1e73738b3c",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_preview\\7acf4ec8060101d6\\cap_synth_3b1e73738b3c.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_synth_3b1e73738b3c\",\"conversationId\":\"7acf4ec8060101d6\",\"coverageId\":\"SYNTH-PREVIEW-1\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T19:01:30.941Z\",\"latencyMs\":321,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"hola, busco una hamburguesa de prueba QA\",\"assistantReply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"intentDetected\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"synthetic_seed\",\"pass\":true}],\"expects\":{\"expectIntentAny\":[\"search_food\"],\"expectAssistant\":\"wa_master\"},\"meta\":{\"vercelEnv\":\"preview\",\"isolation\":true,\"source\":\"manual\",\"messageIdHash\":\"772f7c40097f\"}}",
+            "expectIntentAnyJson": "[\"search_food\"]",
+            "expectAssistant": "wa_master"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "coverageId": "SYNTH-PREVIEW-1",
+          "assistant": "wa_master",
+          "conversationId": "7acf4ec8060101d6",
+          "captureId": "cap_synth_3b1e73738b3c",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_preview\\7acf4ec8060101d6\\cap_synth_3b1e73738b3c.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_synth_3b1e73738b3c\",\"conversationId\":\"7acf4ec8060101d6\",\"coverageId\":\"SYNTH-PREVIEW-1\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T19:01:30.941Z\",\"latencyMs\":321,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"hola, busco una hamburguesa de prueba QA\",\"assistantReply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"intentDetected\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"synthetic_seed\",\"pass\":true}],\"expects\":{\"expectIntentAny\":[\"search_food\"],\"expectAssistant\":\"wa_master\"},\"meta\":{\"vercelEnv\":\"preview\",\"isolation\":true,\"source\":\"manual\",\"messageIdHash\":\"772f7c40097f\"}}",
+          "expectIntentAnyJson": "[\"search_food\"]",
+          "expectAssistant": "wa_master"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 1,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 1,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "QA lab · WA captures offline (deterministic)",
+    "prompts": [
+      "offline-capture-grade"
+    ],
+    "providers": [
+      {
+        "id": "file://providers/wa-capture.mjs",
+        "label": "wa-capture-offline"
+      }
+    ],
+    "tests": [
+      {
+        "description": "wa_master · SYNTH-PREVIEW-1 · 7acf4ec8060101d6",
+        "vars": {
+          "coverageId": "SYNTH-PREVIEW-1",
+          "assistant": "wa_master",
+          "conversationId": "7acf4ec8060101d6",
+          "captureId": "cap_synth_3b1e73738b3c",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_from_preview\\7acf4ec8060101d6\\cap_synth_3b1e73738b3c.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_synth_3b1e73738b3c\",\"conversationId\":\"7acf4ec8060101d6\",\"coverageId\":\"SYNTH-PREVIEW-1\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T19:01:30.941Z\",\"latencyMs\":321,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"hola, busco una hamburguesa de prueba QA\",\"assistantReply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"intentDetected\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"synthetic_seed\",\"pass\":true}],\"expects\":{\"expectIntentAny\":[\"search_food\"],\"expectAssistant\":\"wa_master\"},\"meta\":{\"vercelEnv\":\"preview\",\"isolation\":true,\"source\":\"manual\",\"messageIdHash\":\"772f7c40097f\"}}",
+          "expectIntentAnyJson": "[\"search_food\"]",
+          "expectAssistant": "wa_master"
+        }
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "sharing": false,
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/wa-capture-checks.mjs"
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "outputPath": [
+      "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\promptfoo\\qa-promptfoo-wa-captures-20261128190419\\promptfoo-raw.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "maxConcurrency": 4,
+      "showProgressBar": false
+    }
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.119.5",
+    "nodeVersion": "v24.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-11-28T19:04:23.722Z",
+    "evaluationCreatedAt": "2026-11-28T19:04:23.648Z"
+  }
+}

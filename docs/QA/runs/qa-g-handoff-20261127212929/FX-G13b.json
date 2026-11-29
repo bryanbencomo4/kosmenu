@@ -1,0 +1,28 @@
+{
+ "scenarioId": "FX-G13b",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:49.433Z",
+ "durationMs": 143,
+ "checks": [
+  {
+   "name": "marca Soft recovery G-13",
+   "pass": true,
+   "evidence": "marker"
+  },
+  {
+   "name": "respuesta útil si hay pendingActions",
+   "pass": true,
+   "evidence": "pending branch"
+  },
+  {
+   "name": "respuesta útil si hay cards",
+   "pass": true,
+   "evidence": "cards branch"
+  },
+  {
+   "name": "fallback comprensible sin afirmar carrito",
+   "pass": true,
+   "evidence": "empty fallback"
+  }
+ ]
+}

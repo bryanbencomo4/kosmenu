@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-25T21:08:18.771Z",
+  "commit": "e342243",
+  "qaEmail": "qa-chatbot-2026-trueno@elmenuxfa.test",
+  "qaPassword": "QaChatbot2026!Safe",
+  "shop": {
+    "id": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+    "nombre": "QA_CHATBOT_2026 pizzas el trueno",
+    "slug": "qa-chatbot-2026-trueno"
+  },
+  "conversationId": "6a67c725-0456-4815-9c95-83fd289335ca",
+  "urls": {
+    "nextBase": "http://127.0.0.1:3024",
+    "menuChatbot": "http://127.0.0.1:3024/v/qa-chatbot-2026-trueno?chatbot=1",
+    "menuDirect": "http://127.0.0.1:3024/v/qa-chatbot-2026-trueno",
+    "businessNext": "http://127.0.0.1:3024/asistente-negocio",
+    "businessFlutter": "http://127.0.0.1:5000/asistente",
+    "merchantLogin": "http://127.0.0.1:5000/",
+    "panelInbox": "http://127.0.0.1:5000/panel/conversaciones",
+    "panelConversation": "http://127.0.0.1:5000/panel/conversaciones/6a67c725-0456-4815-9c95-83fd289335ca",
+    "note": "Login and panel = Flutter Preview :5000 (Preview Supabase). Menu/chatbot API = Next :3024. Never use app.elmenuxfa.com for this QA clone."
+  }
+}

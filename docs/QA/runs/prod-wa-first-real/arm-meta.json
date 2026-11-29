@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-28T19:58:48.396Z",
+  "mode": "first_real_prod_pilot",
+  "pilot": "584140821633",
+  "inbound": "1",
+  "router": "1",
+  "master": "1",
+  "allowReal": "1",
+  "enforceAllowlist": "1",
+  "adapter": "wasender",
+  "store": "supabase",
+  "prodTestCapture": "1",
+  "wasenderKeyFp": "eea7de844f2a",
+  "webhookSecretFp": "5f99f12df7d2",
+  "exportTokenFp": "d5c75bbb2b20",
+  "preDeployId": "dpl_5EA5J4HyVDTXwMv5ogt7mmZuWQFj",
+  "rollbackNote": "PLATFORM_WA_INBOUND=0 PLATFORM_WA_ROUTER=0 PLATFORM_WA_ALLOW_REAL_WASENDER=0 PLATFORM_WA_MASTER=0 QA_WA_PROD_TEST_CAPTURE=0 then vercel rollback if needed"
+}

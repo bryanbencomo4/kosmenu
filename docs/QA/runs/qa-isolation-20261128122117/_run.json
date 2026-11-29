@@ -1,0 +1,13 @@
+{
+ "runId": "qa-isolation-20261128122117",
+ "startedAt": "2026-11-28T16:21:19.800Z",
+ "matrixSha": "eb5ca0cc6606bf7d",
+ "kind": "deterministic",
+ "baseline": {
+  "commit": "f1c9cc82cf28b31bc2bf1030c36940ea908b6f4d",
+  "branch": "fix/wa-orchestrator-intent-priority",
+  "dirty": true,
+  "treeSha": "2fd0a497e2de3218"
+ },
+ "exitCode": 0
+}

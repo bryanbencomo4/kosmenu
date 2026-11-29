@@ -1,0 +1,28 @@
+{
+  "scenarioId": "PROMPTFOO-WA-CAPTURES",
+  "outcome": "pasó",
+  "finishedAt": "2026-11-28T20:03:32.746Z",
+  "checks": [
+    {
+      "name": "wa_master:cap_622e0ac426c34d25",
+      "pass": true,
+      "evidence": "greeting tools=brain,compose All assertions passed"
+    },
+    {
+      "name": "wa_master:cap_65f8d1b02f9849b1",
+      "pass": true,
+      "evidence": "admin.settings tools=brain,handoff_business,compose All assertions passed"
+    },
+    {
+      "name": "wa_master:cap_aa8209e02efa4870",
+      "pass": true,
+      "evidence": "admin.settings tools=brain,handoff_business,compose All assertions passed"
+    }
+  ],
+  "notes": [
+    "WA capture → Promptfoo offline",
+    "pass=3 fail=0 total=3",
+    "geminiCalls=0"
+  ],
+  "msAvg": 4948
+}

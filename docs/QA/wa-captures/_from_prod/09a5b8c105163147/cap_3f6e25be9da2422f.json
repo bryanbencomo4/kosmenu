@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-28T20:01:22.787Z",
+  "meta": {
+    "source": "wa-entry",
+    "isolation": false,
+    "vercelEnv": "production",
+    "messageIdHash": "d655cbc81c59"
+  },
+  "asserts": [],
+  "intents": [
+    "consumer.search"
+  ],
+  "handoffs": [],
+  "tokensIn": null,
+  "toolUsed": "brain",
+  "assistant": "wa_master",
+  "captureId": "cap_3f6e25be9da2422f",
+  "latencyMs": 2268,
+  "tokensOut": null,
+  "toolsUsed": [
+    "brain",
+    "compose"
+  ],
+  "coverageId": null,
+  "userMessage": "Hola, quiero ver el menú",
+  "schemaVersion": 1,
+  "assistantReply": "¡Claro! Dime el nombre del restaurante y la ciudad donde se encuentra para buscarlo y pasarte el enlace directo a su menú. 🔍",
+  "conversationId": "09a5b8c105163147",
+  "intentDetected": "consumer.search",
+  "operationResult": "gemini"
+}

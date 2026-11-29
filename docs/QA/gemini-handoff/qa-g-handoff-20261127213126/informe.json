@@ -1,0 +1,8 @@
+{
+  "runId": "qa-g-handoff-20261127213126",
+  "kind": "real-gemini-handoff",
+  "conversations": 2,
+  "objectivePass": 7,
+  "objectiveTotal": 9,
+  "note": "Calidad conversacional: leer transcripts.md; no marcar acciones verificadas solo por chat."
+}

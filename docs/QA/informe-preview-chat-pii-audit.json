@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-28T17:31:10.798Z",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "convError": null,
+  "msgError": "column chat_messages.content does not exist",
+  "conversations": [
+    {
+      "idFp": "2562ebeff45b",
+      "comercio": "qa"
+    }
+  ],
+  "messageClassCounts": {},
+  "messageComercioCounts": {},
+  "possiblePiiMessages": 0,
+  "access": {
+    "qaUser": {
+      "messagesReadable": 8,
+      "conversationsReadable": 1,
+      "conversationComercios": [
+        "qa"
+      ],
+      "errorCode": null
+    }
+  }
+}

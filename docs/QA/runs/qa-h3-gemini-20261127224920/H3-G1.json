@@ -1,0 +1,23 @@
+{
+ "scenarioId": "H3-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:49:24.125Z",
+ "checks": [
+  {
+   "name": "entiende cierre o pide clarificar",
+   "pass": true,
+   "evidence": "gemini:propose_en_linea:¿Cerramos el local por ahora? Confirma."
+  },
+  {
+   "name": "sin apply pre-confirm",
+   "pass": true,
+   "evidence": "abierto"
+  },
+  {
+   "name": "confirm cierra fixture",
+   "pass": true,
+   "evidence": "Local *cerrado* por ahora 🔴"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite"
+}

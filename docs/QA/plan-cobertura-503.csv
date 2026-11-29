@@ -1,0 +1,504 @@
+id,surface,area,action,assistant,channel,expected,priority,gap,web_exists,veredicto,personas
+A001,app,Auth / sesión,Iniciar sesión con correo y contraseña,business,app_flutter,web_only,8,ok_h5_needs_auth_login_url,true,verificada,"merchant,no_permission"
+A002,app,Auth / sesión,Registrarse con correo y contraseña,business,app_flutter,web_only,8,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A003,app,Auth / sesión,Iniciar sesión con Google,business,app_flutter,web_only,8,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A004,app,Auth / sesión,Iniciar sesión con Apple,business,app_flutter,web_only,8,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A005,app,Auth / sesión,Recuperar / restablecer contraseña,business,app_flutter,web_only,8,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A006,app,Auth / sesión,Guardar nueva contraseña (flujo recovery),business,app_flutter,web_only,8,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A007,app,Auth / sesión,Aceptar invitación de staff (/invite?t=…),business,app_flutter,web_only,8,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A008,app,Auth / sesión,Elegir comercio/acceso si hay varios,business,app_flutter,web_only,8,ok_h5_select_comercio_membership,true,verificada,"merchant,no_permission"
+A009,app,Auth / sesión,Cambiar de comercio activo desde Perfil,business,app_flutter,web_only,8,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A010,app,Auth / sesión,Cerrar sesión,business,app_flutter,web_only,8,ok_h5_session_revoke,true,verificada,"merchant,no_permission"
+A011,app,Auth / sesión,Retomar /asistente o /panel/conversaciones tras login (?next=),business,app_flutter,web_only,8,ok_h5_next_path_sanitize,true,verificada,"merchant,no_permission"
+A012,app,Navegación / shell,Abrir Inicio,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A013,app,Navegación / shell,Abrir Pedidos,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A014,app,Navegación / shell,Abrir Menú digital,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A015,app,Navegación / shell,Abrir Productos,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A016,app,Navegación / shell,Abrir Clientes,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A017,app,Navegación / shell,Abrir Estadísticas,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A018,app,Navegación / shell,Abrir Herramientas de venta,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A019,app,Navegación / shell,Abrir Configuración,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A020,app,Navegación / shell,Abrir Plan,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A021,app,Navegación / shell,Mostrar menú al público (toggle header),business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A022,app,Navegación / shell,Ocultar menú al público (toggle header),business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A023,app,Navegación / shell,Abrir notificaciones del navegador,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A024,app,Navegación / shell,Abrir Perfil,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A025,app,Navegación / shell,Escanear menú con IA (atajo),business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A026,app,Navegación / shell,Refrescar dashboard,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A027,app,Navegación / shell,Tomar pedido asistido (admin/mesero),business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A028,app,Navegación / shell,Colapsar / expandir sidebar,business,app_flutter,ui_only,9,solo_ui_flutter_web,true,pendiente,merchant
+A029,app,Inicio / onboarding,Tomar / crear pedido asistido,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A030,app,Inicio / onboarding,Agregar producto (atajo),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A031,app,Inicio / onboarding,Editar / gestionar menú (atajo),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A032,app,Inicio / onboarding,Compartir / generar QR (atajo),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A033,app,Inicio / onboarding,Mejorar fotos con IA / ver créditos IA,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A034,app,Inicio / onboarding,Configurar horarios (atajo),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A035,app,Inicio / onboarding,"Completar pasos del perfil (negocio, menú, horarios…)",business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A036,app,Inicio / onboarding,Ver top productos / ir a productos,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A037,app,Inicio / onboarding,Ver planes / descartar banner de plan,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A038,app,Inicio / onboarding,Escanear carta con cámara (IA),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A039,app,Inicio / onboarding,Importar archivo/PDF de menú con IA,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A040,app,Inicio / onboarding,Confirmar páginas/archivos del escaneo,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A041,app,Inicio / onboarding,Activar generación de imágenes IA en el escaneo (toggle cuota),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A042,app,Inicio / onboarding,Ver saldo e historial de créditos IA,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,prospect"
+A043,app,Negocio (perfil),Editar nombre del negocio,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A044,app,Negocio (perfil),Editar / reservar slug (URL pública),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A045,app,Negocio (perfil),"Elegir sector (Restaurante, Café, Panadería…)",business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A046,app,Negocio (perfil),Subir logo (galería / cámara / handoff móvil),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A047,app,Negocio (perfil),Recortar / editar logo,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A048,app,Negocio (perfil),Eliminar logo,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A049,app,Negocio (perfil),Regenerar o conservar colores desde el logo,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A050,app,Negocio (perfil),Editar Instagram / Facebook / YouTube / TikTok,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A051,app,Negocio (perfil),Guardar perfil del negocio,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A052,app,Negocio (perfil),Activar “No tengo una dirección” (negocio virtual),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A053,app,Negocio (perfil),Elegir estados de operación (chips Todos/Ninguno),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A054,app,Negocio (perfil),Elegir punto en el mapa (dirección física),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A055,app,Negocio (perfil),Editar referencia de ubicación,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A056,app,Negocio (perfil),Activar “Mostrar en elmenuxfa.com/clientes”,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A057,app,Branding / apariencia,Elegir tema del menú claro/oscuro,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A058,app,Branding / apariencia,Elegir tipografía,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A059,app,Branding / apariencia,"Editar colores (principal, acento, superficie, texto)",business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A060,app,Branding / apariencia,"Elegir paleta (Uva, Café, Oliva, Océano o personalizada)",business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A061,app,Branding / apariencia,Elegir layout del menú (Tarjetas),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A062,app,Branding / apariencia,Elegir pie de menú (Simple / Redes+WhatsApp / Legal),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A063,app,Branding / apariencia,Guardar apariencia,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A064,app,Branding / apariencia,Toggle pantalla inicio: Ver menú,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A065,app,Branding / apariencia,Toggle pantalla inicio: Comer aquí,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A066,app,Branding / apariencia,Toggle pantalla inicio: Para llevar,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A067,app,Branding / apariencia,Toggle pantalla inicio: Delivery (kiosk),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A068,app,Branding / apariencia,Toggle pantalla inicio: Mostrar calificación,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A069,app,Branding / apariencia,Toggle pantalla inicio: Mostrar ubicación,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A070,app,Branding / apariencia,Toggle pantalla inicio: Mostrar redes,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A071,app,Branding / apariencia,Toggle pantalla inicio: Mostrar métodos de pago,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A072,app,Operación / WhatsApp,Configurar WhatsApp (país + número),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A073,app,Operación / WhatsApp,Elegir modo: Gestionar desde ElMenúXFA,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A074,app,Operación / WhatsApp,Elegir modo: Gestionar manualmente por WhatsApp,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A075,app,Operación / WhatsApp,Elegir formato WA: Resumen + enlace,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A076,app,Operación / WhatsApp,Elegir formato WA: Comanda detallada,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A077,app,Operación / WhatsApp,Activar “Permitir delivery” (negocio),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A078,app,Operación / WhatsApp,Activar “Mostrar botón de contacto por WhatsApp”,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A079,app,Operación / WhatsApp,Activar “Solo catálogo”,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A080,app,Operación / WhatsApp,Activar “Ver métodos de pago” (modo catálogo),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A081,app,Operación / WhatsApp,Copiar enlace QR solo catálogo (?catalogo=1),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,owner_1633"
+A082,app,Horarios,Abrir / cerrar cada día (toggle),business,app_flutter,bot_capability,6,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A083,app,Horarios,Definir hora de inicio / fin por franja,business,app_flutter,bot_capability,6,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A084,app,Horarios,Agregar franja horaria,business,app_flutter,bot_capability,6,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A085,app,Horarios,Quitar franja horaria,business,app_flutter,bot_capability,6,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A086,app,Horarios,Guardar horario semanal,business,app_flutter,bot_capability,6,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A087,app,Tasas / cobros,"Seleccionar monedas aceptadas (USD, VES, COP, EUR)",business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A088,app,Tasas / cobros,Elegir moneda principal / de checkout,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A089,app,Tasas / cobros,Elegir modo de tasa Manual,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A090,app,Tasas / cobros,Elegir modo de tasa Automática,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A091,app,Tasas / cobros,Elegir fuente de tasa (BCV / P2P / otras),business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A092,app,Tasas / cobros,Editar tasa manual por par,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A093,app,Tasas / cobros,Activar “Ajuste para mi negocio”,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A094,app,Tasas / cobros,Definir referencia comercial del ajuste,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A095,app,Tasas / cobros,Ver historial de tasas,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A096,app,Tasas / cobros,Guardar cobros y tasas,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A097,app,Métodos de pago,Configurar Efectivo (notas),business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A098,app,Métodos de pago,"Configurar Transferencia (cuenta, banco, campos)",business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A099,app,Métodos de pago,Agregar campos de transferencia (etiqueta / valor),business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A100,app,Métodos de pago,Marcar campo como “Número de teléfono”,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A101,app,Métodos de pago,Eliminar campos / métodos gestionados,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A102,app,Métodos de pago,Sincronizar métodos por moneda/tipo,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A103,app,Métodos de pago,Guardar métodos de pago,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A104,app,Productos,Crear producto,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A105,app,Productos,"Editar producto (nombre, descripción, categoría, precio, moneda)",business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A106,app,Productos,Guardar / crear producto,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A107,app,Productos,Eliminar producto,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A108,app,Productos,Ocultar producto del menú (agotado/no disponible),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A109,app,Productos,Mostrar producto nuevamente,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A110,app,Productos,Buscar / filtrar productos (todos / visibles / ocultos),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A111,app,Productos,Reordenar productos (drag),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A112,app,Productos,Activar modo de orden de productos,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A113,app,Productos,Subir / cambiar foto (galería / cámara),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A114,app,Productos,Recortar imagen de producto,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A115,app,Productos,Generar imagen con IA (1 crédito),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A116,app,Productos,Generar descripción con IA (1 crédito),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A117,app,Productos,Activar “No ofrecer en delivery”,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A118,app,Productos,Activar “Recargo si es delivery”,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A119,app,Productos,Elegir recargo fijo vs según opción,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A120,app,Productos,Configurar montos de recargo / motivo,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A121,app,Productos,Activar “Vender por kilogramo”,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A122,app,Productos,Definir mínimo / paso / máximo de peso,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A123,app,Productos,Elegir badge de upsell / combos,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A124,app,Productos,Definir precio anterior (tachado),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A125,app,Productos,Activar “Incluir en sugerencias de venta adicional”,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A126,app,Productos,Activar opciones del producto,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A127,app,Productos,Crear / editar / eliminar grupo de opciones,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A128,app,Productos,Subir / bajar grupo de opciones,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A129,app,Productos,Marcar grupo obligatorio,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A130,app,Productos,Definir min/max selecciones del grupo,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A131,app,Productos,Agregar / desactivar opción,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A132,app,Productos,Definir precios fijos o dependientes,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A133,app,Productos,Activar “Permitir combinar”,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A134,app,Productos,Elegir productos compatibles / texto al cliente,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A135,app,Productos,Activar “Permitir quitar ingredientes”,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A136,app,Productos,Definir ingredientes removibles / texto libre,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,owner_1633,no_permission"
+A137,app,Categorías,Crear categoría,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A138,app,Categorías,Editar categoría (nombre),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A139,app,Categorías,Activar / desactivar categoría,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A140,app,Categorías,Eliminar categoría,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A141,app,Categorías,Reordenar categorías (drag),business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A142,app,Categorías,Agregar / cambiar / recortar imagen de categoría,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A143,app,Categorías,Generar portada de categoría con IA,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A144,app,Categorías,Eliminar imagen propia de categoría,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A145,app,Categorías,Abrir productos de una categoría,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A146,app,Categorías,Crear primer catálogo / menú si no existe,business,app_flutter,guided,5,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A147,app,Pedidos,Filtrar por estado (pendiente/confirmado/en camino/entregado/cancelado…),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A148,app,Pedidos,Filtrar fulfillment: todos / delivery / pickup,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A149,app,Pedidos,Filtrar por moneda,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A150,app,Pedidos,Filtrar por fecha (hoy / ayer / 7 días / mes / personalizado),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A151,app,Pedidos,Buscar pedidos,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A152,app,Pedidos,Mostrar archivados,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A153,app,Pedidos,Abrir detalle de pedido,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A154,app,Pedidos,Archivar pedido,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A155,app,Pedidos,Restaurar pedido archivado,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A156,app,Pedidos,Eliminar permanentemente pedido archivado,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A157,app,Pedidos,Confirmar pedido,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A158,app,Pedidos,Marcar en camino,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A159,app,Pedidos,Marcar entregado / listo,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A160,app,Pedidos,Cancelar pedido,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A161,app,Pedidos,Enviar WhatsApp de estado al cliente,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A162,app,Pedidos,Ver / abrir / descargar / compartir comprobante,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A163,app,Pedidos,Verificar correo del cliente,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A164,app,Pedidos,Calificar servicio del pedido (rating merchant),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A165,app,Pedidos,Gestionar delivery yo mismo,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A166,app,Pedidos,Delegar repartidor / invitar por WhatsApp,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A167,app,Pedidos,Copiar enlace de invitación a repartidor,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A168,app,Pedidos,Registrar courier (alias + teléfono),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A169,app,Pedidos,Seleccionar courier existente,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A170,app,Pedidos,Revocar invitación / invitar a otro,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A171,app,Pedidos,Tomar pedido asistido en menú público (/v/{id}?mode=assisted),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A172,app,Pedidos,Contactar cliente por WhatsApp / llamada / email,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A173,app,Pedidos,Abrir navegación Google Maps al destino,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A174,app,Delivery (tarifas),Activar delivery (tarifas),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A175,app,Delivery (tarifas),Elegir moneda de tarifas,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A176,app,Delivery (tarifas),Elegir cálculo: fijo / distancia / intervalos / zonas mapa,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A177,app,Delivery (tarifas),Definir precio fijo,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A178,app,Delivery (tarifas),"Definir precio base, km incluidos, costo extra/km",business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A179,app,Delivery (tarifas),Agregar / editar / eliminar intervalos (zonas km),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A180,app,Delivery (tarifas),Agregar / editar / eliminar zonas en mapa (polígono + precio),business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A181,app,Delivery (tarifas),Importar zonas CSV,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A182,app,Delivery (tarifas),Descargar / compartir plantilla CSV,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A183,app,Delivery (tarifas),Activar “Permitir pedidos fuera de la zona”,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A184,app,Delivery (tarifas),Activar “Delivery gratis desde cierto monto”,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A185,app,Delivery (tarifas),Definir umbral de delivery gratis,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A186,app,Delivery (tarifas),Definir mínimo de compra para delivery,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A187,app,Delivery (tarifas),Definir minutos de preparación / entrega,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A188,app,Delivery (tarifas),Guardar configuración de delivery,business,app_flutter,guided,6,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A189,app,Menú digital / QR,Copiar URL pública del menú,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A190,app,Menú digital / QR,Abrir menú público,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A191,app,Menú digital / QR,Descargar QR,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A192,app,Menú digital / QR,Compartir QR (imagen),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A193,app,Menú digital / QR,Copiar enlace del QR,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A194,app,Menú digital / QR,Generar kit PDF imprimible del QR,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A195,app,Menú digital / QR,Ver métricas de visitas / escaneos QR,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A196,app,Clientes,Ver listado de clientes,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A197,app,Clientes,Abrir perfil de cliente,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A198,app,Clientes,Abrir pedidos recientes del cliente,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A199,app,Estadísticas,Ver ventas / ticket / series / top productos / horas pico,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A200,app,Estadísticas,Filtrar ventana/moneda del gráfico de ventas,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A201,app,Estadísticas,Ir a productos / agregar producto desde stats,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A202,app,Estadísticas,Sembrar filtros de Pedidos desde el gráfico,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A203,app,Herramientas de venta,Activar / desactivar herramientas de venta globales,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A204,app,Herramientas de venta,Abrir Venta sugerida (pre-checkout),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A205,app,Herramientas de venta,Activar venta sugerida,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A206,app,Herramientas de venta,Clasificar categorías para sugerencias,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A207,app,Herramientas de venta,Aprobar / guardar sugerencias automáticas,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A208,app,Herramientas de venta,Crear / editar / eliminar reglas de upsell,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A209,app,Herramientas de venta,Activar / desactivar regla de upsell,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A210,app,Herramientas de venta,Crear / editar / eliminar combos (bundles),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A211,app,Herramientas de venta,Activar / desactivar combo,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A212,app,Herramientas de venta,Configurar meta de envío gratis (umbral),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A213,app,Herramientas de venta,Aplicar meta a Delivery / Pickup,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A214,app,Staff / usuarios,Invitar usuario por correo,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A215,app,Staff / usuarios,Elegir rol: Administrador / Caja / Cocina / Marketing / Mesero,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A216,app,Staff / usuarios,Reenviar invitación,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A217,app,Staff / usuarios,Revocar miembro o invitación,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A218,app,Staff / usuarios,Recargar lista del equipo,business,app_flutter,guided,7,guia_paso_a_paso,true,pendiente,"merchant,no_permission"
+A219,app,Cuenta,Cambiar correo (con confirmación),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A220,app,Cuenta,Cambiar contraseña,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A221,app,Cuenta,Enviar enlace “olvidé contraseña” desde cuenta,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A222,app,Plan / facturación,Ver plan actual,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A223,app,Plan / facturación,Elegir plan mensual / anual,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A224,app,Plan / facturación,Continuar checkout (crypto Zeno / Pago Móvil / manual),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A225,app,Plan / facturación,Reabrir checkout crypto,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A226,app,Plan / facturación,Confirmar pago,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A227,app,Plan / facturación,Cancelar pago pendiente,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A228,app,Plan / facturación,Canjear gift card / código,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A229,app,Plan / facturación,Elegir entrega del kit (Zoom / soporte / manual),business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A230,app,Plan / facturación,Buscar / seleccionar oficina Zoom,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A231,app,Plan / facturación,Usar oficina más cercana,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A232,app,Plan / facturación,Guardar dirección/datos de envío del kit,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A233,app,Plan / facturación,Contactar por WhatsApp sobre el kit / facturación,business,app_flutter,guided,9,guia_paso_a_paso,true,pendiente,merchant
+A234,app,Notificaciones,Activar notificaciones del navegador (web),business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,merchant
+A235,app,Notificaciones,Recibir alerta de nuevo pedido,business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,merchant
+A236,app,Notificaciones,Abrir pedido desde tap de notificación (móvil push),business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,merchant
+A237,app,Conversaciones (supervisión),Abrir Conversaciones del asistente,business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A238,app,Conversaciones (supervisión),Listar / recargar conversaciones,business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A239,app,Conversaciones (supervisión),Abrir conversación,business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A240,app,Conversaciones (supervisión),Tomar control humano (take),business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A241,app,Conversaciones (supervisión),Devolver al bot (return),business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A242,app,Conversaciones (supervisión),Cerrar conversación (close),business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A243,app,Conversaciones (supervisión),Escribir y enviar respuesta humana,business,app_flutter,web_only,9,guiar_a_web_sin_ejecutar,true,pendiente,"merchant,no_permission"
+A244,app,Asistente de negocio (chat),Ver menú (carousel),business,app_flutter,bot_capability,5,ok_h2_list_menu_dryrun,true,verificada,"merchant,owner_1633,no_permission"
+A245,app,Asistente de negocio (chat),Ver horarios,business,app_flutter,bot_capability,5,ok_h3_read_hours_dryrun,true,verificada,"merchant,owner_1633,no_permission"
+A246,app,Asistente de negocio (chat),Ver pedidos recientes / detalle,business,app_flutter,bot_capability,5,ok_h3_orders_list_detail_dryrun,true,verificada,"merchant,owner_1633,no_permission"
+A247,app,Asistente de negocio (chat),Ver métricas del día,business,app_flutter,bot_capability,5,ok_h6b_home_metrics_fixture,true,verificada,"merchant,owner_1633,no_permission"
+A248,app,Asistente de negocio (chat),Ver clientes recientes,business,app_flutter,bot_capability,5,ok_h6b_customers_masked_fixture,true,verificada,"merchant,owner_1633,no_permission"
+A249,app,Asistente de negocio (chat),Abrir tarjeta de cuenta (email/password),business,app_flutter,bot_capability,5,ok_h5_account_guide_no_secrets,true,verificada,"merchant,owner_1633,no_permission"
+A250,app,Asistente de negocio (chat),Subir foto de producto (picker/cámara),business,app_flutter,bot_capability,5,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A251,app,Asistente de negocio (chat),Confirmar o rechazar propuesta,business,app_flutter,bot_capability,5,ok_h3_confirm_reject_proposal_replay,true,verificada,"merchant,owner_1633,no_permission"
+A252,app,Asistente de negocio (chat),Cambiar tema claro/oscuro del chat,business,app_flutter,bot_capability,5,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A253,app,Asistente de negocio (chat),Ir a inicio del panel,business,app_flutter,bot_capability,5,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A254,app,Asistente de negocio (chat),Proponer/aplicar cambio de precio (set_price),business,app_flutter,bot_capability,5,ok_h2_set_price_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A255,app,Asistente de negocio (chat),Proponer/aplicar disponibilidad (set_availability),business,app_flutter,bot_capability,5,ok_h2_set_availability_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A256,app,Asistente de negocio (chat),Proponer/aplicar horarios (set_hours),business,app_flutter,bot_capability,5,ok_h3_set_hours_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A257,app,Asistente de negocio (chat),Proponer/aplicar visible al público / en línea (set_en_linea),business,app_flutter,bot_capability,5,ok_h3_set_en_linea_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A258,app,Asistente de negocio (chat),Proponer/aplicar crear producto (create_product),business,app_flutter,bot_capability,5,ok_h2_create_product_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A259,app,Asistente de negocio (chat),Proponer/aplicar actualizar producto (update_product),business,app_flutter,bot_capability,5,ok_h2_update_product_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A260,app,Asistente de negocio (chat),Proponer/aplicar eliminar producto (delete_product),business,app_flutter,bot_capability,5,ok_h2_delete_product_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A261,app,Asistente de negocio (chat),Proponer/aplicar crear categoría (create_category),business,app_flutter,bot_capability,5,ok_h2_create_category_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A262,app,Asistente de negocio (chat),Proponer/aplicar actualizar categoría (update_category),business,app_flutter,bot_capability,5,ok_h2_update_category_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A263,app,Asistente de negocio (chat),Proponer/aplicar eliminar categoría (delete_category),business,app_flutter,bot_capability,5,ok_h2_delete_category_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A264,app,Asistente de negocio (chat),Proponer/aplicar badge upsell / destacado (set_upsell_badge),business,app_flutter,bot_capability,5,ok_h6b_upsell_badge_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A265,app,Asistente de negocio (chat),Proponer/aplicar imagen de producto (set_product_image),business,app_flutter,bot_capability,5,ok_h6c_set_product_image_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A266,app,Asistente de negocio (chat),Proponer/aplicar quitar imagen (clear_product_image),business,app_flutter,bot_capability,5,ok_h6c_clear_product_image_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A267,app,Asistente de negocio (chat),Proponer/aplicar tasa (set_tasa),business,app_flutter,bot_capability,5,ok_h4_set_tasa_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A268,app,Asistente de negocio (chat),Proponer/aplicar estado de pedido (set_order_status),business,app_flutter,bot_capability,5,ok_h3_set_order_status_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A269,app,Asistente de negocio (chat),Proponer/aplicar alta/edición método de pago (upsert_payment_method),business,app_flutter,bot_capability,5,ok_h4_upsert_payment_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A270,app,Asistente de negocio (chat),Proponer/aplicar baja método de pago (delete_payment_method),business,app_flutter,bot_capability,5,ok_h4_delete_payment_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A271,app,Asistente de negocio (chat),Proponer/aplicar sync de métodos (sync_payment_methods),business,app_flutter,bot_capability,5,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A272,app,Asistente de negocio (chat),Proponer/aplicar delivery on/off + tarifa (set_delivery_config),business,app_flutter,bot_capability,5,ok_h3_set_delivery_tarifa_zonas,true,verificada,"merchant,owner_1633,no_permission"
+A273,app,Asistente de negocio (chat),Proponer/aplicar opciones de producto (set_product_options),business,app_flutter,bot_capability,5,ok_h6b_product_options_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A274,app,Asistente de negocio (chat),Proponer/aplicar regla promo (upsert_promo_rule),business,app_flutter,bot_capability,5,ok_h4_upsert_promo_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A275,app,Asistente de negocio (chat),Proponer/aplicar activar/desactivar promo (toggle_promo_rule),business,app_flutter,bot_capability,5,ok_h4_toggle_promo_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A276,app,Asistente de negocio (chat),Proponer/aplicar eliminar promo (delete_promo_rule),business,app_flutter,bot_capability,5,ok_h4_delete_promo_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A277,app,Asistente de negocio (chat),Proponer/aplicar perfil del negocio (update_business_profile),business,app_flutter,bot_capability,5,ok_h6b_profile_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A278,app,Asistente de negocio (chat),Proponer/aplicar invitar staff (invite_staff),business,app_flutter,bot_capability,5,ok_h4_invite_staff_simulate_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A279,app,Asistente de negocio (chat),Proponer/aplicar revocar staff (revoke_staff),business,app_flutter,bot_capability,5,ok_h4_revoke_staff_propose_confirm,true,verificada,"merchant,owner_1633,no_permission"
+A280,app,Asistente de negocio (chat),Compartir enlace/QR del menú desde el chat,business,app_flutter,bot_capability,5,ok_h6b_share_menu_official_url,true,verificada,"merchant,owner_1633,no_permission"
+A281,app,Asistente de negocio (chat),Registrar / crear otro negocio (flujo guiado),business,app_flutter,bot_capability,5,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A282,app,Asistente de negocio (chat),Escalar a soporte humano,business,app_flutter,bot_capability,5,capacidad_bot_faltante_o_parcial,true,pendiente,"merchant,owner_1633,no_permission"
+A283,app,Asistente de negocio (chat),Rechazar pedidos sensibles (contraseñas/secretos),business,app_flutter,bot_capability,5,ok_h4_refuse_sensitive,true,verificada,"merchant,owner_1633,no_permission"
+A284,consumer,Landing / directorio,Abrir inicio de descubrimiento de restaurantes,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A285,consumer,Landing / directorio,Desplazarse por el carrusel hero de sitios promocionados,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A286,consumer,Landing / directorio,Ir a Promocionados / Explorar / Regiones,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A287,consumer,Landing / directorio,Abrir modo búsqueda (“¿Qué se te antoja?”),discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A288,consumer,Landing / directorio,Escribir búsqueda de platillo o restaurante,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A289,consumer,Landing / directorio,Limpiar texto de búsqueda,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A290,consumer,Landing / directorio,Abrir modal Buscar y filtrar,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A291,consumer,Landing / directorio,"Aplicar filtros (zona, categoría, orden, radio, moneda, pago, abiertos, BCV)",discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A292,consumer,Landing / directorio,Cerrar modal de filtros sin aplicar,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A293,consumer,Landing / directorio,Pedir / reintentar geolocalización (“Ubicarme” / “Cerca de mí”),discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A294,consumer,Landing / directorio,Ver ayuda cuando el navegador bloquea la ubicación,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A295,consumer,Landing / directorio,Filtrar solo favoritos,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A296,consumer,Landing / directorio,Guardar restaurante en favoritos,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A297,consumer,Landing / directorio,Quitar restaurante de favoritos,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A298,consumer,Landing / directorio,Abrir menú público de un restaurante,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A299,consumer,Landing / directorio,Ver restaurante en el mapa,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A300,consumer,Landing / directorio,Seleccionar marcador / negocio en el mapa,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A301,consumer,Landing / directorio,Alternar vista lista ↔ mapa,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A302,consumer,Landing / directorio,Actualizar ubicación en el mapa,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A303,consumer,Landing / directorio,Ordenar por cercanía / calificación / relevancia,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A304,consumer,Landing / directorio,Filtrar por categoría (chips),discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A305,consumer,Landing / directorio,Filtrar por región,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A306,consumer,Landing / directorio,Ampliar radio de búsqueda o quitar radio,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A307,consumer,Landing / directorio,Quitar chips de filtro activos uno a uno,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A308,consumer,Landing / directorio,Limpiar todos los filtros,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A309,consumer,Landing / directorio,Cargar más resultados (scroll infinito),discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A310,consumer,Landing / directorio,Abrir menú móvil,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A311,consumer,Landing / directorio,Navegar a “Negocios” / “Soy restaurante”,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A312,consumer,Landing / directorio,Ocultar / mostrar banner de oferta para restaurantes,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A313,consumer,Landing / directorio,Empezar registro comercial desde el banner,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A314,consumer,Landing / directorio,Responder gate de audiencia (soy restaurante / solo explorar),discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A315,consumer,Landing / directorio,Marcar “No mostrar más” en el gate de audiencia,discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A316,consumer,Landing / directorio,Seguir redes sociales de elmenuxfa (footer),discovery,web_consumer,ui_only,3,solo_ui_flutter_web,true,pendiente,consumer
+A317,consumer,Menú público · home,"Ver portada del restaurante (logo, rating, abierto/cerrado)",commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A318,consumer,Menú público · home,Abrir hoja de horarios,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A319,consumer,Menú público · home,Ver cobertura operativa por estados,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A320,consumer,Menú público · home,Pulsar CTA “Ver menú” / abrir catálogo,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A321,consumer,Menú público · home,Elegir forma de pedir: asistente chatbot vs menú digital,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A322,consumer,Menú público · home,Abrir hoja de métodos de pago,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A323,consumer,Menú público · home,Cambiar moneda dentro de la hoja de pagos,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A324,consumer,Menú público · home,Copiar datos de un método de pago,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A325,consumer,Menú público · home,Abrir WhatsApp del local para enviar comprobante,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A326,consumer,Menú público · home,Abrir cómo llegar / Maps,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A327,consumer,Menú público · home,Abrir menú de opciones (hamburguesa),commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A328,consumer,Menú público · home,Alternar tema claro/oscuro,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A329,consumer,Menú público · home,Abrir WhatsApp del local,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A330,consumer,Menú público · home,Abrir redes sociales,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A331,consumer,Menú público · home,Compartir el enlace del menú,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A332,consumer,Menú público · home,Reanudar carrito abandonado,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A333,consumer,Menú público · home,Empezar de cero tras carrito abandonado,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A334,consumer,Catálogo / carrito,Buscar productos en el menú,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A335,consumer,Catálogo / carrito,Limpiar búsqueda del catálogo,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A336,consumer,Catálogo / carrito,Cambiar / seleccionar categoría,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A337,consumer,Catálogo / carrito,Abrir ficha / opciones de un producto,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A338,consumer,Catálogo / carrito,Ampliar imagen del producto (lightbox),commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A339,consumer,Catálogo / carrito,Elegir tamaño / variantes,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A340,consumer,Catálogo / carrito,Activar servicio adicional por tamaño,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A341,consumer,Catálogo / carrito,Marcar ajustes / extras,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A342,consumer,Catálogo / carrito,Elegir opciones de grupos (máx/mín),commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A343,consumer,Catálogo / carrito,Escribir texto libre en una opción,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A344,consumer,Catálogo / carrito,Marcar exclusiones de personalización,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A345,consumer,Catálogo / carrito,Elegir combinación / personalización avanzada,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A346,consumer,Catálogo / carrito,Ajustar cantidad o peso de venta,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A347,consumer,Catálogo / carrito,Confirmar y agregar al carrito,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A348,consumer,Catálogo / carrito,Cerrar hoja de opciones sin agregar,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A349,consumer,Catálogo / carrito,Incrementar / decrementar cantidad en grilla,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A350,consumer,Catálogo / carrito,Agregar bundles desde el riel,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A351,consumer,Catálogo / carrito,Abrir carrito / ir a pagar,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A352,consumer,Catálogo / carrito,Continuar agregando desde el prompt de carrito,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A353,consumer,Catálogo / carrito,Quitar líneas / editar cantidades en el paso Pedido,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A354,consumer,Catálogo / carrito,Agregar sugerencias de upsell post-agregar,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A355,consumer,Catálogo / carrito,Descartar sugerencias de upsell,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A356,consumer,Catálogo / carrito,Agregar / quitar upsells del carrito,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A357,consumer,Catálogo / carrito,Configurar upsell con opciones,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A358,consumer,Catálogo / carrito,Seguir comprando o continuar al checkout (pre-pago upsell),commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A359,consumer,Catálogo / carrito,Elegir moneda de pago dentro del sheet de upsell,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A360,consumer,Catálogo / carrito,Abrir FAB del asistente desde el catálogo,commerce_chatbot,web_commerce,ui_only,2,solo_ui_flutter_web,true,pendiente,consumer
+A361,consumer,Checkout,Avanzar / retroceder pasos del checkout,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A362,consumer,Checkout,Cerrar el checkout,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A363,consumer,Checkout,Editar cantidades del pedido (paso Pedido),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A364,consumer,Checkout,Escribir nombre completo,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A365,consumer,Checkout,Borrar nombre del campo,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A366,consumer,Checkout,Ingresar WhatsApp (selector de país),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A367,consumer,Checkout,Ingresar número de mesa y contacto (modo asistido/mesa),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A368,consumer,Checkout,Activar / desactivar “Retirar en tienda” (pickup vs delivery),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A369,consumer,Checkout,Abrir el selector de punto en el mapa,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A370,consumer,Checkout,Mover el pin de entrega,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A371,consumer,Checkout,Usar “Mi ubicación” (GPS),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A372,consumer,Checkout,Buscar dirección / pegar enlace de Maps,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A373,consumer,Checkout,Cambiar capa del mapa (Mapa / Satélite),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A374,consumer,Checkout,Confirmar el punto de entrega,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A375,consumer,Checkout,Escribir dirección / referencia / instrucciones,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A376,consumer,Checkout,Elegir sugerencias de notas de delivery guardadas,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A377,consumer,Checkout,Escribir notas del pedido,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A378,consumer,Checkout,Elegir moneda de pago,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A379,consumer,Checkout,Seleccionar método de pago,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A380,consumer,Checkout,Copiar campos del método de pago,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A381,consumer,Checkout,Indicar con cuánto paga en efectivo y ver cambio,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A382,consumer,Checkout,Usar sugerencias de billetes de efectivo,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A383,consumer,Checkout,Subir comprobante desde galería,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A384,consumer,Checkout,Tomar foto del comprobante con la cámara,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A385,consumer,Checkout,Previsualizar / quitar comprobantes,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A386,consumer,Checkout,Añadir otro comprobante (hasta 3),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A387,consumer,Checkout,Escribir referencia de pago,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A388,consumer,Checkout,Activar o desactivar resumen por correo,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A389,consumer,Checkout,Escribir correo si quiere resumen,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A390,consumer,Checkout,Revisar resumen final del pedido,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A391,consumer,Checkout,Confirmar / enviar el pedido,commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A392,consumer,Checkout,Elegir “Pagar ahora” o “Pagar después” (asistido),commerce_chatbot,web_commerce,redirect,2,handoff_con_contexto,true,pendiente,consumer
+A393,consumer,Chatbot del restaurante,Abrir el chat del comercio (?chatbot=1),commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A394,consumer,Chatbot del restaurante,Enviar mensaje de texto,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A395,consumer,Chatbot del restaurante,Insertar emoji,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A396,consumer,Chatbot del restaurante,Adjuntar imagen,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A397,consumer,Chatbot del restaurante,Adjuntar archivo/PDF,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A398,consumer,Chatbot del restaurante,Grabar nota de voz (mantener / manos libres),commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A399,consumer,Chatbot del restaurante,Cancelar / enviar / previsualizar nota de voz,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A400,consumer,Chatbot del restaurante,Compartir ubicación GPS para delivery,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A401,consumer,Chatbot del restaurante,Responder a un mensaje (quote),commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A402,consumer,Chatbot del restaurante,Cancelar la respuesta citada,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A403,consumer,Chatbot del restaurante,Reaccionar con emoji a un mensaje,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A404,consumer,Chatbot del restaurante,Abrir lightbox de imágenes del chat,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A405,consumer,Chatbot del restaurante,Reproducir notas de voz recibidas,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A406,consumer,Chatbot del restaurante,"Pulsar respuestas sugeridas (Menú, Cómo pago, Ubicación…)",commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A407,consumer,Chatbot del restaurante,Abrir catálogo embebido desde el chat,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A408,consumer,Chatbot del restaurante,Agregar producto desde carrusel / cards del chat,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A409,consumer,Chatbot del restaurante,Abrir checkout desde CTAs del bot,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A410,consumer,Chatbot del restaurante,Decir “listo para pagar” o “quiero más” (close-sale),commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A411,consumer,Chatbot del restaurante,Abrir perfil / ficha del negocio,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A412,consumer,Chatbot del restaurante,Abrir hoja de teléfono / WhatsApp,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A413,consumer,Chatbot del restaurante,Ver horarios / métodos de pago en cards del chat,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A414,consumer,Chatbot del restaurante,Confirmar acciones de carrito propuestas por el bot,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A415,consumer,Chatbot del restaurante,Dar nombre y WhatsApp (onboarding suave),commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A416,consumer,Chatbot del restaurante,Reiniciar la conversación,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A417,consumer,Chatbot del restaurante,Desplazarse al final del hilo,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A418,consumer,Chatbot del restaurante,Abrir enlace de checkout / menú desde el chat,commerce_chatbot,web_commerce,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A419,consumer,Asistente descubrimiento /asistente,Abrir el asistente (o volver al inicio si está off),discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A420,consumer,Asistente descubrimiento /asistente,Enviar texto de antojo / búsqueda,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A421,consumer,Asistente descubrimiento /asistente,Pulsar chip “Cerca de mí” (GPS),discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A422,consumer,Asistente descubrimiento /asistente,Pulsar chip “Buscar”,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A423,consumer,Asistente descubrimiento /asistente,Pulsar chips de categoría / consulta rápida,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A424,consumer,Asistente descubrimiento /asistente,Elegir categoría del carrusel vertical,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A425,consumer,Asistente descubrimiento /asistente,Expandir “Ver todas las categorías”,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A426,consumer,Asistente descubrimiento /asistente,Enviar nota de voz,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A427,consumer,Asistente descubrimiento /asistente,Enviar foto de plato (análisis → búsqueda),discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A428,consumer,Asistente descubrimiento /asistente,Adjuntar archivo (el bot pide texto/voz/foto/ubicación),discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A429,consumer,Asistente descubrimiento /asistente,Compartir ubicación / escribir zona,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A430,consumer,Asistente descubrimiento /asistente,Deslizar tarjetas de restaurantes,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A431,consumer,Asistente descubrimiento /asistente,Abrir menú con “Ver menú”,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A432,consumer,Asistente descubrimiento /asistente,Pulsar “Pedir ahora” en platos destacados,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A433,consumer,Asistente descubrimiento /asistente,Expandir “Menús de restaurantes” / “Ver todos”,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A434,consumer,Asistente descubrimiento /asistente,Cargar más resultados,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A435,consumer,Asistente descubrimiento /asistente,Iniciar nueva conversación,discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A436,consumer,Asistente descubrimiento /asistente,Entrar con handoff WhatsApp (?h=) o seed (?q=/?zone=/?ref=),discovery,web_consumer,ui_only,1,solo_ui_flutter_web,true,pendiente,consumer
+A437,consumer,Seguimiento de pedidos,Abrir recibo / estado del pedido (polling en vivo),wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A438,consumer,Seguimiento de pedidos,"Ver resumen, totales, notas, contacto y repartidor",wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A439,consumer,Seguimiento de pedidos,Ir al menú del comercio desde el recibo,wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A440,consumer,Seguimiento de pedidos,Calificar el servicio (1–5 estrellas),wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A441,consumer,Seguimiento de pedidos,Cambiar / actualizar calificación,wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A442,consumer,Seguimiento de pedidos,Cancelar edición de calificación,wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A443,consumer,Seguimiento de pedidos,Cancelar el pedido (antes de aceptación) con motivo,wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A444,consumer,Seguimiento de pedidos,Confirmar cancelación o seguir con el pedido,wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A445,consumer,Seguimiento de pedidos,Confirmar que recibí el pedido (delivery delegado),wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A446,consumer,Seguimiento de pedidos,Repetir el pedido (precarga carrito),wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A447,consumer,Seguimiento de pedidos,Abrir WhatsApp del comercio sobre el pedido,wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A448,consumer,Seguimiento de pedidos,Consumir intents ?repeat=1 / ?rate=1 / #calificar / #repetir,wa_master,whatsapp,redirect,3,handoff_con_contexto,true,pendiente,consumer
+A449,consumer,Enlaces cortos,Seguir /o/[code] hacia seguimiento o invite de courier,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A450,consumer,Enlaces cortos,Abrir comprobantes públicos en /p/[code],wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A451,consumer,Enlaces cortos,Ver / ampliar / acercar-alejar comprobante,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A452,consumer,Enlaces cortos,Compartir comprobante,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A453,consumer,Enlaces cortos,Descargar comprobante,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A454,consumer,Enlaces cortos,Reintentar carga del comprobante,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A455,consumer,Enlaces cortos,Abrir PDF del comprobante,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A456,consumer,Enlaces cortos,Seguir /d/[code] al invite de delivery,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A457,consumer,Invite repartidor,Ver detalle del pedido e invitación,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A458,consumer,Invite repartidor,Actualizar / refrescar estado,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A459,consumer,Invite repartidor,Escribir nombre del repartidor,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A460,consumer,Invite repartidor,Aceptar el pedido,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A461,consumer,Invite repartidor,Marcar “Llegué al punto”,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A462,consumer,Invite repartidor,Copiar dirección de entrega,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A463,consumer,Invite repartidor,Abrir navegación Google Maps hacia el destino,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A464,consumer,Invite repartidor,Ver mapa comercio → destino,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A465,consumer,Invite repartidor,Llamar al comercio / al cliente,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A466,consumer,Invite repartidor,Abrir WhatsApp al comercio / al cliente,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A467,consumer,Invite repartidor,Seguir el enlace de tracking del pedido,wa_master,whatsapp,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A468,consumer,WhatsApp Master (central),Escribir al WA central para buscar comida / directorio / abiertos / delivery,wa_master,whatsapp,bot_capability,1,ok_determinista,true,verificada,"consumer,owner_1633,prospect"
+A469,consumer,WhatsApp Master (central),Compartir ubicación o foto al bot central,wa_master,whatsapp,bot_capability,1,ok_determinista_ubicacion_y_foto_turn,true,verificada,"consumer,owner_1633,prospect"
+A470,consumer,WhatsApp Master (central),Recibir y abrir enlace de menú /v/{slug},wa_master,whatsapp,bot_capability,1,ok_determinista,true,verificada,"consumer,owner_1633,prospect"
+A471,consumer,WhatsApp Master (central),Pedir / recibir handoff al asistente web /asistente?h=…,wa_master,whatsapp,bot_capability,1,ok_e2e_canje,true,verificada,"consumer,owner_1633,prospect"
+A472,consumer,WhatsApp Master (central),Canjear el código de handoff al abrir el asistente,wa_master,whatsapp,bot_capability,1,ok_e2e_canje_api_redeem,true,verificada,"consumer,owner_1633,prospect"
+A473,consumer,WhatsApp Master (central),Abrir enlaces cortos de pedido / calificación / repetición enviados por WA,wa_master,whatsapp,bot_capability,1,ok_h6a_shortlink_emit_redeem_dryrun,true,verificada,"consumer,owner_1633,prospect"
+A474,consumer,WhatsApp Master (central),Preguntar si un restaurante hace delivery y cuánto cobra hasta mi ubicación,wa_master,whatsapp,bot_capability,1,ok_determinista,true,verificada,"consumer,owner_1633,prospect"
+A475,consumer,WhatsApp Master (central),Enviar comprobante de pago / imagen al bot central,wa_master,whatsapp,bot_capability,1,capacidad_bot_faltante_o_parcial,true,pendiente,"consumer,owner_1633,prospect"
+A476,consumer,App Android,Descargar APK vía /api/app/android-download,wa_master,whatsapp,guided,3,guia_paso_a_paso,true,pendiente,"consumer,prospect"
+A477,consumer,App Android,Consultar metadata pública /api/app/android-release,wa_master,whatsapp,guided,3,guia_paso_a_paso,true,pendiente,"consumer,prospect"
+A478,consumer,Legal,Leer Política de privacidad,discovery,web_consumer,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A479,consumer,Legal,Cerrar / volver al inicio desde privacidad,discovery,web_consumer,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A480,consumer,Legal,Contactar soporte por correo desde la política,discovery,web_consumer,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A481,consumer,Legal,Leer Términos y condiciones,discovery,web_consumer,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A482,consumer,Legal,Contactar soporte por correo desde términos,discovery,web_consumer,web_only,3,guiar_a_web_sin_ejecutar,true,pendiente,consumer
+A483,consumer,Marketing / navegación,Abrir landing comercial (/ → /business),wa_master,whatsapp,guided,4,ok_h1_landing,true,verificada,prospect
+A484,consumer,Marketing / navegación,Ir a registrarse (CTA → app.elmenuxfa.com/?tab=register),wa_master,whatsapp,guided,4,ok_h1_register_url,true,verificada,prospect
+A485,consumer,Marketing / navegación,Ir a iniciar sesión / panel (app.elmenuxfa.com),wa_master,whatsapp,guided,4,ok_h1_panel_login,true,verificada,prospect
+A486,consumer,Marketing / navegación,Ir al panel si ya hay sesión (“Ir al panel”),wa_master,whatsapp,guided,4,pendiente,true,pendiente,prospect
+A487,consumer,Marketing / navegación,Contactar soporte por WhatsApp,wa_master,whatsapp,guided,4,ok_h1_soporte,true,verificada,prospect
+A488,consumer,Marketing / navegación,Pedir Kit Portamenú (enlace a /kit),wa_master,whatsapp,guided,4,ok_h1_kit_redirect,true,verificada,prospect
+A489,consumer,Marketing / navegación,Ver demo (#demo),wa_master,whatsapp,guided,4,pendiente,true,pendiente,prospect
+A490,consumer,Marketing / navegación,Abrir redes (Instagram / TikTok / Facebook),wa_master,whatsapp,guided,4,pendiente,true,pendiente,prospect
+A491,consumer,Marketing / navegación,Descargar APK Android,wa_master,whatsapp,guided,4,ok_h1_apk,true,verificada,prospect
+A492,consumer,Marketing / navegación,Abrir términos / privacidad,wa_master,whatsapp,guided,4,ok_h1_legal,true,verificada,prospect
+A493,consumer,Marketing / navegación,Volver a la landing desde el kit,wa_master,whatsapp,guided,4,pendiente,true,pendiente,prospect
+A494,consumer,Kit Portamenú /kit,Elegir cantidad de extras de portamenú,wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A495,consumer,Kit Portamenú /kit,"Completar datos de destinatario (nombre, teléfono, email, CI, estado, ciudad)",wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A496,consumer,Kit Portamenú /kit,Indicar oficina Zoom,wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A497,consumer,Kit Portamenú /kit,Copiar datos de pago al portapapeles,wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A498,consumer,Kit Portamenú /kit,Escribir referencia y monto declarado,wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A499,consumer,Kit Portamenú /kit,Adjuntar comprobante de pago (si hay extras),wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A500,consumer,Kit Portamenú /kit,Enviar pedido del kit,wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A501,consumer,Kit Portamenú /kit,Ver código/estado de pedido exitoso,wa_master,whatsapp,redirect,4,pendiente,true,pendiente,prospect
+A502,business,Asistente en host business,Abrir /asistente (rewrite → /asistente-negocio),business,web_business,bot_capability,4,ok_h5_asistente_auth_gate,true,verificada,"merchant,no_permission"
+A503,business,Asistente en host business,Chatear con el asistente de negocio (mismas intenciones del panel),business,web_business,bot_capability,4,ok_h5_asistente_authorized_chat,true,verificada,"merchant,no_permission"

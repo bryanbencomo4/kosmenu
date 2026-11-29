@@ -39,6 +39,8 @@ function fixture(name: string): unknown {
   return JSON.parse(readFileSync(path.join(FIXTURES, name), 'utf8'));
 }
 
+const FIXTURE_DIGITS = '584120000001';
+
 function testConfig(overrides: Partial<WaEntryConfig> = {}): WaEntryConfig {
   return {
     ...loadWaEntryConfig({
@@ -46,6 +48,10 @@ function testConfig(overrides: Partial<WaEntryConfig> = {}): WaEntryConfig {
       PLATFORM_WA_ROUTER: '1',
       PLATFORM_WA_ADAPTER: 'sim',
       PLATFORM_WA_WEBHOOK_SECRET: 'test-secret',
+      // Explicit allowlist required (no empty-list public fallback).
+      PLATFORM_WA_ALLOWLIST_DIGITS: FIXTURE_DIGITS,
+      PLATFORM_WA_ENFORCE_ALLOWLIST: '1',
+      PLATFORM_WA_AUTO_REPLY_DIGITS: FIXTURE_DIGITS,
     } as unknown as NodeJS.ProcessEnv),
     ...overrides,
   };

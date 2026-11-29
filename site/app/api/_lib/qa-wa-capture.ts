@@ -47,13 +47,48 @@ const SECRET_RE =
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 const PHONE_RE = /(?:\+?\d[\d\s().-]{7,}\d)/g;
 
-export function qaWaCaptureEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const on = ['1', 'true', 'yes'].includes((env.QA_WA_CAPTURE || '').trim().toLowerCase());
-  if (!on) return false;
-  // Fail closed on Production Vercel.
-  if ((env.VERCEL_ENV || '').trim().toLowerCase() === 'production') return false;
+function envFlag(env: NodeJS.ProcessEnv, name: string): boolean {
+  return ['1', 'true', 'yes'].includes((env[name] || '').trim().toLowerCase());
+}
+
+function parseDigitsList(raw: string): string[] {
+  return String(raw || '')
+    .split(/[,\s;]+/)
+    .map((d) => d.replace(/\D/g, ''))
+    .filter((d) => d.length >= 10);
+}
+
+/**
+ * Production test-only capture: QA_WA_CAPTURE=1 + QA_WA_PROD_TEST_CAPTURE=1
+ * and fromDigits must be in QA_WA_CAPTURE_DIGITS (fallback: PLATFORM_WA_ALLOWLIST_DIGITS).
+ * Never captures arbitrary customer traffic.
+ */
+export function qaWaProdTestCaptureAllowed(
+  fromDigits: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if ((env.VERCEL_ENV || '').trim().toLowerCase() !== 'production') return false;
+  if (!envFlag(env, 'QA_WA_CAPTURE') || !envFlag(env, 'QA_WA_PROD_TEST_CAPTURE')) return false;
+  const digits = String(fromDigits || '').replace(/\D/g, '');
+  if (!digits) return false;
+  const allow = parseDigitsList(
+    (env.QA_WA_CAPTURE_DIGITS || env.PLATFORM_WA_ALLOWLIST_DIGITS || '').trim(),
+  );
+  return allow.length > 0 && allow.includes(digits);
+}
+
+export function qaWaCaptureEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+  fromDigits?: string,
+): boolean {
+  if (!envFlag(env, 'QA_WA_CAPTURE')) return false;
+  const vercelEnv = (env.VERCEL_ENV || '').trim().toLowerCase();
+  if (vercelEnv === 'production') {
+    if (fromDigits == null) return envFlag(env, 'QA_WA_PROD_TEST_CAPTURE');
+    return qaWaProdTestCaptureAllowed(fromDigits, env);
+  }
   // Preview requires isolation; local/dev may use a capture dir without Vercel.
-  if ((env.VERCEL_ENV || '').trim().toLowerCase() === 'preview') {
+  if (vercelEnv === 'preview') {
     return isQaIsolationMode(env);
   }
   return true;
@@ -143,8 +178,9 @@ export function resolveQaWaCaptureDir(env: NodeJS.ProcessEnv = process.env): str
 export function writeQaWaCaptureLocal(
   turn: QaWaCaptureTurn,
   env: NodeJS.ProcessEnv = process.env,
+  fromDigitsForGate?: string,
 ): string | null {
-  if (!qaWaCaptureEnabled(env)) return null;
+  if (!qaWaCaptureEnabled(env, fromDigitsForGate)) return null;
   const dir = resolveQaWaCaptureDir(env);
   if (!dir) return null;
   const convDir = path.join(dir, turn.conversationId);
@@ -169,13 +205,16 @@ async function persistCaptureBestEffort(turn: QaWaCaptureTurn, env: NodeJS.Proce
       await captureStoreOverride.put(turn);
       return;
     }
-    const { qaWaCapturePersistAllowed, assertPreviewSupabaseForCaptures, createSupabaseQaWaCaptureStore } =
-      await import('./qa-wa-capture-store');
+    const {
+      qaWaCapturePersistAllowed,
+      assertSupabaseTargetForCaptures,
+      createSupabaseQaWaCaptureStore,
+    } = await import('./qa-wa-capture-store');
     if (!qaWaCapturePersistAllowed(env)) return;
     const url = (env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
     const key = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
     if (!url || !key) return;
-    assertPreviewSupabaseForCaptures(url, env);
+    assertSupabaseTargetForCaptures(url, env);
     // Dedicated client — do NOT use getServiceSupabaseClient (staging wraps readonly).
     const { createClient } = await import('@supabase/supabase-js');
     const client = createClient(url, key, {
@@ -196,9 +235,9 @@ export function tryCaptureQaWaTurn(
 ): string | null {
   try {
     const env = input.env || process.env;
-    if (!qaWaCaptureEnabled(env)) return null;
+    if (!qaWaCaptureEnabled(env, input.fromDigits)) return null;
     const turn = buildQaWaCapture(input);
-    const file = writeQaWaCaptureLocal(turn, env);
+    const file = writeQaWaCaptureLocal(turn, env, input.fromDigits);
     void persistCaptureBestEffort(turn, env);
     return file;
   } catch (err) {

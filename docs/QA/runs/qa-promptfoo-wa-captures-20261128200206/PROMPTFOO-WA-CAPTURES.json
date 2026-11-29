@@ -1,0 +1,18 @@
+{
+  "scenarioId": "PROMPTFOO-WA-CAPTURES",
+  "outcome": "pasó",
+  "finishedAt": "2026-11-28T20:02:12.271Z",
+  "checks": [
+    {
+      "name": "wa_master:cap_3f6e25be9da2422f",
+      "pass": true,
+      "evidence": "consumer.search tools=brain,compose All assertions passed"
+    }
+  ],
+  "notes": [
+    "WA capture → Promptfoo offline",
+    "pass=1 fail=0 total=1",
+    "geminiCalls=0"
+  ],
+  "msAvg": 5412
+}

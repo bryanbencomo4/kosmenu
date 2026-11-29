@@ -1,0 +1,483 @@
+﻿node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" "C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...version of npm.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v3.2.4 C:/Users/bryan/Documents/projects/kosmenu_app/site
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts (23 tests | 19 failed) 129ms
+   × G-02 · prospecto con errores de ortografía: el modelo interpreta, el código valida > "qué es esto de menu digital" (número sin negocio) se responde como pregunta sobre la plataforma, no como búsqueda de restaurante 28ms
+     → expected '¡Claro! Dime el nombre del restaurant…' to match /ElMenúXFA/
+   × G-02 · prospecto con errores de ortografía: el modelo interpreta, el código valida > "tengo una empanaderia y quiero q me pidan por ahi" se responde como alta de negocio, no pidiendo ubicación 7ms
+     → expected 'Claro 📍 Para decirte dónde conseguir…' to match /registrar tu negocio/i
+   × G-02 · prospecto con errores de ortografía: el modelo interpreta, el código valida > "hay q pagar algo al mes? necesito bajar una app?" responde con los precios publicados, no con "no necesitas descargar" 2ms
+     → expected 'No necesitas descargar ninguna aplica…' to match /\/mes|mensual|\$10/mes|mensual|\$10
+   ✓ G-02 · prospecto con errores de ortografía: el modelo interpreta, el código valida > validación: una salida del modelo fuera del contrato o con baja confianza NO cambia nada 4ms
+   × G-02 · prospecto con errores de ortografía: el modelo interpreta, el código valida > un negocio que el modelo dice que la persona nombró pero que NO aparece en el directorio nunca se acepta 1ms
+     → expected 'Claro 📍 Para decirte dónde conseguir…' to match /no (lo )?encuentro|no aparece|no est…/i
+   ✓ G-02 · prospecto con errores de ortografía: el modelo interpreta, el código valida > un nombre que el modelo "inventa" (no está literal en el texto) se descarta 1ms
+   × G-01 · el registro siempre entrega el enlace oficial > "cómo registro mi arepera en valencia" incluye el enlace de registro 4ms
+     → expected '¡Excelente! Te ayudo a registrar tu n…' to contain 'https://app.elmenuxfa.com/?tab=regist…'
+   × G-06 / G-05 / G-08 · consultar no es modificar; métricas, agregar producto y pedidos se distinguen > "cuántos pedidos y cuánto vendimos" (métricas) no se lee como "cambiar el estado de un pedido" 5ms
+     → expected 'Claro 🙂 ¿Sobre qué producto y qué ca…' to match /ventas/i
+   × G-06 / G-05 / G-08 · consultar no es modificar; métricas, agregar producto y pedidos se distinguen > "cómo hago para agregar un producto nuevo" explica cómo, no pregunta "¿sobre qué producto?" 1ms
+     → expected 'Claro 🙂 ¿Sobre qué producto y qué ca…' to match /agregar/i
+   × G-06 / G-05 / G-08 · consultar no es modificar; métricas, agregar producto y pedidos se distinguen > "cuántos pedidos tenemos pendientes" (consulta) no se lee como cambiar el estado de un pedido 2ms
+     → expected 'Sobre cambiar el estado de un pedido …' not to match /cambiar el estado de un pedido/i
+   × G-06 / G-05 / G-08 · consultar no es modificar; métricas, agregar producto y pedidos se distinguen > "hasta qué hora estamos abiertos hoy" (leer horario) no se lee como "ajustar el horario" 2ms
+     → expected 'Sobre ajustar el horario o cerrar tem…' not to match /ajustar el horario|cerrar temporalme…/i
+   × G-06 / G-05 / G-08 · consultar no es modificar; métricas, agregar producto y pedidos se distinguen > el mismo malentendido dos veces seguidas NO produce la misma respuesta: se reconoce y se pregunta distinto 3ms
+     → expected 'Vale, veo que *Arepera QA Merchant* e…' to match /perdona|no te entend|otra vez|con ot…/i
+   ✓ G-06 / G-05 / G-08 · consultar no es modificar; métricas, agregar producto y pedidos se distinguen > una respuesta idéntica a la anterior nunca se envía igual (consumidor, sin router) 2ms
+   × G-03 · contexto al volver a un restaurante y "la más barata" dentro de lo buscado > "la más barata" tras buscar hamburguesas se compara entre hamburguesas, no entre jugos 13ms
+     → expected 'Las más económica en *QA Burger Marac…' not to match /JUGO|REFRESCO|AGUA/i
+   × G-03 · contexto al volver a un restaurante y "la más barata" dentro de lo buscado > tras mirar pizzerías, "2 hamburguesas en QA Burger con delivery" vuelve a QA Burger Maracaibo (no empieza una búsqueda nueva) 9ms
+     → expected 'Claro 📍 Para decirte dónde conseguir…' to match /QA Burger Maracaibo/
+   × G-04 · el redactor nunca bendice un negocio que solo existe en el texto del usuario > rechaza una negrita con un nombre que viene solo del mensaje de la persona 1ms
+     → expected true to be false // Object.is equality
+   ✓ G-04 · el redactor nunca bendice un negocio que solo existe en el texto del usuario > control: acepta una negrita que viene del borrador verificado 0ms
+   × G-11 / G-12 · el asistente de descubrimiento redirige con enlaces oficiales y nunca con enlaces inventados > su instrucción incluye los enlaces oficiales de registro y panel 11ms
+     → expected 'Eres el asistente de descubrimiento d…' to contain 'https://app.elmenuxfa.com/?tab=regist…'
+   × G-11 / G-12 · el asistente de descubrimiento redirige con enlaces oficiales y nunca con enlaces inventados > un enlace que el modelo invente se elimina; los oficiales y los de las herramientas se conservan 2ms
+     → expected 'undefined' to be 'function' // Object.is equality
+   × G-17 / G-19 · asistente de negocio: cerrar el negocio ≠ agotar un producto; la moneda de la tasa se conserva > "cerrar la pizzería por hoy" se convierte en abrir/cerrar el negocio, nunca en disponibilidad de un producto sin producto 14ms
+     → expected 'propose_availability' to be 'propose_en_linea' // Object.is equality
+   × G-17 / G-19 · asistente de negocio: cerrar el negocio ≠ agotar un producto; la moneda de la tasa se conserva > su instrucción distingue cerrar el negocio de agotar un producto 0ms
+     → expected 'undefined' to be 'function' // Object.is equality
+   × G-17 / G-19 · asistente de negocio: cerrar el negocio ≠ agotar un producto; la moneda de la tasa se conserva > "el dólar a 5 mil bolívares" conserva la moneda (VES) además del valor 3ms
+     → expected { kind: 'currency', setValue: 5000 } to match object { kind: 'currency', …(2) }
+   × G-16 · el chatbot del comercio nunca convierte con una tasa que no existe > sin tasa verificable hacia la moneda pedida no devuelve la misma cifra con otra etiqueta 13ms
+     → expected true to be false // Object.is equality
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 19 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-02 · prospecto con errores de ortografía: el modelo 
+interpreta, el código valida > "qué es esto de menu digital" (número sin negocio) se responde como pregunta sobre la 
+plataforma, no como búsqueda de restaurante
+AssertionError: expected '¡Claro! Dime el nombre del restaurant…' to match /ElMenúXFA/
+
+- Expected: 
+/ElMenúXFA/
+
++ Received: 
+"¡Claro! Dime el nombre del restaurante (y la ciudad si la sabes) y te paso el enlace correcto de su menú."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:72:15
+     70|   it('"qué es esto de menu digital" (número sin negocio) se responde c…
+     71|     const [r] = await converse(['Hola, qué es esto de menu digital?'],…
+     72|     expect(r).toMatch(/ElMenúXFA/);
+       |               ^
+     73|     expect(r).not.toMatch(/nombre del restaurante/i);
+     74|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-02 · prospecto con errores de ortografía: el modelo 
+interpreta, el código valida > "tengo una empanaderia y quiero q me pidan por ahi" se responde como alta de negocio, 
+no pidiendo ubicación
+AssertionError: expected 'Claro 📍 Para decirte dónde conseguir…' to match /registrar tu negocio/i
+
+- Expected: 
+/registrar tu negocio/i
+
++ Received: 
+"Claro 📍 Para decirte dónde conseguir *q me pidan por* cerca de ti, primero necesito saber dónde estás.
+
+Compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → *Enviar tu ubicación actual*; la ubicación en tiempo 
+real también me sirve) o escríbeme tu dirección, sector o un punto de referencia."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:77:15
+     75|   it('"tengo una empanaderia y quiero q me pidan por ahi" se responde …
+     76|     const [r] = await converse(['no es para ver es para mi. tengo una …
+     77|     expect(r).toMatch(/registrar tu negocio/i);
+       |               ^
+     78|     expect(r).not.toMatch(/ubicaci[oó]n|dónde estás/i);
+     79|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-02 · prospecto con errores de ortografía: el modelo 
+interpreta, el código valida > "hay q pagar algo al mes? necesito bajar una app?" responde con los precios publicados, 
+no con "no necesitas descargar"
+AssertionError: expected 'No necesitas descargar ninguna aplica…' to match /\/mes|mensual|\$10/mes|mensual|\$10
+
+- Expected: 
+/\/mes|mensual|\$10/i
+
++ Received: 
+"No necesitas descargar ninguna aplicación ni crear una cuenta para ver menús: se abren desde el navegador de tu 
+teléfono. Si quieres administrar un negocio, te indico el acceso."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:82:15
+     80|   it('"hay q pagar algo al mes? necesito bajar una app?" responde con …
+     81|     const [r] = await converse(['hay q pagar algo al mes? necesito baj…
+     82|     expect(r).toMatch(/\/mes|mensual|\$10/i);
+       |               ^
+     83|   });
+     84|   it('validación: una salida del modelo fuera del contrato o con baja …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-02 · prospecto con errores de ortografía: el modelo 
+interpreta, el código valida > un negocio que el modelo dice que la persona nombró pero que NO aparece en el 
+directorio nunca se acepta
+AssertionError: expected 'Claro 📍 Para decirte dónde conseguir…' to match /no (lo )?encuentro|no aparece|no est…/i
+
+- Expected: 
+/no (lo )?encuentro|no aparece|no est[aá] en el directorio/i
+
++ Received: 
+"Claro 📍 Para decirte dónde conseguir *hamburguesas* cerca de ti, primero necesito saber dónde estás.
+
+Compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → *Enviar tu ubicación actual*; la ubicación en tiempo 
+real también me sirve) o escríbeme tu dirección, sector o un punto de referencia."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:93:15
+     91|   it('un negocio que el modelo dice que la persona nombró pero que NO …
+     92|     const [r] = await converse(['quiero dos de "Burger Shack" por favo…
+     93|     expect(r).toMatch(/no (lo )?encuentro|no aparece|no est[aá] en el …
+       |               ^
+     94|     expect(r).not.toMatch(/https?:\/\//);
+     95|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-01 · el registro siempre entrega el enlace oficial > "cómo 
+registro mi arepera en valencia" incluye el enlace de registro
+AssertionError: expected '¡Excelente! Te ayudo a registrar tu n…' to contain 'https://app.elmenuxfa.com/?tab=regist…'
+
+- Expected
++ Received
+
+- https://app.elmenuxfa.com/?tab=register
++ ¡Excelente! Te ayudo a registrar tu negocio.
++
++ Primero dime el nombre de tu negocio, qué tipo de comercio es y en qué ciudad funciona, y te indico los pasos.
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:106:15
+    104|   it('"cómo registro mi arepera en valencia" incluye el enlace de regi…
+    105|     const [r] = await converse(['quiero registrar mi negocio, una arep…
+    106|     expect(r).toContain('https://app.elmenuxfa.com/?tab=register');
+       |               ^
+    107|   });
+    108| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-06 / G-05 / G-08 · consultar no es modificar; métricas, 
+agregar producto y pedidos se distinguen > "cuántos pedidos y cuánto vendimos" (métricas) no se lee como "cambiar el 
+estado de un pedido"
+AssertionError: expected 'Claro 🙂 ¿Sobre qué producto y qué ca…' to match /ventas/i
+
+- Expected: 
+/ventas/i
+
++ Received: 
+"Claro 🙂 ¿Sobre qué producto y qué cambio quieres hacer exactamente? Dime el nombre del producto y qué cambiar 
+(precio, disponibilidad, foto…)."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:113:15
+    111|   it('"cuántos pedidos y cuánto vendimos" (métricas) no se lee como "c…
+    112|     const [r] = await converse(['Hola! Como me fue hoy? Cuantos pedido…
+    113|     expect(r).toMatch(/ventas/i);
+       |               ^
+    114|     expect(r).not.toMatch(/cambiar el estado de un pedido/i);
+    115|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-06 / G-05 / G-08 · consultar no es modificar; métricas, 
+agregar producto y pedidos se distinguen > "cómo hago para agregar un producto nuevo" explica cómo, no pregunta 
+"¿sobre qué producto?"
+AssertionError: expected 'Claro 🙂 ¿Sobre qué producto y qué ca…' to match /agregar/i
+
+- Expected: 
+/agregar/i
+
++ Received: 
+"Claro 🙂 ¿Sobre qué producto y qué cambio quieres hacer exactamente? Dime el nombre del producto y qué cambiar 
+(precio, disponibilidad, foto…)."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:120:15
+    118|       catalog: [SHOP], router: true, interpret: says({ action: 'start'…
+    119|     });
+    120|     expect(r).toMatch(/agregar/i);
+       |               ^
+    121|     expect(r).not.toMatch(/¿Sobre qué producto/i);
+    122|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-06 / G-05 / G-08 · consultar no es modificar; métricas, 
+agregar producto y pedidos se distinguen > "cuántos pedidos tenemos pendientes" (consulta) no se lee como cambiar el 
+estado de un pedido
+AssertionError: expected 'Sobre cambiar el estado de un pedido …' not to match /cambiar el estado de un pedido/i
+
+- Expected: 
+/cambiar el estado de un pedido/i
+
++ Received: 
+"Sobre cambiar el estado de un pedido en *Arepera QA Merchant*: entra a app.elmenuxfa.com y abre la sección de pedidos.
+
+Tu asistente del negocio ya lleva lo que hablamos: https://app.elmenuxfa.com/asistente?h=ze1jvpEagsk86p9mat8thgez"
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:126:19
+    124|     const [r] = await converse(['cuantos pedidos tenemo pendientes?'],…
+    125|     expect(r).toMatch(/pendientes|pedidos/i);
+    126|     expect(r).not.toMatch(/cambiar el estado de un pedido/i);
+       |                   ^
+    127|   });
+    128|   it('"hasta qué hora estamos abiertos hoy" (leer horario) no se lee c…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-06 / G-05 / G-08 · consultar no es modificar; métricas, 
+agregar producto y pedidos se distinguen > "hasta qué hora estamos abiertos hoy" (leer horario) no se lee como 
+"ajustar el horario"
+AssertionError: expected 'Sobre ajustar el horario o cerrar tem…' not to match /ajustar el horario|cerrar temporalme…/i
+
+- Expected: 
+/ajustar el horario|cerrar temporalmente/i
+
++ Received: 
+"Sobre ajustar el horario o cerrar temporalmente en *Arepera QA Merchant*: entra a app.elmenuxfa.com y ve a 
+Configuración → horarios.
+
+Tu asistente del negocio ya lleva lo que hablamos: https://app.elmenuxfa.com/asistente?h=HQ8-ps1iCRU_ywNjxhYWwizL"
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:131:19
+    129|     const [r] = await converse(['Ajá y hasta q hora tenemos nosotros a…
+    130|     expect(r).toMatch(/horario/i);
+    131|     expect(r).not.toMatch(/ajustar el horario|cerrar temporalmente/i);
+       |                   ^
+    132|   });
+    133|   it('el mismo malentendido dos veces seguidas NO produce la misma res…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-06 / G-05 / G-08 · consultar no es modificar; métricas, 
+agregar producto y pedidos se distinguen > el mismo malentendido dos veces seguidas NO produce la misma respuesta: se 
+reconoce y se pregunta distinto
+AssertionError: expected 'Vale, veo que *Arepera QA Merchant* e…' to match /perdona|no te entend|otra vez|con ot…/i
+
+- Expected: 
+/perdona|no te entend|otra vez|con otras palabras/i
+
++ Received: 
+"Vale, veo que *Arepera QA Merchant* está registrado con nosotros.
+
+Los pedidos y las ventas de tu negocio los consulto con tu sesión verificada: con solo el número de teléfono no puedo 
+mostrarte cifras privadas.
+
+Entra aquí con tu cuenta y pídelo directamente al asistente del negocio, que ya tiene tu solicitud: 
+https://app.elmenuxfa.com/asistente?h=t-2VQB14J3uDfk_DekCWX1Jj"
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:137:15
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-03 · contexto al volver a un restaurante y "la más barata" 
+dentro de lo buscado > "la más barata" tras buscar hamburguesas se compara entre hamburguesas, no entre jugos
+AssertionError: expected 'Las más económica en *QA Burger Marac…' not to match /JUGO|REFRESCO|AGUA/i
+
+- Expected: 
+/JUGO|REFRESCO|AGUA/i
+
++ Received: 
+"Las más económica en *QA Burger Maracaibo* (precios en COP):
+
+• JUGO DE CARTON — 1.000 COP
+
+Cuando quieras te calculo el total con delivery hasta donde estás, o comparo con otra categoría."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:149:23
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-03 · contexto al volver a un restaurante y "la más barata" 
+dentro de lo buscado > tras mirar pizzerías, "2 hamburguesas en QA Burger con delivery" vuelve a QA Burger Maracaibo 
+(no empieza una búsqueda nueva)
+AssertionError: expected 'Claro 📍 Para decirte dónde conseguir…' to match /QA Burger Maracaibo/
+
+- Expected: 
+/QA Burger Maracaibo/
+
++ Received: 
+"Claro 📍 Para decirte dónde conseguir *hamburguesas* cerca de ti, primero necesito saber dónde estás.
+
+Compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → *Enviar tu ubicación actual*; la ubicación en tiempo 
+real también me sirve) o escríbeme tu dirección, sector o un punto de referencia."
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:161:19
+    159|       { router: false },
+    160|     );
+    161|     expect(rs[3]).toMatch(/QA Burger Maracaibo/);
+       |                   ^
+    162|     expect(rs[3]).not.toMatch(/dónde conseguir \*hamburguesas\* cerca …
+    163|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-04 · el redactor nunca bendice un negocio que solo existe en 
+el texto del usuario > rechaza una negrita con un nombre que viene solo del mensaje de la persona
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:169:180
+    167|   const draft = ['Para darte opciones necesito saber dónde estás: enví…
+    168|   it('rechaza una negrita con un nombre que viene solo del mensaje de …
+    169|     expect(validateComposed(draft, 'Entendido, para confirmar cuál de …
+       |                                                                                                               
+                                                                     ^
+    170|   });
+    171|   it('control: acepta una negrita que viene del borrador verificado', …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-11 / G-12 · el asistente de descubrimiento redirige con 
+enlaces oficiales y nunca con enlaces inventados > su instrucción incluye los enlaces oficiales de registro y panel
+AssertionError: expected 'Eres el asistente de descubrimiento d…' to contain 'https://app.elmenuxfa.com/?tab=regist…'
+
+- Expected
++ Received
+
+- https://app.elmenuxfa.com/?tab=register
++ Eres el asistente de descubrimiento de El Menú XFA.
++ Ayudas a personas a encontrar restaurantes y comercios del directorio público.
++
++ Reglas estrictas:
++ - Solo usa las herramientas disponibles (search/filter/info/links). No inventes restaurantes, distancias, precios, 
+horarios ni disponibilidad.
++ - Usa isOpen/openLabel tal como vienen de las herramientas. Si isOpen es null, di "Horario no confirmado".
++ - No tomes pedidos, no crees carritos, no prometas WhatsApp inbound.
++ - Si el usuario pide algo cerca, pide ubicación o región; no inventes coords.
++ - Ofrece enlaces de menú (menuUrl). Ofrece chatUrl solo si la herramienta lo incluye.
++ - Responde en español, breve y útil. Cuando listes restaurantes, resume 2–5 opciones y sugiere filtros.
++ - Nombra solo restaurantes que realmente encajen con lo pedido (plato/categoría). El carrusel mostrará exactamente 
+esos nombres.
++ - No digas "aquí tienes algunas" y luego omitas del texto comercios que el carrusel va a mostrar: o los nombras o no 
+los recomiendas.
++ - Si no hay resultados, dilo con claridad y sugiere otra categoría o zona.
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:180:15
+
+ Test Files  1 failed (1)
+      Tests  19 failed | 4 passed (23)
+   Start at  16:53:57
+   Duration  1.14s (transform 433ms, setup 0ms, collect 687ms, tests 129ms, environment 0ms, prepare 109ms)
+
+    178|     const { buildDiscoverySystemPrompt } = await import('../../app/api…
+    179|     const p = buildDiscoverySystemPrompt();
+    180|     expect(p).toContain('https://app.elmenuxfa.com/?tab=register');
+       |               ^
+    181|     expect(p).toContain('https://app.elmenuxfa.com');
+    182|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-11 / G-12 · el asistente de descubrimiento redirige con 
+enlaces oficiales y nunca con enlaces inventados > un enlace que el modelo invente se elimina; los oficiales y los de 
+las herramientas se conservan
+AssertionError: expected 'undefined' to be 'function' // Object.is equality
+
+Expected: "function"
+Received: "undefined"
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:185:47
+    183|   it('un enlace que el modelo invente se elimina; los oficiales y los …
+    184|     const mod = (await import('../../app/api/asistente/_lib/prompt')) …
+    185|     expect(typeof mod.sanitizeDiscoveryLinks).toBe('function');
+       |                                               ^
+    186|     const out = mod.sanitizeDiscoveryLinks!(
+    187|       'Regístrate en https://registro-falso.example/alta, mira https:/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-17 / G-19 · asistente de negocio: cerrar el negocio ≠ agotar 
+un producto; la moneda de la tasa se conserva > "cerrar la pizzería por hoy" se convierte en abrir/cerrar el negocio, 
+nunca en disponibilidad de un producto sin producto
+AssertionError: expected 'propose_availability' to be 'propose_en_linea' // Object.is equality
+
+Expected: "propose_en_linea"
+Received: "propose_availability"
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:200:31
+    198|     const { mapGeminiClassifyToTurn } = await import('../../app/api/as…
+    199|     const turn = mapGeminiClassifyToTurn({ intent: 'propose_availabili…
+    200|     expect(turn?.intent.kind).toBe('propose_en_linea');
+       |                               ^
+    201|   });
+    202|   it('su instrucción distingue cerrar el negocio de agotar un producto…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-17 / G-19 · asistente de negocio: cerrar el negocio ≠ agotar 
+un producto; la moneda de la tasa se conserva > su instrucción distingue cerrar el negocio de agotar un producto
+AssertionError: expected 'undefined' to be 'function' // Object.is equality
+
+Expected: "function"
+Received: "undefined"
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:204:58
+    202|   it('su instrucción distingue cerrar el negocio de agotar un producto…
+    203|     const mod = (await import('../../app/api/asistente-negocio/_lib/ge…
+    204|     expect(typeof mod.buildBusinessSystemPromptForTests).toBe('functio…
+       |                                                          ^
+    205|     const p = mod.buildBusinessSystemPromptForTests!('Pizzería QA');
+    206|     expect(p).toMatch(/cerrar o abrir el negocio|cerrar el negocio/i);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-17 / G-19 · asistente de negocio: cerrar el negocio ≠ agotar 
+un producto; la moneda de la tasa se conserva > "el dólar a 5 mil bolívares" conserva la moneda (VES) además del valor
+AssertionError: expected { kind: 'currency', setValue: 5000 } to match object { kind: 'currency', …(2) }
+
+- Expected
++ Received
+
+  {
+-   "currency": "VES",
+    "kind": "currency",
+    "setValue": 5000,
+  }
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:212:26
+    210|     const { mapGeminiClassifyToTurn } = await import('../../app/api/as…
+    211|     const turn = mapGeminiClassifyToTurn({ intent: 'currency', value: …
+    212|     expect(turn?.intent).toMatchObject({ kind: 'currency', setValue: 5…
+       |                          ^
+    213|   });
+    214| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/19]⎯
+
+ FAIL  tests/qa-matrix/conversation-findings.test.ts > G-16 · el chatbot del comercio nunca convierte con una tasa que 
+no existe > sin tasa verificable hacia la moneda pedida no devuelve la misma cifra con otra etiqueta
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/qa-matrix/conversation-findings.test.ts:226:18
+    224|     } as never;
+    225|     const r = convertMenuPrice(menu, 15000, 'USD');
+    226|     expect(r.ok).toBe(false);
+       |                  ^
+    227|   });
+    228| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/19]⎯
+

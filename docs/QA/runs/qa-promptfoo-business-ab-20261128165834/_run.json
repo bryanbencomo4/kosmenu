@@ -1,0 +1,8 @@
+{
+  "runId": "qa-promptfoo-business-ab-20261128165834",
+  "startedAt": "2026-11-28T16:59:04.201Z",
+  "matrixSha": "promptfoo-bridge",
+  "kind": "promptfoo-business",
+  "incrementsVerificadas": false,
+  "automationLevel": "2.5-promptfoo"
+}

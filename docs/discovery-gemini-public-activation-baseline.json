@@ -1,0 +1,21 @@
+{
+  "snappedAt": "2026-11-23T19:00:27.743Z",
+  "discovery": [
+    {
+      "period_month": "2026-11",
+      "requests": 5,
+      "tokens_input": 9212,
+      "tokens_output": 571,
+      "estimated_cost": 0.0011496
+    }
+  ],
+  "chatbot": [
+    {
+      "period_month": "2026-11",
+      "requests": 111,
+      "tokens_input": 725390,
+      "tokens_output": 6457
+    }
+  ],
+  "pedidos": 376
+}

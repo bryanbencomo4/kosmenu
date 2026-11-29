@@ -1,0 +1,92 @@
+{
+  "scenarioId": "PROMPTFOO-BUSINESS",
+  "outcome": "falló",
+  "finishedAt": "2026-11-28T16:57:28.886Z",
+  "checks": [
+    {
+      "name": "G-17:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-17:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-18:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-18:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-18:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-19:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-19:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-20:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-20:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "G-20:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "H6B-G1:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "H6B-G1:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "H6C-G1:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "H6C-G1:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "H6C-G1:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    },
+    {
+      "name": "H6C-G1:production-classifier",
+      "pass": false,
+      "evidence": " TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections ("
+    }
+  ],
+  "notes": [
+    "Promptfoo pilot — no incrementa verificadas",
+    "pass=0 fail=16 total=16"
+  ],
+  "msAvg": 38312
+}

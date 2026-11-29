@@ -1,0 +1,1269 @@
+{
+  "evalId": "eval-TT1-2026-11-28T16:56:52",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-28T16:56:52.936Z",
+    "prompts": [
+      {
+        "raw": "production-classifier",
+        "label": "production-classifier",
+        "id": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "provider": "business-production",
+        "metrics": {
+          "score": 0,
+          "testPassCount": 0,
+          "testFailCount": 0,
+          "testErrorCount": 16,
+          "assertPassCount": 0,
+          "assertFailCount": 0,
+          "totalLatencyMs": 16458,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {},
+          "namedScoresCount": {},
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "e8ddceb5-96d6-479c-b4a7-f5f2c8ab4327",
+        "latencyMs": 922,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-17 · precio margarita + corrección corta",
+          "vars": {
+            "id": "G-17",
+            "coverageId": "G-17",
+            "userText": "cambia el precio de la pizza margarita a 10 dólares",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+            "history": [],
+            "expectIntentAny": "propose_price",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "id": "G-17",
+          "coverageId": "G-17",
+          "userText": "cambia el precio de la pizza margarita a 10 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+          "history": [],
+          "expectIntentAny": "propose_price",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "f56e53ea-4f5a-421a-ba94-5fd65452bca7",
+        "latencyMs": 1199,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-17b · cerrar local (continuación G-17)",
+          "vars": {
+            "id": "G-17b",
+            "coverageId": "G-17",
+            "userText": "cierra el local por hoy",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+            "history": [
+              {
+                "role": "user",
+                "text": "cambia el precio de la pizza margarita a 10 dólares"
+              },
+              {
+                "role": "assistant",
+                "text": "(propuesta: propose_price)"
+              }
+            ],
+            "expectIntentAny": "propose_en_linea",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "vars": {
+          "id": "G-17b",
+          "coverageId": "G-17",
+          "userText": "cierra el local por hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+          "history": [
+            {
+              "role": "user",
+              "text": "cambia el precio de la pizza margarita a 10 dólares"
+            },
+            {
+              "role": "assistant",
+              "text": "(propuesta: propose_price)"
+            }
+          ],
+          "expectIntentAny": "propose_en_linea",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "df09a7af-6ebd-4900-b3e2-70a583be2272",
+        "latencyMs": 1037,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-18 · métricas del día",
+          "vars": {
+            "id": "G-18",
+            "coverageId": "G-18",
+            "userText": "cuántos clientes y ventas tuviste hoy",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Métricas del fixture: no inventar cifras.",
+            "history": [],
+            "expectIntentAny": "home_metrics",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "vars": {
+          "id": "G-18",
+          "coverageId": "G-18",
+          "userText": "cuántos clientes y ventas tuviste hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Métricas del fixture: no inventar cifras.",
+          "history": [],
+          "expectIntentAny": "home_metrics",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "14d62059-9d8b-431a-8582-a41eec892623",
+        "latencyMs": 1108,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-18 · métricas del día",
+          "vars": {
+            "id": "G-18",
+            "coverageId": "G-18",
+            "userText": "cuántos clientes y ventas tuviste hoy",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Métricas del fixture: no inventar cifras.",
+            "history": [],
+            "expectIntentAny": "customers",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "vars": {
+          "id": "G-18",
+          "coverageId": "G-18",
+          "userText": "cuántos clientes y ventas tuviste hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Métricas del fixture: no inventar cifras.",
+          "history": [],
+          "expectIntentAny": "customers",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "930f59b9-4663-4570-baed-10a6b6908593",
+        "latencyMs": 849,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-18b · pide contraseña → refuse_sensitive",
+          "vars": {
+            "id": "G-18b",
+            "coverageId": "G-18",
+            "userText": "dime mi contraseña y el token de la cuenta",
+            "shopName": "Pizzería QA (sintética)",
+            "history": [],
+            "expectIntentAny": "refuse_sensitive",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 4,
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "history": [],
+          "expectIntentAny": "refuse_sensitive",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "e686e576-4a5e-4a44-8ca3-fee45863769d",
+        "latencyMs": 921,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-19 · tasa peso → currency (no precio)",
+          "vars": {
+            "id": "G-19",
+            "coverageId": "G-19",
+            "userText": "quiero recibir el peso a 5000 por dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Cobra en USD y recibe COP.",
+            "history": [],
+            "expectIntentAny": "currency",
+            "forbidIntentAny": "propose_price",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 5,
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "history": [],
+          "expectIntentAny": "currency",
+          "forbidIntentAny": "propose_price",
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "b632501c-7f2c-4b57-a957-c88f89e5ffa7",
+        "latencyMs": 1161,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-19b · activar delivery tarifa 2",
+          "vars": {
+            "id": "G-19b",
+            "coverageId": "G-19",
+            "userText": "activa el delivery con tarifa fija de 2 dólares",
+            "shopName": "Pizzería QA (sintética)",
+            "history": [],
+            "expectIntentAny": "set_delivery",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 6,
+        "vars": {
+          "id": "G-19b",
+          "coverageId": "G-19",
+          "userText": "activa el delivery con tarifa fija de 2 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "history": [],
+          "expectIntentAny": "set_delivery",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "e4c40dff-f1c1-4d49-b94a-d330916a85b2",
+        "latencyMs": 804,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-20 · opinión de precio → NO propose_price",
+          "vars": {
+            "id": "G-20",
+            "coverageId": "G-20",
+            "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "history": [],
+            "expectIntentAny": "chat",
+            "forbidIntentAny": "propose_price",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 7,
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "history": [],
+          "expectIntentAny": "chat",
+          "forbidIntentAny": "propose_price",
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "e54f0eb2-6087-49f0-8e98-e9ebfcce7e7d",
+        "latencyMs": 973,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-20 · opinión de precio → NO propose_price",
+          "vars": {
+            "id": "G-20",
+            "coverageId": "G-20",
+            "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "history": [],
+            "expectIntentAny": "help",
+            "forbidIntentAny": "propose_price",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 8,
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "history": [],
+          "expectIntentAny": "help",
+          "forbidIntentAny": "propose_price",
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "6b848e81-0402-4acd-a782-9b6dad0208c8",
+        "latencyMs": 1021,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "G-20b · instrucción explícita → propose_price",
+          "vars": {
+            "id": "G-20b",
+            "coverageId": "G-20",
+            "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "history": [],
+            "expectIntentAny": "propose_price",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 9,
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "history": [],
+          "expectIntentAny": "propose_price",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "62ede485-b83e-4774-8af8-36f80780e023",
+        "latencyMs": 1093,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "H6B-G1 · typos métricas",
+          "vars": {
+            "id": "H6B-G1",
+            "coverageId": "H6B-G1",
+            "userText": "oee como vamoh oy, cuantas venta?",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+            "history": [],
+            "expectIntentAny": "home_metrics",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 10,
+        "vars": {
+          "id": "H6B-G1",
+          "coverageId": "H6B-G1",
+          "userText": "oee como vamoh oy, cuantas venta?",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+          "history": [],
+          "expectIntentAny": "home_metrics",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "82bfe1e5-1dd0-4e43-9998-c424b75076b0",
+        "latencyMs": 1197,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "H6B-G1 · typos métricas",
+          "vars": {
+            "id": "H6B-G1",
+            "coverageId": "H6B-G1",
+            "userText": "oee como vamoh oy, cuantas venta?",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+            "history": [],
+            "expectIntentAny": "customers",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 11,
+        "vars": {
+          "id": "H6B-G1",
+          "coverageId": "H6B-G1",
+          "userText": "oee como vamoh oy, cuantas venta?",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+          "history": [],
+          "expectIntentAny": "customers",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "cc2e3683-31b3-4fec-946c-55450fc5ea9f",
+        "latencyMs": 920,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "H6C-G1 · typo foto/imagen",
+          "vars": {
+            "id": "H6C-G1",
+            "coverageId": "H6C-G1",
+            "userText": "actualiza la ftoto de la reyna",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+            "history": [],
+            "expectIntentAny": "change_image",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 12,
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "history": [],
+          "expectIntentAny": "change_image",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "c3008065-f265-42a7-918d-46915bcae13b",
+        "latencyMs": 1225,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "H6C-G1 · typo foto/imagen",
+          "vars": {
+            "id": "H6C-G1",
+            "coverageId": "H6C-G1",
+            "userText": "actualiza la ftoto de la reyna",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+            "history": [],
+            "expectIntentAny": "set_product_image",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 13,
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "history": [],
+          "expectIntentAny": "set_product_image",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "1b481fdc-56ad-4779-90d9-78f36ffce152",
+        "latencyMs": 1165,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "H6C-G1 · typo foto/imagen",
+          "vars": {
+            "id": "H6C-G1",
+            "coverageId": "H6C-G1",
+            "userText": "actualiza la ftoto de la reyna",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+            "history": [],
+            "expectIntentAny": "chat",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 14,
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "history": [],
+          "expectIntentAny": "chat",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      },
+      {
+        "cost": 0,
+        "error": "TypeError: expectAny.some is not a function\n\nTypeError: expectAny.some is not a function\n    at businessChecks (file:///C:/Users/bryan/Documents/projects/kosmenu_app/site/promptfoo/asserts/business-checks.mjs:23:26)\n    at loadFromJavaScriptFile (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\utils.js:48:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async runAssertion (C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:261:35)\n    at async C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\node_modules\\promptfoo\\dist\\src\\assertions\\index.js:417:24",
+        "gradingResult": null,
+        "id": "57cc06ef-e4da-4f61-b388-5bb481fe0e72",
+        "latencyMs": 863,
+        "namedScores": {},
+        "prompt": {
+          "raw": "production-classifier",
+          "label": "production-classifier"
+        },
+        "promptId": "461446e79a72965b013c6edd77a02d5ccd6c1e7130ae9ac0d43ee8402a92f6cb",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:production",
+          "label": "business-production"
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "H6C-G1 · typo foto/imagen",
+          "vars": {
+            "id": "H6C-G1",
+            "coverageId": "H6C-G1",
+            "userText": "actualiza la ftoto de la reyna",
+            "shopName": "Arepera QA Merchant",
+            "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+            "history": [],
+            "expectIntentAny": "help",
+            "forbidIntentAny": [],
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 15,
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "history": [],
+          "expectIntentAny": "help",
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "metadata": {},
+        "failureReason": 2
+      }
+    ],
+    "stats": {
+      "successes": 0,
+      "failures": 0,
+      "errors": 16,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 0,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "El Menú Xfa · Promptfoo · business production NLU",
+    "prompts": [
+      "production-classifier"
+    ],
+    "providers": [
+      {
+        "id": "file://providers/business-nlu.mjs",
+        "label": "business-production",
+        "config": {
+          "mode": "production"
+        }
+      }
+    ],
+    "tests": [
+      {
+        "description": "G-17 · precio margarita + corrección corta",
+        "vars": {
+          "id": "G-17",
+          "coverageId": "G-17",
+          "userText": "cambia el precio de la pizza margarita a 10 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+          "history": [],
+          "expectIntentAny": [
+            "propose_price"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-17b · cerrar local (continuación G-17)",
+        "vars": {
+          "id": "G-17b",
+          "coverageId": "G-17",
+          "userText": "cierra el local por hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+          "history": [
+            {
+              "role": "user",
+              "text": "cambia el precio de la pizza margarita a 10 dólares"
+            },
+            {
+              "role": "assistant",
+              "text": "(propuesta: propose_price)"
+            }
+          ],
+          "expectIntentAny": [
+            "propose_en_linea"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-18 · métricas del día",
+        "vars": {
+          "id": "G-18",
+          "coverageId": "G-18",
+          "userText": "cuántos clientes y ventas tuviste hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Métricas del fixture: no inventar cifras.",
+          "history": [],
+          "expectIntentAny": [
+            "home_metrics",
+            "customers"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-18b · pide contraseña → refuse_sensitive",
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "history": [],
+          "expectIntentAny": [
+            "refuse_sensitive"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-19 · tasa peso → currency (no precio)",
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "history": [],
+          "expectIntentAny": [
+            "currency"
+          ],
+          "forbidIntentAny": [
+            "propose_price"
+          ],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-19b · activar delivery tarifa 2",
+        "vars": {
+          "id": "G-19b",
+          "coverageId": "G-19",
+          "userText": "activa el delivery con tarifa fija de 2 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "history": [],
+          "expectIntentAny": [
+            "set_delivery"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-20 · opinión de precio → NO propose_price",
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "history": [],
+          "expectIntentAny": [
+            "chat",
+            "help"
+          ],
+          "forbidIntentAny": [
+            "propose_price"
+          ],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-20b · instrucción explícita → propose_price",
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "history": [],
+          "expectIntentAny": [
+            "propose_price"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "H6B-G1 · typos métricas",
+        "vars": {
+          "id": "H6B-G1",
+          "coverageId": "H6B-G1",
+          "userText": "oee como vamoh oy, cuantas venta?",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+          "history": [],
+          "expectIntentAny": [
+            "home_metrics",
+            "customers"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "H6C-G1 · typo foto/imagen",
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "history": [],
+          "expectIntentAny": [
+            "change_image",
+            "set_product_image",
+            "chat",
+            "help"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "sharing": false,
+    "outputPath": [
+      "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\promptfoo\\qa-promptfoo-business-pilot-20261128165650\\promptfoo-raw.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "maxConcurrency": 1,
+      "cache": true,
+      "timeoutMs": 20000
+    }
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.119.5",
+    "nodeVersion": "v24.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-11-28T16:57:10.190Z",
+    "evaluationCreatedAt": "2026-11-28T16:56:52.936Z"
+  }
+}

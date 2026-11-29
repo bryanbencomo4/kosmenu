@@ -1,0 +1,62 @@
+{
+  "scenarioId": "PROMPTFOO-BUSINESS",
+  "outcome": "pasó",
+  "finishedAt": "2026-11-28T16:58:27.392Z",
+  "checks": [
+    {
+      "name": "G-17:production-classifier",
+      "pass": true,
+      "evidence": "propose_price All assertions passed"
+    },
+    {
+      "name": "G-17:production-classifier",
+      "pass": true,
+      "evidence": "propose_en_linea All assertions passed"
+    },
+    {
+      "name": "G-18:production-classifier",
+      "pass": true,
+      "evidence": "home_metrics All assertions passed"
+    },
+    {
+      "name": "G-18:production-classifier",
+      "pass": true,
+      "evidence": "refuse_sensitive All assertions passed"
+    },
+    {
+      "name": "G-19:production-classifier",
+      "pass": true,
+      "evidence": "currency All assertions passed"
+    },
+    {
+      "name": "G-19:production-classifier",
+      "pass": true,
+      "evidence": "set_delivery All assertions passed"
+    },
+    {
+      "name": "G-20:production-classifier",
+      "pass": true,
+      "evidence": "chat All assertions passed"
+    },
+    {
+      "name": "G-20:production-classifier",
+      "pass": true,
+      "evidence": "propose_price All assertions passed"
+    },
+    {
+      "name": "H6B-G1:production-classifier",
+      "pass": true,
+      "evidence": "home_metrics All assertions passed"
+    },
+    {
+      "name": "H6C-G1:production-classifier",
+      "pass": true,
+      "evidence": "change_image All assertions passed"
+    }
+  ],
+  "notes": [
+    "Promptfoo pilot — no incrementa verificadas",
+    "pass=10 fail=0 total=10"
+  ],
+  "msAvg": 32219
+}

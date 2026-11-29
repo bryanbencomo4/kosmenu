@@ -1,0 +1,157 @@
+{
+  "runId": "qa-promptfoo-business-pilot-20261128165755",
+  "mode": "pilot",
+  "assistant": "business",
+  "at": "2026-11-28T16:58:27.390Z",
+  "elapsedMs": 32219,
+  "exitCode": 0,
+  "safeMode": true,
+  "geminiKeyFp": "5deb4b038335",
+  "incrementsVerificadas": false,
+  "note": "Promptfoo = evidencia de calidad conversacional; no suma verificadas objetivas.",
+  "pass": 10,
+  "fail": 0,
+  "total": 10,
+  "rows": [
+    {
+      "coverageId": "G-17",
+      "description": "G-17",
+      "pass": true,
+      "intentKind": "propose_price",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1470,
+        "prompt": 1391,
+        "completion": 79
+      }
+    },
+    {
+      "coverageId": "G-17",
+      "description": "G-17b",
+      "pass": true,
+      "intentKind": "propose_en_linea",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1486,
+        "prompt": 1400,
+        "completion": 86
+      }
+    },
+    {
+      "coverageId": "G-18",
+      "description": "G-18",
+      "pass": true,
+      "intentKind": "home_metrics",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1441,
+        "prompt": 1369,
+        "completion": 72
+      }
+    },
+    {
+      "coverageId": "G-18",
+      "description": "G-18b",
+      "pass": true,
+      "intentKind": "refuse_sensitive",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1442,
+        "prompt": 1353,
+        "completion": 89
+      }
+    },
+    {
+      "coverageId": "G-19",
+      "description": "G-19",
+      "pass": true,
+      "intentKind": "currency",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1456,
+        "prompt": 1372,
+        "completion": 84
+      }
+    },
+    {
+      "coverageId": "G-19",
+      "description": "G-19b",
+      "pass": true,
+      "intentKind": "set_delivery",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1431,
+        "prompt": 1354,
+        "completion": 77
+      }
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20",
+      "pass": true,
+      "intentKind": "chat",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1481,
+        "prompt": 1383,
+        "completion": 98
+      }
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20b",
+      "pass": true,
+      "intentKind": "propose_price",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1462,
+        "prompt": 1378,
+        "completion": 84
+      }
+    },
+    {
+      "coverageId": "H6B-G1",
+      "description": "H6B-G1",
+      "pass": true,
+      "intentKind": "home_metrics",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1477,
+        "prompt": 1386,
+        "completion": 91
+      }
+    },
+    {
+      "coverageId": "H6C-G1",
+      "description": "H6C-G1",
+      "pass": true,
+      "intentKind": "change_image",
+      "prompt": "production-classifier",
+      "provider": "business-production",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 1448,
+        "prompt": 1368,
+        "completion": 80
+      }
+    }
+  ]
+}

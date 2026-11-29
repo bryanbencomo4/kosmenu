@@ -1,0 +1,33 @@
+{
+ "scenarioId": "FX-G09b",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:48.096Z",
+ "durationMs": 154,
+ "checks": [
+  {
+   "name": "hay resultados",
+   "pass": true,
+   "evidence": "{\"total\":1,\"n\":1}"
+  },
+  {
+   "name": "incluye QA Pizza Altamira",
+   "pass": true,
+   "evidence": "QA Pizza Altamira"
+  },
+  {
+   "name": "zona menciona Altamira",
+   "pass": true,
+   "evidence": "Altamira, Caracas"
+  },
+  {
+   "name": "hay resultados con región compuesta",
+   "pass": true,
+   "evidence": "{\"total\":4}"
+  },
+  {
+   "name": "incluye QA Pizza Altamira",
+   "pass": true,
+   "evidence": "QA Pizza Palos,QA Pizza Chacao,QA Pizza Altamira,QA Pizza Dólar"
+  }
+ ]
+}

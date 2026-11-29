@@ -1,0 +1,220 @@
+{
+  "base": "https://elmenuxfa.com",
+  "sessionId": "prod-gemini-final-1795460091559",
+  "startedAt": "2026-11-23T18:54:51.559Z",
+  "preflight": {
+    "ok": true,
+    "enabled": true,
+    "simulate": false,
+    "liveGemini": true,
+    "liveReason": null,
+    "quotaBackend": "postgres",
+    "requestLedgerReady": true,
+    "pageSize": 24,
+    "maxGeminiHttpCallsPerRequest": 3,
+    "geminiHttpBudget": 15,
+    "maxOutputTokens": 512,
+    "maxToolRounds": 2
+  },
+  "directoryProbe": {
+    "note": "Post-suite validation compares cards to known prod directory names"
+  },
+  "queries": [
+    {
+      "id": 1,
+      "text": "Quiero comer pizza cerca de mí",
+      "note": "Táriba/Táchira coords near Nápoles",
+      "status": 200,
+      "ms": 1329,
+      "model": "gemini-3.1-flash-lite",
+      "fallback": false,
+      "skippedLlm": false,
+      "stopReason": null,
+      "geminiHttpCalls": 1,
+      "tokensInput": 608,
+      "tokensOutput": 44,
+      "estimatedCostUsd": 0.0000784,
+      "toolCalls": 0,
+      "textOut": "Para ayudarte a encontrar una pizza cerca, ¿podrías decirme en qué ciudad o zona te encuentras? También puedes indicarme si prefieres algún método de pago en particular o si buscas algo abierto ahora mismo.",
+      "cards": [],
+      "cardCount": 0,
+      "error": null,
+      "rawSnippet": "{\"ok\":true,\"fallback\":false,\"text\":\"Para ayudarte a encontrar una pizza cerca, ¿podrías decirme en qué ciudad o zona te encuentras? También puedes indicarme si prefieres algún método de pago en particular o si buscas algo abierto ahora mismo.\",\"restaurants\":[],\"model\":\"gemini-3.1-flash-lite\",\"toolCalls\":0,\"skippedLlm\":false,\"tokensInput\":608,\"tokensOutput\":44,\"geminiHttpCalls\":1,\"estimatedCostUsd\""
+    },
+    {
+      "id": 2,
+      "text": "¿Qué restaurantes tienen hamburguesas?",
+      "note": null,
+      "status": 200,
+      "ms": 4194,
+      "model": "gemini-3.1-flash-lite",
+      "fallback": false,
+      "skippedLlm": false,
+      "stopReason": null,
+      "geminiHttpCalls": 2,
+      "tokensInput": 4602,
+      "tokensOutput": 311,
+      "estimatedCostUsd": 0.0005846,
+      "toolCalls": 1,
+      "textOut": "Tengo varias opciones de hamburguesas en el directorio. Aquí tienes algunas destacadas:\n\n*   **Edw Burguer SC** (San Cristóbal, Táchira): Abierto hasta las 11:00 p. m. [Ver menú](https://elmenuxfa.com/v/edwburguer)\n*   **LA TRIBU CAFÉ** (Barrio Obrero, San Cristóbal): Abierto hasta las 10:30 p. m. [Ver menú](https://elmenuxfa.com/v/la-tribu-cafe)\n*   **Alegría** (Montecristo, Caracas): Abierto hasta las 7:00 p. m. [Ver menú](https://elmenuxfa.com/v/alegria)\n*   **MEAL4FIT** (Valencia, Carabobo):",
+      "cards": [
+        {
+          "id": "5981f6c0-60ac-474e-8a1f-5f6d69690e81",
+          "slug": "paquekomais",
+          "nombre": "Pa' Que Komais"
+        },
+        {
+          "id": "7eab3062-690e-4857-8c3f-258c516549d7",
+          "slug": "edwburguer",
+          "nombre": "Edw Burguer SC"
+        },
+        {
+          "id": "63b01bb0-d878-47ce-850c-299911c0c6f5",
+          "slug": "la-tribu-cafe",
+          "nombre": "LA TRIBU CAFÉ"
+        },
+        {
+          "id": "51a4be30-27b6-4e53-8761-9fddc9837790",
+          "slug": "alegria",
+          "nombre": "Alegría"
+        },
+        {
+          "id": "ee1e50fb-3913-46bc-a140-f950f672b17b",
+          "slug": "meal4fit",
+          "nombre": "MEAL4FIT"
+        },
+        {
+          "id": "42bbabaa-3844-4271-aaf6-b74d9f5954a2",
+          "slug": "torobravo",
+          "nombre": "TORO BRAVO"
+        },
+        {
+          "id": "1559edf5-2eee-4837-acca-ee278a723d6c",
+          "slug": "hamburgueseria-bladi-jaiper",
+          "nombre": "Hamburgueseria Bladi Jaiper"
+        },
+        {
+          "id": "2e8335d7-0fd8-4afc-ac7f-6579d46ff52d",
+          "slug": "nelsonburger",
+          "nombre": "NelsonBurger"
+        },
+        {
+          "id": "ab543ddb-9fac-45f1-ac5c-e76298125c99",
+          "slug": "el-parche-del-gato",
+          "nombre": "El Parche del Gato"
+        },
+        {
+          "id": "5d56b449-4165-4a3e-80fb-40cb510a657d",
+          "slug": "el-parche-del-gato-arepas",
+          "nombre": "El Parche del Gato — Arepas"
+        },
+        {
+          "id": "63bcd461-f837-46bd-99c4-4be7fa9c535a",
+          "slug": "flavorandfood",
+          "nombre": "Flavor and Food"
+        }
+      ],
+      "cardCount": 11,
+      "error": null,
+      "rawSnippet": "{\"ok\":true,\"fallback\":false,\"text\":\"Tengo varias opciones de hamburguesas en el directorio. Aquí tienes algunas destacadas:\\n\\n*   **Edw Burguer SC** (San Cristóbal, Táchira): Abierto hasta las 11:00 p. m. [Ver menú](https://elmenuxfa.com/v/edwburguer)\\n*   **LA TRIBU CAFÉ** (Barrio Obrero, San Cristóbal): Abierto hasta las 10:30 p. m. [Ver menú](https://elmenuxfa.com/v/la-tribu-cafe)\\n*   **Alegr"
+    },
+    {
+      "id": 3,
+      "text": "Busco un restaurante económico",
+      "note": null,
+      "status": 200,
+      "ms": 1201,
+      "model": "gemini-3.1-flash-lite",
+      "fallback": false,
+      "skippedLlm": false,
+      "stopReason": null,
+      "geminiHttpCalls": 1,
+      "tokensInput": 606,
+      "tokensOutput": 59,
+      "estimatedCostUsd": 0.0000842,
+      "toolCalls": 0,
+      "textOut": "Para ayudarte a encontrar una opción económica, ¿podrías indicarme en qué **ciudad o región** te encuentras? \n\nTambién, si tienes alguna preferencia de comida (ej. hamburguesas, pizzas, comida criolla, etc.), dímelo para filtrar mejor los resultados.",
+      "cards": [],
+      "cardCount": 0,
+      "error": null,
+      "rawSnippet": "{\"ok\":true,\"fallback\":false,\"text\":\"Para ayudarte a encontrar una opción económica, ¿podrías indicarme en qué **ciudad o región** te encuentras? \\n\\nTambién, si tienes alguna preferencia de comida (ej. hamburguesas, pizzas, comida criolla, etc.), dímelo para filtrar mejor los resultados.\",\"restaurants\":[],\"model\":\"gemini-3.1-flash-lite\",\"toolCalls\":0,\"skippedLlm\":false,\"tokensInput\":606,\"tokensOut"
+    },
+    {
+      "id": 4,
+      "text": "Muéstrame el menú de Auto Pizzas Nápoles",
+      "note": null,
+      "status": 200,
+      "ms": 3015,
+      "model": "gemini-3.1-flash-lite",
+      "fallback": false,
+      "skippedLlm": false,
+      "stopReason": null,
+      "geminiHttpCalls": 2,
+      "tokensInput": 2788,
+      "tokensOutput": 107,
+      "estimatedCostUsd": 0.0003216,
+      "toolCalls": 1,
+      "textOut": "¡Claro! Aquí tienes el enlace al menú de **Auto Pizzas Nápoles**:\n\n[Ver menú de Auto Pizzas Nápoles](https://elmenuxfa.com/v/auto-pizzas-napoles)\n\nActualmente se encuentra cerrado, pero abre hoy a las 4:00 p. m. Se ubica en la Carretera Panamericana, Táriba, Táchira.",
+      "cards": [
+        {
+          "id": "f5c3fe4b-9f97-4a02-95c5-8a979dc3c3c9",
+          "slug": "arroz-chino-maicol",
+          "nombre": "Arroz Chino Maicol"
+        },
+        {
+          "id": "ee1e50fb-3913-46bc-a140-f950f672b17b",
+          "slug": "meal4fit",
+          "nombre": "MEAL4FIT"
+        },
+        {
+          "id": "586a03c5-6af5-4927-a90a-2d4959d56157",
+          "slug": "sushideliverycoro",
+          "nombre": "Sushi Delivery Coro"
+        },
+        {
+          "id": "72965186-b3b9-4974-85d6-53bef1b4a400",
+          "slug": "auto-pizzas-napoles",
+          "nombre": "Auto Pizzas Nápoles"
+        },
+        {
+          "id": "63bcd461-f837-46bd-99c4-4be7fa9c535a",
+          "slug": "flavorandfood",
+          "nombre": "Flavor and Food"
+        }
+      ],
+      "cardCount": 5,
+      "error": null,
+      "rawSnippet": "{\"ok\":true,\"fallback\":false,\"text\":\"¡Claro! Aquí tienes el enlace al menú de **Auto Pizzas Nápoles**:\\n\\n[Ver menú de Auto Pizzas Nápoles](https://elmenuxfa.com/v/auto-pizzas-napoles)\\n\\nActualmente se encuentra cerrado, pero abre hoy a las 4:00 p. m. Se ubica en la Carretera Panamericana, Táriba, Táchira.\",\"restaurants\":[{\"id\":\"f5c3fe4b-9f97-4a02-95c5-8a979dc3c3c9\",\"slug\":\"arroz-chino-maicol\",\"no"
+    },
+    {
+      "id": 5,
+      "text": "xyznoexiste999discovery",
+      "note": null,
+      "status": 200,
+      "ms": 2199,
+      "model": "gemini-3.1-flash-lite",
+      "fallback": false,
+      "skippedLlm": false,
+      "stopReason": null,
+      "geminiHttpCalls": 1,
+      "tokensInput": 608,
+      "tokensOutput": 50,
+      "estimatedCostUsd": 0.0000808,
+      "toolCalls": 0,
+      "textOut": "No he encontrado ningún restaurante o comercio con ese nombre en el directorio.\n\n¿Te gustaría buscar por alguna categoría (como hamburguesas, tacos, sushi, etc.) o en alguna región específica? Estoy aquí para ayudarte a encontrar lo que buscas.",
+      "cards": [],
+      "cardCount": 0,
+      "error": null,
+      "rawSnippet": "{\"ok\":true,\"fallback\":false,\"text\":\"No he encontrado ningún restaurante o comercio con ese nombre en el directorio.\\n\\n¿Te gustaría buscar por alguna categoría (como hamburguesas, tacos, sushi, etc.) o en alguna región específica? Estoy aquí para ayudarte a encontrar lo que buscas.\",\"restaurants\":[],\"model\":\"gemini-3.1-flash-lite\",\"toolCalls\":0,\"skippedLlm\":false,\"tokensInput\":608,\"tokensOutput\":5"
+    }
+  ],
+  "totals": {
+    "http": 7,
+    "tokensIn": 9212,
+    "tokensOut": 571,
+    "estimatedCostUsd": 0.0011496
+  },
+  "aborted": null,
+  "ok": true,
+  "finishedAt": "2026-11-23T18:55:03.909Z"
+}

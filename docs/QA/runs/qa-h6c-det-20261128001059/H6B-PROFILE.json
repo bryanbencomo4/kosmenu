@@ -1,0 +1,54 @@
+{
+ "scenarioId": "H6B-PROFILE",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:05.540Z",
+ "durationMs": 146,
+ "checks": [
+  {
+   "name": "intent update_profile",
+   "pass": true,
+   "evidence": "update_profile"
+  },
+  {
+   "name": "muestra nombre",
+   "pass": true,
+   "evidence": "Perfil actual (*fixture*) — *Arepera QA Merchant*:\n• Descripción: Arepas de prueba QA\n• WhatsApp público: +58 412 *** **33\n• Slug menú: arepera-qa-merchant\nPara cambiar, escribe p. ej. «cambia el nomb"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "consulta"
+  },
+  {
+   "name": "proposal update_business_profile",
+   "pass": true,
+   "evidence": "update_business_profile"
+  },
+  {
+   "name": "literal nombre",
+   "pass": true,
+   "evidence": "{\"nombre\":\"Arepera Nova QA\",\"descripcion\":null,\"previousNombre\":\"Arepera QA Merchant\"}"
+  },
+  {
+   "name": "aún viejo",
+   "pass": true,
+   "evidence": "Arepera QA Merchant"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Perfil actualizado: *Arepera Nova QA* — Arepas de prueba QA"
+  },
+  {
+   "name": "nuevo nombre",
+   "pass": true,
+   "evidence": "Arepera Nova QA"
+  },
+  {
+   "name": "denied",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  }
+ ]
+}

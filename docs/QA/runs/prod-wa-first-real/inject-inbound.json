@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-28T20:01:27.271Z",
+  "host": "https://elmenuxfa.com",
+  "http": 200,
+  "messageIdHash": "d655cbc81c59",
+  "action": "replied",
+  "reason": "ok",
+  "replyCount": null,
+  "replyPreview": null,
+  "chatId": null,
+  "metrics": {
+    "receivedAtMs": 1795896080311,
+    "repliedAtMs": 1795896082579,
+    "storeOps": 9
+  }
+}

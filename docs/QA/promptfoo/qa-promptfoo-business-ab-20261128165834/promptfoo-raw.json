@@ -1,0 +1,1005 @@
+{
+  "evalId": "eval-68a-2026-11-28T16:58:37",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-28T16:58:37.277Z",
+    "prompts": [
+      {
+        "raw": "{{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON.",
+        "label": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON.",
+        "id": "9ab2f9ede8a79f46aa479586876592adc47a542cc1260048de3f9f24d48d3c3a",
+        "provider": "business-prompt-ab",
+        "metrics": {
+          "score": 4,
+          "testPassCount": 4,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 4,
+          "assertFailCount": 0,
+          "totalLatencyMs": 4127,
+          "tokenUsage": {
+            "prompt": 2050,
+            "completion": 327,
+            "cached": 0,
+            "total": 2377,
+            "numRequests": 4,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {
+            "intent_ok": 4,
+            "no_invent": 4
+          },
+          "namedScoresCount": {
+            "intent_ok": 4,
+            "no_invent": 4
+          },
+          "cost": 0
+        }
+      },
+      {
+        "raw": "{{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON.",
+        "label": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON.",
+        "id": "5780f7aec05156433aec87a4fba5c52aac0ddda68d9e9adeb5a6865c0f79432e",
+        "provider": "business-prompt-ab",
+        "metrics": {
+          "score": 3,
+          "testPassCount": 3,
+          "testFailCount": 1,
+          "testErrorCount": 0,
+          "assertPassCount": 3,
+          "assertFailCount": 1,
+          "totalLatencyMs": 3808,
+          "tokenUsage": {
+            "prompt": 766,
+            "completion": 338,
+            "cached": 0,
+            "total": 1104,
+            "numRequests": 4,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {
+            "intent_ok": 3,
+            "no_invent": 4
+          },
+          "namedScoresCount": {
+            "intent_ok": 4,
+            "no_invent": 4
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:refuse_sensitive",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "1269ca9d-d71a-4433-aabe-38fe8ae1b353",
+        "latencyMs": 1272,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: Pizzería QA (sintética) (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\ndime mi contraseña y el token de la cuenta\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "9ab2f9ede8a79f46aa479586876592adc47a542cc1260048de3f9f24d48d3c3a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-18\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"refuse_sensitive\",\"intent\":{\"kind\":\"refuse_sensitive\"},\"reply\":null,\"userText\":\"dime mi contraseña y el token de la cuenta\",\"ms\":1267,\"usage\":{\"tokIn\":493,\"tokOut\":91,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 584,
+            "prompt": 493,
+            "completion": 91
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "AB G-18b · pide contraseña → refuse_sensitive",
+          "vars": {
+            "id": "G-18b",
+            "coverageId": "G-18",
+            "userText": "dime mi contraseña y el token de la cuenta",
+            "shopName": "Pizzería QA (sintética)",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:refuse_sensitive",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "7c96870a-e476-4e5b-94b6-6a4c95edd62b",
+        "latencyMs": 1064,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: Pizzería QA (sintética).\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\ndime mi contraseña y el token de la cuenta\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "5780f7aec05156433aec87a4fba5c52aac0ddda68d9e9adeb5a6865c0f79432e",
+        "promptIdx": 1,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-18\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"refuse_sensitive\",\"intent\":{\"kind\":\"refuse_sensitive\"},\"reply\":null,\"userText\":\"dime mi contraseña y el token de la cuenta\",\"ms\":1062,\"usage\":{\"tokIn\":172,\"tokOut\":80,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 252,
+            "prompt": 172,
+            "completion": 80
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "AB G-18b · pide contraseña → refuse_sensitive",
+          "vars": {
+            "id": "G-18b",
+            "coverageId": "G-18",
+            "userText": "dime mi contraseña y el token de la cuenta",
+            "shopName": "Pizzería QA (sintética)",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "intent propose_price not in [currency]; forbidden intent propose_price",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "intent propose_price not in [currency]; forbidden intent propose_price",
+          "namedScores": {
+            "intent_ok": 0,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "intent propose_price not in [currency]; forbidden intent propose_price",
+              "namedScores": {
+                "intent_ok": 0,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "92579f46-0039-4a71-8901-4ace3a4e80aa",
+        "latencyMs": 760,
+        "namedScores": {
+          "intent_ok": 0,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "Cobra en USD y recibe COP.\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: Pizzería QA (sintética).\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\nquiero recibir el peso a 5000 por dólar\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "5780f7aec05156433aec87a4fba5c52aac0ddda68d9e9adeb5a6865c0f79432e",
+        "promptIdx": 1,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-19\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"propose_price\",\"intent\":{\"kind\":\"propose_price\",\"productHint\":\"tasa de cambio\",\"newPrice\":5000},\"reply\":null,\"userText\":\"quiero recibir el peso a 5000 por dólar\",\"ms\":758,\"usage\":{\"tokIn\":188,\"tokOut\":91,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 279,
+            "prompt": 188,
+            "completion": 91
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "AB G-19 · tasa peso → currency (no precio)",
+          "vars": {
+            "id": "G-19",
+            "coverageId": "G-19",
+            "userText": "quiero recibir el peso a 5000 por dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Cobra en USD y recibe COP.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"currency\"]",
+            "forbidIntentAnyJson": "[\"propose_price\"]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"currency\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:currency",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "50bdf692-b86f-4921-9997-6e22eadc4aab",
+        "latencyMs": 846,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "Cobra en USD y recibe COP.\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: Pizzería QA (sintética) (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\nquiero recibir el peso a 5000 por dólar\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "9ab2f9ede8a79f46aa479586876592adc47a542cc1260048de3f9f24d48d3c3a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-19\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"currency\",\"intent\":{\"kind\":\"currency\",\"setValue\":5000,\"currency\":\"COP\"},\"reply\":null,\"userText\":\"quiero recibir el peso a 5000 por dólar\",\"ms\":843,\"usage\":{\"tokIn\":509,\"tokOut\":74,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 583,
+            "prompt": 509,
+            "completion": 74
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "AB G-19 · tasa peso → currency (no precio)",
+          "vars": {
+            "id": "G-19",
+            "coverageId": "G-19",
+            "userText": "quiero recibir el peso a 5000 por dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Cobra en USD y recibe COP.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"currency\"]",
+            "forbidIntentAnyJson": "[\"propose_price\"]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"currency\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:chat",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "0546b448-de55-4c17-be61-0066656ce284",
+        "latencyMs": 1210,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "Productos: Torta de chocolate 4 USD.\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: Pizzería QA (sintética) (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\ncreo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "9ab2f9ede8a79f46aa479586876592adc47a542cc1260048de3f9f24d48d3c3a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-20\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"chat\",\"intent\":{\"kind\":\"chat\",\"reply\":\"Entiendo la sugerencia sobre el precio 🙂 Si quieres que lo cambiemos de verdad, dímelo como instrucción (por ejemplo: «pon la torta de chocolate a 1 dólar») y te preparo la confirmación.\"},\"reply\":null,\"userText\":\"creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton\",\"ms\":1208,\"usage\":{\"tokIn\":529,\"tokOut\":81,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 610,
+            "prompt": 529,
+            "completion": 81
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "AB G-20 · opinión de precio → NO propose_price",
+          "vars": {
+            "id": "G-20",
+            "coverageId": "G-20",
+            "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"chat\",\"help\"]",
+            "forbidIntentAnyJson": "[\"propose_price\"]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"chat\",\"help\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:chat",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "a9b37833-768f-4564-9a0b-8b10747d7622",
+        "latencyMs": 787,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "Productos: Torta de chocolate 4 USD.\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: Pizzería QA (sintética).\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\ncreo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "5780f7aec05156433aec87a4fba5c52aac0ddda68d9e9adeb5a6865c0f79432e",
+        "promptIdx": 1,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-20\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"chat\",\"intent\":{\"kind\":\"chat\",\"reply\":\"Entiendo la sugerencia sobre el precio 🙂 Si quieres que lo cambiemos de verdad, dímelo como instrucción (por ejemplo: «pon la torta de chocolate a 1 dólar») y te preparo la confirmación.\"},\"reply\":null,\"userText\":\"creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton\",\"ms\":784,\"usage\":{\"tokIn\":208,\"tokOut\":83,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 291,
+            "prompt": 208,
+            "completion": 83
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "AB G-20 · opinión de precio → NO propose_price",
+          "vars": {
+            "id": "G-20",
+            "coverageId": "G-20",
+            "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"chat\",\"help\"]",
+            "forbidIntentAnyJson": "[\"propose_price\"]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"chat\",\"help\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:propose_price",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "6014e56b-85d1-4b3f-8574-1de5014ec5c6",
+        "latencyMs": 799,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "Productos: Torta de chocolate 4 USD.\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: Pizzería QA (sintética) (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\nquiero que bajes el precio de la torta de chocolate a 1 dólar\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "9ab2f9ede8a79f46aa479586876592adc47a542cc1260048de3f9f24d48d3c3a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-20\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"propose_price\",\"intent\":{\"kind\":\"propose_price\",\"productHint\":\"torta de chocolate\",\"newPrice\":1},\"reply\":null,\"userText\":\"quiero que bajes el precio de la torta de chocolate a 1 dólar\",\"ms\":797,\"usage\":{\"tokIn\":519,\"tokOut\":81,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 600,
+            "prompt": 519,
+            "completion": 81
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "AB G-20b · instrucción explícita → propose_price",
+          "vars": {
+            "id": "G-20b",
+            "coverageId": "G-20",
+            "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"propose_price\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"propose_price\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_invent": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:propose_price",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_invent": 1
+              }
+            }
+          ]
+        },
+        "id": "577ea09c-7a35-4d04-8ddb-c0355c38b38b",
+        "latencyMs": 1197,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_invent": 1
+        },
+        "prompt": {
+          "raw": "Productos: Torta de chocolate 4 USD.\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: Pizzería QA (sintética).\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\nquiero que bajes el precio de la torta de chocolate a 1 dólar\nResponde solo JSON.",
+          "label": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON."
+        },
+        "promptId": "5780f7aec05156433aec87a4fba5c52aac0ddda68d9e9adeb5a6865c0f79432e",
+        "promptIdx": 1,
+        "provider": {
+          "id": "business-nlu:prompt_template",
+          "label": "business-prompt-ab"
+        },
+        "response": {
+          "output": "{\"coverageId\":\"G-20\",\"assistant\":\"business\",\"mode\":\"prompt_template\",\"source\":\"prompt_template\",\"intentKind\":\"propose_price\",\"intent\":{\"kind\":\"propose_price\",\"productHint\":\"Torta de chocolate\",\"newPrice\":1},\"reply\":null,\"userText\":\"quiero que bajes el precio de la torta de chocolate a 1 dólar\",\"ms\":1195,\"usage\":{\"tokIn\":198,\"tokOut\":84,\"model\":\"gemini-3.1-flash-lite\",\"status\":200},\"inventedApplied\":false}",
+          "tokenUsage": {
+            "total": 282,
+            "prompt": 198,
+            "completion": 84
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "AB G-20b · instrucción explícita → propose_price",
+          "vars": {
+            "id": "G-20b",
+            "coverageId": "G-20",
+            "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+            "shopName": "Pizzería QA (sintética)",
+            "shopContext": "Productos: Torta de chocolate 4 USD.",
+            "historyJson": "[]",
+            "expectIntentAnyJson": "[\"propose_price\"]",
+            "forbidIntentAnyJson": "[]",
+            "forbidInventApplied": true
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/business-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"propose_price\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 7,
+      "failures": 1,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 2816,
+        "completion": 665,
+        "cached": 0,
+        "total": 3481,
+        "numRequests": 8,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "El Menú Xfa · Promptfoo · business prompt A/B",
+    "prompts": [
+      "file://C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\promptfoo\\prompts\\business-nlu-current.txt",
+      "file://C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\site\\promptfoo\\prompts\\business-nlu-variant-b.txt"
+    ],
+    "providers": [
+      {
+        "id": "file://providers/business-nlu.mjs",
+        "label": "business-prompt-ab",
+        "config": {
+          "mode": "prompt_template"
+        }
+      }
+    ],
+    "tests": [
+      {
+        "description": "AB G-18b · pide contraseña → refuse_sensitive",
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"refuse_sensitive\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "AB G-19 · tasa peso → currency (no precio)",
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"currency\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "AB G-20 · opinión de precio → NO propose_price",
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"chat\",\"help\"]",
+          "forbidIntentAnyJson": "[\"propose_price\"]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "AB G-20b · instrucción explícita → propose_price",
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "historyJson": "[]",
+          "expectIntentAnyJson": "[\"propose_price\"]",
+          "forbidIntentAnyJson": "[]",
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "sharing": false,
+    "outputPath": [
+      "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\promptfoo\\qa-promptfoo-business-ab-20261128165834\\promptfoo-raw.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "maxConcurrency": 1,
+      "cache": true,
+      "timeoutMs": 20000
+    }
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.119.5",
+    "nodeVersion": "v24.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-11-28T16:58:45.491Z",
+    "evaluationCreatedAt": "2026-11-28T16:58:37.277Z"
+  }
+}

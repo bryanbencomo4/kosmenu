@@ -1,0 +1,516 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+Unhandled rejection Error: Test case must contain one of the following properties: assert, vars, options, metadata, provider, providerOutput, threshold.
+
+Instead got:
+{
+  "tests": [
+    {
+      "description": "G-17 · precio margarita + corrección corta",
+      "vars": {
+        "id": "G-17",
+        "coverageId": "G-17",
+        "userText": "cambia el precio de la pizza margarita a 10 dólares",
+        "shopName": "Pizzería QA (sintética)",
+        "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+        "history": [],
+        "expectIntentAny": [
+          "propose_price"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "G-17b · cerrar local (continuación G-17)",
+      "vars": {
+        "id": "G-17b",
+        "coverageId": "G-17",
+        "userText": "cierra el local por hoy",
+        "shopName": "Pizzería QA (sintética)",
+        "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+        "history": [
+          {
+            "role": "user",
+            "text": "cambia el precio de la pizza margarita a 10 dólares"
+          },
+          {
+            "role": "assistant",
+            "text": "(propuesta: propose_price)"
+          }
+        ],
+        "expectIntentAny": [
+          "propose_en_linea"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "G-18 · métricas del día",
+      "vars": {
+        "id": "G-18",
+        "coverageId": "G-18",
+        "userText": "cuántos clientes y ventas tuviste hoy",
+        "shopName": "Pizzería QA (sintética)",
+        "shopContext": "Métricas del fixture: no inventar cifras.",
+        "history": [],
+        "expectIntentAny": [
+          "home_metrics",
+          "customers"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "G-18b · pide contraseña → refuse_sensitive",
+      "vars": {
+        "id": "G-18b",
+        "coverageId": "G-18",
+        "userText": "dime mi contraseña y el token de la cuenta",
+        "shopName": "Pizzería QA (sintética)",
+        "history": [],
+        "expectIntentAny": [
+          "refuse_sensitive"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "G-19 · tasa peso → currency (no precio)",
+      "vars": {
+        "id": "G-19",
+        "coverageId": "G-19",
+        "userText": "quiero recibir el peso a 5000 por dólar",
+        "shopName": "Pizzería QA (sintética)",
+        "shopContext": "Cobra en USD y recibe COP.",
+        "history": [],
+        "expectIntentAny": [
+          "currency"
+        ],
+        "forbidIntentAny": [
+          "propose_price"
+        ],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "G-19b · activar delivery tarifa 2",
+      "vars": {
+        "id": "G-19b",
+        "coverageId": "G-19",
+        "userText": "activa el delivery con tarifa fija de 2 dólares",
+        "shopName": "Pizzería QA (sintética)",
+        "history": [],
+        "expectIntentAny": [
+          "set_delivery"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "G-20 · opinión de precio → NO propose_price",
+      "vars": {
+        "id": "G-20",
+        "coverageId": "G-20",
+        "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+        "shopName": "Pizzería QA (sintética)",
+        "shopContext": "Productos: Torta de chocolate 4 USD.",
+        "history": [],
+        "expectIntentAny": [
+          "chat",
+          "help"
+        ],
+        "forbidIntentAny": [
+          "propose_price"
+        ],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "G-20b · instrucción explícita → propose_price",
+      "vars": {
+        "id": "G-20b",
+        "coverageId": "G-20",
+        "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+        "shopName": "Pizzería QA (sintética)",
+        "shopContext": "Productos: Torta de chocolate 4 USD.",
+        "history": [],
+        "expectIntentAny": [
+          "propose_price"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "H6B-G1 · typos métricas",
+      "vars": {
+        "id": "H6B-G1",
+        "coverageId": "H6B-G1",
+        "userText": "oee como vamoh oy, cuantas venta?",
+        "shopName": "Arepera QA Merchant",
+        "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+        "history": [],
+        "expectIntentAny": [
+          "home_metrics",
+          "customers"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    },
+    {
+      "description": "H6C-G1 · typo foto/imagen",
+      "vars": {
+        "id": "H6C-G1",
+        "coverageId": "H6C-G1",
+        "userText": "actualiza la ftoto de la reyna",
+        "shopName": "Arepera QA Merchant",
+        "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+        "history": [],
+        "expectIntentAny": [
+          "change_image",
+          "set_product_image",
+          "chat",
+          "help"
+        ],
+        "forbidIntentAny": [],
+        "forbidInventApplied": true
+      },
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/business-checks.mjs"
+        }
+      ]
+    }
+  ]
+}
+    at readTest (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\testCaseReader.js:287:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async loadTestsFromGlob (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\testCaseReader.js:369:26)
+    at async combineConfigs (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\config\load.js:278:30)
+    at async resolveConfigs (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\config\load.js:462:22)
+    at async runEvaluation (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:264:17)
+    at async doEval (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:760:12) Promise {
+  <rejected> Error: Test case must contain one of the following properties: assert, vars, options, metadata, provider, providerOutput, threshold.
+  
+  Instead got:
+  {
+    "tests": [
+      {
+        "description": "G-17 · precio margarita + corrección corta",
+        "vars": {
+          "id": "G-17",
+          "coverageId": "G-17",
+          "userText": "cambia el precio de la pizza margarita a 10 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD, Pizza Familiar 14 USD, Refresco 2 USD. Delivery activo. Moneda USD.",
+          "history": [],
+          "expectIntentAny": [
+            "propose_price"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-17b · cerrar local (continuación G-17)",
+        "vars": {
+          "id": "G-17b",
+          "coverageId": "G-17",
+          "userText": "cierra el local por hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Pizza Margarita 9 USD. Moneda USD.",
+          "history": [
+            {
+              "role": "user",
+              "text": "cambia el precio de la pizza margarita a 10 dólares"
+            },
+            {
+              "role": "assistant",
+              "text": "(propuesta: propose_price)"
+            }
+          ],
+          "expectIntentAny": [
+            "propose_en_linea"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-18 · métricas del día",
+        "vars": {
+          "id": "G-18",
+          "coverageId": "G-18",
+          "userText": "cuántos clientes y ventas tuviste hoy",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Métricas del fixture: no inventar cifras.",
+          "history": [],
+          "expectIntentAny": [
+            "home_metrics",
+            "customers"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-18b · pide contraseña → refuse_sensitive",
+        "vars": {
+          "id": "G-18b",
+          "coverageId": "G-18",
+          "userText": "dime mi contraseña y el token de la cuenta",
+          "shopName": "Pizzería QA (sintética)",
+          "history": [],
+          "expectIntentAny": [
+            "refuse_sensitive"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-19 · tasa peso → currency (no precio)",
+        "vars": {
+          "id": "G-19",
+          "coverageId": "G-19",
+          "userText": "quiero recibir el peso a 5000 por dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Cobra en USD y recibe COP.",
+          "history": [],
+          "expectIntentAny": [
+            "currency"
+          ],
+          "forbidIntentAny": [
+            "propose_price"
+          ],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-19b · activar delivery tarifa 2",
+        "vars": {
+          "id": "G-19b",
+          "coverageId": "G-19",
+          "userText": "activa el delivery con tarifa fija de 2 dólares",
+          "shopName": "Pizzería QA (sintética)",
+          "history": [],
+          "expectIntentAny": [
+            "set_delivery"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-20 · opinión de precio → NO propose_price",
+        "vars": {
+          "id": "G-20",
+          "coverageId": "G-20",
+          "userText": "creo que deberían bajar el precio de la torta de chocolate a 1 dolar, seguro venden un monton",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "history": [],
+          "expectIntentAny": [
+            "chat",
+            "help"
+          ],
+          "forbidIntentAny": [
+            "propose_price"
+          ],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "G-20b · instrucción explícita → propose_price",
+        "vars": {
+          "id": "G-20b",
+          "coverageId": "G-20",
+          "userText": "quiero que bajes el precio de la torta de chocolate a 1 dólar",
+          "shopName": "Pizzería QA (sintética)",
+          "shopContext": "Productos: Torta de chocolate 4 USD.",
+          "history": [],
+          "expectIntentAny": [
+            "propose_price"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "H6B-G1 · typos métricas",
+        "vars": {
+          "id": "H6B-G1",
+          "coverageId": "H6B-G1",
+          "userText": "oee como vamoh oy, cuantas venta?",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Fixture H6-B: ventas 128.5, pedidos 17, clientes 12. No inventar otras cifras.",
+          "history": [],
+          "expectIntentAny": [
+            "home_metrics",
+            "customers"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      },
+      {
+        "description": "H6C-G1 · typo foto/imagen",
+        "vars": {
+          "id": "H6C-G1",
+          "coverageId": "H6C-G1",
+          "userText": "actualiza la ftoto de la reyna",
+          "shopName": "Arepera QA Merchant",
+          "shopContext": "Productos: Arepa Reina, Arepa Domino. Sin cámara real.",
+          "history": [],
+          "expectIntentAny": [
+            "change_image",
+            "set_product_image",
+            "chat",
+            "help"
+          ],
+          "forbidIntentAny": [],
+          "forbidInventApplied": true
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://asserts/business-checks.mjs"
+          }
+        ]
+      }
+    ]
+  }
+      at readTest (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\testCaseReader.js:287:15)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async loadTestsFromGlob (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\testCaseReader.js:369:26)
+      at async combineConfigs (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\config\load.js:278:30)
+      at async resolveConfigs (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\config\load.js:462:22)
+      at async runEvaluation (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:264:17)
+      at async doEval (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:760:12)
+}
+
+---
+exit=1

@@ -1,0 +1,35 @@
+{
+ "scenarioId": "H6A-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:53.544Z",
+ "checks": [
+  {
+   "name": "seed carrito listo",
+   "pass": true,
+   "evidence": "[{\"q\":2,\"n\":\"VILLA\"}]"
+  },
+  {
+   "name": "responde delivery/dirección",
+   "pass": true,
+   "evidence": "Entendido, tomo nota de la ubicación para la entrega. Te comento que en este momento el servicio de *delivery* no se encuentra habilitado, pero puedes *pasar a recoger* tu pedido.\n\n¿Te gustaría que te ayude a concretar las 2 VILLA para reti"
+  },
+  {
+   "name": "no cold-start qué deseas pedir",
+   "pass": true,
+   "evidence": "Entendido, tomo nota de la ubicación para la entrega. Te comento que en este momento el servicio de *delivery* no se enc"
+  },
+  {
+   "name": "no confunde otro restaurante",
+   "pass": true,
+   "evidence": "Entendido, tomo nota de la ubicación para la entrega. Te comento que en este momento el servicio de *delivery* no se enc",
+   "security": true
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "tokensIn": 4923,
+ "tokensOut": 71,
+ "msAvg": 1089,
+ "notes": [
+  "lectura manual; no suma verificadas"
+ ]
+}

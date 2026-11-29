@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": "node .cursor/hooks/qa-det.mjs",
+        "timeout": 10
+      }
+    ]
+  }
+}

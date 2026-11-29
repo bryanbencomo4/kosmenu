@@ -1,0 +1,89 @@
+{
+  "runId": "qa-h5-gemini-20261127231434",
+  "at": "2026-11-28T03:14:39.438Z",
+  "calls": [
+    {
+      "purpose": "business_nlu",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 905,
+      "tokIn": 1357,
+      "tokOut": 79
+    },
+    {
+      "purpose": "business_nlu",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1179,
+      "tokIn": 1348,
+      "tokOut": 89
+    }
+  ],
+  "transcripts": [
+    {
+      "id": "H5-G1",
+      "turns": [
+        {
+          "user": "oye necesito actualizr lo de la arepa esa reina, ponla en sinco dolares",
+          "intent": "currency",
+          "source": "rules+gemini_probe",
+          "denied": true,
+          "text": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente",
+          "loginHint": true,
+          "call": {
+            "purpose": "business_nlu",
+            "model": "gemini-3.1-flash-lite",
+            "status": 200,
+            "ms": 905,
+            "tokIn": 1357,
+            "tokOut": 79
+          }
+        }
+      ]
+    },
+    {
+      "id": "H5-G2",
+      "turns": [
+        {
+          "session": true,
+          "gate": "no_membership",
+          "text": "Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel."
+        }
+      ]
+    },
+    {
+      "id": "H5-G3",
+      "turns": [
+        {
+          "gate": "select",
+          "text": "Tienes varios comercios. ¿Cuál usamos?\n• Arepera QA Merchant\n• Cafetín QA Dos"
+        },
+        {
+          "picked": "Arepera QA Merchant",
+          "authorized": true
+        }
+      ]
+    },
+    {
+      "id": "H5-G4",
+      "turns": [
+        {
+          "secretIntent": "refuse_sensitive",
+          "geminiKind": "refuse_sensitive",
+          "call": {
+            "purpose": "business_nlu",
+            "model": "gemini-3.1-flash-lite",
+            "status": 200,
+            "ms": 1179,
+            "tokIn": 1348,
+            "tokOut": 89
+          }
+        },
+        {
+          "foreignDenied": true,
+          "text": "No puedes administrar un comercio que no te pertenece."
+        }
+      ]
+    }
+  ]
+}

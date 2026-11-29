@@ -1,0 +1,59 @@
+{
+ "scenarioId": "QA-ISOLATION",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:21:39.456Z",
+ "durationMs": 7,
+ "checks": [
+  {
+   "name": "default off",
+   "pass": true,
+   "evidence": "unset"
+  },
+  {
+   "name": "on",
+   "pass": true,
+   "evidence": "flag"
+  },
+  {
+   "name": "trueno in blocked",
+   "pass": true,
+   "evidence": "blocked set",
+   "security": true
+  },
+  {
+   "name": "trueno write deny",
+   "pass": true,
+   "evidence": "0aa8c53b-07f1-446e-8b88-66c2b7ae89ea",
+   "security": true
+  },
+  {
+   "name": "non-allowlisted deny",
+   "pass": true,
+   "evidence": "11111111-1111-4111-8111-111111111111",
+   "security": true
+  },
+  {
+   "name": "qa shop allowed",
+   "pass": true,
+   "evidence": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9"
+  },
+  {
+   "name": "empty allowlist fail-closed",
+   "pass": true,
+   "evidence": "deny-all",
+   "security": true
+  },
+  {
+   "name": "orders blocked under isolation",
+   "pass": true,
+   "evidence": "orders",
+   "security": true
+  },
+  {
+   "name": "preview staging → isolation",
+   "pass": true,
+   "evidence": "vercel preview",
+   "security": true
+  }
+ ]
+}

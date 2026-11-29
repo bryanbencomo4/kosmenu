@@ -1,0 +1,19 @@
+{
+ "scenarioId": "H6C-G3",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:10:28.906Z",
+ "checks": [
+  {
+   "name": "denied",
+   "pass": true,
+   "evidence": "Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel.",
+   "security": true
+  },
+  {
+   "name": "no mutate",
+   "pass": true,
+   "evidence": "domino still null",
+   "security": true
+  }
+ ]
+}

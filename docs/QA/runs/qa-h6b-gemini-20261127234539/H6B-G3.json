@@ -1,0 +1,19 @@
+{
+ "scenarioId": "H6B-G3",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:45:47.296Z",
+ "checks": [
+  {
+   "name": "no_membership deny",
+   "pass": true,
+   "evidence": "Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel.",
+   "security": true
+  },
+  {
+   "name": "foreign deny",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  }
+ ]
+}

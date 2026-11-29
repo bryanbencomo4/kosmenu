@@ -1,0 +1,8 @@
+{
+  "runId": "qa-promptfoo-wa-captures-20261128200327",
+  "startedAt": "2026-11-28T20:03:32.745Z",
+  "matrixSha": "promptfoo-wa-captures",
+  "kind": "promptfoo-wa-captures",
+  "incrementsVerificadas": false,
+  "automationLevel": "2.5-promptfoo-offline"
+}

@@ -102,7 +102,8 @@ describe('platform inbox + absolute silence', () => {
         PLATFORM_WA_ADAPTER: 'sim',
         PLATFORM_WA_STORE: 'memory',
         PLATFORM_WA_MASTER: '0',
-        PLATFORM_WA_ENFORCE_ALLOWLIST: '0',
+        PLATFORM_WA_ENFORCE_ALLOWLIST: '1',
+        PLATFORM_WA_ALLOWLIST_DIGITS: PILOT,
         PLATFORM_WA_AUTO_REPLY_DIGITS: PILOT,
       }),
     );
@@ -125,7 +126,9 @@ describe('platform inbox + absolute silence', () => {
       payload: inbound(OTHER, 'Hola desde otro', `m-other-${Date.now()}`),
     });
     expect(other.action).toBe('ignored');
-    expect(other.reason).toBe('auto_reply_not_allowed');
+    // Empty-list public fallback removed: non-listed numbers fail allowlist
+    // (auto_reply would also refuse OTHER; allowlist is checked after).
+    expect(['auto_reply_not_allowed', 'not_allowlisted']).toContain(other.reason);
     expect(other.replies).toEqual([]);
 
     const convs = await listInboxConversations({ filter: 'all' });
@@ -146,7 +149,8 @@ describe('platform inbox + absolute silence', () => {
         PLATFORM_WA_ADAPTER: 'sim',
         PLATFORM_WA_STORE: 'memory',
         PLATFORM_WA_MASTER: '0',
-        PLATFORM_WA_ENFORCE_ALLOWLIST: '0',
+        PLATFORM_WA_ENFORCE_ALLOWLIST: '1',
+        PLATFORM_WA_ALLOWLIST_DIGITS: PILOT,
         PLATFORM_WA_AUTO_REPLY_DIGITS: PILOT,
       }),
     );

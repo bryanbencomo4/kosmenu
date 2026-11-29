@@ -1,0 +1,33 @@
+{
+  "runId": "qa-promptfoo-wa-captures-20261128191413",
+  "mode": "wa-captures-offline",
+  "at": "2026-11-28T19:14:18.478Z",
+  "elapsedMs": 4687,
+  "exitCode": 0,
+  "safeMode": true,
+  "geminiCalls": 0,
+  "incrementsVerificadas": false,
+  "note": "Offline capture sync — no Gemini; no WA; does not increment verificadas.",
+  "pass": 1,
+  "fail": 0,
+  "total": 1,
+  "rows": [
+    {
+      "coverageId": "SYNTH-PREVIEW-2",
+      "captureId": "cap_synth_45c4e171c587",
+      "conversationId": "6b706463147a1948",
+      "assistant": "wa_master",
+      "pass": true,
+      "intentKind": "search_food",
+      "tools": [],
+      "handoffs": [],
+      "latencyMs": 321,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+ "runId": "qa-20261127-211924",
+ "startedAt": "2026-11-27T21:19:27.197Z",
+ "matrixSha": "eb5ca0cc6606bf7d",
+ "kind": "deterministic",
+ "baseline": {
+  "commit": "f1c9cc82cf28b31bc2bf1030c36940ea908b6f4d",
+  "branch": "fix/wa-orchestrator-intent-priority",
+  "dirty": true,
+  "treeSha": "33203a63ba4fa8f4"
+ },
+ "exitCode": 0
+}

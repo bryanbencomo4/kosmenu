@@ -1,0 +1,13 @@
+{
+ "scenarioId": "ID-2",
+ "outcome": "no_implementada",
+ "finishedAt": "2026-11-28T00:26:14.596Z",
+ "durationMs": 16,
+ "checks": [
+  {
+   "name": "sin base de datos la identidad real se declara \"unavailable\" (nada de fixtures silenciosos)",
+   "pass": true,
+   "evidence": "sin credenciales de solo lectura (site/.env.qa.local)"
+  }
+ ]
+}

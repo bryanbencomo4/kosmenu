@@ -1,0 +1,51 @@
+{
+  "dep": "kosmenu-fb8iraw7s-bryanbencomo4s-projects.vercel.app",
+  "at": "2026-11-28T18:30:00.467Z",
+  "rows": [
+    {
+      "path": "/api/health",
+      "code": "200",
+      "snip": "{\"ok\":true,\"supabase\":\"healthy\",\"latencyMs\":78,\"timestamp\":\"2026-11-28T18:29:42.136Z\",\"version\":\"f1c9cc82cf28b31bc2bf1030c36940ea908b6f4d\",\"service\":\"kosmenu-si"
+    },
+    {
+      "path": "/",
+      "code": "200",
+      "snip": "<!DOCTYPE html><!--a8T08BHk6D43ydQawLuFf--><html lang=\"es\" class=\"__variable_927d28\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-wi"
+    },
+    {
+      "path": "/asistente",
+      "code": "200",
+      "snip": "<!DOCTYPE html><html lang=\"es\" class=\"__variable_927d28\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewpo"
+    },
+    {
+      "path": "/asistente-negocio",
+      "code": "200",
+      "snip": "<!DOCTYPE html><html lang=\"es\" class=\"__variable_927d28\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewpo"
+    },
+    {
+      "path": "/business",
+      "code": "308",
+      "snip": "Redirecting... "
+    },
+    {
+      "path": "/api/wa-entry/qa-captures",
+      "code": "503",
+      "snip": "{\"ok\":false,\"error\":\"export_token_unset\"}"
+    },
+    {
+      "path": "/api/wa-entry/webhook",
+      "code": "200",
+      "snip": "{\"ok\":true,\"module\":\"wa-entry\",\"inboundEnabled\":false,\"routerEnabled\":false,\"adapter\":\"sim\",\"storeKind\":\"file\",\"previewProjectRef\":null,\"prodProjectRef\":null,\"r"
+    },
+    {
+      "path": "/api/comercios/directory",
+      "code": "200",
+      "snip": "{\"ok\":true,\"data\":{\"query\":\"\",\"results\":[{\"id\":\"11111111-1111-4111-8111-111111111111\",\"slug\":\"preview-demo\",\"nombre\":\"Preview Cafe Demo\",\"logoUrl\":null,\"categor"
+    },
+    {
+      "path": "/v/qa-chatbot-2026-trueno",
+      "code": "200",
+      "snip": "<!DOCTYPE html><html lang=\"es\" class=\"__variable_927d28\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewpo"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+ "scenarioId": "H6B-UPSELL",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:44:41.730Z",
+ "durationMs": 69,
+ "checks": [
+  {
+   "name": "sin badge inicial",
+   "pass": true,
+   "evidence": "null"
+  },
+  {
+   "name": "intent set_featured",
+   "pass": true,
+   "evidence": "set_featured"
+  },
+  {
+   "name": "proposal set_upsell_badge",
+   "pass": true,
+   "evidence": "set_upsell_badge"
+  },
+  {
+   "name": "aún sin badge",
+   "pass": true,
+   "evidence": "pre-confirm"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Listo: *Arepa Reina* quedó con badge «más pedido»."
+  },
+  {
+   "name": "badge en fixture",
+   "pass": true,
+   "evidence": "más pedido"
+  },
+  {
+   "name": "audit",
+   "pass": true,
+   "evidence": "1"
+  },
+  {
+   "name": "replay deny",
+   "pass": true,
+   "evidence": "No pude confirmar: replay",
+   "security": true
+  },
+  {
+   "name": "denied",
+   "pass": true,
+   "evidence": "Tu rol (*caja*) no puede cambiar destacado en *Arepera QA Merchant*.",
+   "security": true
+  }
+ ]
+}

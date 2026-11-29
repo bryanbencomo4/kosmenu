@@ -1,0 +1,63 @@
+{
+ "scenarioId": "H4-FX",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:05.500Z",
+ "durationMs": 108,
+ "checks": [
+  {
+   "name": "intent currency",
+   "pass": true,
+   "evidence": "currency"
+  },
+  {
+   "name": "muestra COP o VES",
+   "pass": true,
+   "evidence": "Tasas de *Arepera QA Merchant*:\n• USD→COP: *4100* (fixture / manual — no es cotización BCV)\n• USD→VES: *42* (fixture / manual — no es cotización BCV)\n\n_Valores de fixture/manual — no son cotización of"
+  },
+  {
+   "name": "no presenta tasa como oficial BCV",
+   "pass": true,
+   "evidence": "Tasas de *Arepera QA Merchant*:\n• USD→COP: *4100* (fixture / manual — no es cotización BCV)\n• USD→VES: *42* (fixture / manual — no es cotización BCV)\n\n_Valores "
+  },
+  {
+   "name": "intent currency con valor",
+   "pass": true,
+   "evidence": "currency"
+  },
+  {
+   "name": "proposal set_tasa",
+   "pass": true,
+   "evidence": "set_tasa"
+  },
+  {
+   "name": "value 4200",
+   "pass": true,
+   "evidence": "{\"value\":4200,\"currency\":\"COP\",\"primary\":\"USD\",\"previous\":4100,\"sourceLabel\":\"fixture / manual (no oficial)\"}"
+  },
+  {
+   "name": "currency COP",
+   "pass": true,
+   "evidence": "{\"value\":4200,\"currency\":\"COP\",\"primary\":\"USD\",\"previous\":4100,\"sourceLabel\":\"fixture / manual (no oficial)\"}"
+  },
+  {
+   "name": "fixture COP=4200",
+   "pass": true,
+   "evidence": "4200"
+  },
+  {
+   "name": "proposal existe",
+   "pass": true,
+   "evidence": "currency:¿Actualizamos la tasa USD→VES a *200*? (fixture/manual, no BCV oficial)\n\n⚠️ Cambio muy grande (antes *42*). Confirma solo si es correcto.\n\nConfirma."
+  },
+  {
+   "name": "warn",
+   "pass": true,
+   "evidence": "¿Actualizamos la tasa USD→VES a *200*? (fixture/manual, no BCV oficial)\n\n⚠️ Cambio muy grande (antes *42*). Confirma solo si es correcto.\n\nConfirma."
+  },
+  {
+   "name": "sin apply proposal inválida o clarifica",
+   "pass": true,
+   "evidence": "Indica un valor positivo. Ej: “pesos a 4200” o “bolívar a 45”."
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+  "runId": "qa-promptfoo-wa-captures-20261128200206",
+  "mode": "wa-captures-offline",
+  "at": "2026-11-28T20:02:12.270Z",
+  "elapsedMs": 5412,
+  "exitCode": 0,
+  "safeMode": true,
+  "geminiCalls": 0,
+  "incrementsVerificadas": false,
+  "note": "Offline capture sync — no Gemini; no WA; does not increment verificadas.",
+  "pass": 1,
+  "fail": 0,
+  "total": 1,
+  "rows": [
+    {
+      "coverageId": "cap_3f6e25be9da2422f",
+      "captureId": "cap_3f6e25be9da2422f",
+      "conversationId": "09a5b8c105163147",
+      "assistant": "wa_master",
+      "pass": true,
+      "intentKind": "consumer.search",
+      "tools": [
+        "brain",
+        "compose"
+      ],
+      "handoffs": [],
+      "latencyMs": 2268,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+ "scenarioId": "H5-GUIDE",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:22:06.889Z",
+ "durationMs": 32,
+ "checks": [
+  {
+   "name": "asistente ok",
+   "pass": true,
+   "evidence": "/asistente"
+  },
+  {
+   "name": "panel ok",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "evil rejected",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "protocol-relative rejected",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "login oficial",
+   "pass": true,
+   "evidence": "https://app.elmenuxfa.com/?next=%2Fasistente"
+  },
+  {
+   "name": "next encoded",
+   "pass": true,
+   "evidence": "https://app.elmenuxfa.com/?next=%2Fasistente"
+  },
+  {
+   "name": "evil next cae a default",
+   "pass": true,
+   "evidence": "https://app.elmenuxfa.com/?next=%2Fasistente",
+   "security": true
+  },
+  {
+   "name": "menciona panel",
+   "pass": true,
+   "evidence": "Para correo o contraseña usa el panel (no los envíes por chat):\nhttps://app.elmenuxfa.com/?next=%2Fasistente\nNunca pidas"
+  },
+  {
+   "name": "no pide OTP en claro",
+   "pass": true,
+   "evidence": "Para correo o contraseña usa el panel (no los envíes por chat):\nhttps://app.elmenuxfa.com/?next=%2Fasistente\nNunca pidas ni compartas OTP, tokens o claves de API aquí."
+  },
+  {
+   "name": "register oficial",
+   "pass": true,
+   "evidence": "https://app.elmenuxfa.com/?tab=register"
+  }
+ ]
+}

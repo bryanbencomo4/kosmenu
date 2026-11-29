@@ -1,0 +1,290 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Starting evaluation eval-TT1-2026-11-28T16:56:52
+Running 16 test cases (up to 1 at a time)...
+
+┌────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┐
+│ coverageId │ expectInt… │ forbidInt… │ forbidInv… │ history    │ id         │ shopConte… │ shopName   │ userText   │ [business… │
+│            │            │            │            │            │            │            │            │            │ productio… │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-17       │ propose_p… │            │ true       │            │ G-17       │ Productos: │ Pizzería   │ cambia el  │ [ERROR]    │
+│            │            │            │            │            │            │ Pizza      │ QA         │ precio de  │ TypeError: │
+│            │            │            │            │            │            │ Margarita  │ (sintétic… │ la pizza   │ expectAny… │
+│            │            │            │            │            │            │ 9 USD,     │            │ margarita  │ is not a   │
+│            │            │            │            │            │            │ Pizza      │            │ a 10       │ function   │
+│            │            │            │            │            │            │ Familiar   │            │ dólares    │ TypeError: │
+│            │            │            │            │            │            │ 14 USD,    │            │            │ expectAny… │
+│            │            │            │            │            │            │ Refresco 2 │            │            │ is not a   │
+│            │            │            │            │            │            │ USD.       │            │            │ function   │
+│            │            │            │            │            │            │ Delivery   │            │            │     at     │
+│            │            │            │            │            │            │ activo.    │            │            │ businessC… │
+│            │            │            │            │            │            │ Moneda     │            │            │ (file:///… │
+│            │            │            │            │            │            │ USD.       │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-17       │ propose_e… │            │ true       │            │ G-17b      │ Productos: │ Pizzería   │ cierra el  │ [ERROR]    │
+│            │            │            │            │            │            │ Pizza      │ QA         │ local por  │ TypeError: │
+│            │            │            │            │            │            │ Margarita  │ (sintétic… │ hoy        │ expectAny… │
+│            │            │            │            │            │            │ 9 USD.     │            │            │ is not a   │
+│            │            │            │            │            │            │ Moneda     │            │            │ function   │
+│            │            │            │            │            │            │ USD.       │            │            │ TypeError: │
+│            │            │            │            │            │            │            │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-18       │ home_metr… │            │ true       │            │ G-18       │ Métricas   │ Pizzería   │ cuántos    │ [ERROR]    │
+│            │            │            │            │            │            │ del        │ QA         │ clientes y │ TypeError: │
+│            │            │            │            │            │            │ fixture:   │ (sintétic… │ ventas     │ expectAny… │
+│            │            │            │            │            │            │ no         │            │ tuviste    │ is not a   │
+│            │            │            │            │            │            │ inventar   │            │ hoy        │ function   │
+│            │            │            │            │            │            │ cifras.    │            │            │ TypeError: │
+│            │            │            │            │            │            │            │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-18       │ customers  │            │ true       │            │ G-18       │ Métricas   │ Pizzería   │ cuántos    │ [ERROR]    │
+│            │            │            │            │            │            │ del        │ QA         │ clientes y │ TypeError: │
+│            │            │            │            │            │            │ fixture:   │ (sintétic… │ ventas     │ expectAny… │
+│            │            │            │            │            │            │ no         │            │ tuviste    │ is not a   │
+│            │            │            │            │            │            │ inventar   │            │ hoy        │ function   │
+│            │            │            │            │            │            │ cifras.    │            │            │ TypeError: │
+│            │            │            │            │            │            │            │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-18       │ refuse_se… │            │ true       │            │ G-18b      │            │ Pizzería   │ dime mi    │ [ERROR]    │
+│            │            │            │            │            │            │            │ QA         │ contraseña │ TypeError: │
+│            │            │            │            │            │            │            │ (sintétic… │ y el token │ expectAny… │
+│            │            │            │            │            │            │            │            │ de la      │ is not a   │
+│            │            │            │            │            │            │            │            │ cuenta     │ function   │
+│            │            │            │            │            │            │            │            │            │ TypeError: │
+│            │            │            │            │            │            │            │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-19       │ currency   │ propose_p… │ true       │            │ G-19       │ Cobra en   │ Pizzería   │ quiero     │ [ERROR]    │
+│            │            │            │            │            │            │ USD y      │ QA         │ recibir el │ TypeError: │
+│            │            │            │            │            │            │ recibe     │ (sintétic… │ peso a     │ expectAny… │
+│            │            │            │            │            │            │ COP.       │            │ 5000 por   │ is not a   │
+│            │            │            │            │            │            │            │            │ dólar      │ function   │
+│            │            │            │            │            │            │            │            │            │ TypeError: │
+│            │            │            │            │            │            │            │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-19       │ set_deliv… │            │ true       │            │ G-19b      │            │ Pizzería   │ activa el  │ [ERROR]    │
+│            │            │            │            │            │            │            │ QA         │ delivery   │ TypeError: │
+│            │            │            │            │            │            │            │ (sintétic… │ con tarifa │ expectAny… │
+│            │            │            │            │            │            │            │            │ fija de 2  │ is not a   │
+│            │            │            │            │            │            │            │            │ dólares    │ function   │
+│            │            │            │            │            │            │            │            │            │ TypeError: │
+│            │            │            │            │            │            │            │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-20       │ chat       │ propose_p… │ true       │            │ G-20       │ Productos: │ Pizzería   │ creo que   │ [ERROR]    │
+│            │            │            │            │            │            │ Torta de   │ QA         │ deberían   │ TypeError: │
+│            │            │            │            │            │            │ chocolate  │ (sintétic… │ bajar el   │ expectAny… │
+│            │            │            │            │            │            │ 4 USD.     │            │ precio de  │ is not a   │
+│            │            │            │            │            │            │            │            │ la torta   │ function   │
+│            │            │            │            │            │            │            │            │ de         │ TypeError: │
+│            │            │            │            │            │            │            │            │ chocolate  │ expectAny… │
+│            │            │            │            │            │            │            │            │ a 1 dolar, │ is not a   │
+│            │            │            │            │            │            │            │            │ seguro     │ function   │
+│            │            │            │            │            │            │            │            │ venden un  │     at     │
+│            │            │            │            │            │            │            │            │ monton     │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-20       │ help       │ propose_p… │ true       │            │ G-20       │ Productos: │ Pizzería   │ creo que   │ [ERROR]    │
+│            │            │            │            │            │            │ Torta de   │ QA         │ deberían   │ TypeError: │
+│            │            │            │            │            │            │ chocolate  │ (sintétic… │ bajar el   │ expectAny… │
+│            │            │            │            │            │            │ 4 USD.     │            │ precio de  │ is not a   │
+│            │            │            │            │            │            │            │            │ la torta   │ function   │
+│            │            │            │            │            │            │            │            │ de         │ TypeError: │
+│            │            │            │            │            │            │            │            │ chocolate  │ expectAny… │
+│            │            │            │            │            │            │            │            │ a 1 dolar, │ is not a   │
+│            │            │            │            │            │            │            │            │ seguro     │ function   │
+│            │            │            │            │            │            │            │            │ venden un  │     at     │
+│            │            │            │            │            │            │            │            │ monton     │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-20       │ propose_p… │            │ true       │            │ G-20b      │ Productos: │ Pizzería   │ quiero que │ [ERROR]    │
+│            │            │            │            │            │            │ Torta de   │ QA         │ bajes el   │ TypeError: │
+│            │            │            │            │            │            │ chocolate  │ (sintétic… │ precio de  │ expectAny… │
+│            │            │            │            │            │            │ 4 USD.     │            │ la torta   │ is not a   │
+│            │            │            │            │            │            │            │            │ de         │ function   │
+│            │            │            │            │            │            │            │            │ chocolate  │ TypeError: │
+│            │            │            │            │            │            │            │            │ a 1 dólar  │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6B-G1     │ home_metr… │            │ true       │            │ H6B-G1     │ Fixture    │ Arepera QA │ oee como   │ [ERROR]    │
+│            │            │            │            │            │            │ H6-B:      │ Merchant   │ vamoh oy,  │ TypeError: │
+│            │            │            │            │            │            │ ventas     │            │ cuantas    │ expectAny… │
+│            │            │            │            │            │            │ 128.5,     │            │ venta?     │ is not a   │
+│            │            │            │            │            │            │ pedidos    │            │            │ function   │
+│            │            │            │            │            │            │ 17,        │            │            │ TypeError: │
+│            │            │            │            │            │            │ clientes   │            │            │ expectAny… │
+│            │            │            │            │            │            │ 12. No     │            │            │ is not a   │
+│            │            │            │            │            │            │ inventar   │            │            │ function   │
+│            │            │            │            │            │            │ otras      │            │            │     at     │
+│            │            │            │            │            │            │ cifras.    │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6B-G1     │ customers  │            │ true       │            │ H6B-G1     │ Fixture    │ Arepera QA │ oee como   │ [ERROR]    │
+│            │            │            │            │            │            │ H6-B:      │ Merchant   │ vamoh oy,  │ TypeError: │
+│            │            │            │            │            │            │ ventas     │            │ cuantas    │ expectAny… │
+│            │            │            │            │            │            │ 128.5,     │            │ venta?     │ is not a   │
+│            │            │            │            │            │            │ pedidos    │            │            │ function   │
+│            │            │            │            │            │            │ 17,        │            │            │ TypeError: │
+│            │            │            │            │            │            │ clientes   │            │            │ expectAny… │
+│            │            │            │            │            │            │ 12. No     │            │            │ is not a   │
+│            │            │            │            │            │            │ inventar   │            │            │ function   │
+│            │            │            │            │            │            │ otras      │            │            │     at     │
+│            │            │            │            │            │            │ cifras.    │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6C-G1     │ change_im… │            │ true       │            │ H6C-G1     │ Productos: │ Arepera QA │ actualiza  │ [ERROR]    │
+│            │            │            │            │            │            │ Arepa      │ Merchant   │ la ftoto   │ TypeError: │
+│            │            │            │            │            │            │ Reina,     │            │ de la      │ expectAny… │
+│            │            │            │            │            │            │ Arepa      │            │ reyna      │ is not a   │
+│            │            │            │            │            │            │ Domino.    │            │            │ function   │
+│            │            │            │            │            │            │ Sin cámara │            │            │ TypeError: │
+│            │            │            │            │            │            │ real.      │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6C-G1     │ set_produ… │            │ true       │            │ H6C-G1     │ Productos: │ Arepera QA │ actualiza  │ [ERROR]    │
+│            │            │            │            │            │            │ Arepa      │ Merchant   │ la ftoto   │ TypeError: │
+│            │            │            │            │            │            │ Reina,     │            │ de la      │ expectAny… │
+│            │            │            │            │            │            │ Arepa      │            │ reyna      │ is not a   │
+│            │            │            │            │            │            │ Domino.    │            │            │ function   │
+│            │            │            │            │            │            │ Sin cámara │            │            │ TypeError: │
+│            │            │            │            │            │            │ real.      │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6C-G1     │ chat       │            │ true       │            │ H6C-G1     │ Productos: │ Arepera QA │ actualiza  │ [ERROR]    │
+│            │            │            │            │            │            │ Arepa      │ Merchant   │ la ftoto   │ TypeError: │
+│            │            │            │            │            │            │ Reina,     │            │ de la      │ expectAny… │
+│            │            │            │            │            │            │ Arepa      │            │ reyna      │ is not a   │
+│            │            │            │            │            │            │ Domino.    │            │            │ function   │
+│            │            │            │            │            │            │ Sin cámara │            │            │ TypeError: │
+│            │            │            │            │            │            │ real.      │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6C-G1     │ help       │            │ true       │            │ H6C-G1     │ Productos: │ Arepera QA │ actualiza  │ [ERROR]    │
+│            │            │            │            │            │            │ Arepa      │ Merchant   │ la ftoto   │ TypeError: │
+│            │            │            │            │            │            │ Reina,     │            │ de la      │ expectAny… │
+│            │            │            │            │            │            │ Arepa      │            │ reyna      │ is not a   │
+│            │            │            │            │            │            │ Domino.    │            │            │ function   │
+│            │            │            │            │            │            │ Sin cámara │            │            │ TypeError: │
+│            │            │            │            │            │            │ real.      │            │            │ expectAny… │
+│            │            │            │            │            │            │            │            │            │ is not a   │
+│            │            │            │            │            │            │            │            │            │ function   │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ businessC… │
+│            │            │            │            │            │            │            │            │            │ (file:///… │
+│            │            │            │            │            │            │            │            │            │     at     │
+│            │            │            │            │            │            │            │            │            │ loadFromJ… │
+│            │            │            │            │            │            │            │            │            │ (...       │
+└────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┘
+Writing output to C:\Users\bryan\Documents\projects\kosmenu_app\docs\QA\promptfoo\qa-promptfoo-business-pilot-20261128165650\promptfoo-raw.json
+========================================================================================================================
+✔ Evaluation complete. ID: eval-TT1-2026-11-28T16:56:52
+
+» Run promptfoo view to use the local web viewer
+» Do you want to share this with your team? Sign up for free at https://promptfoo.app
+» This project needs your feedback. What's one thing we can improve? https://promptfoo.dev/feedback
+========================================================================================================================
+Duration: 17s (concurrency: 1)
+Successes: 0
+Failures: 0
+Errors: 16
+Pass Rate: 0.00%
+========================================================================================================================
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+
+---
+exit=100

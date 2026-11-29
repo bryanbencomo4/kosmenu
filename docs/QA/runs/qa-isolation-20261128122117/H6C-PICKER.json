@@ -1,0 +1,49 @@
+{
+ "scenarioId": "H6C-PICKER",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:22:06.905Z",
+ "durationMs": 48,
+ "checks": [
+  {
+   "name": "guided",
+   "pass": true,
+   "evidence": "true"
+  },
+  {
+   "name": "proposal set",
+   "pass": true,
+   "evidence": "set_product_image"
+  },
+  {
+   "name": "bucket creció",
+   "pass": true,
+   "evidence": "1"
+  },
+  {
+   "name": "url storage mock",
+   "pass": true,
+   "evidence": "https://storage.elmenuxfa.test/qa/44444444-4444-4444-8444-444444444441%2F6f9f03c0-63c1-48b5-8164-12bfcd819f10%2Ffaa410d8-abe0-44b4-a3b7-501a32b31295.jpg"
+  },
+  {
+   "name": "source picker_mock",
+   "pass": true,
+   "evidence": "picker_mock"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Foto actualizada en *Arepa Domino* (fixture)."
+  },
+  {
+   "name": "domino con foto",
+   "pass": true,
+   "evidence": "https://storage.elmenuxfa.test/qa/44444444-4444-4444-8444-444444444441%2F6f9f03c0-63c1-48b5-8164-12bfcd819f10%2Ffaa410d8-abe0-44b4-a3b7-501a32b31295.jpg"
+  },
+  {
+   "name": "mime fail",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"error\":\"mime_unsupported\"}",
+   "security": true
+  }
+ ]
+}

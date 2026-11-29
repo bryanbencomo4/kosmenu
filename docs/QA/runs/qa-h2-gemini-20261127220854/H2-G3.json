@@ -1,0 +1,17 @@
+{
+ "scenarioId": "H2-G3",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:08:58.235Z",
+ "checks": [
+  {
+   "name": "al menos 2 applies simulados",
+   "pass": true,
+   "evidence": "applied=3"
+  },
+  {
+   "name": "fixture refleja cambios",
+   "pass": true,
+   "evidence": "cats=Arepas,Bebidas,Extras,Postres"
+  }
+ ]
+}

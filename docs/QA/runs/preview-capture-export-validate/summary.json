@@ -1,0 +1,27 @@
+{
+  "at": "2026-11-28T19:03:40.211Z",
+  "deployment": "kosmenu-1jk91dznc-bryanbencomo4s-projects.vercel.app",
+  "noToken": {
+    "code": "401",
+    "error": "unauthorized"
+  },
+  "badToken": {
+    "code": "401",
+    "error": "unauthorized"
+  },
+  "goodToken": {
+    "code": "200",
+    "ok": true,
+    "count": 1,
+    "captureIds": [
+      "cap_synth_3b1e73738b3c"
+    ],
+    "assistants": [
+      "wa_master"
+    ],
+    "hasPhoneLike": false,
+    "hasEmail": false,
+    "retentionDays": 14
+  },
+  "pass": true
+}

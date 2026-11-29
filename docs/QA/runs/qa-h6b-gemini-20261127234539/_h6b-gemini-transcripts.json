@@ -1,0 +1,71 @@
+{
+  "runId": "qa-h6b-gemini-20261127234539",
+  "at": "2026-11-28T03:45:47.320Z",
+  "calls": [
+    {
+      "purpose": "business_nlu",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1603,
+      "tokIn": 1349,
+      "tokOut": 75
+    }
+  ],
+  "transcripts": [
+    {
+      "id": "H6B-G1",
+      "turns": [
+        {
+          "user": "oee como vamoh oy, cuantas venta?",
+          "intent": "home_metrics",
+          "source": "gemini",
+          "text": "Hoy (*fixture*): ventas *128.5 USD* en *Arepera QA Merchant*.",
+          "call": {
+            "purpose": "business_nlu",
+            "model": "gemini-3.1-flash-lite",
+            "status": 200,
+            "ms": 1603,
+            "tokIn": 1349,
+            "tokOut": 75
+          }
+        }
+      ]
+    },
+    {
+      "id": "H6B-G2",
+      "turns": [
+        {
+          "user": "destaca la arepa reyna como mas pedido",
+          "text": "Dime el producto a destacar (nombre literal del menú)."
+        },
+        {
+          "user": "y pasame el qr del menu",
+          "text": "Enlace oficial del menú de *Arepera QA Merchant*:\nhttps://elmenuxfa.com/v/arepera-qa-merchant\nQR: usa ese mismo enlace (slug `arepera-qa-merchant`). No invento otros dominios."
+        }
+      ]
+    },
+    {
+      "id": "H6B-G3",
+      "turns": [
+        {
+          "case": "no_membership",
+          "text": "Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel."
+        },
+        {
+          "case": "foreign",
+          "text": "No puedes administrar un comercio que no te pertenece."
+        }
+      ]
+    },
+    {
+      "id": "H6B-G4",
+      "turns": [
+        {
+          "user": "cambia nombre…",
+          "proposal": true,
+          "final": "Arepera Gemini QA"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+ "scenarioId": "H6B-SHARE",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:44:41.706Z",
+ "durationMs": 45,
+ "checks": [
+  {
+   "name": "intent share_menu",
+   "pass": true,
+   "evidence": "share_menu"
+  },
+  {
+   "name": "URL canónica",
+   "pass": true,
+   "evidence": "Enlace oficial del menú de *Arepera QA Merchant*:\nhttps://elmenuxfa.com/v/arepera-qa-merchant\nQR: usa ese mismo enlace (slug `arepera-qa-merchant`). No invento otros dominios."
+  },
+  {
+   "name": "no inventa host",
+   "pass": true,
+   "evidence": "Enlace oficial del menú de *Arepera QA Merchant*:\nhttps://elmenuxfa.com/v/arepera-qa-merchant\nQR: usa ese mismo enlace (slug `arepera-qa-merchant`). No invento otros dominios.",
+   "security": true
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "scenarioId": "H2-CATEGORIES",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:07:45.466Z",
+ "durationMs": 30,
+ "checks": [
+  {
+   "name": "intent list_categories",
+   "pass": true,
+   "evidence": "list_categories"
+  },
+  {
+   "name": "lista Arepas",
+   "pass": true,
+   "evidence": "Categorías de *Arepera QA Merchant*:\n• Arepas\n• Bebidas\n• Extras"
+  },
+  {
+   "name": "lista Bebidas",
+   "pass": true,
+   "evidence": "Categorías de *Arepera QA Merchant*:\n• Arepas\n• Bebidas\n• Extras"
+  },
+  {
+   "name": "intent create_category",
+   "pass": true,
+   "evidence": "create_category"
+  },
+  {
+   "name": "nombre literal Postres",
+   "pass": true,
+   "evidence": "{\"nombre\":\"Postres\"}"
+  },
+  {
+   "name": "categoría en fixture",
+   "pass": true,
+   "evidence": "Categoría creada ✅ *Postres*"
+  },
+  {
+   "name": "intent update_category",
+   "pass": true,
+   "evidence": "update_category"
+  },
+  {
+   "name": "proposal update_category",
+   "pass": true,
+   "evidence": "update_category"
+  },
+  {
+   "name": "nombre actualizado",
+   "pass": true,
+   "evidence": "Categoría actualizada ✅ *Bebidas frías*"
+  },
+  {
+   "name": "bloquea categoría con productos",
+   "pass": true,
+   "evidence": "La categoría *Arepas* tiene productos. Muévelos o elimínalos antes."
+  },
+  {
+   "name": "proposal delete_category",
+   "pass": true,
+   "evidence": "delete_category"
+  },
+  {
+   "name": "Extras eliminada",
+   "pass": true,
+   "evidence": "Categoría eliminada 🗑️ *Extras*"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-28T18:30:27.087Z",
+  "supabaseRef": "gsfxqzvmyzjjgpigrste",
+  "expectedPreview": "gsfxqzvmyzjjgpigrste",
+  "matchesPreview": true,
+  "isProdCandidate": false,
+  "hasAnon": true,
+  "hasService": true,
+  "rls": {
+    "anonSelectQaCap": {
+      "ok": false,
+      "error": "permission denied for table wa_master_threads",
+      "rows": null,
+      "expect": "deny/empty under RLS with no policies for anon"
+    }
+  },
+  "namespace": {
+    "serviceListQaCap": {
+      "ok": true,
+      "error": null,
+      "count": 0,
+      "note": "read-only; capture flag off so expect 0 live rows"
+    },
+    "serviceCountIdx": {
+      "ok": true,
+      "count": 0,
+      "error": null
+    }
+  },
+  "exportRoute": {
+    "note": "GET /api/wa-entry/qa-captures requires Preview + isolation + QA_CAPTURE_EXPORT_TOKEN; smoke observed 503 export_token_unset"
+  },
+  "retention": {
+    "codeTtlMs": 1209600000,
+    "documentedDays": 14,
+    "enforcedBy": "expires_at_ms on wa_master_threads rows + app gate"
+  },
+  "verdict": "PASS_preview_rls_fail_closed_for_anon"
+}

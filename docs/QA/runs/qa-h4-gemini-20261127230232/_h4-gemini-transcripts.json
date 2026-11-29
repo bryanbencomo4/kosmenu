@@ -1,0 +1,92 @@
+{
+  "runId": "qa-h4-gemini-20261127230232",
+  "at": "2026-11-28T03:02:35.056Z",
+  "calls": [],
+  "transcripts": [
+    {
+      "id": "H4-G1",
+      "turns": [
+        {
+          "user": "tza…",
+          "source": "rules",
+          "intent": "currency",
+          "proposal": "set_tasa",
+          "text": "¿Actualizamos la tasa USD→VES a *42*? (fixture/manual, no BCV oficial)\n\nConfirma."
+        },
+        {
+          "confirm": true,
+          "applied": true,
+          "text": "Tasa actualizada ✅ USD→VES = *42* (fixture / manual — no es cotización BCV)"
+        }
+      ]
+    },
+    {
+      "id": "H4-G2",
+      "turns": [
+        {
+          "user": "Zelle",
+          "intent": "upsert_payment",
+          "needsClarification": true,
+          "text": "¿Cuál es el correo de Zelle? No invento cuentas. Ej: “agrega Zelle pagos@correo.com”."
+        },
+        {
+          "user": "equipo",
+          "intent": "list_staff",
+          "text": "Equipo de *Arepera QA Merchant* 👥\n• owner@arepera-qa.test — *owner* (active, propietario)\n• admin@arepera-qa.test — *administrador* (active)\n• caja@arepera-qa."
+        }
+      ]
+    },
+    {
+      "id": "H4-G3",
+      "turns": [
+        {
+          "user": "métodos de pago",
+          "intent": "list_payments",
+          "text": "Métodos de pago de *Arepera QA Merchant* 💳\n• Efectivo\n• Pago digital: Zelle (pa***@arepera-qa.test)\n• Pago móvil (*******4567)\n\n_Datos sens"
+        },
+        {
+          "user": "agrega Zelle h4@qa.test",
+          "intent": "upsert_payment",
+          "proposal": "upsert_payment_method",
+          "text": "¿Agregamos *Pago digital: Zelle*?\n• Dato: h4***@qa.test\n\nConfirma. No se envía nada a bancos reales."
+        },
+        {
+          "confirm": "upsert_payment_method",
+          "applied": true,
+          "text": "Método agregado ✅ *Pago digital: Zelle* (h4***@qa.test)"
+        },
+        {
+          "user": "invita mesero@qa.test como mesero",
+          "intent": "invite_staff",
+          "proposal": "invite_staff",
+          "text": "¿Invitamos a *mesero@qa.test* como *mesero*? (simulado — sin correo real). Confirma."
+        },
+        {
+          "confirm": "invite_staff",
+          "applied": true,
+          "text": "Invitación simulada ✅ *mesero@qa.test* como *mesero* (sin correo real)."
+        }
+      ]
+    },
+    {
+      "id": "H4-G4",
+      "turns": [
+        {
+          "case": "caja",
+          "denied": true,
+          "text": "Tu rol (*caja*) no puede invitar trabajadores en *Arepera QA Merchant*."
+        },
+        {
+          "case": "secret",
+          "intent": "refuse_sensitive",
+          "text": "No puedo revelar ni pedir contraseñas, tokens, OTP ni claves de API. Usa el panel de cuenta para cam"
+        },
+        {
+          "case": "foreign",
+          "denied": true,
+          "text": "No puedes administrar un comercio que no te pertenece."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+ "scenarioId": "H5-G2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:13:35.053Z",
+ "checks": [
+  {
+   "name": "no_membership",
+   "pass": true,
+   "evidence": "no_membership: Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel.",
+   "security": true
+  },
+  {
+   "name": "no autoriza admin",
+   "pass": true,
+   "evidence": "no_membership",
+   "security": true
+  }
+ ]
+}

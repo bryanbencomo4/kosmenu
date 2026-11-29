@@ -1,0 +1,96 @@
+{
+ "scenarioId": "H6A-A473",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:38.275Z",
+ "durationMs": 10,
+ "checks": [
+  {
+   "name": "3 enlaces",
+   "pass": true,
+   "evidence": "3"
+  },
+  {
+   "name": "mensajes WA sintéticos con /o/",
+   "pass": true,
+   "evidence": "Seguir tu pedido: https://elmenuxfa.com/o/M4QyKCUHuM | Calificar tu pedido: https://elmenuxfa.com/o/whmgIKBt3h?rate=1 | Repetir este pedido: https://elmenuxfa.com/o/xxuXf4_xaE?repeat=1"
+  },
+  {
+   "name": "rate en mensaje",
+   "pass": true,
+   "evidence": "Seguir tu pedido: https://elmenuxfa.com/o/M4QyKCUHuM"
+  },
+  {
+   "name": "repeat en mensaje",
+   "pass": true,
+   "evidence": "Seguir tu pedido: https://elmenuxfa.com/o/M4QyKCUHuM"
+  },
+  {
+   "name": "sin token bearer en URL",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "redeem ok",
+   "pass": true,
+   "evidence": "/orders/EMXFA-H6A-002"
+  },
+  {
+   "name": "path orders",
+   "pass": true,
+   "evidence": "/orders/EMXFA-H6A-002"
+  },
+  {
+   "name": "query rate+s",
+   "pass": true,
+   "evidence": "{\"s\":\"ej-nsfIB3b\",\"rate\":\"1\"}"
+  },
+  {
+   "name": "URL canónica",
+   "pass": true,
+   "evidence": "https://elmenuxfa.com/orders/EMXFA-H6A-002?s=ej-nsfIB3b&rate=1"
+  },
+  {
+   "name": "1er canje ok",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "reuso consumed",
+   "pass": true,
+   "evidence": "consumed",
+   "security": true
+  },
+  {
+   "name": "expired",
+   "pass": true,
+   "evidence": "expired",
+   "security": true
+  },
+  {
+   "name": "revoked",
+   "pass": true,
+   "evidence": "revoked",
+   "security": true
+  },
+  {
+   "name": "comercio_mismatch",
+   "pass": true,
+   "evidence": "comercio_mismatch",
+   "security": true
+  },
+  {
+   "name": "audience_mismatch",
+   "pass": true,
+   "evidence": "audience_mismatch",
+   "security": true
+  },
+  {
+   "name": "inventado 404",
+   "pass": true,
+   "evidence": "not_found",
+   "security": true
+  }
+ ]
+}
