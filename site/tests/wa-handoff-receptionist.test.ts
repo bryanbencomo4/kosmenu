@@ -6,6 +6,7 @@ import {
   detectCommercialIntentFromText,
   hashWaHandoffDigits,
 } from '../app/api/_lib/wa-handoff';
+import { buildProspectPitch } from '../app/_lib/commercial-intent';
 import { loadWaMasterConfig } from '../app/api/wa-master/_lib/config';
 import { resolveWaMasterIdentity } from '../app/api/wa-master/_lib/identity';
 import { createEmptyMemory } from '../app/api/wa-master/_lib/memory';
@@ -406,5 +407,25 @@ describe('Discovery commercial detection', () => {
     expect(detectCommercialIntentFromText('Quiero hamburguesas en Caracas').commercial).toBe(
       false,
     );
+  });
+
+  it('treats a prospect asking how it works / price as pricing, not admin', () => {
+    expect(
+      detectCommercialIntentFromText(
+        'Hola, tengo una arepera y quiero tener mi menú digital con ustedes. ¿Cómo funciona y cuánto cuesta?',
+      ).kind,
+    ).toBe('pricing');
+    expect(detectCommercialIntentFromText('¿Cuánto cuesta la plataforma?').kind).toBe('pricing');
+    expect(detectCommercialIntentFromText('¿Cuánto cuesta una pizza?').commercial).toBe(false);
+  });
+
+  it('pitches with published prices and official links', () => {
+    const text = buildProspectPitch('pricing');
+    expect(text).toContain('$10');
+    expect(text).toContain('$10/mes');
+    expect(text).toContain('$90/año');
+    expect(text).toContain('/v/demo');
+    expect(text).toContain('?tab=register');
+    expect(text).not.toMatch(/contexto de WhatsApp/);
   });
 });

@@ -15,7 +15,11 @@ import {
   canOfferDiscoveryChatLink,
 } from '../_lib/discovery-assistant';
 import { BUSINESS_ASSISTANT_CANONICAL_APP_PATH } from '../_lib/business-assistant';
-import { detectCommercialIntentFromText } from '../_lib/commercial-intent';
+import {
+  buildMerchantHandoffText,
+  buildProspectPitch,
+  detectCommercialIntentFromText,
+} from '../_lib/commercial-intent';
 import { alignDiscoveryRestaurantsToReplyText } from '../api/asistente/_lib/align-restaurants';
 import {
   DIRECTORY_CATEGORY_CHIPS,
@@ -1026,15 +1030,12 @@ export function DiscoveryAssistantView({
       const commercial = detectCommercialIntentFromText(userText);
       if (commercial.commercial) {
         setBusy(true);
-        const bizUrl = `${BUSINESS_ASSISTANT_CANONICAL_APP_PATH}`;
-        const tip =
-          commercial.kind === 'register'
-            ? 'Para registrar o unir tu negocio'
-            : 'Para gestionar menú, precios o configuración';
-        await sleep(humanTypingMinMs(80));
-        pushAssistant({
-          text: `${tip} te paso al asistente empresarial (misma cuenta del panel):\n${bizUrl}\n\nTu contexto de WhatsApp se conserva si abriste un enlace seguro.`,
-        });
+        const text =
+          commercial.kind === 'admin'
+            ? buildMerchantHandoffText(BUSINESS_ASSISTANT_CANONICAL_APP_PATH)
+            : buildProspectPitch(commercial.kind === 'pricing' ? 'pricing' : 'register');
+        await sleep(humanTypingMinMs(160));
+        pushAssistant({ text });
         setBusy(false);
         return;
       }

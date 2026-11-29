@@ -6,6 +6,7 @@ import {
   normalizeDiscoveryRef,
 } from '../../_lib/discovery-assistant';
 import { detectCommercialIntentFromText } from '../_lib/wa-handoff';
+import { buildMerchantHandoffText, buildProspectPitch } from '../../_lib/commercial-intent';
 import { consumeRateLimit, getClientIp } from '../_lib/rate-limit';
 import { createRequestId, createSessionId } from '../chat/_lib/schema';
 import { runDiscoveryAgent } from './_lib/agent';
@@ -140,9 +141,9 @@ export async function POST(request: Request) {
       ok: true,
       fallback: false,
       text:
-        commercial.kind === 'register'
-          ? `¡Claro! Para registrar o crear tu menú usa nuestro asistente para negocios:\n${bizUrl}\n\nAquí en el directorio solo ayudamos a encontrar restaurantes.`
-          : `Eso suena a gestión de negocio. Continúa en el asistente para negocios (con acceso seguro):\n${bizUrl}\n\nDesde Discovery no ejecutamos cambios administrativos.`,
+        commercial.kind === 'admin'
+          ? buildMerchantHandoffText(bizUrl)
+          : buildProspectPitch(commercial.kind === 'pricing' ? 'pricing' : 'register'),
       restaurants: [],
       reason: 'commercial_handoff',
       businessAssistantUrl: bizUrl,
