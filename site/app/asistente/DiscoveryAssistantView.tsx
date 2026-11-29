@@ -23,7 +23,9 @@ import {
   DISCOVERY_CATEGORY_INITIAL,
   type DirectoryCategoryStat,
 } from '../api/_lib/public-directory-geo';
+import { chatDayKey, chatDayLabel } from '../_lib/conversation-continuity';
 import { formatChatText } from '../v/[id]/_components/chat/chat-format';
+import { ChatDayChip } from '../v/[id]/_components/chat/ChatDayChip';
 import {
   chatThemeVars,
   loadStoredChatTheme,
@@ -1405,8 +1407,11 @@ export function DiscoveryAssistantView({
                 const prev = messages[index - 1];
                 const next = messages[index + 1];
                 const isUser = m.role === 'user';
+                const at = m.createdAt || Date.now();
+                const dayChanged =
+                  !prev || chatDayKey(prev.createdAt || at) !== chatDayKey(at);
                 const groupedWithPrev =
-                  Boolean(prev) && prev.role === m.role && m.role !== 'system';
+                  Boolean(prev) && !dayChanged && prev.role === m.role && m.role !== 'system';
                 const groupedWithNext =
                   Boolean(next) && next.role === m.role && m.role !== 'system';
                 const radius = isUser
@@ -1432,8 +1437,9 @@ export function DiscoveryAssistantView({
                 const hasCategories = Boolean(m.categories && m.categories.length > 0);
 
                 return (
+                  <div key={m.id} className="flex w-full flex-col">
+                    {dayChanged ? <ChatDayChip label={chatDayLabel(at)} /> : null}
                   <div
-                    key={m.id}
                     className={`flex w-full flex-col px-3 ${isUser ? 'items-end' : 'items-start'} ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
                     data-chat-role={m.role}
                   >
@@ -1578,6 +1584,7 @@ export function DiscoveryAssistantView({
                         ) : null}
                       </div>
                     ) : null}
+                  </div>
                   </div>
                 );
               })}

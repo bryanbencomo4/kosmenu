@@ -76,6 +76,7 @@ import {
   RETURN_GREETING_IDLE_MS,
   writeChatLastActive,
 } from './chat-onboarding';
+import { conversationContinues } from '../../../../_lib/conversation-continuity';
 import {
   buildCommerceHandoffGreeting,
   loadCommerceHandoffContext,
@@ -1355,8 +1356,35 @@ export function ChatAssistantView({
         return;
       }
 
-      // —— Handoff continuation (skip cold “qué deseas pedir”) ——
+      // —— Handoff. Same topic keeps the open chat; a different question starts a new one. ——
       if (handoffCtx && (handoffCtx.items?.length || handoffCtx.summary || handoffCtx.transcriptExcerpt || handoffCtx.conversationHint)) {
+        const incoming = [
+          handoffCtx.summary,
+          handoffCtx.conversationHint,
+          handoffCtx.transcriptExcerpt,
+          handoffCtx.query,
+          handoffCtx.pendingOperation,
+          ...(handoffCtx.items || []).map((it) => it.name),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const history = messagesRef.current;
+        const sameTopic =
+          history.length === 0 ||
+          conversationContinues({
+            recentTexts: history.map((m) => m.text || ''),
+            incoming,
+          });
+        if (!sameTopic) {
+          clearChatHistory(comercioId);
+          rotateChatSessionId(comercioId);
+          supervisionFeedTokenRef.current = null;
+          supervisionAfterSeqRef.current = 0;
+          supervisionConversationIdRef.current = null;
+          supervisionSeenIdsRef.current = new Set();
+          messagesRef.current = [];
+          setMessages([]);
+        }
         setIsTyping(true);
         await sleep(humanTypingMinMs(40));
         if (cancelled) return;

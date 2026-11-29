@@ -10,6 +10,8 @@ import {
   type TouchEvent as ReactTouchEvent,
 } from 'react';
 
+import { chatDayKey, chatDayLabel } from '../../../../_lib/conversation-continuity';
+import { ChatDayChip } from './ChatDayChip';
 import { ChatMessageBubble } from './ChatMessageBubble';
 import type { ChatThemeMode } from './chat-theme';
 import type { ChatCartActionData, ChatMessage } from './chat-types';
@@ -431,8 +433,11 @@ export function ChatMessageList({
             const globalIndex = offset + index;
             const prev = messages[globalIndex - 1];
             const next = messages[globalIndex + 1];
+            const dayChanged =
+              !prev || chatDayKey(prev.createdAt) !== chatDayKey(message.createdAt);
             const groupedWithPrev =
               Boolean(prev) &&
+              !dayChanged &&
               prev.role === message.role &&
               message.role !== 'system' &&
               prev.role !== 'system';
@@ -442,8 +447,9 @@ export function ChatMessageList({
               message.role !== 'system' &&
               next.role !== 'system';
             return (
+              <div key={message.id} className="flex w-full flex-col">
+                {dayChanged ? <ChatDayChip label={chatDayLabel(message.createdAt)} /> : null}
               <ChatMessageBubble
-                key={message.id}
                 message={message}
                 groupedWithPrev={groupedWithPrev}
                 groupedWithNext={groupedWithNext}
@@ -465,6 +471,7 @@ export function ChatMessageList({
                 voiceAvatarUrl={voiceAvatarUrl}
                 voiceAvatarLetter={voiceAvatarLetter}
               />
+              </div>
             );
           })}
 

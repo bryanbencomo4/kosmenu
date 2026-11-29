@@ -15,7 +15,9 @@ import {
   loadBusinessHandoffContext,
   saveBusinessHandoffContext,
 } from '../_lib/conversation-handoff-client';
+import { chatDayKey, chatDayLabel, conversationContinues } from '../_lib/conversation-continuity';
 import { formatChatText } from '../v/[id]/_components/chat/chat-format';
+import { ChatDayChip } from '../v/[id]/_components/chat/ChatDayChip';
 import {
   isChatSoundsEnabled,
   playChatSound,
@@ -541,7 +543,6 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         }
         skipRestoreRef.current = false;
         if (restored) {
-          threadIdRef.current = restored.meta.id;
           const back: Msg[] = restored.messages.map((m) => ({
             id: m.id,
             role: m.role,
@@ -549,26 +550,35 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
             createdAt: m.createdAt,
             imageUrl: m.imageUrl || undefined,
           }));
-          // Only a fresh WhatsApp context adds a new bubble on top of the restored chat.
+          // A fresh WhatsApp link only stays in this chat when it is about the same thing.
+          // Anything else starts its own conversation; the previous one stays in the list.
           const fresh =
             Boolean(json.handoffValid) &&
             Boolean(json.text) &&
             !restored.messages.some((m) => m.text === json.text);
-          setMessages(
-            fresh
-              ? [
-                  ...back,
-                  {
-                    id,
-                    role: 'assistant',
-                    text: json.text || '¡Hola de nuevo! 👋',
-                    createdAt: Date.now(),
-                    proposal: json.proposal ?? null,
-                    menuView: json.menuView ?? null,
-                  },
-                ]
-              : back,
-          );
+          const incoming = [hint, stored?.pendingOperation, json.text].filter(Boolean).join(' ');
+          const sameTopic =
+            !fresh ||
+            conversationContinues({
+              recentTexts: restored.messages.map((m) => m.text),
+              incoming,
+            });
+          const greeting: Msg = {
+            id,
+            role: 'assistant',
+            text: json.text || '¡Hola de nuevo! 👋',
+            createdAt: Date.now(),
+            proposal: json.proposal ?? null,
+            menuView: json.menuView ?? null,
+          };
+          if (fresh && !sameTopic) {
+            threadIdRef.current = newThreadId();
+            setActiveThreadId(scope, threadIdRef.current);
+            setMessages([greeting]);
+          } else {
+            threadIdRef.current = restored.meta.id;
+            setMessages(fresh ? [...back, greeting] : back);
+          }
         } else if (!preserve) {
           if (!threadIdRef.current || bootedOnceRef.current === false) {
             threadIdRef.current = newThreadId();
@@ -1152,15 +1162,17 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
                 const isUser = m.role === 'user';
-                const groupedWithPrev = Boolean(prev) && prev.role === m.role;
+                const dayChanged = !prev || chatDayKey(prev.createdAt) !== chatDayKey(m.createdAt);
+                const groupedWithPrev = Boolean(prev) && !dayChanged && prev.role === m.role;
                 const radius = isUser
                   ? `rounded-2xl rounded-br-md ${groupedWithPrev ? 'rounded-tr-md' : ''}`
                   : `rounded-2xl rounded-bl-md ${groupedWithPrev ? 'rounded-tl-md' : ''}`;
                 const timeLabel = formatBubbleTime(m.createdAt);
                 const isLast = index === messages.length - 1;
                 return (
+                  <div key={m.id} className="flex w-full flex-col">
+                    {dayChanged ? <ChatDayChip label={chatDayLabel(m.createdAt)} /> : null}
                   <div
-                    key={m.id}
                     className={`flex w-full flex-col px-3 ${
                       isUser ? 'items-end' : 'items-start'
                     } ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
@@ -1303,6 +1315,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
                         }}
                       />
                     ) : null}
+                  </div>
                   </div>
                 );
               })}
