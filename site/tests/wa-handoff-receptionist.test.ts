@@ -425,7 +425,7 @@ describe('Discovery commercial detection', () => {
     expect(text).toContain('$10/mes');
     expect(text).toContain('$90/año');
     expect(text).toContain('/v/demo');
-    expect(text).toContain('?tab=register');
+    expect(text).toContain('/asistente-negocio');
     expect(text).toMatch(/https:\/\/wa\.me\/\d{8,}/);
     expect(text).not.toMatch(/\]\(/);
     expect(text).not.toMatch(/contexto de WhatsApp/);

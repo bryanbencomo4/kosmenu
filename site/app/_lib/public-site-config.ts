@@ -143,7 +143,7 @@ export const appSignupHref = `${appSiteUrl.replace(/\/$/, '')}/?tab=register`;
 
 /**
  * Canonical merchant auth URL on app.elmenuxfa.com (Flutter AuthScreen).
- * Panel + business bot must use this — never a second Next login form.
+ * The panel uses this; the business chat signs in inline with the same Supabase auth.
  *
  * - `/panel/...` → same path on the Flutter host (AuthGate + inbox)
  * - `/asistente` / asistente-negocio → `/?next=/asistente`

@@ -649,6 +649,7 @@ async function handlePost(req: Request) {
       text: bootText,
       needsAuth: !authenticated,
       showAuthCard: !authenticated,
+      showBusinessSetup: Boolean(authenticated && membership.list.length === 0),
       needsComercioSelect: Boolean(authenticated && !selectedShop && membership.list.length > 1),
       handoffHint: humanHandoffHint(payload),
       handoffDraft: (payload?.conversationHint || '').trim().slice(0, 160) || null,
@@ -763,6 +764,7 @@ async function handlePost(req: Request) {
       ...baseAuth,
       text: noBusinessText(),
       showAuthCard: false,
+      showBusinessSetup: membership.list.length === 0,
       chips: suggestBusinessChips({ phase: 'no_shop' }),
     });
   }

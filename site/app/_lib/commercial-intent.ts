@@ -1,7 +1,7 @@
 /** Client-safe commercial / admin intent detection for Discovery → business handoff. */
 
 import { PLATFORM_PLANS } from '../api/wa-master/_lib/knowledge/platform';
-import { appSignupHref, marketingWhatsappDigits, publicSiteUrl } from './public-site-config';
+import { marketingWhatsappDigits, publicSiteUrl } from './public-site-config';
 
 function fold(text: string): string {
   return text
@@ -67,7 +67,7 @@ export function buildProspectPitch(kind: 'register' | 'pricing'): string {
     'Puedes pagar en bolívares a tasa BCV oficial.',
     '',
     `👀 Mira un menú de ejemplo: ${site}/v/demo`,
-    `✅ Empieza aquí: ${appSignupHref}`,
+    `✅ Empieza aquí, todo desde el chat (cuenta, negocio y menú en minutos): ${site}/asistente-negocio`,
     ...(marketingWhatsappDigits
       ? ['', `💬 ¿Prefieres que un asesor te acompañe paso a paso? Escríbenos: https://wa.me/${marketingWhatsappDigits}`]
       : []),

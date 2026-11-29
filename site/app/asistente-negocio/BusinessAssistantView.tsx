@@ -56,6 +56,9 @@ import {
   type AccountCardMode,
 } from './BusinessAccountCard';
 import { BusinessAuthCard } from './BusinessAuthCard';
+import { BusinessSetupCard, type CreatedShop } from './onboarding/BusinessSetupCard';
+import { MenuReadyCard } from './onboarding/MenuReadyCard';
+import { MenuStarterCard, type MenuBuildResult } from './onboarding/MenuStarterCard';
 import {
   BusinessCustomersCard,
   type CustomersCardData,
@@ -106,6 +109,9 @@ type Msg = {
   proposal?: Proposal | null;
   showAuthCard?: boolean;
   showAccountCard?: AccountCardMode | null;
+  showBusinessSetup?: boolean;
+  menuStarter?: CreatedShop | null;
+  menuReady?: { shop: CreatedShop; result: MenuBuildResult | null } | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
   metricsView?: MetricsCardData | null;
@@ -136,6 +142,7 @@ type ApiJson = {
   needsAuth?: boolean;
   showAuthCard?: boolean;
   showAccountCard?: AccountCardMode | null;
+  showBusinessSetup?: boolean;
   proposal?: Proposal | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
@@ -561,7 +568,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         const scope = threadScopeFromToken(readBearer());
         threadScopeRef.current = scope;
         let restored: ReturnType<typeof loadThread> = null;
-        if (!preserve && !wantAuth && !skipRestoreRef.current && scope !== 'anon') {
+        if (!preserve && !wantAuth && !json.showBusinessSetup && !skipRestoreRef.current && scope !== 'anon') {
           const activeId = getActiveThreadId(scope);
           const candidate = activeId ? loadThread(scope, activeId) : null;
           const shopNow = json.selectedComercioId || selectedComercioIdRef.current || null;
@@ -625,6 +632,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
               createdAt: Date.now(),
               proposal: json.proposal ?? null,
               showAuthCard: wantAuth,
+              showBusinessSetup: Boolean(json.showBusinessSetup),
               menuView: json.menuView ?? null,
             },
           ]);
@@ -785,6 +793,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         proposal: json.proposal ?? null,
         showAuthCard: wantAuth,
         showAccountCard: json.showAccountCard ?? null,
+        showBusinessSetup: Boolean(json.showBusinessSetup),
         menuView: json.menuView ?? null,
         ordersView: json.ordersView ?? null,
         metricsView: json.metricsView ?? null,
@@ -823,7 +832,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
       if (!outbound) return;
 
       const lower = trimmed.toLowerCase();
-      if (/entrar|login|iniciar/.test(lower)) {
+      if (needsAuth && /entrar|login|iniciar/.test(lower)) {
         setShowAuthCard(true);
         setAuthModeHint('login');
         setMessages((m) => [
@@ -832,14 +841,14 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
           {
             id: newId('a'),
             role: 'assistant',
-            text: 'Perfecto 🔐 Usa la tarjetita de abajo — no tienes que salir del chat.',
+            text: 'Perfecto 🔐 Entra con tu correo en la tarjetita de abajo — no tienes que salir del chat.',
             createdAt: Date.now(),
             showAuthCard: true,
           },
         ]);
         return;
       }
-      if (/registrar|registrarme|crear cuenta|sign ?up/.test(lower)) {
+      if (needsAuth && /registrar|registrarme|crear (mi )?cuenta|sign ?up/.test(lower)) {
         setShowAuthCard(true);
         setAuthModeHint('register');
         setMessages((m) => [
@@ -848,9 +857,23 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
           {
             id: newId('a'),
             role: 'assistant',
-            text: '¡Vamos! ✨ En la tarjetita elige *Registrarme* y listo, aquí mismo.',
+            text: '¡Vamos! ✨ Crea tu cuenta en la tarjetita de abajo, aquí mismo en el chat.',
             createdAt: Date.now(),
             showAuthCard: true,
+          },
+        ]);
+        return;
+      }
+      if (!needsAuth && !selectedComercioIdRef.current && /registrar|crear/.test(lower) && /negocio|local|restaurante|tienda/.test(lower)) {
+        setMessages((m) => [
+          ...m,
+          { id: newId('u'), role: 'user', text: trimmed, createdAt: Date.now() },
+          {
+            id: newId('a'),
+            role: 'assistant',
+            text: '¡Dale! 🏪 Llena la tarjetita de abajo y en un minuto tu negocio queda registrado.',
+            createdAt: Date.now(),
+            showBusinessSetup: true,
           },
         ]);
         return;
@@ -900,7 +923,53 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         setBusy(false);
       }
     },
-    [apiPost, applySelectedShop, busy, code, consumeOnce, messages, pushAssistant, unlockAudio],
+    [apiPost, applySelectedShop, busy, code, consumeOnce, messages, needsAuth, pushAssistant, unlockAudio],
+  );
+
+  const pushOnboardingMessage = useCallback((msg: Omit<Msg, 'id' | 'role' | 'createdAt'>) => {
+    setMessages((m) => [...m, { id: newId('a'), role: 'assistant', createdAt: Date.now(), ...msg }]);
+  }, []);
+
+  const onShopCreated = useCallback(
+    (shop: CreatedShop) => {
+      applySelectedShop(shop.comercioId);
+      setShopNames((prev) => ({ ...prev, [shop.comercioId]: shop.nombre }));
+      setChips(mapChips([{ id: 'menu', label: '📋 Ver menú', text: 'ver menú' }]));
+      pushOnboardingMessage({
+        text: `¡Listo! *${shop.nombre}* ya está registrado 🎉\n\nAhora lo mejor: tu menú 📋 Mándame una foto de tu carta y la IA crea tus platos con sus precios, o escríbelos tú.`,
+        menuStarter: shop,
+      });
+    },
+    [applySelectedShop, mapChips, pushOnboardingMessage],
+  );
+
+  const onMenuBuilt = useCallback(
+    (shop: CreatedShop, result: MenuBuildResult) => {
+      pushOnboardingMessage({
+        text: `¡Tu menú quedó armado! ✨ Creé *${result.createdCategories} ${
+          result.createdCategories === 1 ? 'categoría' : 'categorías'
+        }* y *${result.createdProducts} ${result.createdProducts === 1 ? 'producto' : 'productos'}*.\n\nRevísalo y, si algo no quedó bien, dímelo aquí: "cambia el precio de la arepa a $4" ✍️`,
+        menuReady: { shop, result },
+      });
+      setChips(
+        mapChips([
+          { id: 'menu', label: '📋 Ver menú', text: 'ver menú' },
+          { id: 'add', label: '➕ Agregar plato', text: 'quiero agregar un plato' },
+          { id: 'member', label: '💳 Membresía', text: 'membresía' },
+        ]),
+      );
+    },
+    [mapChips, pushOnboardingMessage],
+  );
+
+  const onMenuLater = useCallback(
+    (shop: CreatedShop) => {
+      pushOnboardingMessage({
+        text: 'Perfecto 👌 Escríbeme cada plato con su precio y yo lo agrego, por ejemplo:\n\n*agrega una arepa reina pepiada a $3.5*\n\nTe muestro un resumen y tú solo confirmas ✅',
+        menuReady: { shop, result: null },
+      });
+    },
+    [pushOnboardingMessage],
   );
 
   const onConfirm = useCallback(
@@ -1321,7 +1390,29 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
                     ) : null}
 
                     {isLast && showAuthCard ? (
-                      <BusinessAuthCard key={authModeHint || 'auth'} onAuthed={onAuthed} />
+                      <BusinessAuthCard key={authModeHint || 'auth'} initialMode={authModeHint} onAuthed={onAuthed} />
+                    ) : null}
+
+                    {isLast && m.showBusinessSetup && !needsAuth && !selectedComercioId ? (
+                      <BusinessSetupCard getToken={readBearer} onCreated={onShopCreated} />
+                    ) : null}
+
+                    {m.menuStarter ? (
+                      <MenuStarterCard
+                        shop={m.menuStarter}
+                        getToken={readBearer}
+                        onDone={(result) => onMenuBuilt(m.menuStarter!, result)}
+                        onLater={() => onMenuLater(m.menuStarter!)}
+                      />
+                    ) : null}
+
+                    {m.menuReady ? (
+                      <MenuReadyCard
+                        shop={m.menuReady.shop}
+                        result={m.menuReady.result}
+                        onSeeMenu={() => void sendText('ver menú')}
+                        onAddProduct={() => void sendText('quiero agregar un plato')}
+                      />
                     ) : null}
 
                     {m.showAccountCard ? (

@@ -108,7 +108,7 @@ export function greetingText(
     if (!authenticated) {
       return `¡Qué bien! 🎉 Vamos a crear tu negocio${name}.\n\nRegístrate o entra aquí abajo — no hace falta salir del chat 💬`;
     }
-    return `¡Dale! 🚀 Seguimos el registro${name}. Dime cómo se llama el local y te guío paso a paso.`;
+    return `¡Dale! 🚀 Seguimos el registro${name}. Llena la tarjetita de abajo y te guío paso a paso.`;
   }
   if (payload?.pendingOperation === 'membership') {
     if (!authenticated) {
@@ -129,7 +129,7 @@ export function greetingText(
   if (authenticated) {
     return `¡Hola! 👋 Soy tu asistente de *elmenuxfa.com*.\n\nEn un momentito te muestro cómo va tu negocio y qué podemos hacer desde aquí 💬`;
   }
-  return `¡Hola! 👋 Soy tu asistente de *elmenuxfa.com*.\n\nEstoy para ayudarte a manejar tu negocio *sin salir de este chat* 💬\n\nEntra o regístrate aquí abajo y te doy la bienvenida como en el inicio ✨`;
+  return `¡Hola! 👋 Soy tu asistente de *elmenuxfa.com*.\n\nTe ayudo a tener tu menú digital y manejar tu negocio *sin salir de este chat* 💬\n\nCrea tu cuenta o entra aquí abajo y arrancamos ✨`;
 }
 
 export function needsAuthText(handoffStale: boolean): string {
@@ -140,7 +140,7 @@ export function needsAuthText(handoffStale: boolean): string {
 }
 
 export function noBusinessText(): string {
-  return `Hmm, aún no veo un negocio en tu cuenta 🧐\n\n¿Lo registramos ahora? Dime el nombre del local y te ayudo desde aquí 🏪`;
+  return `¡Bienvenido! 🎉 Tu cuenta ya está lista.\n\nAhora registremos tu negocio: llena la tarjetita de abajo (1 minuto) y enseguida armamos tu menú, todo aquí en el chat 🏪`;
 }
 
 export function multiBusinessText(names: string[]): string {
