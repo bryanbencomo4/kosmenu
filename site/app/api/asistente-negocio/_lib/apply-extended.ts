@@ -184,6 +184,11 @@ export async function applyExtendedOp(params: {
       if (!Number.isFinite(p) || p < 0) throw new Error('precio_invalido');
       patch.precio = round2(p);
     }
+    if (data.precioComparacion != null) {
+      const pc = Number(data.precioComparacion);
+      if (!Number.isFinite(pc) || pc < 0) throw new Error('precio_invalido');
+      patch.precio_comparacion = round2(pc);
+    }
     if (data.categoriaId != null) patch.categoria_id = String(data.categoriaId) || null;
     if (data.disponible != null) patch.disponible = data.disponible === true;
     if (!Object.keys(patch).length) throw new Error('nothing_to_update');
@@ -196,7 +201,16 @@ export async function applyExtendedOp(params: {
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!updated) throw new Error('product_not_found');
-    return { text: `¡Actualizado! ✅ *${updated.nombre}*` };
+    const touched: string[] = [];
+    if (patch.nombre !== undefined) touched.push('nombre');
+    if (patch.descripcion !== undefined) touched.push('descripción');
+    if (patch.precio !== undefined) touched.push('precio');
+    if (patch.precio_comparacion !== undefined) touched.push('precio tachado');
+    if (patch.categoria_id !== undefined) touched.push('categoría');
+    if (patch.disponible !== undefined) touched.push('disponibilidad');
+    return {
+      text: `¡Actualizado! ✅ *${updated.nombre}* (${touched.join(', ')}).`,
+    };
   }
 
   if (op === 'delete_product') {

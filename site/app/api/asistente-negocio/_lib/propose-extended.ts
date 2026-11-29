@@ -27,6 +27,7 @@ import {
   denied,
 } from './permissions';
 import { resolveProductMatch } from './product-match';
+import { foldText } from './intents';
 import {
   canTransitionOrderStatus,
   normalizeOrderStatus,
@@ -277,12 +278,27 @@ function extractRenamePair(text: string): { from?: string; to?: string } {
   };
 }
 
-/** Rename / patch product fields — confirmation required before apply. */
+/** Ficha del producto: lo que el panel permite editar (nombre, descripción, precio, precio tachado,
+ * categoría, disponible). Una sola propuesta con todos los cambios y su confirmación. */
+export type ProductEditHint = {
+  productHint?: string;
+  newName?: string;
+  description?: string;
+  category?: string;
+  compareAtPrice?: number;
+  price?: number;
+  available?: boolean;
+};
+
+function clipText(s: string, max: number): string {
+  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
+}
+
 export async function proposeUpdateProduct(
   userId: string,
   shop: BusinessShop,
   userText: string,
-  hint?: { productHint?: string; newName?: string },
+  hint?: ProductEditHint,
 ): Promise<BusinessToolResult> {
   if (!canManageCatalog(shop)) return { text: denied('modificar productos', shop) };
   const cfg = getBusinessAssistantRuntimeConfig();
@@ -291,7 +307,7 @@ export async function proposeUpdateProduct(
   const productHint = hint?.productHint || pair.from || extractQuotedOrName(userText);
   const { data: products } = await sb
     .from('productos')
-    .select('id,nombre,precio,disponible,descripcion')
+    .select('id,nombre,precio,disponible,descripcion,categoria_id')
     .eq('comercio_id', shop.comercioId)
     .order('nombre')
     .limit(Math.max(cfg.maxProductsSample, 300));
@@ -307,23 +323,110 @@ export async function proposeUpdateProduct(
     return { text: `No encontré ese producto para modificar 🙈\n\nDime el nombre tal cual.` };
   }
   const p = match.product;
+  const moneda = shop.moneda ? ` ${shop.moneda}` : '';
+
   const newName = (hint?.newName || pair.to || '').trim();
-  if (newName.length < 2) {
-    return { text: `*${p.nombre}* — ¿cómo quieres que se llame ahora?` };
+  const description =
+    typeof hint?.description === 'string' ? hint.description.trim().slice(0, 1000) : undefined;
+  const categoryWanted = (hint?.category || '').trim();
+  const compareAt =
+    typeof hint?.compareAtPrice === 'number' && Number.isFinite(hint.compareAtPrice) && hint.compareAtPrice >= 0
+      ? hint.compareAtPrice
+      : undefined;
+  const price =
+    typeof hint?.price === 'number' && Number.isFinite(hint.price) && hint.price >= 0 ? hint.price : undefined;
+
+  // Category lookup only when the owner asked to move the product.
+  let targetCategory: { id: string; nombre: string } | null = null;
+  let categories: Array<{ id: string; nombre: string }> = [];
+  if (categoryWanted || p.categoria_id) {
+    const { data: cats } = await sb
+      .from('categorias')
+      .select('id,nombre')
+      .eq('comercio_id', shop.comercioId)
+      .limit(60);
+    categories = (cats || []).map((c) => ({ id: String(c.id), nombre: String(c.nombre) }));
   }
+  if (categoryWanted) {
+    const wanted = foldText(categoryWanted);
+    const exact = categories.filter((c) => foldText(c.nombre) === wanted);
+    const hits = exact.length
+      ? exact
+      : categories.filter((c) => {
+          const name = foldText(c.nombre);
+          return name.includes(wanted) || (wanted.length >= 4 && wanted.includes(name));
+        });
+    if (hits.length === 0) {
+      const names = categories.map((c) => c.nombre).join(', ') || '—';
+      return {
+        text: `No encontré la categoría *${categoryWanted}* 📂\n\nTus categorías son: ${names}.`,
+      };
+    }
+    if (hits.length > 1) {
+      return {
+        text: `Varias categorías parecidas:\n${hits.map((c) => `• ${c.nombre}`).join('\n')}\n\n¿A cuál la movemos?`,
+      };
+    }
+    targetCategory = hits[0]!;
+  }
+
+  const data: Record<string, unknown> = {
+    productId: String(p.id),
+    productName: String(p.nombre),
+  };
+  const lines: string[] = [];
+
+  if (newName.length >= 2 && newName !== String(p.nombre)) {
+    data.nombre = newName;
+    lines.push(`Nombre: *${p.nombre}* → *${newName}*`);
+  }
+  if (description !== undefined && description !== String(p.descripcion ?? '').trim()) {
+    data.descripcion = description;
+    lines.push(
+      description ? `Descripción: «${clipText(description, 140)}»` : 'Descripción: quedará vacía',
+    );
+  }
+  if (price !== undefined && price !== Number(p.precio)) {
+    data.precio = price;
+    lines.push(`Precio: *${p.precio ?? '—'}* → *${price}*${moneda}`);
+  }
+  if (compareAt !== undefined) {
+    data.precioComparacion = compareAt;
+    lines.push(`Precio tachado: *${compareAt}*${moneda}`);
+  }
+  if (targetCategory && targetCategory.id !== String(p.categoria_id ?? '')) {
+    const current =
+      categories.find((c) => c.id === String(p.categoria_id ?? ''))?.nombre ?? 'sin categoría';
+    data.categoriaId = targetCategory.id;
+    lines.push(`Categoría: ${current} → *${targetCategory.nombre}*`);
+  }
+  if (typeof hint?.available === 'boolean' && hint.available !== (p.disponible !== false)) {
+    data.disponible = hint.available;
+    lines.push(`Disponible: ${hint.available ? 'sí' : 'no (agotado)'}`);
+  }
+
+  if (lines.length === 0) {
+    if (/\b(renombra|renombrar|cambia(r)? (el )?nombre)\b/i.test(userText)) {
+      return { text: `*${p.nombre}* — ¿cómo quieres que se llame ahora?` };
+    }
+    return {
+      text: `*${p.nombre}* — ¿qué le cambiamos? Puedo cambiar el nombre, la descripción, el precio, el precio tachado, la categoría o si está disponible.`,
+    };
+  }
+
+  const plain = lines.map((l) => l.replace(/\*/g, ''));
   const proposal = makeProposal(
     userId,
     shop,
     'update_product',
-    {
-      productId: String(p.id),
-      productName: String(p.nombre),
-      nombre: newName,
-    },
-    `Renombrar ${p.nombre} → ${newName}`,
+    data,
+    `Editar ${String(p.nombre)}: ${plain.join(' · ')}`,
   );
+  const onlyRename = lines.length === 1 && data.nombre !== undefined;
   return {
-    text: `¿Renombramos *${p.nombre}* a *${newName}*? ✏️\n\nConfirma y lo actualizo.`,
+    text: onlyRename
+      ? `¿Renombramos *${p.nombre}* a *${newName}*? ✏️\n\nConfirma y lo actualizo.`
+      : `¿Hacemos estos cambios en *${p.nombre}*? ✏️\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\nConfirma y lo actualizo.`,
     proposal,
   };
 }

@@ -1,5 +1,6 @@
 import { CHATBOT_PRIMARY_MODEL } from '../../chat/_lib/models';
 import type { BusinessIntent } from './intents';
+import { parseLocaleNumber } from './fx';
 
 const fold = (s: string) =>
   s
@@ -34,7 +35,45 @@ type GeminiClassifyJson = {
   currency?: string;
   /** Enable/disable flag for toggles (delivery, promos). */
   enabled?: boolean;
+  /** Ficha del producto: nueva descripción. */
+  descripcion?: string;
+  /** Ficha del producto: nombre de la categoría destino. */
+  categoria?: string;
+  /** Ficha del producto: precio tachado / de comparación. */
+  precioTachado?: number;
 };
+
+const SPELLED_NUMBER =
+  /\b(cero|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|cientos?|mil)\b/;
+
+/**
+ * Code validates what the model returns (semantic first, code checks): a number the model proposes
+ * must literally appear in the owner's message. Digits are compared by value ("5.000", "42,5");
+ * when the message has no digits, a spelled-out number word ("doce dólares") is required. A number
+ * with no support in the text is invented, so it is dropped and the assistant asks instead.
+ */
+export function numberIsLiteralInText(value: number, text: string): boolean {
+  const source = text || '';
+  const folded = source.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tokens = folded.match(/\d[\d.,]*\d|\d/g) ?? [];
+  if (!tokens.length) return SPELLED_NUMBER.test(folded);
+  // "5 mil" / "2 millones" are the same amount as 5000 / 2000000.
+  const scaled = [...folded.matchAll(/(\d[\d.,]*\d|\d)\s*(mil|millones?)\b/g)].map((m) => {
+    const base = parseLocaleNumber(m[1]!);
+    return base == null ? null : base * (m[2] === 'mil' ? 1_000 : 1_000_000);
+  });
+  if (scaled.some((n) => n != null && Math.abs(n - value) < 1e-9)) return true;
+  return tokens.some((tok) => {
+    const n = parseLocaleNumber(tok);
+    return n != null && Math.abs(n - value) < 1e-9;
+  });
+}
+
+function literalOrUndefined(value: number | undefined, userText?: string): number | undefined {
+  if (value == null) return undefined;
+  if (userText == null) return value;
+  return numberIsLiteralInText(value, userText) ? value : undefined;
+}
 
 const ALLOWED = new Set([
   'list_menu',
@@ -180,10 +219,12 @@ export function mapGeminiClassifyToTurn(
           source: 'gemini',
         };
       }
-      const newPrice =
+      const newPrice = literalOrUndefined(
         typeof raw.newPrice === 'number' && Number.isFinite(raw.newPrice) && raw.newPrice > 0
           ? raw.newPrice
-          : undefined;
+          : undefined,
+        userText,
+      );
       return {
         intent: {
           kind: 'propose_price',
@@ -291,7 +332,14 @@ export function mapGeminiClassifyToTurn(
         .replace(/[\u0300-\u036f]/g, '');
       if (/\bbolivar(?:es)?\b|\bbs\b|\bves\b/.test(folded)) cur = 'VES';
       else if (/\bpesos?\b|\bcop\b/.test(folded) && !/\bdolar/.test(folded)) cur = cur ?? 'COP';
-      return { intent: { kind: 'currency', setValue: value, ...(cur ? { currency: cur } : {}) }, source: 'gemini' };
+      return {
+        intent: {
+          kind: 'currency',
+          setValue: literalOrUndefined(value, userText),
+          ...(cur ? { currency: cur } : {}),
+        },
+        source: 'gemini',
+      };
     }
     case 'delete_product':
       return { intent: { kind: 'delete_product', productHint: userText || raw.productHint }, source: 'gemini' };
@@ -305,8 +353,10 @@ export function mapGeminiClassifyToTurn(
         const n = Number(m[1].replace(',', '.'));
         return Number.isFinite(n) && n >= 0 ? n : undefined;
       })();
+      const hasFichaField = Boolean(raw.descripcion || raw.categoria || raw.precioTachado != null);
       const looksPrice =
         priceInText != null &&
+        !hasFichaField &&
         /\b(presio|precio|\$|usd|dolar|dólar|cambia|pon|dejar|sub|baj)\b/i.test(
           String(userText || ''),
         ) &&
@@ -323,12 +373,28 @@ export function mapGeminiClassifyToTurn(
           source: 'gemini',
         };
       }
+      const description =
+        typeof raw.descripcion === 'string' && raw.descripcion.trim()
+          ? raw.descripcion.trim().slice(0, 1000)
+          : undefined;
+      const category =
+        typeof raw.categoria === 'string' && raw.categoria.trim()
+          ? raw.categoria.trim().slice(0, 120)
+          : undefined;
+      const compareAtPrice = literalOrUndefined(
+        typeof raw.precioTachado === 'number' && raw.precioTachado > 0 ? raw.precioTachado : undefined,
+        userText,
+      );
       return {
         intent: {
           kind: 'update_product',
           productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : undefined,
           newName: raw.nameHint ? String(raw.nameHint).slice(0, 120) : undefined,
           raw: userText || '',
+          description,
+          category,
+          compareAtPrice,
+          available: typeof raw.available === 'boolean' ? raw.available : undefined,
         },
         source: 'gemini',
       };
@@ -450,7 +516,7 @@ function buildSystemPrompt(
     `Negocio actual: ${shopName} (${status}).`,
     shopContext ? `Contexto del negocio:\n${shopContext}` : '',
     'Devuelve SOLO un JSON compacto (sin markdown) con:',
-    '{"intent":"...","productHint":"?","newPrice":?,"value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","reply":"?"}',
+    '{"intent":"...","productHint":"?","newPrice":?,"precioTachado":?,"descripcion":"?","categoria":"?","value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","reply":"?"}',
     'intents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
     'Eres capaz de hacer en este chat TODO lo que el panel permite: precios, disponibilidad, horarios, abrir/cerrar, productos y categorías, métodos de pago, delivery, promos, equipo, pedidos, tasas de cambio y perfil. Siempre pide confirmación antes de escribir (eso lo hace el sistema, tú solo clasificas).',
     '- Tasa de cambio / "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado (5000, 3200.5) y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto.',
@@ -473,7 +539,11 @@ function buildSystemPrompt(
     '- escalate_human SOLO si el usuario lo pide explícitamente O si no hay forma de resolver en el chat. Nunca al final de una respuesta ya resuelta.',
     '- CERRAR o ABRIR EL NEGOCIO (el local, la pizzería, el restaurante, la tienda: "cerrar por hoy", "abrir ya", "pausar los pedidos") → propose_en_linea con enLinea=false (cerrar) o true (abrir). propose_availability es SOLO para UN PRODUCTO (agotar/activar/ocultar un plato) y exige productHint; sin producto nunca uses propose_availability. Cerrar con horas concretas ("cierro a las 8") → propose_hours.',
     '- Si el usuario quiere escribir (precio/horario/abrir/cerrar/disponibilidad), usa el intent de propuesta correspondiente.',
-    '- Cambiar PRECIO (aunque haya typos: "presio", "preico", "arepa reyna") → propose_price con productHint + newPrice. update_product es SOLO renombrar/editar campos del producto SIN cambiar precio; si hay número de precio nuevo → propose_price.',
+    '- Cambiar PRECIO (aunque haya typos: "presio", "preico", "arepa reyna") → propose_price con productHint + newPrice.',
+    '- FICHA DEL PRODUCTO (igual que el panel) → update_product. Puede llevar varios campos a la vez: nameHint (nombre nuevo), descripcion (texto nuevo), categoria (nombre de la categoría destino), precioTachado (precio de comparación / "precio tachado"), available (true/false). productHint = el producto a editar. Ejemplos: "cambia la descripción de la torta a con chocolate belga" → update_product {productHint:"torta", descripcion:"con chocolate belga"}; "mueve la torta a la categoría Postres" → update_product {productHint:"torta", categoria:"Postres"}.',
+    '- Si el usuario pide cambiar el precio Y otra cosa del mismo producto, usa update_product con esos campos y deja el precio fuera (o usa propose_price si es solo precio).',
+    '- Usa los nombres EXACTOS de productos y categorías del contexto del negocio cuando se refiera a ellos (productHint / categoria). Si el nombre no aparece en el contexto, pon lo que dijo el usuario tal cual.',
+    '- NUNCA inventes números: newPrice, precioTachado y value solo si el número aparece literalmente en el mensaje del usuario. Si no hay número, omítelo.',
     '- Opinión o sugerencia sobre un precio SIN orden explícita ("creo que deberían bajar…", "si la ponen a 1$ venden más", "te lo juro") → chat (no propose_price). propose_price SOLO con instrucción clara: "ponla a 8", "cámbiale el precio a 10", "quiero que bajes la margarita a 8 dólares".',
     '- chat: saludos, opiniones o preguntas triviales; reply corto y cálido. NO digas "hablar con un humano" si puedes ayudar.',
     '- help: orienta a la barra de opciones. No es escalate automático.',

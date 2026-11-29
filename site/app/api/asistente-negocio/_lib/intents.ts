@@ -25,6 +25,12 @@ export type BusinessIntent =
       productHint?: string;
       newName?: string;
       raw?: string;
+      /** Ficha del producto, igual que el panel: descripción, categoría destino, precio tachado… */
+      description?: string;
+      category?: string;
+      compareAtPrice?: number;
+      price?: number;
+      available?: boolean;
     }
   | { kind: 'delete_product'; productHint?: string }
   | { kind: 'create_category'; raw?: string }
@@ -106,6 +112,49 @@ export function isWriteBusinessIntent(intent: BusinessIntent): boolean {
   return WRITE_KINDS.has(intent.kind);
 }
 
+/**
+ * Deterministic core: confirmations, refusals (secrets), explicit human handoff, navigation and
+ * the short chip-like read commands. Everything else is interpreted by the model first, and the
+ * rules only act as fallback when the model is unavailable (see route.ts). Writes are never
+ * executed from here: they always end in a confirmation card.
+ */
+const CONTROL_KINDS = new Set([
+  'confirm_apply',
+  'cancel_confirm',
+  'refuse_sensitive',
+  'escalate_human',
+  'select_comercio',
+  'account',
+  'register',
+  'set_product_image',
+]);
+const SHORT_READ_KINDS = new Set([
+  'list_menu',
+  'list_categories',
+  'recent_orders',
+  'home_metrics',
+  'customers',
+  'read_hours',
+  'read_delivery',
+  'list_payments',
+  'list_staff',
+  'membership',
+  'share_menu',
+]);
+
+export function isDeterministicBusinessIntent(
+  intent: BusinessIntent,
+  userText = '',
+  opts?: { fromFollowUp?: boolean },
+): boolean {
+  if (opts?.fromFollowUp) return true;
+  if (CONTROL_KINDS.has(intent.kind)) return true;
+  if (SHORT_READ_KINDS.has(intent.kind)) {
+    return foldText(userText).split(/\s+/).filter(Boolean).length <= 4;
+  }
+  return false;
+}
+
 export function foldText(s: string) {
   return s
     .normalize('NFD')
@@ -135,6 +184,74 @@ export function splitMultiUtterance(raw: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
   return parts.length >= 2 ? parts.slice(0, 2) : [raw.trim()].filter(Boolean);
+}
+
+/** Clean a product/category phrase captured by a rule ("la torta", "producto Pizza Margarita"). */
+function cleanEntity(s: string | undefined): string | undefined {
+  const v = (s || '')
+    .replace(/^(?:el |la |los |las )?(?:producto |plato )?/i, '')
+    .replace(/[“"'”?.!]+$/g, '')
+    .trim();
+  return v.length >= 2 ? v.slice(0, 120) : undefined;
+}
+
+/**
+ * Rule fallback for ficha edits: "cambia la descripción de la torta a …", "cambia la categoría de
+ * la torta a Postres", "pon la torta con precio tachado a 9". The model handles the rest.
+ */
+function parseProductFieldEdit(raw: string, t: string): BusinessIntent | null {
+  const verb = /\b(cambia(r)?|pon(er)?|actualiza(r)?|edita(r)?|escribe(r)?|agrega(r)?|anade|modifica(r)?|mueve(r)?|pasa(r)?)\b/.test(t);
+  if (!verb) return null;
+
+  if (/\bdescripcion(es)?\b/.test(t)) {
+    const m = raw.match(
+      /descripci[oó]n(?:\s+de(?:l)?\s+(.+?))?\s*(?:\ba\b|\bpor\b|:)\s+(.+)$/i,
+    );
+    if (!m?.[2]) return null;
+    return {
+      kind: 'update_product',
+      raw,
+      productHint: cleanEntity(m[1]),
+      description: m[2].trim().slice(0, 1000),
+    };
+  }
+
+  if (/\bcategoria(s)?\b/.test(t) && !/\b(renombra|renombrar|nombre)\b/.test(t)) {
+    const byCategoryOf = raw.match(
+      /categor[ií]a\s+de(?:l)?\s+(.+?)\s+(?:\ba\b|\ben\b|\bpor\b)\s+(?:la\s+)?(?:categor[ií]a\s+)?(.+)$/i,
+    );
+    const toCategory = raw.match(
+      /^(?:mueve|mover|pasa|pasar|cambia|cambiar|pon|poner)\s+(?:el\s+|la\s+)?(?:producto\s+|plato\s+)?(.+?)\s+(?:\ba\b|\ben\b|\bde\b)\s+(?:la\s+)?categor[ií]a\s+(.+)$/i,
+    );
+    const m = byCategoryOf ?? toCategory;
+    if (!m?.[1] || !m[2]) return null;
+    return {
+      kind: 'update_product',
+      raw,
+      productHint: cleanEntity(m[1]),
+      category: cleanEntity(m[2]),
+    };
+  }
+
+  if (/\b(precio tachado|precio de comparacion|precio anterior)\b/.test(t)) {
+    const amount = parsePrice(raw);
+    // "de la torta precio tachado a 9" (name first) or "precio tachado de la torta a 9" (name after).
+    const nameFirst = raw.match(
+      /(?:de|del|a la|al)\s+(?:producto\s+|plato\s+)?(?:la\s+|el\s+)?(.+?)\s+(?:precio tachado|precio de comparaci[oó]n|precio anterior)/i,
+    );
+    const nameAfter = raw.match(
+      /(?:precio tachado|precio de comparaci[oó]n|precio anterior)\s+(?:de|del|para)\s+(?:la\s+|el\s+)?(?:producto\s+|plato\s+)?(.+?)\s+(?:a|en|por)\s+\$?\d/i,
+    );
+    if (amount == null) return null;
+    return {
+      kind: 'update_product',
+      raw,
+      productHint: cleanEntity(nameFirst?.[1] ?? nameAfter?.[1]),
+      compareAtPrice: amount,
+    };
+  }
+
+  return null;
 }
 
 export function parseBusinessIntent(
@@ -391,6 +508,10 @@ export function parseBusinessIntent(
   ) {
     return { kind: 'set_product_options', raw };
   }
+
+  // Ficha del producto (descripción, categoría, precio tachado) — misma edición que el panel.
+  const fieldEdit = parseProductFieldEdit(raw, t);
+  if (fieldEdit) return fieldEdit;
 
   // Update / rename product (before delete & add)
   if (

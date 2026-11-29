@@ -6,6 +6,7 @@ import { resolveWaHandoffStore } from '../_lib/wa-handoff-store';
 import { appCorsPreflight, withAppCors } from '../_lib/app-cors';
 import { getUserFromBearerRequest } from '../_lib/supabase-user-auth';
 import { consumeRateLimit, getClientIp } from '../_lib/rate-limit';
+import { getServiceSupabaseClient } from '../_lib/supabase-server';
 import {
   BUSINESS_ASSISTANT_APP_HOME,
   BUSINESS_ASSISTANT_CANONICAL_APP_PATH,
@@ -27,7 +28,7 @@ import {
 import { suggestBusinessChips } from './_lib/chips';
 import { classifyBusinessTurnWithGemini } from './_lib/gemini-nlu';
 import {
-  isConcreteBusinessIntent,
+  isDeterministicBusinessIntent,
   isWriteBusinessIntent,
   parseBusinessIntent,
   inferFollowUpIntent,
@@ -196,6 +197,11 @@ async function executeBusinessIntent(params: {
       return proposeUpdateProduct(userId, shop, userText, {
         productHint: intent.productHint,
         newName: intent.newName,
+        description: intent.description,
+        category: intent.category,
+        compareAtPrice: intent.compareAtPrice,
+        price: intent.price,
+        available: intent.available,
       });
     case 'delete_product':
       return proposeDeleteProduct(userId, shop, intent.productHint || userText);
@@ -411,18 +417,43 @@ function asChatHistory(
  * POST /api/asistente-negocio — merchant admin assistant.
  * Flag: BUSINESS_ASSISTANT_ENABLED=1 (also allowed in test/preview/local empty VERCEL_ENV).
  */
+/**
+ * Grounding for the model: the shop's own currencies, categories and product names. With the exact
+ * names in front of it, "la torta" or "la de chocolate" resolves to a real product instead of a guess.
+ */
 async function buildShopContextForNlu(shop: { comercioId: string; moneda: string | null }): Promise<string | undefined> {
+  const parts: string[] = [];
   try {
     const fx = await loadShopFx(shop.comercioId);
-    if (!fx) return undefined;
-    const rates = rateCurrencies(fx);
-    return [
-      `Moneda principal del menú: ${fx.primary}.`,
-      rates.length ? `Monedas con tasa: ${describeFx(fx).replace(/\*/g, '')}` : 'Sin otras monedas activas.',
-    ].join('\n');
+    if (fx) {
+      const rates = rateCurrencies(fx);
+      parts.push(
+        `Moneda principal del menú: ${fx.primary}.`,
+        rates.length ? `Monedas con tasa: ${describeFx(fx).replace(/\*/g, '')}` : 'Sin otras monedas activas.',
+      );
+    }
   } catch {
-    return undefined;
+    // Currency context is optional.
   }
+  try {
+    const sb = getServiceSupabaseClient();
+    const [{ data: prods }, { data: cats }] = await Promise.all([
+      sb.from('productos').select('nombre,precio,disponible').eq('comercio_id', shop.comercioId).order('nombre').limit(80),
+      sb.from('categorias').select('nombre').eq('comercio_id', shop.comercioId).limit(40),
+    ]);
+    if (cats?.length) parts.push(`Categorías: ${cats.map((c) => String(c.nombre)).join(', ')}.`);
+    if (prods?.length) {
+      parts.push(
+        'Productos (nombre exacto · precio · estado):',
+        ...prods.map(
+          (p) => `- ${String(p.nombre)} · ${String(p.precio ?? '—')} · ${p.disponible === false ? 'agotado' : 'disponible'}`,
+        ),
+      );
+    }
+  } catch {
+    // Catalog context is optional: the model still classifies, product matching validates later.
+  }
+  return parts.length ? parts.join('\n') : undefined;
 }
 
 export async function POST(req: Request) {
@@ -742,6 +773,7 @@ async function handlePost(req: Request) {
   const pendingOp = userTurns <= 1 ? payload?.pendingOperation : null;
   const multiIntents = parseBusinessIntents(lastUser!.text, { pendingOp });
   let intent = multiIntents[0]!;
+  let fromFollowUp = false;
   if (multiIntents.length < 2 && (intent.kind === 'help' || (intent.kind === 'currency' && intent.setValue == null))) {
     const msgs = body.messages || [];
     const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant')?.text;
@@ -750,6 +782,7 @@ async function handlePost(req: Request) {
     if (follow) {
       intent = follow;
       multiIntents[0] = follow;
+      fromFollowUp = true;
     }
   }
   let geminiReply: string | undefined;
@@ -764,8 +797,13 @@ async function handlePost(req: Request) {
     };
   }
 
-  // Gemini only for ambiguous turns — never replaces confirm/cancel or clear chip intents.
-  if (multiIntents.length < 2 && !isConcreteBusinessIntent(intent)) {
+  // The model interprets the owner's message first (it sees the conversation and the catalog);
+  // the rules are only the fallback when the model is unavailable. Confirmations, refusals (secrets),
+  // explicit handoffs and chip-like reads stay deterministic, and writes still end in a confirm card.
+  if (
+    multiIntents.length < 2 &&
+    !isDeterministicBusinessIntent(intent, lastUser!.text, { fromFollowUp })
+  ) {
     const gemini = await classifyBusinessTurnWithGemini({
       shopName: shop.nombre,
       enLinea: shop.enLinea,
