@@ -656,7 +656,10 @@ async function restaurantFlow(c: Ctx, topic: CentralTopic, name: string | null):
   };
   if (!name) {
     const last = c.memory.summary.lastRestaurants || [];
-    if (last.length === 1) {
+    const active = activeRef(c);
+    if (active) {
+      name = active.nombre;
+    } else if (last.length === 1) {
       name = last[0].nombre;
     } else {
       return askName(c, topic, prompts[topic] || prompts.menu_of!);
@@ -1456,6 +1459,7 @@ function registerFlow(c: Ctx): BrainResult {
 }
 
 const GEO_TTL_MS = 6 * 60 * 60 * 1000;
+const REST_PLURAL_RE = /\b(?:restaurantes|locales|negocios|sitios|lugares|comercios)\b/;
 const NEAR_ME =
   /\b(cerca de mi|cerca de aqui|cerca de donde|cerca de casa|cerca de mi casa|por aqui cerca|cercan[oa]s?|mas cerca|mi zona|por mi zona|en mi zona|a mi alrededor|alrededor mio|por donde vivo|donde estoy|mi sector|por mi sector|cerquita)\b/;
 
@@ -2447,6 +2451,43 @@ function orderMentions(c: Ctx, snap: MenuSnapshot): Array<{ name: string; qty: n
         : ({ un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 } as Record<string, number>)[raw] ?? 1;
       return { name: cat.nombre, qty: qty >= 1 && qty <= 30 ? qty : 1 };
     });
+}
+
+/** "Quiero pedir" while talking about one restaurant: take them to ITS assistant with the context. */
+async function orderAtRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult> {
+  const issued = await issueMasterHandoff({
+    store: c.handoffStore,
+    config: c.config,
+    destination: 'commerce_chatbot',
+    fromDigits: c.fromDigits,
+    nowMs: c.nowMs,
+    payload: buildHandoffContextFromMemory({
+      memory: c.memory,
+      identity: c.identity,
+      text: c.text,
+      intent: 'consumer.order_help',
+      slug: ref.slug,
+      comercioId: ref.id,
+      profile: 'commerce',
+      extra: {
+        conversationHint: `Cliente desde WhatsApp central quiere pedir: ${c.text.trim().slice(0, 140)}`,
+        openQuestions: ['¿Qué productos y cantidades?', '¿Delivery o retiro?'],
+      },
+    }),
+  });
+  if (issued?.url) c.tools.push('handoff_commerce_chatbot');
+  const link = issued?.url || ref.chatUrl || ref.menuUrl;
+  return reply(
+    c,
+    'order_howto',
+    [
+      P(
+        `Listo, seguimos con *${ref.nombre}*. El pedido se arma y se confirma en su asistente (ahí eliges, confirmas y pagas); ya lleva lo que hablamos:`,
+        link,
+      ),
+    ],
+    { skipCompose: true, memoryPatch: { activeRestaurant: ref, lastRestaurants: keepList(c, ref) } },
+  );
 }
 
 async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult> {
@@ -4330,9 +4371,36 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     }
   }
 
+  // "hamburguesas" in answer to "where are you?" says WHAT they want, not where they are: keep the
+  // food and ask for the place again (never send a dish to the geocoder).
+  if (
+    !notAPlace &&
+    !merchantVoice &&
+    pending?.kind === 'zone' &&
+    tr0.food &&
+    !tr0.cities.length &&
+    !looksLikeAddress(text) &&
+    !NEAR_ME.test(t) &&
+    t.split(/\s+/).filter(Boolean).length <= 4
+  ) {
+    const nearTopic = (['search_food', 'open_now', 'delivery_find'] as const).includes(pending.topic as never)
+      ? (pending.topic as 'search_food' | 'open_now' | 'delivery_find')
+      : 'search_food';
+    return askLocation(
+      c,
+      nearTopic,
+      { category: tr0.food.category ?? null, query: tr0.food.query ?? null, openOnly: pending.openOnly },
+      tr0.food.label ?? tr0.food.query ?? null,
+    );
+  }
+  // A question about something else ("¿cuál es su número?", "¿cómo pago?") is not an address either.
+  const asksSomethingElse =
+    /[?¿]/.test(text) && !(['unknown', 'coverage', 'search_food', 'browse_directory'] as string[]).includes(tr0.topic);
+
   // A typed address / sector in answer to "where are you?" (or clearly describing a place).
   if (
     !notAPlace &&
+    !asksSomethingElse &&
     pending?.kind === 'zone' &&
     t.length <= 200 &&
     (pending.near || looksLikeAddress(text)) &&
@@ -4397,7 +4465,9 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
       (tr0.topic === 'unknown' || tr0.topic === 'menu_of' || tr0.topic === 'contact_of' || tr0.topic === 'how_start') &&
       t.length <= 80
     ) {
-      const name = extractRestaurantName(text) || cleanName(text);
+      // "¿cuánto me sale con delivery?" is a question, not the restaurant's name.
+      const questionLike = /[?¿]/.test(text) || /^(cuanto|como|que|donde|cual|cuando|por que|y si|tiene|tienen|hay)\b/.test(t);
+      const name = extractRestaurantName(text) || (questionLike ? null : cleanName(text));
       if (name && pending.topic === 'delivery_find') {
         const { card } = await findByName(c, name);
         if (card) {
@@ -4444,7 +4514,11 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     });
   }
 
-  const topic = tr0.topic;
+  // "¿abren hoy?" while talking about one restaurant asks for ITS hours, not for open places nearby.
+  const topic: CentralTopic =
+    tr0.topic === 'open_now' && activeRef(c) && !tr0.cities.length && !tr0.food && !NEAR_ME.test(t) && !REST_PLURAL_RE.test(t)
+      ? 'hours_of'
+      : tr0.topic;
   const clearPending = { brainPending: null } as Partial<WaMasterSummary>;
   const finish = (r: BrainResult | null): BrainResult | null => {
     if (!r) return r;
@@ -4456,6 +4530,11 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     const out = await merchantFlow(c, inferMerchantDomain(text), 'ops');
     out.memoryPatch = { ...out.memoryPatch, lastRestaurants: [], zone: null };
     return out;
+  }
+
+  const activeForOrder = activeRef(c);
+  if (!merchantVoice && topic === 'order_howto' && activeForOrder) {
+    return finish(await orderAtRestaurant(c, activeForOrder));
   }
 
   // "¿Cuánto sería el total de dos margarita con delivery?" with no restaurant chosen: a total needs ONE

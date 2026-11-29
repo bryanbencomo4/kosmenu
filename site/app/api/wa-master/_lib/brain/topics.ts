@@ -157,6 +157,31 @@ export function extractRestaurantName(original: string): string | null {
   return best;
 }
 
+const LOWER_NAME_LEAD =
+  /\b(?:menu|carta|catalogo|restaurante|local|negocio|horario|telefono|numero|whatsapp|contacto|direccion|delivery|pedir en|pedir a|abre|abren|cierra|cierran)\s+(?:de|del)\s+(.+)$/;
+const LOWER_NAME_CUT =
+  /\s+(?:en|por favor|porfa|pls|plis|hoy|ahora|para|que|y|cuanto|con|a domicilio|cerca)\b.*$/;
+const LOWER_NAME_NOT =
+  /^(?:mi|mis|tu|tus|su|sus|nuestr\w*|ese|esa|este|esta|eso|esto|ellos|ustedes|hoy|manana|la semana|dia|el dia|comida|restaurante|negocio|local|alguno|algun|otro|otra|un|una)\b/;
+
+/**
+ * WhatsApp users type names in lowercase ("el menú de toro bravo"). Read the name after
+ * "menú de / carta de / horario de …" when no capitalised name was found. Never a food
+ * ("el menú de pizzas") nor a pronoun / own business ("el menú de mi negocio").
+ */
+export function extractLowercaseRestaurantName(original: string, food: FoodQuery | null | undefined): string | null {
+  const t = fold(original).replace(/[^a-z0-9ñ\s'&-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = LOWER_NAME_LEAD.exec(t);
+  if (!m) return null;
+  const raw = m[1]!.replace(/^(?:la|el|los|las)\s+/, '').replace(LOWER_NAME_CUT, '').trim();
+  const words = raw.split(' ');
+  if (raw.length < 3 || words.length > 5 || LOWER_NAME_NOT.test(raw)) return null;
+  if (extractCities(raw).length) return null;
+  // "el menú de pizzas" names a food; "el menú de pizzas el trueno" names a restaurant.
+  if ((food || parseFood(raw)) && words.length <= 2) return null;
+  return raw;
+}
+
 const DISH_TRIGGER =
   /\b(?:donde (?:venden|vende|vendan|hay|consigo|compro|encuentro|puedo (?:comprar|conseguir|encontrar|comer|pedir)|conseguir|comprar|encontrar)|(?:venden|vende|tienen|tiene|preparan|hacen)|(?:hay)|se me antoja|me antoja|antojo de|tengo antojo de|me provoca|busco|quiero|quisiera|queria|necesito|dame|pasame)\s+/;
 const DISH_FILLER = /^(?:(?:un|una|unos|unas|el|la|los|las|algo de|algo|de|por|unos? cuantos?|alguien que venda)\s+)+/;
@@ -312,7 +337,7 @@ export function classifyCentralTopic(params: {
   const hasShops = params.hasShops;
   const cities = extractCities(t);
   const food = parseFood(t) || undefined;
-  const restaurantName = extractRestaurantName(original);
+  const restaurantName = extractRestaurantName(original) ?? extractLowercaseRestaurantName(original, food);
   const base = { cities, food, restaurantName } as const;
   const res = (topic: CentralTopic, extra: Partial<TopicResult> = {}): TopicResult => ({
     topic,
@@ -529,7 +554,11 @@ export function classifyCentralTopic(params: {
     if (restaurantName || /\b(ese|este|el) (restaurante|local|negocio)\b/.test(t)) return res('hours_of', { openOnly: false });
     return res('open_now', { openOnly: true });
   }
-  if (/\b(pago movil|zelle|efectivo|metodos? de pago|formas? de pago|acepta pago|acepta zelle|binance|punto de venta|transferencia)\b/.test(t)) {
+  if (
+    /\b(pago movil|zelle|efectivo|metodos? de pago|formas? de pago|acepta pago|acepta zelle|binance|punto de venta|transferencia)\b/.test(t) ||
+    (/\b(como (?:pago|se paga|le pago|les pago|puedo pagar|hago para pagar|pagarle|pagarles)|con que (?:pago|se paga|puedo pagar)|(?:puedo|se puede) pagar)\b/.test(t) &&
+      !/\b(suscripcion|plan|planes|mensualidad|membresia|elmenuxfa|kit)\b/.test(t))
+  ) {
     const hint = /\bzelle\b/.test(t) ? 'zelle' : /\bpago movil\b/.test(t) ? 'pago movil' : /\befectivo\b/.test(t) ? 'efectivo' : null;
     if (/\bpagar en efectivo cuando llegue\b/.test(t)) return res('consumer_howto');
     return res('payments', { paymentHint: hint });
@@ -542,7 +571,7 @@ export function classifyCentralTopic(params: {
   }
   const tNoThisNumber = t.replace(/\beste numero\b/g, '');
   if (/\b(whatsapp|telefono|numero|contacto|llamar|ubicacion|direccion|donde queda|donde esta)\b/.test(tNoThisNumber) &&
-      /\b(restaurante|negocio|local|pizzas|menu|ese|este|del|de la)\b/.test(tNoThisNumber) &&
+      /\b(restaurante|negocio|local|pizzas|menu|ese|este|del|de la|su|sus)\b/.test(tNoThisNumber) &&
       !/\bnegocios? que trabaja\b/.test(t) || /\bcontacto de un negocio\b/.test(t)) {
     return res('contact_of');
   }
