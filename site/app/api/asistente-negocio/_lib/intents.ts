@@ -600,6 +600,7 @@ export function parseBusinessIntent(
 
   // Names before "clientes" count / metrics.
   if (
+    /^(?:ver\s+|mis\s+)?clientes$/.test(t) ||
     /\b(nombres? de (los )?clientes|lista de clientes|quienes (son|pidieron|compraron)|quiénes (son|pidieron|compraron)|clientes (recientes|que pidieron|que mas compran|que más compran)|dame (los )?(nombres? de )?(los )?clientes|dale (el |los )?nombres? de (los )?clientes|ultimo cliente|último cliente|quien fue el ultimo)\b/.test(
       t,
     )
@@ -645,11 +646,12 @@ export function parseBusinessIntent(
 
   if (/\b(horario|horarios)\b/.test(t)) {
     if (
-      /\b(cambiar|actualizar|modificar|poner|dejar|atender|correge|corrige|ajustar|configurar)\b/.test(
+      /\b(cambiar|cambia|cambio|actualizar|actualiza|modificar|modifica|poner|pon|ponlo|dejar|deja|atender|correge|corrige|ajustar|ajusta|configurar|configura)\b/.test(
         t,
       ) ||
       /:\s*\d/.test(raw) ||
-      /\b\d{1,2}:\d{2}\b/.test(t)
+      /\b\d{1,2}:\d{2}\b/.test(t) ||
+      /\b\d{1,2}\s*(?:am|pm|a\.?m\.?|p\.?m\.?)\b/i.test(t)
     ) {
       return { kind: 'propose_hours', hoursText: raw.trim() };
     }

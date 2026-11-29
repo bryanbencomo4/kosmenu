@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutGrid } from 'lucide-react';
+import { LayoutGrid, SlidersHorizontal } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import {
   useCallback,
@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { ChatCategoryCarousel } from '../v/[id]/_components/chat/ChatCategoryCarousel';
 import { ChatHorizontalScroller } from '../v/[id]/_components/chat/ChatHorizontalScroller';
 import { ChatThumbImage } from '../v/[id]/_components/chat/ChatThumbImage';
 import {
@@ -145,42 +146,60 @@ function ProductRail({
 
   return (
     <div ref={rootRef} data-business-product-rail="1">
-      <ChatHorizontalScroller ariaLabel="Productos de la categoría" snap={false}>
+      <ChatHorizontalScroller ariaLabel="Productos de la categoría" snap={false} className="py-1">
         {slice.map((p, index) => (
-          <button
+          <article
             key={p.id}
-            type="button"
             onClick={() => onPick(p)}
-            className={`flex w-[172px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] text-left shadow-[0_1px_2px_rgba(0,0,0,0.12)] transition active:opacity-90 ${
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onPick(p);
+              }
+            }}
+            className={`flex w-[168px] shrink-0 cursor-pointer snap-start flex-col overflow-hidden rounded-xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] text-left shadow-sm transition active:scale-[0.98] active:opacity-90 ${
               p.available ? '' : 'opacity-75'
             }`}
             data-business-menu-product={p.id}
           >
-            <span className="relative block aspect-square w-full bg-[var(--chat-input)]">
+            <div className="relative h-[118px] w-full shrink-0 overflow-hidden bg-[var(--chat-input)]">
               <ChatThumbImage
                 src={p.imageUrl}
                 sourceUrl={p.imageUrl}
-                priority={index < 2}
+                priority={index < 3}
                 fallbackLetter={p.name}
+                className="h-full w-full object-cover object-center"
               />
+              {priceLabel(p) ? (
+                <span className="absolute left-1.5 top-1.5 rounded-full bg-[var(--chat-send)] px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-[var(--chat-send-fg)] shadow-sm">
+                  {priceLabel(p)}
+                </span>
+              ) : null}
               {!p.available ? (
-                <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10.5px] font-semibold text-white">
+                <span className="absolute right-1.5 top-1.5 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-white">
                   Agotado
                 </span>
               ) : null}
-            </span>
-            <span className="flex flex-1 flex-col px-3 pb-2.5 pt-2.5">
-              <span className="line-clamp-2 min-h-[2.5em] text-[14px] font-semibold leading-[1.25] text-[var(--chat-text)]">
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col p-2">
+              <h3 className="line-clamp-2 min-h-[2.2rem] text-[13px] font-semibold leading-snug text-[var(--chat-text)]">
                 {p.name}
-              </span>
-              <span className="mt-1 text-[13px] tabular-nums text-[var(--chat-text-muted)]">
-                {priceLabel(p) || 'Sin precio'}
-              </span>
-            </span>
-            <span className="flex h-11 items-center justify-center border-t border-[var(--chat-card-border)] text-[14px] font-medium text-[var(--chat-send)]">
-              Gestionar
-            </span>
-          </button>
+              </h3>
+              {p.description ? (
+                <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--chat-text-muted)]">
+                  {p.description}
+                </p>
+              ) : null}
+              <div className="mt-auto pt-2">
+                <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--chat-send)] px-2 py-1.5 text-[12px] font-semibold text-[var(--chat-send-fg)]">
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                  <span>Gestionar</span>
+                </span>
+              </div>
+            </div>
+          </article>
         ))}
         {hasMore ? (
           <div
@@ -195,9 +214,9 @@ function ProductRail({
           <button
             type="button"
             onClick={onSeeAll}
-            className="flex w-[120px] shrink-0 snap-start flex-col items-center justify-center gap-2 self-stretch rounded-2xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-2 text-center shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+            className="flex w-[112px] shrink-0 snap-start flex-col items-center justify-center gap-2 self-stretch rounded-xl border border-[var(--chat-card-border)] bg-[color-mix(in_srgb,var(--chat-send)_12%,var(--chat-card))] px-2 text-center shadow-sm transition active:scale-[0.98] active:opacity-90"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--chat-send)] text-[var(--chat-send-fg)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--chat-send)] text-[var(--chat-send-fg)] shadow-sm">
               <LayoutGrid className="h-5 w-5" strokeWidth={2.1} />
             </span>
             <span className="text-[12px] font-semibold text-[var(--chat-text)]">Ver todos</span>
@@ -259,40 +278,22 @@ export function BusinessMenuView({ menu, onAction }: BusinessMenuViewProps) {
   }
 
   return (
-    <div ref={hostProbeRef} className="mt-1.5 w-full max-w-[min(100%,28rem)]" data-business-menu-view="1">
-      {/* Category jump rail */}
-      <ChatHorizontalScroller ariaLabel="Categorías del menú" snap={false} className="py-1">
-        {categories.map((c, index) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => scrollToCategory(c.id)}
-            className="flex w-[148px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] text-left shadow-[0_1px_2px_rgba(0,0,0,0.12)] transition active:opacity-90"
-            aria-label={`${c.name}, ${c.productCount} productos`}
-          >
-            <span className="relative block aspect-[4/3] w-full bg-[var(--chat-input)]">
-              <ChatThumbImage
-                src={c.imageUrl}
-                sourceUrl={c.imageUrl}
-                priority={index < 3}
-                fallbackLetter={c.name}
-                className="h-full w-full object-cover"
-              />
-            </span>
-            <span className="flex flex-1 flex-col px-3 pb-2.5 pt-2.5">
-              <span className="line-clamp-2 min-h-[2.5em] text-[14px] font-semibold leading-[1.25] text-[var(--chat-text)]">
-                {c.name}
-              </span>
-              <span className="mt-1 text-[12.5px] text-[var(--chat-text-muted)]">
-                {c.productCount} {c.productCount === 1 ? 'producto' : 'productos'}
-              </span>
-            </span>
-            <span className="flex h-10 items-center justify-center border-t border-[var(--chat-card-border)] text-[14px] font-medium text-[var(--chat-send)]">
-              Ver productos
-            </span>
-          </button>
-        ))}
-      </ChatHorizontalScroller>
+    <div
+      ref={hostProbeRef}
+      className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+      data-business-menu-view="1"
+    >
+      {/* Category jump rail — same component and aesthetics as the consumer chat */}
+      <ChatCategoryCarousel
+        categories={categories.map((c) => ({
+          id: c.id,
+          name: c.name,
+          imageUrl: c.imageUrl,
+          productCount: c.productCount,
+          availableCount: c.availableCount,
+        }))}
+        onSelectCategory={scrollToCategory}
+      />
 
       {focusCategoryId && focusedProducts ? (
         <div className="mt-2 rounded-xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-2 shadow-sm">

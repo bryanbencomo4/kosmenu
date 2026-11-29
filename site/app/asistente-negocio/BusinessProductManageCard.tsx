@@ -50,6 +50,13 @@ function buildActions(product: BusinessManageProduct) {
       text: `cambiar foto ${product.name}`,
     },
     {
+      id: 'edit',
+      icon: '✏️',
+      label: 'Editar ficha',
+      hint: 'Nombre, descripción, categoría o precio tachado',
+      text: `modifica el producto ${product.name}`,
+    },
+    {
       id: 'hide',
       icon: '🙈',
       label: 'Ocultar del menú',

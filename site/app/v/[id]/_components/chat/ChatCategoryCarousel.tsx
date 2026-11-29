@@ -59,7 +59,7 @@ export function ChatCategoryCarousel({
               }
             }}
             aria-label={`${c.name}, ${c.availableCount} disponibles`}
-            className="relative aspect-[3/4] w-[120px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-2xl bg-[var(--chat-input)] text-left shadow-[0_6px_18px_rgba(0,0,0,0.22)] transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-send)]"
+            className="relative aspect-[4/3] w-[144px] shrink-0 cursor-pointer snap-start overflow-hidden rounded-2xl bg-[var(--chat-input)] text-left shadow-[0_6px_18px_rgba(0,0,0,0.22)] transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-send)]"
           >
             <span className="absolute inset-0">
               <ChatThumbImage
@@ -73,17 +73,17 @@ export function ChatCategoryCarousel({
             </span>
             {/* Soft vignette so titles stay readable (Meta catalog feel). */}
             <span
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[48%] bg-gradient-to-t from-black/75 via-black/35 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[56%] bg-gradient-to-t from-black/80 via-black/35 to-transparent"
               aria-hidden
             />
             <span
-              className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-4 text-white backdrop-blur-[2px]"
+              className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-4 text-white backdrop-blur-[2px]"
               aria-hidden
             >
               {c.productCount}
             </span>
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-2 pb-2.5 pt-6">
-              <span className="line-clamp-2 break-words text-[11.5px] font-semibold leading-tight text-white drop-shadow-sm">
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-2.5 pb-2 pt-5">
+              <span className="line-clamp-2 break-words text-[12px] font-semibold leading-tight text-white drop-shadow-sm">
                 {c.name}
               </span>
             </span>
