@@ -6,6 +6,7 @@ import {
   buildNewShopRow,
   menuAiFailureText,
   normalizeShopSlug,
+  readMenuAiResponse,
   normalizeWhatsappE164,
 } from '../app/api/asistente-negocio/onboarding/_lib/onboarding';
 import { translateAuthError } from '../app/asistente-negocio/onboarding/auth-errors';
@@ -36,6 +37,7 @@ function fakeClient() {
           return builder;
         },
         order: () => builder,
+        then: (resolve: (v: unknown) => unknown) => resolve({ data: rows(), count: rows().length, error: null }),
         limit: () =>
           Object.assign(Promise.resolve({ data: rows(), error: null }), {
             maybeSingle: () => Promise.resolve({ data: rows()[0] ?? null, error: null }),
@@ -140,12 +142,28 @@ describe('onboarding helpers', () => {
     });
   });
 
-  it('AI failure text never leaks internals', () => {
+  it('AI failure text is always Spanish and never echoes the function error', () => {
     expect(menuAiFailureText(503, null)).toMatch(/ocupada/);
     expect(menuAiFailureText(401, null)).toMatch(/sesión/);
-    expect(menuAiFailureText(500, { error: 'GEMINI_API_KEY missing in env' })).not.toMatch(/KEY/i);
-    expect(menuAiFailureText(500, { error: '{"stack":"x"}' })).not.toMatch(/stack/);
-    expect(menuAiFailureText(400, { error: 'Límite mensual de IA alcanzado' })).toMatch(/Límite mensual/);
+    expect(menuAiFailureText(402, { error: 'You need more credits to use AI' })).toMatch(/créditos/);
+    expect(menuAiFailureText(429, { error: 'You have reached your monthly AI usage limit' })).toMatch(/límite/);
+    expect(menuAiFailureText(504, null)).toMatch(/Ver menú/);
+    for (const error of ['GEMINI_API_KEY missing', 'Error inserting productos: null value in column', 'Unknown error']) {
+      const text = menuAiFailureText(500, { error });
+      expect(text).not.toMatch(/KEY|insert|column|Unknown/i);
+      expect(text).toMatch(/foto|platos/);
+    }
+  });
+
+  it('reads the AI function answer like the app', () => {
+    expect(readMenuAiResponse(200, { created_categories: 3, created_products: 12, catalog_name: 'Menú Principal' }, 'x')).toEqual({
+      ok: true,
+      createdCategories: 3,
+      createdProducts: 12,
+      catalogName: 'Menú Principal',
+    });
+    expect(readMenuAiResponse(503, { error: 'busy', retryable: true }, 'x')).toMatchObject({ ok: false });
+    expect(readMenuAiResponse(200, null, 'x')).toMatchObject({ ok: false });
   });
 
   it('auth errors read like the app', () => {
@@ -221,45 +239,23 @@ describe('POST /api/asistente-negocio/onboarding', () => {
     expect(((await res.json()) as { text: string }).text).toMatch(/WhatsApp/);
   });
 
-  it('cannot build the menu of a shop the user does not own', async () => {
+  it('cannot prepare the menu of a shop the user does not own', async () => {
     membershipMock.mockResolvedValue({ list: [], selected: null });
-    const fetchSpy = vi.fn();
-    globalThis.fetch = fetchSpy as unknown as typeof fetch;
     const { POST } = await import('../app/api/asistente-negocio/onboarding/route');
-    const res = await POST(post({ action: 'menu_text', comercioId: 'someone-else', text: 'Arepa $3' }));
+    const res = await POST(post({ action: 'menu_prepare', comercioId: 'someone-else' }));
     expect(res.status).toBe(403);
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('builds the menu with the owner session, like the app', async () => {
+  it('prepares a typed menu: ownership checked, catalog name returned', async () => {
     membershipMock.mockResolvedValue({ list: [shop()], selected: shop() });
-    const fetchSpy = vi.fn(async () =>
-      new Response(JSON.stringify({ created_categories: 2, created_products: 5, catalog_name: 'Menu principal' }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
-    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+    db.catalogos.push({ comercio_id: 'shop-9', nombre: 'Carta' });
     const { POST } = await import('../app/api/asistente-negocio/onboarding/route');
-    const res = await POST(post({ action: 'menu_text', comercioId: 'shop-9', text: 'Arepa reina $3.5\nJugo $1' }));
-    const json = (await res.json()) as { ok: boolean; createdProducts: number; createdCategories: number };
-    expect(json).toMatchObject({ ok: true, createdProducts: 5, createdCategories: 2 });
-    const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://proj.supabase.co/functions/v1/process-menu-gemini');
-    const headers = init.headers as Record<string, string>;
-    expect(headers.Authorization).toBe('Bearer user-jwt');
-    expect(headers.apikey).toBe('anon-test');
-    expect(JSON.parse(String(init.body))).toEqual({
-      prompt_text: 'Arepa reina $3.5\nJugo $1',
-      comercio_id: 'shop-9',
-      catalog_name: 'Menu principal',
-    });
+    const res = await POST(post({ action: 'menu_prepare', comercioId: 'shop-9' }));
+    expect(await res.json()).toEqual({ ok: true, catalogName: 'Carta' });
   });
 
   it('uploads the menu photo to menu-scans under the shop folder', async () => {
     membershipMock.mockResolvedValue({ list: [shop()], selected: shop() });
-    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ created_categories: 1, created_products: 3 }), { status: 200 }));
-    globalThis.fetch = fetchSpy as unknown as typeof fetch;
     const fd = new FormData();
     fd.append('comercioId', 'shop-9');
     fd.append('file', new File([new Uint8Array(2048)], 'carta.jpg', { type: 'image/jpeg' }));
@@ -271,23 +267,75 @@ describe('POST /api/asistente-negocio/onboarding', () => {
         body: fd,
       }),
     );
-    expect(((await res.json()) as { createdProducts: number }).createdProducts).toBe(3);
+    const json = (await res.json()) as { ok: boolean; imageUrl: string; catalogName: string };
+    expect(json.ok).toBe(true);
     expect(db.uploads[0]).toMatch(/^shop-9\/\d+_[0-9a-f]{6}\.jpg$/);
-    const body = JSON.parse(String((fetchSpy.mock.calls[0] as unknown as [string, RequestInit])[1].body));
-    expect(body.image_url).toContain('/menu-scans/shop-9/');
-    expect(body.file_url).toBe(body.image_url);
+    expect(json.imageUrl).toContain('/menu-scans/shop-9/');
+    expect(json.catalogName).toBe('Menu principal');
   });
 
-  it('a model failure answers with friendly text', async () => {
-    membershipMock.mockResolvedValue({ list: [shop()], selected: shop() });
-    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ error: 'busy', retryable: true }), { status: 503 })) as unknown as typeof fetch;
+  it('refuses a photo for a shop the user does not own', async () => {
+    membershipMock.mockResolvedValue({ list: [], selected: null });
+    const fd = new FormData();
+    fd.append('comercioId', 'someone-else');
+    fd.append('file', new File([new Uint8Array(2048)], 'carta.jpg', { type: 'image/jpeg' }));
     const { POST } = await import('../app/api/asistente-negocio/onboarding/route');
-    const res = await POST(post({ action: 'menu_text', comercioId: 'shop-9', text: 'Arepa $3' }));
-    expect(res.status).toBe(502);
-    expect(((await res.json()) as { text: string }).text).toMatch(/ocupada/);
+    const res = await POST(
+      new Request('http://localhost/api/asistente-negocio/onboarding', {
+        method: 'POST',
+        headers: { authorization: 'Bearer user-jwt' },
+        body: fd,
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(db.uploads).toHaveLength(0);
   });
 });
 
+describe('menu AI from the device (same call as the app)', () => {
+  const realFetch = globalThis.fetch;
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://proj.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-test';
+  });
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  it('sends the owner session and the app body for a typed menu', async () => {
+    const fetchSpy = vi.fn(async () =>
+      new Response(JSON.stringify({ created_categories: 2, created_products: 5, catalog_name: 'Menu principal' }), { status: 200 }),
+    );
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+    const { runMenuAi } = await import('../app/asistente-negocio/onboarding/menu-ai-client');
+    const out = await runMenuAi({ token: 'user-jwt', comercioId: 'shop-9', catalogName: 'Menu principal', text: 'Arepa reina $3.5' });
+    expect(out).toEqual({ ok: true, createdCategories: 2, createdProducts: 5, catalogName: 'Menu principal' });
+    const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://proj.supabase.co/functions/v1/process-menu-gemini');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer user-jwt');
+    expect((init.headers as Record<string, string>).apikey).toBe('anon-test');
+    expect(JSON.parse(String(init.body))).toEqual({ comercio_id: 'shop-9', catalog_name: 'Menu principal', prompt_text: 'Arepa reina $3.5' });
+  });
+
+  it('sends file_url and image_url for a photo', async () => {
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ created_categories: 1, created_products: 3 }), { status: 200 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+    const { runMenuAi } = await import('../app/asistente-negocio/onboarding/menu-ai-client');
+    await runMenuAi({ token: 't', comercioId: 'shop-9', catalogName: 'M', imageUrl: 'https://cdn/x.jpg' });
+    const body = JSON.parse(String((fetchSpy.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(body).toEqual({ comercio_id: 'shop-9', catalog_name: 'M', file_url: 'https://cdn/x.jpg', image_url: 'https://cdn/x.jpg' });
+  });
+
+  it('a busy model or a dropped connection answers in friendly Spanish', async () => {
+    const { runMenuAi } = await import('../app/asistente-negocio/onboarding/menu-ai-client');
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ error: 'busy', retryable: true }), { status: 503 })) as unknown as typeof fetch;
+    expect(await runMenuAi({ token: 't', comercioId: 's', catalogName: 'M', text: 'x' })).toMatchObject({ ok: false, text: expect.stringMatching(/ocupada/) });
+    globalThis.fetch = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof fetch;
+    expect(await runMenuAi({ token: 't', comercioId: 's', catalogName: 'M', text: 'x' })).toMatchObject({ ok: false, text: expect.stringMatching(/Ver menú/) });
+  });
+});
 describe('business chat boot for a brand-new account', () => {
   it('signed in without a business → welcome + business card, no login card', async () => {
     authMock.mockImplementation(async () => user);
@@ -304,6 +352,40 @@ describe('business chat boot for a brand-new account', () => {
     expect(json.showBusinessSetup).toBe(true);
     expect(json.showAuthCard).toBe(false);
     expect(json.text).toMatch(/tarjetita/);
+  });
+
+  it('a shop without dishes resumes at the menu step after a reload', async () => {
+    authMock.mockImplementation(async () => user);
+    membershipMock.mockResolvedValue({ list: [shop()], selected: shop() });
+    (db as unknown as Record<string, Row[]>).productos = [];
+    const { POST } = await import('../app/api/asistente-negocio/route');
+    const res = await POST(
+      new Request('http://localhost/api/asistente-negocio', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer user-jwt' },
+        body: JSON.stringify({ comercioId: 'shop-9' }),
+      }),
+    );
+    const json = (await res.json()) as { text: string; showMenuStarter?: { comercioId: string } | null };
+    expect(json.showMenuStarter).toMatchObject({ comercioId: 'shop-9', nombre: 'Arepera Luna' });
+    expect(json.text).toMatch(/Solo falta tu menú/);
+  });
+
+  it('a shop with dishes gets its normal home (no menu card)', async () => {
+    authMock.mockImplementation(async () => user);
+    membershipMock.mockResolvedValue({ list: [shop()], selected: shop() });
+    (db as unknown as Record<string, Row[]>).productos = [{ comercio_id: 'shop-9', id: 'p1' }];
+    const { POST } = await import('../app/api/asistente-negocio/route');
+    const res = await POST(
+      new Request('http://localhost/api/asistente-negocio', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer user-jwt' },
+        body: JSON.stringify({ comercioId: 'shop-9' }),
+      }),
+    );
+    const json = (await res.json()) as { text: string; showMenuStarter?: unknown };
+    expect(json.showMenuStarter).toBeNull();
+    expect(json.text).not.toMatch(/Solo falta tu menú/);
   });
 
   it('signed out → login card, no business card', async () => {

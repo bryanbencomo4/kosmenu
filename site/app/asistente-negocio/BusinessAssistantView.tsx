@@ -143,6 +143,7 @@ type ApiJson = {
   showAuthCard?: boolean;
   showAccountCard?: AccountCardMode | null;
   showBusinessSetup?: boolean;
+  showMenuStarter?: CreatedShop | null;
   proposal?: Proposal | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
@@ -529,7 +530,8 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         if (!res.ok || json.ok === false) throw new Error(json.error || 'boot_failed');
         if (cancelled) return;
         if (json.selectedComercioId) applySelectedShop(json.selectedComercioId);
-        else if (json.needsComercioSelect) applySelectedShop(null);
+        // A shop remembered from another account on this device must not hide the setup card.
+        else if (json.needsComercioSelect || json.showBusinessSetup) applySelectedShop(null);
         const id = newId('a');
         playedReceiveIdsRef.current.add(id);
         const wantAuth = Boolean(json.needsAuth || json.showAuthCard || json.authenticated === false);
@@ -568,7 +570,8 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         const scope = threadScopeFromToken(readBearer());
         threadScopeRef.current = scope;
         let restored: ReturnType<typeof loadThread> = null;
-        if (!preserve && !wantAuth && !json.showBusinessSetup && !skipRestoreRef.current && scope !== 'anon') {
+        const onboardingStep = Boolean(json.showBusinessSetup || json.showMenuStarter);
+        if (!preserve && !wantAuth && !onboardingStep && !skipRestoreRef.current && scope !== 'anon') {
           const activeId = getActiveThreadId(scope);
           const candidate = activeId ? loadThread(scope, activeId) : null;
           const shopNow = json.selectedComercioId || selectedComercioIdRef.current || null;
@@ -633,6 +636,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
               proposal: json.proposal ?? null,
               showAuthCard: wantAuth,
               showBusinessSetup: Boolean(json.showBusinessSetup),
+              menuStarter: json.showMenuStarter ?? null,
               menuView: json.menuView ?? null,
             },
           ]);
@@ -776,7 +780,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
     setNeedsAuth(wantAuth);
     setShowAuthCard(wantAuth);
     if (json.selectedComercioId) applySelectedShop(json.selectedComercioId);
-    if (json.needsComercioSelect) applySelectedShop(null);
+    if (json.needsComercioSelect || json.showBusinessSetup) applySelectedShop(null);
     if (json.chips?.length) {
       setChips(mapChips(json.chips));
     }

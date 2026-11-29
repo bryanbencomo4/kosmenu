@@ -84,17 +84,40 @@ export function buildNewShopRow(input: {
   };
 }
 
-/** Friendly text for an AI menu failure; never echoes internals longer than a sentence. */
+/**
+ * Friendly text for an AI menu failure. The edge function answers in English and can carry raw
+ * database errors, so only the status (and the monthly-limit flag) is used — never its text.
+ */
 export function menuAiFailureText(status: number, data: Record<string, unknown> | null): string {
+  const server = typeof data?.error === 'string' ? data.error.toLowerCase() : '';
   if (status === 401) return 'Tu sesión venció 🔐 Vuelve a entrar con tu cuenta y lo intentamos de nuevo.';
-  if (status === 503 || status === 429) return 'La IA está muy ocupada en este momento 😅 Intenta de nuevo en unos segundos.';
+  if (status === 402) {
+    return 'Se acabaron los créditos de IA de tu negocio 😅 Puedes agregar tus platos uno por uno aquí en el chat, sin costo.';
+  }
+  if (status === 429 && server.includes('monthly')) {
+    return 'Tu negocio llegó al límite de IA de este mes. Puedes agregar tus platos uno por uno aquí en el chat.';
+  }
+  if (status === 429 || status === 502 || status === 503) {
+    return 'La IA está muy ocupada en este momento 😅 Intenta de nuevo en unos segundos.';
+  }
   // The edge function keeps working after we stop waiting: check before retrying, or dishes duplicate.
   if (status === 504) {
     return 'Tu carta es grande y la IA sigue trabajando en ella ⏳ En un minuto toca “Ver menú” para revisarla antes de intentarlo de nuevo.';
   }
-  const server = typeof data?.error === 'string' ? data.error.trim() : '';
-  if (server && server.length <= 160 && !/[{}<>]|key|token|stack|exception/i.test(server)) {
-    return `No pude armar el menú: ${server}`;
-  }
   return 'No pude leer tu carta esta vez 😅 Prueba con otra foto (bien iluminada y de frente) o escribe tus platos con sus precios.';
+}
+
+export type MenuAiOutcome =
+  | { ok: true; createdCategories: number; createdProducts: number; catalogName: string }
+  | { ok: false; text: string };
+
+/** Reads the `process-menu-gemini` answer the same way the app does. */
+export function readMenuAiResponse(status: number, data: Record<string, unknown> | null, fallbackCatalog: string): MenuAiOutcome {
+  if (status < 200 || status >= 300 || !data) return { ok: false, text: menuAiFailureText(status, data) };
+  return {
+    ok: true,
+    createdCategories: Number(data.created_categories) || 0,
+    createdProducts: Number(data.created_products) || 0,
+    catalogName: String(data.catalog_name || fallbackCatalog),
+  };
 }

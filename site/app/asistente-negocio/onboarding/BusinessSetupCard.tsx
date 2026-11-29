@@ -16,6 +16,7 @@ import {
   OnboardingNotice,
   OnboardingPrimaryButton,
 } from './onboarding-ui';
+import { freshAccessToken } from './menu-ai-client';
 
 export type CreatedShop = { comercioId: string; nombre: string; slug: string | null };
 
@@ -58,13 +59,13 @@ export function BusinessSetupCard(props: {
       setError('Escribe el WhatsApp donde recibirás los pedidos, ej. 0412 1234567 o +58 412 1234567.');
       return;
     }
-    const token = props.getToken();
-    if (!token) {
-      setError('Tu sesión se cerró 🔐 Vuelve a entrar y seguimos.');
-      return;
-    }
     setBusy(true);
     try {
+      const token = await freshAccessToken(props.getToken);
+      if (!token) {
+        setError('Tu sesión se cerró 🔐 Vuelve a entrar y seguimos.');
+        return;
+      }
       const res = await fetch('/api/asistente-negocio/onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

@@ -14,6 +14,7 @@ import {
   isBusinessAssistantApiEnabled,
 } from '../../_lib/business-assistant';
 import { resolveMembership } from './_lib/auth';
+import { canManageCatalog } from './_lib/permissions';
 import { getBusinessAssistantRuntimeConfig } from './_lib/config';
 import {
   greetingText,
@@ -363,6 +364,19 @@ function getHandoffStore() {
   return resolveWaHandoffStore();
 }
 
+/** Exact product count, or null when it cannot be read (then nothing changes). */
+async function countShopProducts(comercioId: string): Promise<number | null> {
+  try {
+    const { count, error } = await getServiceSupabaseClient()
+      .from('productos')
+      .select('id', { count: 'exact', head: true })
+      .eq('comercio_id', comercioId);
+    return error || typeof count !== 'number' ? null : count;
+  } catch {
+    return null;
+  }
+}
+
 export async function OPTIONS(req: Request) {
   return appCorsPreflight(req, CORS);
 }
@@ -606,6 +620,7 @@ async function handlePost(req: Request) {
   if (isBoot) {
     let bootText: string;
     let bootMetrics: Awaited<ReturnType<typeof loadShopHomeMetrics>> = null;
+    let menuStarter: { comercioId: string; nombre: string; slug: string | null } | null = null;
     let chipPhase: 'auth' | 'boot' | 'multi_shop' | 'no_shop' = 'boot';
 
     // An old / already-used WhatsApp link must never feel like an error: the link only carries
@@ -644,12 +659,30 @@ async function handlePost(req: Request) {
       chipPhase = authenticated ? 'boot' : 'auth';
     }
 
+    // A brand-new shop without dishes (e.g. the page was reloaded mid-onboarding) picks up at the
+    // menu step instead of an empty dashboard.
+    if (
+      authenticated &&
+      selectedShop &&
+      chipPhase === 'boot' &&
+      !payload?.pendingOperation &&
+      !payload?.conversationHint &&
+      canManageCatalog(selectedShop)
+    ) {
+      const products = await countShopProducts(selectedShop.comercioId);
+      if (products === 0) {
+        menuStarter = { comercioId: selectedShop.comercioId, nombre: selectedShop.nombre, slug: selectedShop.slug };
+        bootText = `¡Hola! 👋 *${selectedShop.nombre}* ya está registrado ✅\n\nSolo falta tu menú 📋 Mándame una foto de tu carta y la IA crea tus platos con sus precios, o escríbelos tú.`;
+      }
+    }
+
     return json(req, {
       ...baseAuth,
       text: bootText,
       needsAuth: !authenticated,
       showAuthCard: !authenticated,
       showBusinessSetup: Boolean(authenticated && membership.list.length === 0),
+      showMenuStarter: menuStarter,
       needsComercioSelect: Boolean(authenticated && !selectedShop && membership.list.length > 1),
       handoffHint: humanHandoffHint(payload),
       handoffDraft: (payload?.conversationHint || '').trim().slice(0, 160) || null,

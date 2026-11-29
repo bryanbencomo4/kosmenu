@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { CreatedShop } from './BusinessSetupCard';
+import { freshAccessToken, runMenuAi } from './menu-ai-client';
 import { prepareMenuPhoto } from './prepare-menu-photo';
 import {
   OnboardingCard,
@@ -61,46 +62,56 @@ export function MenuStarterCard(props: {
   const run = async () => {
     if (busy || done) return;
     setError(null);
-    const token = props.getToken();
-    if (!token) {
-      setError('Tu sesión se cerró 🔐 Vuelve a entrar y seguimos.');
+    if (tab === 'photo' && !file) {
+      setError('Elige una foto de tu carta (o tómala ahora) 📷');
       return;
     }
-    let init: RequestInit;
-    if (tab === 'photo') {
-      if (!file) {
-        setError('Elige una foto de tu carta (o tómala ahora) 📷');
+    if (tab === 'text' && text.trim().length < 3) {
+      setError('Escribe al menos un plato con su precio ✍️');
+      return;
+    }
+    setBusy(true);
+    try {
+      const token = await freshAccessToken(props.getToken);
+      if (!token) {
+        setError('Tu sesión se cerró 🔐 Vuelve a entrar y seguimos.');
         return;
       }
-      setBusy(true);
-      try {
-        const ready = await prepareMenuPhoto(file);
+      let init: RequestInit;
+      if (tab === 'photo') {
+        let ready: File;
+        try {
+          ready = await prepareMenuPhoto(file!);
+        } catch (e) {
+          setError(e instanceof Error ? e.message : 'No pude abrir esa foto. Prueba con otra.');
+          return;
+        }
         const fd = new FormData();
         fd.append('comercioId', props.shop.comercioId);
         fd.append('file', ready);
         init = { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd };
-      } catch (e) {
-        setBusy(false);
-        setError(e instanceof Error ? e.message : 'No pude abrir esa foto. Prueba con otra.');
+      } else {
+        init = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ action: 'menu_prepare', comercioId: props.shop.comercioId }),
+        };
+      }
+      const prepRes = await fetch('/api/asistente-negocio/onboarding', init);
+      const prep = (await prepRes.json().catch(() => ({}))) as { ok?: boolean; text?: string; imageUrl?: string; catalogName?: string };
+      if (!prepRes.ok || !prep.ok) {
+        setError(prep.text || 'No pude preparar tu menú 😅 Intenta de nuevo.');
         return;
       }
-    } else {
-      if (text.trim().length < 3) {
-        setError('Escribe al menos un plato con su precio ✍️');
-        return;
-      }
-      setBusy(true);
-      init = {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ action: 'menu_text', comercioId: props.shop.comercioId, text: text.trim() }),
-      };
-    }
-    try {
-      const res = await fetch('/api/asistente-negocio/onboarding', init);
-      const json = (await res.json().catch(() => ({}))) as Partial<MenuBuildResult> & { ok?: boolean; text?: string };
-      if (!res.ok || !json.ok) {
-        setError(json.text || 'No pude armar el menú esta vez 😅 Intenta de nuevo.');
+      const json = await runMenuAi({
+        token,
+        comercioId: props.shop.comercioId,
+        catalogName: prep.catalogName || 'Menu principal',
+        imageUrl: tab === 'photo' ? prep.imageUrl : undefined,
+        text: tab === 'text' ? text.trim() : undefined,
+      });
+      if (json.ok === false) {
+        setError(json.text);
         return;
       }
       if (!json.createdProducts) {

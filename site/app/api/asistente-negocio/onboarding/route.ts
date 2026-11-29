@@ -12,15 +12,12 @@ import { canManageCatalog, denied } from '../_lib/permissions';
 import {
   BUSINESS_TYPES,
   buildNewShopRow,
-  menuAiFailureText,
   normalizeShopSlug,
   normalizeWhatsappE164,
 } from './_lib/onboarding';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-/** The AI reads a whole printed menu; it can take close to a minute. */
-export const maxDuration = 60;
 
 const CORS = {
   methods: 'POST, OPTIONS',
@@ -29,8 +26,6 @@ const CORS = {
 
 const MENU_BUCKET = 'menu-scans';
 const DEFAULT_CATALOG_NAME = 'Menu principal';
-const MENU_AI_TIMEOUT_MS = 55_000;
-const MAX_MENU_TEXT = 2800;
 
 export async function OPTIONS(req: Request) {
   return appCorsPreflight(req, CORS);
@@ -48,10 +43,9 @@ const createSchema = z.object({
   ciudad: z.string().trim().max(160).optional(),
 });
 
-const menuTextSchema = z.object({
-  action: z.literal('menu_text'),
+const menuPrepareSchema = z.object({
+  action: z.literal('menu_prepare'),
   comercioId: z.string().trim().min(1).max(64),
-  text: z.string().trim().min(3).max(MAX_MENU_TEXT),
 });
 
 function apiAllowed(): boolean {
@@ -66,8 +60,9 @@ function apiAllowed(): boolean {
 
 /**
  * In-chat onboarding for a new merchant: create the shop (same row the app's setup screen
- * writes) and build the first menu with the same AI edge function the app uses, so the owner
- * never has to leave the chat.
+ * writes) and get the first menu ready for the app's AI edge function (ownership check, photo
+ * upload). The browser then calls that function with the owner's session, like the app does, so
+ * a long menu is never cut by this route's time limit.
  */
 export async function POST(req: Request) {
   if (!apiAllowed()) return json(req, { ok: false, error: 'disabled' }, 403);
@@ -97,7 +92,7 @@ export async function POST(req: Request) {
   }
   const action = (raw as { action?: unknown } | null)?.action;
   if (action === 'create_business') return createBusiness(req, user.id, raw);
-  if (action === 'menu_text') return menuFromText(req, user.id, raw);
+  if (action === 'menu_prepare') return menuPrepare(req, user.id, raw);
   return json(req, { ok: false, error: 'unknown_action' }, 400);
 }
 
@@ -193,19 +188,13 @@ async function ownedShopOr403(req: Request, userId: string, comercioId: string) 
   return { shop, res: null };
 }
 
-async function menuFromText(req: Request, userId: string, raw: unknown) {
-  const parsed = menuTextSchema.safeParse(raw);
-  if (!parsed.success) {
-    return json(req, { ok: false, error: 'invalid_fields', text: 'Escríbeme al menos un plato con su precio 🙏' }, 400);
-  }
+async function menuPrepare(req: Request, userId: string, raw: unknown) {
+  const parsed = menuPrepareSchema.safeParse(raw);
+  if (!parsed.success) return json(req, { ok: false, error: 'invalid_fields' }, 400);
   const { res } = await ownedShopOr403(req, userId, parsed.data.comercioId);
   if (res) return res;
-  return runMenuAi(req, {
-    prompt_text: parsed.data.text,
-    comercio_id: parsed.data.comercioId,
-  });
+  return json(req, { ok: true, catalogName: await catalogNameFor(parsed.data.comercioId) });
 }
-
 async function menuFromPhoto(req: Request, userId: string) {
   let form: FormData;
   try {
@@ -239,11 +228,7 @@ async function menuFromPhoto(req: Request, userId: string) {
   const { data: pub } = sb.storage.from(MENU_BUCKET).getPublicUrl(path);
   if (!pub?.publicUrl) return json(req, { ok: false, error: 'public_url_missing' }, 500);
 
-  return runMenuAi(req, {
-    file_url: pub.publicUrl,
-    image_url: pub.publicUrl,
-    comercio_id: comercioId,
-  });
+  return json(req, { ok: true, imageUrl: pub.publicUrl, catalogName: await catalogNameFor(comercioId) });
 }
 
 async function catalogNameFor(comercioId: string): Promise<string> {
@@ -258,45 +243,4 @@ async function catalogNameFor(comercioId: string): Promise<string> {
     .maybeSingle();
   const name = String(data?.nombre || '').trim();
   return name || DEFAULT_CATALOG_NAME;
-}
-
-/** Calls `process-menu-gemini` with the owner's own session, exactly like the app does. */
-async function runMenuAi(req: Request, body: Record<string, string>) {
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/$/, '');
-  const anon = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-  const authorization = req.headers.get('authorization') || '';
-  if (!url || !anon || !authorization) {
-    return json(req, { ok: false, error: 'not_configured', text: menuAiFailureText(500, null) }, 500);
-  }
-  const catalogName = await catalogNameFor(body.comercio_id);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), MENU_AI_TIMEOUT_MS);
-  try {
-    const res = await fetch(`${url}/functions/v1/process-menu-gemini`, {
-      method: 'POST',
-      headers: {
-        Authorization: authorization,
-        apikey: anon,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ ...body, catalog_name: catalogName }),
-      signal: controller.signal,
-    });
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) {
-      return json(req, { ok: false, error: 'menu_ai_failed', text: menuAiFailureText(res.status, data) }, 502);
-    }
-    const categories = Number(data.created_categories) || 0;
-    const products = Number(data.created_products) || 0;
-    return json(req, {
-      ok: true,
-      catalogName: String(data.catalog_name || catalogName),
-      createdCategories: categories,
-      createdProducts: products,
-    });
-  } catch {
-    return json(req, { ok: false, error: 'menu_ai_timeout', text: menuAiFailureText(504, null) }, 504);
-  } finally {
-    clearTimeout(timer);
-  }
 }
