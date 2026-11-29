@@ -53,6 +53,7 @@ async function turn(from: string, text: string, kv?: ReturnType<typeof createMem
     } as unknown as NodeJS.ProcessEnv),
     masterAssistantEnabled: true,
     masterAllowlistDigits: [PILOT, OTHER],
+    allowlistDigits: [PILOT, OTHER],
   };
   const payload = {
     event: 'messages.upsert',

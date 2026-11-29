@@ -214,6 +214,7 @@ describe('operator control + master UX (sim)', () => {
         PLATFORM_WA_STORE: 'memory',
         PLATFORM_WA_MASTER: '0',
         PLATFORM_WA_ENFORCE_ALLOWLIST: '0',
+        PLATFORM_WA_ALLOWLIST_DIGITS: digits,
       }),
     );
     const sender = createSimWaEntrySender(sync);

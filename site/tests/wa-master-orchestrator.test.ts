@@ -426,6 +426,7 @@ describe('wa-master Package 1', () => {
       } as unknown as NodeJS.ProcessEnv),
       masterAssistantEnabled: true,
       masterAllowlistDigits: ['584140000030'],
+      allowlistDigits: ['584140000030'],
     };
     const sender = createSimWaEntrySender(store);
     const payload = {
@@ -463,6 +464,7 @@ describe('wa-master Package 1', () => {
         PLATFORM_WA_ADAPTER: 'sim',
       } as unknown as NodeJS.ProcessEnv),
       masterAssistantEnabled: false,
+      allowlistDigits: ['584140000040'],
     };
     const sender = createSimWaEntrySender(store);
     const payload = {
@@ -500,6 +502,7 @@ describe('wa-master Package 1', () => {
       masterAssistantEnabled: true,
       masterAssistantShadow: true,
       masterAllowlistDigits: ['584140000050'],
+      allowlistDigits: ['584140000050'],
     };
     const sender = createSimWaEntrySender(store);
     const payload = {

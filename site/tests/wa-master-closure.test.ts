@@ -195,6 +195,7 @@ async function processMaster(text: string, opts: {
   };
   const from = opts.from || '584140000100';
   config.masterAllowlistDigits = [from.replace(/\D/g, '')];
+  config.allowlistDigits = [from.replace(/\D/g, '')];
   const payload = {
     event: 'messages.upsert',
     sessionId: 'ELMENUXFA1',
@@ -530,6 +531,7 @@ describe('wa-master closure sprint', () => {
       } as unknown as NodeJS.ProcessEnv),
       masterAssistantEnabled: true,
       masterAllowlistDigits: ['584140000700'],
+      allowlistDigits: ['584140000700'],
     };
     const payload = {
       event: 'messages.upsert',
@@ -592,6 +594,7 @@ describe('wa-master closure sprint', () => {
         PLATFORM_WA_ADAPTER: 'sim',
       } as unknown as NodeJS.ProcessEnv),
       masterAssistantEnabled: false,
+      allowlistDigits: ['584140000800'],
     };
     const payload = {
       event: 'messages.upsert',

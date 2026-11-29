@@ -91,6 +91,7 @@ describe('wa-master E2E integrated', () => {
       } as unknown as NodeJS.ProcessEnv),
       masterAssistantEnabled: true,
       masterAllowlistDigits: [PILOT],
+      allowlistDigits: [PILOT, OTHER, '584120000099'],
     };
 
     async function turn(text: string, from = PILOT, mem = memA) {
@@ -241,6 +242,7 @@ describe('wa-master E2E integrated', () => {
       } as unknown as NodeJS.ProcessEnv),
       masterAssistantEnabled: true,
       masterAllowlistDigits: [],
+      allowlistDigits: [PILOT],
     };
     const payload = {
       event: 'messages.upsert',
