@@ -106,7 +106,47 @@ describe('a pending "where are you?" does not swallow other answers', () => {
   });
 });
 
+describe('lists the customer can trust', () => {
+  it('"cerca de ti" never lists a shop from another city when there are nearby ones', async () => {
+    const { replies } = await conversation(['quiero comer algo', 'hamburguesas', 'estoy en Los Palos Grandes, Caracas', 'cual es la mas barata?']);
+    expect(replies[2]).toMatch(/TORO BRAVO/);
+    expect(replies[2]).not.toMatch(/Maracaibo/);
+    expect(replies[3]).not.toMatch(/Maracaibo/);
+  });
+
+  it('"muéstrame otros" pages forward, then says honestly that there are no more', async () => {
+    const { replies } = await conversation(['necesito comida rapida cerca de altamira caracas', 'muestrame otros', 'muestrame otros']);
+    const names = (r: string) => [...r.matchAll(/\*(QA [^*]+|TORO BRAVO)\*/g)].map((m) => m[1]);
+    const first = names(replies[0]!);
+    const second = names(replies[1]!);
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.filter((n) => first.includes(n))).toEqual([]);
+    expect(replies[1]).toMatch(/Aparte de los que ya te mostré/);
+    expect(replies[2]).toMatch(/Esos que te mostré son todos/);
+  });
+});
+
 describe('the restaurant on the table stays on the table', () => {
+  it('talking about a category is not an order; it becomes the context for "the cheapest"', async () => {
+    const { replies } = await conversation([
+      'necesito comida rapida cerca de altamira caracas',
+      'el de QA Burger Altamira',
+      'mejor busco pizza',
+      'volvamos a las hamburguesas de QA Burger Altamira',
+      'dame 2 de la mas barata',
+    ]);
+    expect(replies[3]).toMatch(/Sus \*HAMBURGUESAS\*/);
+    expect(replies[3]).not.toMatch(/Tengo anotado/);
+    expect(replies[4]).toMatch(/HAMBURGUESAS en \*QA Burger Altamira\*/);
+    expect(replies[4]).not.toMatch(/JUGO|AGUA|MALTA|REFRESCO/);
+  });
+
+  it('an order of a whole category asks which product instead of noting "1 HAMBURGUESAS"', async () => {
+    const { replies } = await conversation(['necesito comida rapida cerca de altamira caracas', 'mejor busco pizza', 'el de QA Burger Altamira, quiero 2 hamburguesas']);
+    expect(replies[2]).toMatch(/2 HAMBURGUESAS \(cuál exactamente lo eliges en su asistente\)/);
+    expect(replies[2]).toMatch(/chatbot=1&h=/);
+  });
+
   it('"quiero pedir 2" hands off to the active restaurant assistant', async () => {
     const { replies } = await conversation(['buenas, tienen pizza?', 'en chacao', 'la primera', 'que pizzas tiene', 'quiero pedir 2']);
     expect(replies[4]).toMatch(/seguimos con \*QA Pizza Chacao\*/);

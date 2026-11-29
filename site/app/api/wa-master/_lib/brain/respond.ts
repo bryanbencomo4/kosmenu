@@ -907,17 +907,23 @@ async function foodFlow(c: Ctx, topic: 'search_food' | 'browse_directory' | 'ope
     );
   }
 
-  const refs = toRefs(cards, c.config);
-  // Never let a partial page read as "that's all there is".
-  const totalHere = !zoneMiss && !dishQuery && first.total != null ? first.total : null;
-  const moreNote =
-    totalHere != null && totalHere > Math.min(cards.length, 5)
-      ? `En total hay ${totalHere} ${totalHere === 1 ? 'resultado' : 'resultados'}; te muestro ${Math.min(cards.length, 5)}. Dime «todos los restaurantes${zone ? ` de ${zone}` : ''}» y te paso la lista completa.`
-      : null;
   const nearestKm = cards
     .map((r) => r.distanceKm)
     .filter((d): d is number => typeof d === 'number')
     .sort((a, b) => a - b)[0];
+  // With something truly nearby, a shop in another city must not sit in a "cerca de ti" list.
+  const droppedFar =
+    Boolean(geo) && nearestKm != null && nearestKm <= MAX_SANE_DELIVERY_KM
+      ? cards.filter((r) => typeof r.distanceKm === 'number' && r.distanceKm > MAX_SANE_DELIVERY_KM).length
+      : 0;
+  if (droppedFar) cards = cards.filter((r) => !(typeof r.distanceKm === 'number' && r.distanceKm > MAX_SANE_DELIVERY_KM));
+  const refs = toRefs(cards, c.config);
+  // Never let a partial page read as "that's all there is".
+  const totalHere = !zoneMiss && !dishQuery && !droppedFar && first.total != null ? first.total : null;
+  const moreNote =
+    totalHere != null && totalHere > Math.min(cards.length, 5)
+      ? `En total hay ${totalHere} ${totalHere === 1 ? 'resultado' : 'resultados'}; te muestro ${Math.min(cards.length, 5)}. Dime «todos los restaurantes${zone ? ` de ${zone}` : ''}» y te paso la lista completa.`
+      : null;
   const farAway = zoneMiss && nearestKm != null && nearestKm > MAX_SANE_DELIVERY_KM;
   // A point guessed from typed text that is nowhere near any result is most likely a wrong
   // place (a mis-heard voice note, a homonymous street): say so, never present it as "cerca de ti".
@@ -2418,7 +2424,11 @@ function restaurantNameFitsFood(nombreFold: string, foodFold: string): boolean {
   return false;
 }
 
-function orderMentions(c: Ctx, snap: MenuSnapshot): Array<{ name: string; qty: number }> {
+function orderMentions(
+  c: Ctx,
+  snap: MenuSnapshot,
+  opts: { mentionOnly?: boolean } = {},
+): Array<{ name: string; qty: number; category?: true }> {
   const ask = parseMenuAsk(c.text, snap, null);
   // A product counts only if a WORD of its name (letters, not the quantity "2") is in the text.
   const base = (w: string) => w.replace(/(es|s)$/, '');
@@ -2432,24 +2442,27 @@ function orderMentions(c: Ctx, snap: MenuSnapshot): Array<{ name: string; qty: n
   // Categories only when the person literally named that kind of dish — never from foodHint alone
   // ("No quiero QA Pizza Palos" must not become "1 PIZZAS"; a directory search that says
   // "hamburguesas" is handled by planTurn before this continuity path).
+  // "volvamos a las hamburguesas de X" talks ABOUT a category; only a quantity or an order verb orders it.
+  const orderVerb = /\b(pido|pedir|quiero|ordenar|ordeno|dame|mandame|traeme|anota\w*|encarg\w*)\b/.test(c.t);
   return ask.categories
     .filter((cat) => {
       const word = fold(cat.nombre).split(/[^a-z0-9ñ]+/).find((w) => w.length >= 4);
       return Boolean(word && said.has(base(word)));
     })
     .slice(0, 3)
-    .map((cat) => {
+    .flatMap((cat) => {
       const word = fold(cat.nombre).split(/[^a-z0-9ñ]+/).find((w) => w.length >= 4)!;
       const stem = word.slice(0, Math.max(4, word.length - 2));
       // Digits or Spanish number words ("dos hamburguesas", "2 hamburguesas") — G-04 qty.
       const m = new RegExp(
         `\\b(\\d{1,2}|un|una|dos|tres|cuatro|cinco|seis)\\s+(?:\\w+\\s+)?${stem}`,
       ).exec(c.t);
+      if (!m && !orderVerb && !opts.mentionOnly) return [];
       const raw = m?.[1] ?? '1';
       const qty = /^\d+$/.test(raw)
         ? Number(raw)
         : ({ un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 } as Record<string, number>)[raw] ?? 1;
-      return { name: cat.nombre, qty: qty >= 1 && qty <= 30 ? qty : 1 };
+      return [{ name: cat.nombre, qty: qty >= 1 && qty <= 30 ? qty : 1, category: true as const }];
     });
 }
 
@@ -2494,9 +2507,12 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
   const asked = await menuTurn(c, ref);
   if (asked) return asked;
   const snap = await getSnapshot(c, ref);
-  // What they were looking for becomes the default category ("las más baratas" = of the burgers).
+  // The category named now ("volvamos a las hamburguesas de X"), else what they were looking for,
+  // becomes the default category ("las más baratas" = of the burgers).
   const hint = c.memory.summary.foodHint;
-  const hintCat = snap && hint ? matchCategories(snap, hint)[0] : null;
+  const namedCatName = snap ? orderMentions(c, snap, { mentionOnly: true }).find((w) => w.category)?.name : undefined;
+  const namedCat = snap && namedCatName ? snap.categories.find((cat) => cat.nombre === namedCatName) ?? null : null;
+  const hintCat = namedCat ?? (snap && hint ? matchCategories(snap, hint)[0] : null);
   const patch: Partial<WaMasterSummary> = {
     activeRestaurant: ref,
     lastRestaurants: keepList(c, ref),
@@ -2539,14 +2555,16 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
         profile: 'commerce',
         extra: {
           conversationHint: `Cliente desde WhatsApp central quiere pedir: ${c.text.trim().slice(0, 140)}`,
-          items: wanted,
+          items: wanted.map(({ name, qty }) => ({ name, qty })),
           openQuestions: delivery ? ['¿Delivery o retiro? Confirmar dirección'] : ['¿Delivery o retiro?'],
         },
       }),
     });
     if (issued?.url) c.tools.push('handoff_commerce_chatbot');
     const link = issued?.url || ref.chatUrl || ref.menuUrl;
-    const summary = wanted.map((w) => `${w.qty} ${w.name}`).join(', ');
+    const summary = wanted
+      .map((w) => (w.category ? `${w.qty} ${w.name} (cuál exactamente lo eliges en su asistente)` : `${w.qty} ${w.name}`))
+      .join(', ');
     return reply(
       c,
       'menu_of',
@@ -2574,13 +2592,22 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
   if (searchCity && shopCity && fold(searchCity) !== fold(shopCity)) {
     farNote = `⚠️ Ojo: *${snap.nombre}* queda en ${addr ?? shopCity}, y me dijiste que buscas en *${searchCity}*. Si prefieres, te muestro los de *${searchCity}*.`;
   }
+  const catItems = namedCat
+    ? snap.products
+        .filter((p) => p.categoriaId === namedCat.id && p.price > 0)
+        .sort((a, b) => a.price - b.price)
+        .slice(0, 6)
+    : [];
+  const catBlock = catItems.length
+    ? [`Sus *${namedCat!.nombre}*, de menor a mayor (precios en ${snap.currency}):`, ...catItems.map((p) => `• ${p.nombre} — ${p.from ? 'desde ' : ''}${money(snap, p.price)}`)].join('\n')
+    : null;
   return reply(
     c,
     'menu_of',
     [
       P(
         `Perfecto, *${snap.nombre}*${addr ? ` (${addr})` : ''}.`,
-        snap.categories.length ? `En su menú veo: ${cats.join(', ')}. Precios en ${snap.currency}.` : null,
+        catBlock ?? (snap.categories.length ? `En su menú veo: ${cats.join(', ')}. Precios en ${snap.currency}.` : null),
         farNote,
         farAlt,
         'Pregúntame lo que necesites: las más baratas, comparar precios, qué variantes tiene un plato, el total de tu pedido con delivery…',
@@ -2824,7 +2851,12 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
     ? got.cards.map((card) => ({ ...card, matchedDish: dishEvidence(card, dishQuery) })).filter((card) => card.matchedDish)
     : got.cards;
   const droppedCards = matched.filter((card) => isExcluded(card.nombre, excluded));
-  const kept = matched.filter((card) => !isExcluded(card.nombre, excluded));
+  // "muéstrame otros" after a list: the next ones, not the same page again (not a lasting exclusion).
+  const shownBefore =
+    plan.others && !plan.exclusion && wantsOthers(c.t)
+      ? new Set([...(same ? prev?.shownIds ?? [] : []), ...(sum.lastRestaurants || []).map((r) => r.id)])
+      : null;
+  const kept = matched.filter((card) => !isExcluded(card.nombre, excluded) && !shownBefore?.has(card.id));
 
   // 2. Only what was asked: prices to rank "económicos", delivery rules to keep "con delivery".
   const needMenus = cheap || delivery;
@@ -2870,6 +2902,7 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
     op: 'search',
     investigated: [],
     lastSearch: { total: rows.length, complete: got.complete, shown: shown.length, atMs: c.nowMs },
+    shownIds: [...new Set([...(shownBefore ?? []), ...shown.map((x) => x.card.id)])].slice(-60),
     atMs: c.nowMs,
   };
   const basePatch: Partial<WaMasterSummary> = {
@@ -2910,7 +2943,9 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
       );
     } else {
       lines.push(
-        droppedNames.length
+        shownBefore?.size
+          ? `Esos que te mostré son todos los restaurantes${what}${where} que tengo en el directorio de ${BRAND}${got.complete ? '' : ' (no pude revisarlo completo)'}.`
+          : droppedNames.length
           ? `No me quedan otros restaurantes${what}${where} aparte de ${droppedNames.join(', ')} en el directorio de ${BRAND}${got.complete ? '' : ' (no pude revisarlo completo)'}.`
           : dishQuery
             ? `Busqué *${foodName}*${where} en los menús publicados en ${BRAND} y no veo a ningún restaurante que lo tenga cargado ahora mismo 😕`
@@ -2921,7 +2956,8 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
             : 'Puedo buscar en otra zona o con otro tipo de comida, ¿cuál probamos?'),
       );
     }
-    return reply(c, 'search_food', [P(...lines)], { skipCompose: true, memoryPatch: { ...basePatch, lastRestaurants: otherFound ? refsOf(otherFound.cards, c.config) : [] } });
+    const keepListed = shownBefore?.size ? sum.lastRestaurants || [] : [];
+    return reply(c, 'search_food', [P(...lines)], { skipCompose: true, memoryPatch: { ...basePatch, lastRestaurants: otherFound ? refsOf(otherFound.cards, c.config) : keepListed } });
   }
 
   const asked = plan.count != null ? plan.count : null;
@@ -2931,6 +2967,8 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
     header = `Revisé el directorio completo de ${BRAND}: hay *${n} ${plural(n, 'restaurante', 'restaurantes')}*${what}${where} con platos disponibles ahora${droppedNames.length ? ` (sin contar ${droppedNames.join(', ')})` : ''}:`;
   } else if (plan.exclusion && droppedNames.length) {
     header = `Dejé fuera ${droppedNames.join(', ')}. Estos son otros restaurantes${what}${where}${cheap ? ', del precio más bajo al más alto' : ''}:`;
+  } else if (shownBefore?.size && asked == null) {
+    header = `Aparte de los que ya te mostré, estos son otros ${shown.length === 1 ? '*1* restaurante' : `${shown.length} restaurantes`}${what}${where}${cheap ? ', del precio más bajo al más alto' : ''}:`;
   } else if (asked != null && n < asked) {
     header = `Me pediste ${asked}, pero en el directorio de ${BRAND} solo ${n === 1 ? 'hay *1* restaurante' : `hay *${n}* restaurantes`}${what}${where}${delivery ? ` que te ${n === 1 ? 'llegue' : 'lleguen'}${placeLabel ? ` hasta ${placeLabel}` : ''}` : ''}${got.complete ? ' (revisé el directorio completo)' : ' (revisé una parte; puede haber más)'}:`;
   } else if (asked != null && n > shown.length) {
@@ -4077,7 +4115,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     const cand = seen.find((r) => mentionsRestaurant(t, r.nombre)) ?? (seen.length ? uniquePartialMatch(seen, t) : null);
     if (cand) {
       const snapC = await getSnapshot(c, cand);
-      if (snapC?.online && orderMentions(c, snapC).length) return selectRestaurant(c, cand);
+      if (snapC?.online && orderMentions(c, snapC, { mentionOnly: true }).length) return selectRestaurant(c, cand);
     } else if (seen.length && (tr0.food || /\b(total|cuanto|pido|dos|tres)\b/.test(t))) {
       // Only probe restaurants whose name aligns with the food word — never open every menu
       // just to ask "which one?" (Caracas pizza list + "dos margarita" must stay name-only).
@@ -4090,7 +4128,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
       const hits: WaMasterRestaurantRef[] = [];
       for (const r of aligned.slice(0, 4)) {
         const snapC = await getSnapshot(c, r);
-        if (snapC?.online && orderMentions(c, snapC).length) hits.push(r);
+        if (snapC?.online && orderMentions(c, snapC, { mentionOnly: true }).length) hits.push(r);
       }
       if (hits.length === 1) return selectRestaurant(c, hits[0]!);
       // G-03: "QA Burger" after pizza detour — several burgers may match. Only disambiguate when

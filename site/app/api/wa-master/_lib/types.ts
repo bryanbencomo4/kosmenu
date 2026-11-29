@@ -197,6 +197,8 @@ export type WaMasterTask = {
   consulted?: Array<{ slug: string; productId: string; nombre: string; price: number; currency: string }>;
   /** The last directory search: total matches, whether EVERY page was read, how many were listed. */
   lastSearch?: { total: number; complete: boolean; shown: number; atMs: number } | null;
+  /** Restaurant ids already listed for THIS search, so "muéstrame otros" keeps paging forward. */
+  shownIds?: string[];
   atMs: number;
 };
 
