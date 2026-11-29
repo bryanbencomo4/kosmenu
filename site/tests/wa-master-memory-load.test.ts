@@ -514,24 +514,50 @@ describe('Gemini simulation (controlled fetch mock — no real key, no network)'
 });
 
 // ---------------------------------------------------------------------------------------------
-// Deviations detected by the simulation. `it.fails` PASSES while the defect exists and turns RED the
-// day it is fixed (then flip to `it`). They document real behaviour, they do not endorse it.
+// Deviations D1/D2 found by the Gemini simulation, now fixed: a category or product of the active
+// restaurant is answered from ITS menu, never by a zone-wide search or "no te entendí".
 // ---------------------------------------------------------------------------------------------
-describe('known deviations found by the Gemini simulation (open defects)', () => {
+describe('active restaurant: short category / product follow-ups (D1, D2)', () => {
   const base = Date.UTC(2026, 10, 27, 12, 0, 0);
 
-  it.fails('D1: "¿Qué bebidas tiene?" on the active restaurant must answer from ITS menu (today: zone-wide search says nobody has bebidas)', async () => {
+  it('D1: "¿Qué bebidas tiene?" answers from the active restaurant menu', async () => {
     const m = await openConversation(base);
     const r = await say('¿Qué bebidas tiene?', m, { nowMs: base + 5000 });
     expect(body(r)).not.toMatch(/no veo a ningún restaurante/);
-    expect(body(r)).toMatch(/BEBIDAS|bebida/i);
-    expect(body(r)).toMatch(/TORO BRAVO/);
+    expect(body(r)).toMatch(/BEBIDAS en \*TORO BRAVO\*/);
+    expect(body(r)).toMatch(/MALTA — 3\.000 COP/);
   });
 
-  it.fails('D2: "Dime las papas" on the active restaurant must answer from its menu (today: generic "no te entendí")', async () => {
+  it('D2: "Dime las papas" answers from the active restaurant menu', async () => {
     const m = await openConversation(base);
     const r = await say('Dime las papas', m, { nowMs: base + 5000 });
     expect(body(r)).not.toMatch(/no te entendí/);
-    expect(body(r)).toMatch(/PAPAS/i);
+    expect(body(r)).toMatch(/SERV\. PAPAS FRANCESAS — 5\.000 COP/);
+    expect(body(r)).toMatch(/TORO BRAVO/);
+  });
+
+  it.each([
+    ['muéstrame las bebidas', /BEBIDAS en \*TORO BRAVO\*/],
+    ['qué refrescos hay', /REFRESCO 2 L\. — 9\.000 COP/],
+    ['salchipapas', /SALCHIPAPA — 30\.000 COP/],
+    ['¿y los perros calientes?', /PERROS CALIENTES en \*TORO BRAVO\*/],
+  ])('"%s" stays on the active restaurant', async (q, expected) => {
+    const m = await openConversation(base);
+    const r = await say(q, m, { nowMs: base + 5000 });
+    expect(body(r)).toMatch(expected);
+    expect(body(r)).not.toMatch(/no veo a ningún restaurante|no te entendí|No veo \*muestrame\*/);
+    expect(r.memory.summary.activeRestaurant?.nombre).toBe('TORO BRAVO');
+  });
+
+  it('a multi-product answer does not pad every line with "no tiene variantes"', async () => {
+    const m = await openConversation(base);
+    const r = await say('qué refrescos hay', m, { nowMs: base + 5000 });
+    expect(body(r)).not.toMatch(/No tiene variantes ni extras configurados/);
+  });
+
+  it.each(['gracias', 'ok', 'Los Palos Grandes'])('"%s" is not read as a menu reference', async (q) => {
+    const m = await openConversation(base);
+    const r = await say(q, m, { nowMs: base + 5000 });
+    expect(body(r)).not.toMatch(/de menor a mayor|Esto es lo que dice el menú/);
   });
 });

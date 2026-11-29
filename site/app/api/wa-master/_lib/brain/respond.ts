@@ -2073,7 +2073,9 @@ const HERE_NEXT =
  * Returns null when the message is not about products (the normal brain continues).
  */
 async function menuTurn(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult | null> {
-  if (!MENU_PRESCREEN.test(c.t)) return null;
+  // Short follow-ups ("dime las papas", "salchipapas") carry no prescreen word; parseMenuAsk decides.
+  const short = c.t.split(/\s+/).filter(Boolean).length <= 6;
+  if (!MENU_PRESCREEN.test(c.t) && !short) return null;
   const snap = await getSnapshot(c, ref);
   if (!snap) {
     // Only complain when the message is clearly a price / product question.
@@ -2278,21 +2280,25 @@ async function menuTurn(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult
   let optionsBlock: string | null = null;
   if (ask.availability && sel.source === 'named') {
     const blocks: string[] = [];
+    // Several products are already listed with their price: only add the ones that have variants.
+    const multi = lines.length > 1;
     for (const l of lines.slice(0, 3)) {
       const opts = describeProductOptions(snap, l.product).slice(0, 5);
+      if (multi && !opts.length) continue;
       blocks.push(
         `*${l.product.nombre}* sí aparece disponible (${money(snap, l.product.price)}${l.product.from ? ' desde' : ''}).${opts.length ? `\n${opts.map((o) => `  – ${o}`).join('\n')}` : ' No tiene variantes ni extras configurados.'}`,
       );
     }
-    optionsBlock = blocks.join('\n');
+    optionsBlock = blocks.join('\n') || null;
     // "sin cebolla": answer from the product's own removable ingredients.
     const sin = /\bsin\s+([a-zñ ]{3,30}?)(?:\s+y\s|\s+por\b|[?.,]|$)/.exec(fold(c.text));
     if (sin) {
       const word = sin[1].trim();
       const removable = lines.filter((l) => l.product.removals.some((r) => fold(r).includes(word) || word.includes(fold(r))));
-      optionsBlock += removable.length
-        ? `\nSí puedes pedirlo *sin ${word}*: está entre lo que se puede quitar.`
-        : `\nNo veo *${word}* entre los ingredientes que se pueden quitar; si lo necesitas, déjalo anotado al pedir o pregúntale al local.`;
+      const sinLine = removable.length
+        ? `Sí puedes pedirlo *sin ${word}*: está entre lo que se puede quitar.`
+        : `No veo *${word}* entre los ingredientes que se pueden quitar; si lo necesitas, déjalo anotado al pedir o pregúntale al local.`;
+      optionsBlock = optionsBlock ? `${optionsBlock}\n${sinLine}` : sinLine;
     }
   }
 

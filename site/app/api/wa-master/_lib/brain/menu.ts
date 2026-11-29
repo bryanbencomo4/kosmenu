@@ -292,7 +292,7 @@ const RE_TOTAL = /\b(total|subtotal|a pagar|en total|cuanto (seria|serian|saldri
 const RE_RECOMMEND = /\b(recomiend\w*|recomend\w*|aconsej\w*|sugier\w*|sugerenc\w*|cual (me )?(conviene|escoger|pido|elijo|vale la pena|es mejor|esta mejor)|que (me )?(pido|pedir|elijo|conviene)|mejor (opcion|relacion|calidad)|cual es la mejor|que tal esta)\b/;
 const RE_PRICE = /\b(cuanto (cuesta|cuestan|vale|valen|sale|salen|es|son|cobran por)|precio|precios|a como|valor|que cuesta|costo de)\b/;
 const RE_LIST = /\b(que (tienen|tiene|hay|venden|manejan|ofrecen|trae|traen|opciones)|menu|carta|categorias|opciones|muestrame|enseñame|ensename|lista|dime (las|los)|cuales (son|hay)|que mas)\b/;
-const RE_AVAIL = /\b(agotad\w*|disponib\w*|hay |tienen |tiene |viene |vienen |manejan |venden |trae |traen |queda |quedan |se puede|puedo (pedir|poner|quitar|agregar)|sin |con (extra|doble|triple|queso|tocineta)|doble|triple|extra|combo|tamano|sabor\w*|variante\w*|version\w*|opcion de|sustitu\w*|cambiar)\b/;
+const RE_AVAIL = /\b(agotad\w*|disponib\w*|hay|tienen|tiene|viene|vienen|manejan|venden|trae|traen|queda|quedan|se puede|puedo (pedir|poner|quitar|agregar)|sin |con (extra|doble|triple|queso|tocineta)|doble|triple|extra|combo|tamano|sabor\w*|variante\w*|version\w*|opcion de|sustitu\w*|cambiar)\b/;
 const RE_DELIVERY_WORD = /\b(delivery|domicilio|envio|despacho|reparto|llevan|traer)\b/;
 const RE_ALL = /\b(todas?|todos|esas|esos|las tres|los tres|las dos|los dos|las cuatro|las cinco|ambas|ambos|las anteriores|las de arriba|esas (tres|dos))\b/;
 
@@ -308,6 +308,7 @@ const INTENT_WORDS = new Set([
   'recomiendas', 'recomienda', 'recomendarias', 'recomendar', 'presupuesto', 'tengo', 'puedes', 'podrias', 'podria',
   'agotado', 'agotada', 'disponible', 'disponibles', 'opciones', 'menu', 'carta', 'cuenta', 'suma', 'sumame',
   'mejor', 'conviene', 'pido', 'elijo', 'cuantas', 'cuantos', 'tal', 'estan', 'aqui', 'alli', 'este', 'esta', 'segun',
+  'muestrame', 'ensename', 'pasame', 'ver', 'manejan', 'venden', 'ofrecen',
 ]);
 
 function stem(w: string): string {
@@ -381,6 +382,24 @@ function ordinalsIn(t: string): number[] {
   return out;
 }
 
+const BARE_FILLER = new Set([
+  'y', 'e', 'o', 'los', 'las', 'el', 'la', 'lo', 'un', 'una', 'unos', 'unas', 'de', 'del', 'sus', 'tus', 'que',
+  'dime', 'muestrame', 'ensename', 'pasame', 'quiero', 'ver', 'hay', 'tiene', 'tienen', 'sobre', 'tambien', 'mas',
+  'porfa', 'por', 'favor', 'me', 'a', 'info', 'informacion',
+]);
+
+/**
+ * "y las papas?", "salchipapas", "dime los perros calientes": a short message whose only content words
+ * are categories or products of THIS menu asks to see them. Anything else (a zone, a name, "gracias")
+ * is not a bare menu reference.
+ */
+export function isBareMenuReference(t: string, snap: MenuSnapshot): boolean {
+  const rest = tokens(t).filter((w) => !BARE_FILLER.has(w));
+  if (!rest.length || rest.length > 4) return false;
+  const catStems = new Set(snap.categories.flatMap((c) => tokens(c.nombre).map(stem)).filter((w) => w.length >= 4));
+  return rest.every((w) => catStems.has(stem(w)) || snap.products.some((p) => productMentions(p, w)));
+}
+
 /** Words that describe a product / option the person is asking about (no intent filler). */
 function contentWords(t: string, snap: MenuSnapshot): string[] {
   const catStems = new Set(snap.categories.flatMap((c) => tokens(c.nombre).map(stem)));
@@ -414,7 +433,7 @@ export function parseMenuAsk(text: string, snap: MenuSnapshot, view: WaMasterMen
   const recommend = RE_RECOMMEND.test(t);
   const budget = parseBudget(text);
   const price = RE_PRICE.test(t) && !(RE_DELIVERY_WORD.test(t) && !/\b(hamburg|pizza|producto|plato|menu)\b/.test(t) && categories.length === 0 && !view);
-  const list = RE_LIST.test(t);
+  const list = RE_LIST.test(t) || isBareMenuReference(t, snap);
 
   // "las tres más baratas", "las 5 más caras": a small count, never an amount of money.
   let n: number | null = null;
@@ -444,8 +463,12 @@ export function parseMenuAsk(text: string, snap: MenuSnapshot, view: WaMasterMen
     // Products that contain every word the person said beat partial matches ("2 carnes").
     const exact = products.filter((p) => known.every((w) => productMentions(p, w)));
     if (exact.length) products = exact;
-    // Weak fuzzy matches on loose words are noise, not a product reference.
-    if (products.length > 3) products = [];
+    // Weak fuzzy matches on loose words are noise, not a product reference — unless every hit carries
+    // the words in its own name ("refrescos" → REFRESCO 1 L., REFRESCO 2 L., …).
+    if (products.length > 3) {
+      const byName = products.filter((p) => known.every((w) => tokens(p.nombre).map(stem).includes(stem(w))));
+      products = byName.length === products.length ? byName : [];
+    }
   }
 
   const ordinals = view ? ordinalsIn(t) : [];
