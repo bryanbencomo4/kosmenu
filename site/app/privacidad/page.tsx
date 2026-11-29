@@ -110,10 +110,9 @@ export default function PrivacyPage() {
           <section id="cookies" className={`${cardClassName} scroll-mt-28`}>
             <h2 className="text-xl font-bold text-white">6. Cookies y preferencias</h2>
             <p className="mt-4 text-sm leading-7 text-slate-300 sm:text-[15px]">
-              El banner del sitio te permite aceptar o rechazar la preferencia de cookies. Guardamos únicamente esa
-              preferencia en tu dispositivo para no interrumpirte en cada visita. Hoy no usamos cookies de analítica ni de
-              publicidad. Si deseas cambiar la preferencia más adelante, puedes borrar las cookies del navegador y volver a
-              cargar el sitio.
+              Solo usamos cookies y almacenamiento local estrictamente necesarios para que el sitio funcione (por ejemplo,
+              mantener tu sesión iniciada o recordar el tema claro/oscuro del chat). No usamos cookies de analítica ni de
+              publicidad. Puedes borrarlas en cualquier momento desde la configuración de tu navegador.
             </p>
           </section>
         </div>

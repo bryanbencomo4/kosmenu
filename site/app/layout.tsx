@@ -4,7 +4,6 @@ import type { Metadata, Viewport } from 'next';
 import { appFont } from './_lib/fonts';
 import { publicSiteUrl } from './_lib/public-site-config';
 import { SupabaseRecoveryRedirectGuard } from './_components/SupabaseRecoveryRedirectGuard';
-import { CookieConsentBanner } from '../components/CookieConsentBanner';
 import { WhatsAppChatWidget } from '../components/WhatsAppChatWidget';
 
 export const metadata: Metadata = {
@@ -50,7 +49,6 @@ export default function RootLayout({
         <SupabaseRecoveryRedirectGuard />
         {children}
         <WhatsAppChatWidget />
-        <CookieConsentBanner />
       </body>
     </html>
   );
