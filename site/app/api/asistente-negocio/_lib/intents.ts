@@ -400,7 +400,10 @@ export function parseBusinessIntent(
   }
   if (
     /\b(promocion|promoción|promo|oferta)\b/.test(t) &&
-    /\b(reactiva|reactivar|reanuda|reanudar)\b/.test(t)
+    (/\b(reactiva|reactivar|reanuda|reanudar|enciende|encender)\b/.test(t) ||
+      (/\b(activa|activar)\b/.test(t) &&
+        /\b(la|el|esta|esa)\s+(promocion|promoción|promo|oferta)\b/.test(t) &&
+        !/\b(nueva|nuevo)\b/.test(t)))
   ) {
     return { kind: 'toggle_promo', raw, enabled: true };
   }
@@ -509,12 +512,16 @@ export function parseBusinessIntent(
     return { kind: 'set_product_options', raw };
   }
 
+  const isShopProfileEdit =
+    /\b(del negocio|de mi negocio|del local|de mi local|del comercio|de mi comercio)\b/.test(t);
+
   // Ficha del producto (descripción, categoría, precio tachado) — misma edición que el panel.
-  const fieldEdit = parseProductFieldEdit(raw, t);
+  const fieldEdit = isShopProfileEdit ? null : parseProductFieldEdit(raw, t);
   if (fieldEdit) return fieldEdit;
 
   // Update / rename product (before delete & add)
   if (
+    !isShopProfileEdit &&
     !/\b(categoria|categoría|categorias|categorías)\b/.test(t) &&
     (/\b(renombra|renombrar)\b/.test(t) ||
       (/\b(cambia(r)? (el )?nombre|modifica(r)?)\b/.test(t) &&
@@ -565,11 +572,19 @@ export function parseBusinessIntent(
     return { kind: 'currency', setValue };
   }
   if (
-    /\b(descripcion del negocio|descripción del negocio|cambia(r)? (el )?nombre|mi whatsapp|logo del negocio)\b/.test(
+    /\b(descripcion del negocio|descripción del negocio|cambia(r)? (el )?nombre( del negocio)?|actualiza(r)? (el )?nombre( del negocio)?|(?:cambia|cambiar|actualiza|actualizar|pon|poner)\s+(?:el\s+|mi\s+)?whatsapp(?:\s+del\s+negocio)?|mi whatsapp|logo del negocio)\b/.test(
       t,
     )
   ) {
-    return { kind: 'update_profile' };
+    const waMatch = raw.match(/\bwhatsapp(?:\s+del\s+negocio)?\s*(?:a|en|:|es)?\s*(\+?\d[\d\s-]{6,18})/i);
+    const nameMatch = raw.match(/\bnombre(?:\s+del\s+negocio)?\s+(?:a|por)\s+[“"']?([^”"'\n]{2,80})[”"']?/i);
+    const descMatch = raw.match(/\bdescripci[oó]n(?:\s+del\s+negocio)?\s+(?:a|por)\s+[“"']?([^”"'\n]{2,200})[”"']?/i);
+    return {
+      kind: 'update_profile',
+      whatsapp: waMatch?.[1]?.replace(/[\s-]+/g, '').trim(),
+      nombre: nameMatch?.[1]?.trim(),
+      descripcionVisual: descMatch?.[1]?.trim(),
+    };
   }
   if (
     /\b(membres[ií]a|membresia|suscripci[oó]n|subscription|mi plan|el plan|que plan|qué plan|facturaci[oó]n|billing|renovar|cu[aá]nto (tiempo|falta).*(pagar|membres|plan)|cu[aá]nto (me )?(toca|debo|tengo que) pagar|cuando (pago|vence)|fecha de corte|pr[oó]ximo pago|plan (anual|actual|contratado))\b/.test(
@@ -584,7 +599,7 @@ export function parseBusinessIntent(
     )
   ) {
     if (/\b(email|correo)\b/.test(t)) return { kind: 'account', mode: 'email' };
-    if (/\b(contrase|pass|clave|acceso)\b/.test(t)) return { kind: 'account', mode: 'password' };
+    if (/\b(contrase[nñ]a|password|pass|clave|acceso)\b/.test(t)) return { kind: 'account', mode: 'password' };
     return { kind: 'account', mode: 'menu' };
   }
   if (

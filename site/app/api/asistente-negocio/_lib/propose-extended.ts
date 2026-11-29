@@ -75,7 +75,7 @@ export function qaIsolationDeniedText(shop: BusinessShop): string | null {
 
 function parsePriceFromText(text: string): number | undefined {
   const m = text.match(
-    /(?:a|por|precio(?:\s+a)?|en|=)\s*\$?\s*(\d+(?:[.,]\d{1,2})?)/i,
+    /(?:\b(?:a|por|precio(?:\s+a)?|en)\b|=)\s*\$?\s*(\d+(?:[.,]\d{1,2})?)/i,
   );
   if (m?.[1]) {
     const n = Number(m[1].replace(',', '.'));
@@ -140,9 +140,28 @@ export async function proposeCreateProduct(
     .select('id,nombre')
     .eq('comercio_id', shop.comercioId)
     .order('orden', { ascending: true })
-    .limit(20);
-  const categoriaId = cats?.[0]?.id ? String(cats[0].id) : null;
-  const catName = cats?.[0]?.nombre ? String(cats[0].nombre) : 'sin categoría';
+    .limit(50);
+  const catList = (cats || []) as Array<{ id: string; nombre: string }>;
+  // Respect explicit "en <categoría>" when the merchant names an existing category.
+  let chosenCat = catList[0] ?? null;
+  const catMention = userText.match(
+    /\ben\s+(?:la\s+categor[ií]a\s+)?([a-záéíóúñü0-9][a-záéíóúñü0-9 ]{1,40})\s*$/i,
+  );
+  if (catMention?.[1]) {
+    const wanted = foldText(catMention[1].trim());
+    const matched = catList.find(
+      (c) => foldText(c.nombre) === wanted || foldText(c.nombre).includes(wanted),
+    );
+    if (matched) {
+      chosenCat = matched;
+      // Avoid leaving "en <categoría>" inside the product name.
+      nombre = nombre
+        .replace(new RegExp(`\\s+en\\s+(?:la\\s+categor[ií]a\\s+)?${catMention[1].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '')
+        .trim();
+    }
+  }
+  const categoriaId = chosenCat?.id ? String(chosenCat.id) : null;
+  const catName = chosenCat?.nombre ? String(chosenCat.nombre) : 'sin categoría';
   const proposal = makeProposal(
     userId,
     shop,
