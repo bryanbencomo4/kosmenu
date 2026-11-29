@@ -89,24 +89,6 @@ export function ChatCategoryCarousel({
             </span>
           </div>
         ))}
-        {canSeeAll ? (
-          <button
-            type="button"
-            data-chat-see-all-categories-inline="1"
-            onClick={onSeeAll}
-            className="flex w-[112px] shrink-0 snap-start flex-col items-center justify-center gap-2 self-stretch rounded-xl border border-[var(--chat-card-border)] bg-[color-mix(in_srgb,var(--chat-send)_12%,var(--chat-card))] px-2 text-center shadow-sm transition active:scale-[0.98] active:opacity-90"
-          >
-            <span
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--chat-send)] text-[var(--chat-send-fg)] shadow-sm"
-              aria-hidden
-            >
-              <LayoutGrid className="h-5 w-5" strokeWidth={2.1} />
-            </span>
-            <span className="text-[12px] font-semibold leading-tight text-[var(--chat-text)]">
-              Ver todos
-            </span>
-          </button>
-        ) : null}
       </ChatHorizontalScroller>
       {canSeeAll ? (
         <div className="px-3 pb-1 pt-1.5">

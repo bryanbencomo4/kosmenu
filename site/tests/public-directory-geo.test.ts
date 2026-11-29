@@ -138,6 +138,33 @@ describe('buildDirectoryCategoryStats', () => {
     );
     expect(stats[0]?.score).toBeGreaterThanOrEqual(stats[1]?.score || 0);
   });
+
+  it('picks a matching food dish cover across all entries instead of falling back to a drink photo (AREPAS ≠ juice)', () => {
+    const stats = buildDirectoryCategoryStats([
+      {
+        id: 'shop-1',
+        nombre: 'Arepera El Sol',
+        slug: 'arepera-el-sol',
+        categoria: 'Arepas',
+        productNames: ['Arepa Reina Pepiada', 'Jugo de Parchita'],
+        showcaseDishes: [
+          { name: 'Jugo de Parchita', imageUrl: 'https://cdn/jugo.jpg' },
+        ],
+      },
+      {
+        id: 'shop-2',
+        nombre: 'La Esquina',
+        slug: 'la-esquina',
+        categoria: 'Comida',
+        productNames: ['Arepa Pelúa'],
+        showcaseDishes: [
+          { name: 'Arepa Pelúa', imageUrl: 'https://cdn/arepa-pelua.jpg' },
+        ],
+      },
+    ]);
+    const arepas = stats.find((s) => s.id === 'arepas');
+    expect(arepas?.coverUrl).toBe('https://cdn/arepa-pelua.jpg');
+  });
 });
 
 describe('toFiniteCoord', () => {

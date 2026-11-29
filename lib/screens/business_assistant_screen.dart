@@ -549,6 +549,7 @@ class _BusinessAssistantScreenState extends State<BusinessAssistantScreen> {
       return Scaffold(
         key: const Key('business_assistant_screen'),
         backgroundColor: p.bg,
+        resizeToAvoidBottomInset: false,
         body: BusinessAssistantEmbed(
           src: _embedUri(),
           accessToken: () =>

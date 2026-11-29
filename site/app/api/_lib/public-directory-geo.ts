@@ -255,21 +255,79 @@ export type DirectoryCategoryStat = DirectoryCategoryChip & {
   score: number;
 };
 
-function pickCategoryCoverFromEntry(
-  entry: DirectoryCategoryStatEntry,
+const DRINK_COVER_TOKENS = [
+  'jugo',
+  'refresco',
+  'agua',
+  'gaseosa',
+  'malta',
+  'bebida',
+  'cafe',
+  'te ',
+  'limonada',
+  'batido',
+  'chicha',
+  'coca',
+  'pepsi',
+  'chinotto',
+  'nestea',
+  'cerveza',
+  'papelón',
+  'papelon',
+  'merengada',
+  'smoothie',
+];
+
+function isLikelyDrinkName(name: string): boolean {
+  const hay = foldCategoryHay(name);
+  return DRINK_COVER_TOKENS.some((t) => hay.includes(t));
+}
+
+function pickStrictCategoryDishCover(
+  entries: DirectoryCategoryStatEntry[],
   chipId: string,
+  usedUrls: Set<string>,
 ): string | null {
   const tokens = CATEGORY_TOKENS[chipId] ?? [];
-  for (const dish of entry.showcaseDishes || []) {
-    const img = (dish.imageUrl || '').trim();
-    if (!img) continue;
-    const dishHay = foldCategoryHay(dish.name || '');
-    if (tokens.some((t) => hayHasCategoryToken(dishHay, t))) return img;
+  let fallbackUsed: string | null = null;
+  for (const entry of entries) {
+    for (const dish of entry.showcaseDishes || []) {
+      const img = (dish.imageUrl || '').trim();
+      if (!img) continue;
+      const dishHay = foldCategoryHay(dish.name || '');
+      if (!tokens.some((t) => hayHasCategoryToken(dishHay, t))) continue;
+      if (!usedUrls.has(img)) return img;
+      if (!fallbackUsed) fallbackUsed = img;
+    }
   }
-  const firstDish = (entry.showcaseDishes || []).find((d) => (d.imageUrl || '').trim());
-  if (firstDish?.imageUrl) return firstDish.imageUrl.trim();
-  if (entry.coverUrl?.trim()) return entry.coverUrl.trim();
-  if (entry.logoUrl?.trim()) return entry.logoUrl.trim();
+  return fallbackUsed;
+}
+
+function pickFallbackCategoryCover(
+  entries: DirectoryCategoryStatEntry[],
+  chipId: string,
+  usedUrls: Set<string>,
+): string | null {
+  const isDrinkCategory = chipId === 'bebidas' || chipId === 'cafe';
+  // Prefer non-drink dishes from entries whose sector/name matches the category.
+  for (const entry of entries) {
+    for (const dish of entry.showcaseDishes || []) {
+      const img = (dish.imageUrl || '').trim();
+      if (!img || usedUrls.has(img)) continue;
+      if (!isDrinkCategory && isLikelyDrinkName(dish.name || '')) continue;
+      return img;
+    }
+  }
+  for (const entry of entries) {
+    const cover = entry.coverUrl?.trim() || entry.logoUrl?.trim() || '';
+    if (cover && !usedUrls.has(cover)) return cover;
+  }
+  for (const entry of entries) {
+    const firstDish = (entry.showcaseDishes || []).find((d) => (d.imageUrl || '').trim());
+    if (firstDish?.imageUrl) return firstDish.imageUrl.trim();
+    if (entry.coverUrl?.trim()) return entry.coverUrl.trim();
+    if (entry.logoUrl?.trim()) return entry.logoUrl.trim();
+  }
   return null;
 }
 
@@ -281,11 +339,13 @@ export function buildDirectoryCategoryStats(
   entries: DirectoryCategoryStatEntry[],
 ): DirectoryCategoryStat[] {
   const stats: DirectoryCategoryStat[] = [];
+  const usedCovers = new Set<string>();
 
   for (const chip of DIRECTORY_CATEGORY_CHIPS) {
     let count = 0;
     let strongCount = 0;
-    let coverUrl: string | null = null;
+    const matchedEntries: DirectoryCategoryStatEntry[] = [];
+    const strongEntries: DirectoryCategoryStatEntry[] = [];
 
     for (const entry of entries) {
       const sectorHit =
@@ -297,13 +357,25 @@ export function buildDirectoryCategoryStats(
       );
       if (!sectorHit && !dishHit) continue;
       count += 1;
-      if (sectorHit) strongCount += 1;
-      if (!coverUrl) {
-        coverUrl = pickCategoryCoverFromEntry(entry, chip.id);
+      matchedEntries.push(entry);
+      if (sectorHit) {
+        strongCount += 1;
+        strongEntries.push(entry);
       }
     }
 
     if (count <= 0) continue;
+
+    // Pass 1: strict dish-name match across ALL matching entries (never show juice for AREPAS).
+    // Pass 2: non-drink dish from strong sector entries, then any matching entry.
+    const coverUrl =
+      pickStrictCategoryDishCover(matchedEntries, chip.id, usedCovers) ||
+      pickFallbackCategoryCover(
+        strongEntries.length > 0 ? strongEntries : matchedEntries,
+        chip.id,
+        usedCovers,
+      );
+    if (coverUrl) usedCovers.add(coverUrl);
 
     const score = count * 12 + strongCount * 28 + chip.priority;
     stats.push({

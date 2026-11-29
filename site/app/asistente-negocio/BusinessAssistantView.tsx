@@ -413,7 +413,21 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
   }, []);
 
   useEffect(() => {
+    const embedded = isEmbedded();
     const sync = () => {
+      // Inside an iframe (app.elmenuxfa.com/asistente), the parent container already
+      // resizes with the mobile keyboard. Using visualViewport.height inside an iframe
+      // double-shrinks on Android Chrome and leaves an empty band below the composer.
+      if (embedded) {
+        setFrameStyle({
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          maxHeight: '100%',
+        });
+        return;
+      }
       const vv = window.visualViewport;
       if (!vv) {
         setFrameStyle({
@@ -440,13 +454,28 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
     const vv = window.visualViewport;
     vv?.addEventListener('resize', sync);
     vv?.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
     window.addEventListener('orientationchange', sync);
     return () => {
       vv?.removeEventListener('resize', sync);
       vv?.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
       window.removeEventListener('orientationchange', sync);
     };
   }, []);
+
+  // Paint html/body with the chat background so mobile keyboard animations never flash purple/white.
+  useEffect(() => {
+    const bg = theme === 'dark' ? '#0b141a' : '#efeae2';
+    const prevHtml = document.documentElement.style.backgroundColor;
+    const prevBody = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = bg;
+    document.body.style.backgroundColor = bg;
+    return () => {
+      document.documentElement.style.backgroundColor = prevHtml;
+      document.body.style.backgroundColor = prevBody;
+    };
+  }, [theme]);
 
   useEffect(() => {
     stickRef.current = true;

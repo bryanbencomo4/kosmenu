@@ -786,7 +786,23 @@ export function DiscoveryAssistantView({
 
   // Same visualViewport keyboard handling as restaurant WhatsApp chat.
   useEffect(() => {
+    let embedded = false;
+    try {
+      embedded = window.self !== window.top;
+    } catch {
+      embedded = true;
+    }
     const sync = () => {
+      if (embedded) {
+        setFrameStyle({
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          maxHeight: '100%',
+        });
+        return;
+      }
       const vv = window.visualViewport;
       if (!vv) {
         setFrameStyle({
@@ -813,13 +829,27 @@ export function DiscoveryAssistantView({
     const vv = window.visualViewport;
     vv?.addEventListener('resize', sync);
     vv?.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
     window.addEventListener('orientationchange', sync);
     return () => {
       vv?.removeEventListener('resize', sync);
       vv?.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
       window.removeEventListener('orientationchange', sync);
     };
   }, []);
+
+  useEffect(() => {
+    const bg = theme === 'dark' ? '#0b141a' : '#efeae2';
+    const prevHtml = document.documentElement.style.backgroundColor;
+    const prevBody = document.body.style.backgroundColor;
+    document.documentElement.style.backgroundColor = bg;
+    document.body.style.backgroundColor = bg;
+    return () => {
+      document.documentElement.style.backgroundColor = prevHtml;
+      document.body.style.backgroundColor = prevBody;
+    };
+  }, [theme]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });

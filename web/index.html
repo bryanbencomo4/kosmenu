@@ -79,7 +79,27 @@
     flt-scene-host {
       background: #5B21B6 !important;
     }
+    /* Chatbot route (/asistente): instant chat load, no splash screen, no purple gap on mobile keyboard. */
+    html.elmx-chat-route,
+    html.elmx-chat-route body,
+    html.elmx-chat-route flt-glass-pane,
+    html.elmx-chat-route flutter-view,
+    html.elmx-chat-route flt-scene-host {
+      background: #0b141a !important;
+      color: #e9edef;
+    }
+    html.elmx-chat-route #elmx-boot-shell {
+      display: none !important;
+    }
   </style>
+  <script>
+    (function () {
+      var p = (window.location && window.location.pathname) || '';
+      if (p === '/asistente' || p.indexOf('/asistente/') === 0) {
+        document.documentElement.classList.add('elmx-chat-route');
+      }
+    })();
+  </script>
   <script src="boot-fast.js"></script>
 
   <script>

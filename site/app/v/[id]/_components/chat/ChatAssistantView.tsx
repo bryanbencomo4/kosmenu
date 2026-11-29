@@ -599,7 +599,23 @@ export function ChatAssistantView({
   // iOS briefly slides the header out of view while focusing the input.
   // Full-bleed shell (left+right 0); inner column centers like the public menu.
   useEffect(() => {
+    let embedded = false;
+    try {
+      embedded = window.self !== window.top;
+    } catch {
+      embedded = true;
+    }
     const sync = () => {
+      if (embedded) {
+        setFrameStyle({
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          maxHeight: '100%',
+        });
+        return;
+      }
       const vv = window.visualViewport;
       if (!vv) {
         setFrameStyle({
@@ -630,10 +646,12 @@ export function ChatAssistantView({
     const vv = window.visualViewport;
     vv?.addEventListener('resize', sync);
     vv?.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
     window.addEventListener('orientationchange', sync);
     return () => {
       vv?.removeEventListener('resize', sync);
       vv?.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
       window.removeEventListener('orientationchange', sync);
     };
   }, []);
