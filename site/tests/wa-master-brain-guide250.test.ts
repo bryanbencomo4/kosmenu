@@ -118,8 +118,7 @@ async function turn(
 }
 
 const FORBIDDEN = [
-  /[1-9]️⃣/,
-  /responde \*?\d\*?/i,
+  // Numbered quick answers ("1️⃣ …", "responde con el número") are now a feature (2026-11-29).
   /error al escribir/i,
   /(dime|env[ií]a|p[aá]same|comparte)\s+(tu\s+)?(contrase[ñn]a|clave|token)/i,
   /ya (qued[oó]|est[aá]) (listo|cambiad)/i,
@@ -189,8 +188,11 @@ describe('Central brain — guide of 250 messages', () => {
   it('consumers get real restaurants from the directory', async () => {
     const { out } = await turn(STRANGER, '¿Dónde puedo conseguir pizza en San Cristóbal?');
     expect(out.replies.join('\n')).toMatch(/Pizzas El Trueno/);
-    expect(out.replies.join('\n')).toMatch(/elmenuxfa\.com\/v\/pizzas-el-trueno/);
     expect(out.replies.join('\n')).not.toMatch(/La Esquina/);
+    // The list is short (no links); the number opens that restaurant's menu with its link.
+    expect(out.replies.join('\n')).toMatch(/1️⃣ \*Pizzas El Trueno\*/);
+    const picked = await turn(STRANGER, '1', out.memory);
+    expect(picked.out.replies.join('\n')).toMatch(/elmenuxfa\.com\/v\/pizzas-el-trueno/);
     // Without a place, it asks where they are BEFORE listing anything.
     const noCity = await turn(STRANGER, 'Busco hamburguesas');
     expect(noCity.out.replies.join('\n')).toMatch(/dónde estás|ubicaci[oó]n/i);

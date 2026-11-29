@@ -423,7 +423,7 @@ export function classifyCentralTopic(params: {
     return res('support_info');
   }
   if (
-    /\b(hablar|comunicarme|comunicarnos) con (un |una )?(asesor|asesora|humano|agente|persona de (soporte|atencion)|alguien( primero)?)\b/.test(t) ||
+    /\b(hablar|comunicarme|comunicarnos) con (un |una )?(asesor|asesora|humano|agente|persona( real)?|persona de (soporte|atencion)|alguien( primero)?)\b/.test(t) ||
     /\b(quiero|necesito|prefiero|pasame con|pasenme con) (un |una |hablar con )?(humano|asesor|asesora|persona real|agente)\b/.test(t) ||
     /\b(asesor|alguien) que conozca\b/.test(t) ||
     /\bme pueden contactar\b|\bque me (contacten|llamen)\b|\bllamenme\b|\bdemostracion\b/.test(t) ||

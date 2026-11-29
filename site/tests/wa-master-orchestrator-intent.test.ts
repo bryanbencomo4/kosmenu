@@ -104,8 +104,8 @@ const feeTo = (key: string) => {
 const numbered = (text: string) =>
   text
     .split('\n')
-    .filter((l) => /^\d+\.\s/.test(l))
-    .map((l) => l.replace(/^\d+\.\s+/, ''));
+    .filter((l) => /^(\d+\.|\d️⃣)\s/.test(l))
+    .map((l) => l.replace(/^(\d+\.|\d️⃣)\s+/, ''));
 
 const SCRIPT = [
   'Busco hamburguesas en Los Palos Grandes, Caracas',

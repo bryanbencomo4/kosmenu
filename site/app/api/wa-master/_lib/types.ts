@@ -138,6 +138,8 @@ export type WaMasterSummary = {
   activeRestaurant?: WaMasterRestaurantRef | null;
   /** Products of the active menu we last showed (ids): lets "el total" / "la segunda" resolve. */
   lastMenuView?: WaMasterMenuView | null;
+  /** The numbered options the last reply offered: a bare "2" is translated through them. */
+  quickOptions?: { atMs: number; options: Array<{ label: string; say: string }> } | null;
   /** What they were looking for ("hamburguesas"): the default category once a restaurant is picked. */
   foodHint?: string | null;
   /** The place the person described in words ("Los Palos Grandes, Caracas"), to verify coverage. */

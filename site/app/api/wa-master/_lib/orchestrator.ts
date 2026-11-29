@@ -32,6 +32,7 @@ import { runCommercialSpecialist } from './specialists/commercial';
 import { runConsumerSpecialist } from './specialists/consumer';
 import { tryHandleSmartMenu } from './menus';
 import { runCentralBrain } from './brain/respond';
+import { resolveQuick } from './brain/quick';
 import { composeNatural, geminiCompose, type ComposeFn } from './brain/compose';
 import type { LoadMenu } from './brain/menu';
 import type {
@@ -74,7 +75,10 @@ export async function runWaMasterOrchestrator(
 ): Promise<WaMasterOrchestratorResult> {
   const { identity, messageId, nowMs } = input;
   // A photo reaches us as a structured turn; everything but the brain sees a readable sentence.
-  const brainText = input.text;
+  // A bare number answers the numbered options the last reply offered: from here on everyone reads
+  // the sentence that option stands for, as if the person had typed it.
+  const picked = config.brainEnabled ? resolveQuick(input.text, input.memory.summary.quickOptions, nowMs) : null;
+  const brainText = picked ? picked.say : input.text;
   const imageTurn = parseImageTurn(brainText);
   const text = imageTurn ? describeImageTurn(imageTurn) : brainText;
   let memory: WaMasterMemory = {
@@ -104,6 +108,7 @@ export async function runWaMasterOrchestrator(
   const brainHit = config.brainEnabled
     ? await runCentralBrain({
         text: brainText,
+        viaQuick: Boolean(picked),
         loadShopDelivery: deps.loadShopDelivery,
         loadPublicMenu: deps.loadPublicMenu,
         identity,
@@ -180,6 +185,9 @@ export async function runWaMasterOrchestrator(
     memory = patchSummary(memory, brainHit.memoryPatch, nowMs);
     intents = [brainHit.delegate?.intent ?? brainHit.intent];
     specialist = brainHit.delegate?.specialist ?? brainHit.specialist;
+  } else if (memory.summary.quickOptions) {
+    // Another flow answered: the numbers on the previous message no longer apply.
+    memory = patchSummary(memory, { quickOptions: null }, nowMs);
   }
 
   // Legacy intent overrides (skipped when the brain already owns this turn).

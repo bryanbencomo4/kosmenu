@@ -1,0 +1,209 @@
+/**
+ * Numbered quick answers: a reply can end with options, and typing only the number does what that
+ * option says. The number is translated into a sentence the brain already understands, so the usual
+ * checks (restaurant exists, permissions, delivery, availability) still apply.
+ */
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  createEmptyMemory,
+  loadWaMasterConfig,
+  resolveWaMasterIdentity,
+  runWaMasterOrchestrator,
+  type WaMasterMemory,
+} from '../app/api/wa-master/_lib';
+import { createMemoryWaHandoffStore } from '../app/api/_lib/wa-handoff';
+import { QUICK_TTL_MS, quickDigit, renderQuick, resolveQuick } from '../app/api/wa-master/_lib/brain/quick';
+import { loadQaDelivery, loadQaMenu, qaDiscovery } from './fixtures/wa-qa-world';
+
+vi.mock('../app/api/_lib/geocode', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../app/api/_lib/geocode')>();
+  const world = await import('./fixtures/wa-qa-world');
+  return { ...actual, geocodeAddress: async (text: string) => world.qaGeocode(text) };
+});
+
+const USER = '584120066677';
+const cfg = () =>
+  loadWaMasterConfig({
+    PLATFORM_WA_MASTER: '1',
+    PLATFORM_WA_MASTER_RECEPTIONIST: '1',
+    PLATFORM_WA_MASTER_BRAIN: '1',
+  } as unknown as NodeJS.ProcessEnv);
+
+const body = (r: { replies: string[] }) => r.replies.join('\n');
+
+async function conversation(lines: Array<string | { text: string; afterMs: number }>) {
+  let memory: WaMasterMemory = createEmptyMemory(USER, Date.now(), 86_400_000);
+  let now = Date.UTC(2026, 10, 29, 12, 0, 0);
+  const out: Array<{ text: string; body: string; escalate: boolean; tools: string[]; memory: WaMasterMemory }> = [];
+  for (const line of lines) {
+    const text = typeof line === 'string' ? line : line.text;
+    now += typeof line === 'string' ? 20_000 : line.afterMs;
+    const r = await runWaMasterOrchestrator(
+      {
+        fromDigits: USER,
+        text,
+        messageId: `m_${Math.random().toString(36).slice(2)}`,
+        nowMs: now,
+        identity: resolveWaMasterIdentity({ fromDigits: USER, catalog: [] }),
+        memory,
+      },
+      cfg(),
+      {
+        executeDiscovery: qaDiscovery,
+        loadShopDelivery: loadQaDelivery,
+        loadPublicMenu: loadQaMenu,
+        handoffStore: createMemoryWaHandoffStore(),
+        compose: async () => null,
+      },
+    );
+    memory = r.memory;
+    out.push({ text, body: body(r), escalate: Boolean(r.escalateHuman), tools: r.toolsUsed ?? [], memory });
+  }
+  return out;
+}
+
+describe('quickDigit / resolveQuick', () => {
+  it.each([
+    ['2', 2],
+    ['2.', 2],
+    ['2)', 2],
+    ['2️⃣', 2],
+    ['opción 3', 3],
+    ['opcion 3', 3],
+    ['la 4', 4],
+    ['el 1', 1],
+    ['número 2', 2],
+  ])('"%s" is option %i', (text, n) => {
+    expect(quickDigit(text)).toBe(n);
+  });
+
+  it.each(['quiero 2 pizzas', 'dame 2', '25', 'el 2 de la lista de precios', 'hola', ''])('"%s" is not a bare option', (text) => {
+    expect(quickDigit(text)).toBeNull();
+  });
+
+  const state = { atMs: 1_000, options: [{ label: 'A', say: 'di A' }, { label: 'B', say: 'di B' }] };
+  it('translates a fresh digit into the option sentence', () => {
+    expect(resolveQuick('2', state, 2_000)?.say).toBe('di B');
+  });
+  it('ignores a digit out of range, stale options, or no options', () => {
+    expect(resolveQuick('3', state, 2_000)).toBeNull();
+    expect(resolveQuick('1', state, 1_000 + QUICK_TTL_MS + 1)).toBeNull();
+    expect(resolveQuick('1', null, 2_000)).toBeNull();
+    expect(resolveQuick('1', undefined, 2_000)).toBeNull();
+  });
+  it('renders keycap lines', () => {
+    expect(renderQuick(state.options, '_pista_')).toMatch(/1️⃣ A\n2️⃣ B\n\n_pista_/);
+  });
+});
+
+describe('greeting with numbered options', () => {
+  it('offers real actions and each number does what it says', async () => {
+    const t = await conversation(['hola', '1']);
+    expect(t[0]!.body).toMatch(/1️⃣ Buscar comida/);
+    expect(t[0]!.body).toMatch(/2️⃣ Ver el menú/);
+    expect(t[0]!.body).toMatch(/3️⃣ Registrar mi negocio/);
+    expect(t[0]!.body).toMatch(/4️⃣ Hablar con una persona/);
+    expect(t[0]!.body.length).toBeLessThan(600);
+    // 1 → asks where they are (the real first step of a search).
+    expect(t[1]!.body).toMatch(/dónde estás/);
+    expect(t[1]!.tools).toContain('quick_option');
+  });
+
+  it('"4" reaches a person', async () => {
+    const t = await conversation(['hola', '4']);
+    expect(t[1]!.escalate).toBe(true);
+  });
+
+  it('"quiero hablar con una persona", typed by hand, also reaches a person', async () => {
+    const t = await conversation(['quiero hablar con una persona']);
+    expect(t[0]!.escalate).toBe(true);
+    expect(t[0]!.body).not.toMatch(/no te entendí/);
+  });
+
+  it('"3" starts the business signup', async () => {
+    const t = await conversation(['hola', '3']);
+    expect(t[1]!.body).toMatch(/negocio|registr/i);
+    expect(t[1]!.body).not.toMatch(/no te entendí/);
+  });
+
+  it('"2" asks which restaurant (no invented one)', async () => {
+    const t = await conversation(['hola', '2']);
+    expect(t[1]!.body).not.toMatch(/no te entendí/);
+    expect(t[1]!.body).toMatch(/restaurante|menú/i);
+  });
+
+  it('options expire: a digit long after is not an option', async () => {
+    const t = await conversation(['hola', { text: '1', afterMs: QUICK_TTL_MS + 60_000 }]);
+    expect(t[1]!.tools).not.toContain('quick_option');
+  });
+
+  it('a reply without options clears the old ones', async () => {
+    const t = await conversation(['hola', 'gracias por todo']);
+    expect(t[1]!.memory.summary.quickOptions ?? null).toBeNull();
+  });
+});
+
+describe('restaurant list and restaurant actions', () => {
+  const search = 'necesito comida rapida cerca de altamira caracas';
+
+  it('the list is numbered, short, and a number opens that restaurant', async () => {
+    const t = await conversation([search, '2']);
+    const names = [...t[0]!.body.matchAll(/^\dï¸?⃣ \*([^*]+)\*/gm)];
+    expect(t[0]!.body).toMatch(/^1️⃣ \*/m);
+    expect(t[0]!.body).toMatch(/^2️⃣ \*/m);
+    expect(t[0]!.body).not.toMatch(/https?:\/\//); // no wall of links in the list
+    expect(t[0]!.body).toMatch(/Responde con el número/);
+    void names;
+    const second = /^2️⃣ \*([^*]+)\*/m.exec(t[0]!.body)![1]!;
+    expect(t[1]!.memory.summary.activeRestaurant?.nombre).toBe(second);
+    expect(t[1]!.body).toMatch(/https?:\/\//);
+    expect(t[1]!.body).toMatch(/1️⃣ Ver .+ y precios/);
+    expect(t[1]!.body).toMatch(/2️⃣ Lo más barato/);
+    expect(t[1]!.body).toMatch(/Ver otros restaurantes/);
+  });
+
+  it('on a restaurant, "2" shows the cheapest and "1" the first category, from its real menu', async () => {
+    const cheapest = await conversation([search, '1', '2']);
+    expect(cheapest[2]!.tools).toContain('quick_option');
+    expect(cheapest[2]!.body).toMatch(/COP/);
+    expect(cheapest[2]!.body).not.toMatch(/no te entendí/);
+    const category = await conversation([search, '1', '1']);
+    expect(category[2]!.body).toMatch(/HAMBURGUESAS/);
+    expect(category[2]!.body).toMatch(/COP/);
+  });
+
+  it('picking a restaurant never reads its own name as a product ("No veo esa combinación")', async () => {
+    const t = await conversation(['hola', '1', 'hamburguesas', 'estoy en Los Palos Grandes, Caracas', '1']);
+    expect(t[4]!.body).not.toMatch(/No veo esa combinación/);
+    expect(t[4]!.body).toMatch(/TORO BRAVO/);
+    expect(t[4]!.body).toMatch(/1️⃣/);
+  });
+
+  it('"hacer mi pedido" hands off to the restaurant assistant with the context', async () => {
+    const t = await conversation([search, '1', '3']);
+    expect(t[2]!.body).toMatch(/chatbot=1&h=/);
+    expect(t[2]!.body.length).toBeLessThan(350);
+  });
+
+  it('"Ver más opciones" is a number too and does not repeat shops', async () => {
+    const t = await conversation([search, 'muestrame otros']);
+    const more = /^(\d)️⃣ Ver más opciones/m.exec(t[0]!.body);
+    if (!more) return; // fewer shops than one page: nothing to page
+    const t2 = await conversation([search, more[1]!]);
+    const first = [...t2[0]!.body.matchAll(/^\d️⃣ \*([^*]+)\*/gm)].map((m) => m[1]);
+    const next = [...t2[1]!.body.matchAll(/^\d️⃣ \*([^*]+)\*/gm)].map((m) => m[1]);
+    expect(next.filter((n) => first.includes(n))).toEqual([]);
+  });
+
+  it('a digit with no options on screen keeps the old behaviour (no crash, no invented option)', async () => {
+    const t = await conversation(['7']);
+    expect(t[0]!.tools).not.toContain('quick_option');
+    expect(t[0]!.body.length).toBeGreaterThan(0);
+  });
+
+  it('a number of items is not an option', async () => {
+    const t = await conversation([search, 'quiero 2 hamburguesas']);
+    expect(t[1]!.tools).not.toContain('quick_option');
+  });
+});

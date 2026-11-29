@@ -68,12 +68,14 @@ import {
 import {
   looksLikeConfiguredOffer,
   offerLines,
+  offerQuick,
   offerMemoryOf,
   resolveConfiguredOffer,
   wantsConfiguredOffer,
   type ConfiguredOffer,
 } from './offer';
 import { extractPlaceText, isBareCity } from './place';
+import { QUICK_MAX, keycap, renderQuick, type QuickOption } from './quick';
 import { PLATFORM_WORDS, foodKey, planTurn, type TurnPlan } from './plan';
 import { detectAmbiguousProduct, parseProductIntentAnswer, productIntentQuestion } from './product-intent';
 import {
@@ -164,6 +166,8 @@ export type BrainParams = {
   router?: WaMasterRouterTurn;
   /** Router: the validated model reading of a number with no business ("this is a platform question"). */
   visitorTopic?: CentralTopic | null;
+  /** `text` is the sentence behind a numbered option the person picked (set by the orchestrator). */
+  viaQuick?: boolean;
 };
 
 type Ctx = BrainParams & {
@@ -178,6 +182,14 @@ const BRAND = 'ElMenúXFA';
 function P(...parts: Array<string | null | undefined | false>): string {
   return parts.filter((p): p is string => Boolean(p)).join('\n\n');
 }
+
+/** What a person with no business linked can really do from here. Each line is a sentence the brain already answers. */
+const GREETING_OPTIONS: QuickOption[] = [
+  { label: 'Buscar comida cerca de mí 📍', say: 'quiero comer algo' },
+  { label: 'Ver el menú de un restaurante 🍽️', say: 'quiero ver el menú de un restaurante' },
+  { label: 'Registrar mi negocio 🏪', say: 'quiero registrar mi negocio' },
+  { label: 'Hablar con una persona 🙋', say: 'necesito un asesor' },
+];
 
 function absMenu(card: { slug: string; menuUrl?: string }, config: WaMasterConfig): string {
   if (card.menuUrl && /^https?:\/\//.test(card.menuUrl)) return card.menuUrl;
@@ -211,6 +223,41 @@ function bulletList(cards: WaMasterDiscoveryCard[], config: WaMasterConfig): str
         })${c.matchedDish ? `\n  🍽 ${c.matchedDish}` : ''}\n  ${absMenu(c, config)}`,
     )
     .join('\n');
+}
+
+const PICK_HINT = '_Responde con el número para ver su menú._';
+
+/** The real things that can be done once a restaurant is on the table. */
+function restaurantActions(snap: Pick<MenuSnapshot, 'online' | 'categories'>): QuickOption[] {
+  const out: QuickOption[] = [];
+  const first = snap.categories[0]?.nombre;
+  if (first) out.push({ label: `Ver ${first.toLowerCase()} y precios 📋`, say: `muéstrame ${first.toLowerCase()}` });
+  out.push({ label: 'Lo más barato 💸', say: 'cuál es lo más barato' });
+  if (snap.online) out.push({ label: 'Hacer mi pedido 🛍️', say: 'quiero pedir' });
+  out.push(
+    { label: '¿Llega a mi zona? (delivery) 🛵', say: 'tiene delivery hasta donde estoy' },
+    { label: 'Ver otros restaurantes 🔄', say: 'muéstrame otros' },
+  );
+  return out;
+}
+
+/** One line per restaurant, numbered so the person can answer with just the number. */
+function numberedCards(cards: WaMasterDiscoveryCard[], more = false): string {
+  const lines = cards.slice(0, 5).map((c, i) => {
+    const state = c.isOpen === true ? '🟢 abierto' : c.isOpen === false ? '🔴 cerrado' : '⚪ horario sin confirmar';
+    const km = typeof c.distanceKm === 'number' ? ` · ${c.distanceKm.toFixed(1).replace('.', ',')} km` : '';
+    const dish = c.matchedDish ? `\n      🍽 ${c.matchedDish}` : '';
+    return `${keycap(i)} *${c.nombre}* · ${state}${km}${dish}`;
+  });
+  if (more) lines.push(`${keycap(Math.min(cards.length, 5))} Ver más opciones 🔄`);
+  return lines.join('\n');
+}
+
+/** What each number of `numberedCards` stands for. */
+function pickOptions(cards: Array<{ nombre: string }>, more = false): QuickOption[] {
+  const picks: QuickOption[] = cards.slice(0, 5).map((c) => ({ label: c.nombre, say: `el de ${c.nombre}` }));
+  if (more) picks.push({ label: 'Ver más opciones 🔄', say: 'muéstrame otros' });
+  return picks;
 }
 
 /** Singular-ish stem so "tequeños"/"tequeno" and "empanadas"/"empanada" compare equal. */
@@ -610,8 +657,18 @@ function reply(
   c: Ctx,
   topic: CentralTopic,
   replies: string[],
-  extra: Partial<BrainResult> = {},
+  extraIn: Partial<BrainResult> & { quick?: QuickOption[]; quickMemo?: QuickOption[] } = {},
 ): BrainResult {
+  // `quick` renders the numbered options at the end of the message; `quickMemo` only remembers them
+  // (the message already shows them, e.g. a numbered list of restaurants).
+  const { quick: quickShown, quickMemo, ...extra } = extraIn;
+  const quick = quickShown?.length ? quickShown : quickMemo;
+  if (quickShown?.length) {
+    const last = replies.length - 1;
+    replies = replies.map((r, i) => (i === last ? P(r, renderQuick(quickShown)) : r));
+  }
+  // Numbered replies carry figures and names that must reach the person as written.
+  if (quick?.length) extra.skipCompose = true;
   const specialistByTopic: Partial<Record<CentralTopic, WaMasterSpecialist>> = {
     search_food: 'consumer',
     browse_directory: 'consumer',
@@ -670,11 +727,15 @@ function reply(
   return {
     replies,
     toolsUsed: [...new Set(['brain', ...c.tools])],
-    memoryPatch: { menuId: null, menuProfile: null, ...extra.memoryPatch },
     specialist: specialistByTopic[topic] ?? 'orchestrator',
     intent: intentByTopic[topic] ?? 'unknown',
     topic,
     ...extra,
+    // Numbers are only valid for the reply that offered them: any other reply clears them.
+    memoryPatch: {
+      ...(extra.memoryPatch ?? { menuId: null, menuProfile: null }),
+      quickOptions: quick?.length ? { atMs: c.nowMs, options: quick.slice(0, QUICK_MAX) } : null,
+    },
   };
 }
 
@@ -985,10 +1046,8 @@ async function foodFlow(c: Ctx, topic: 'search_food' | 'browse_directory' | 'ope
   const refs = toRefs(cards, c.config);
   // Never let a partial page read as "that's all there is".
   const totalHere = !zoneMiss && !dishQuery && !droppedFar && first.total != null ? first.total : null;
-  const moreNote =
-    totalHere != null && totalHere > Math.min(cards.length, 5)
-      ? `En total hay ${totalHere} ${totalHere === 1 ? 'resultado' : 'resultados'}; te muestro ${Math.min(cards.length, 5)}. Dime «todos los restaurantes${zone ? ` de ${zone}` : ''}» y te paso la lista completa.`
-      : null;
+  const hasMore = totalHere != null && totalHere > Math.min(cards.length, 5);
+  const moreNote = hasMore ? `Hay ${totalHere} en total.` : null;
   const farAway = zoneMiss && nearestKm != null && nearestKm > MAX_SANE_DELIVERY_KM;
   // A point guessed from typed text that is nowhere near any result is most likely a wrong
   // place (a mis-heard voice note, a homonymous street): say so, never present it as "cerca de ti".
@@ -1008,12 +1067,10 @@ async function foodFlow(c: Ctx, topic: 'search_food' | 'browse_directory' | 'ope
   const followZone = !zone && !geo && cards.length >= 5;
   const follow = geoFar
     ? 'Para afinarlo, compárteme tu *ubicación actual* (clip 📎 → *Ubicación*) o escríbeme tu dirección con sector y ciudad (por ejemplo «Av. Bolívar Norte, La Viña, Valencia»).'
-    : geo
-    ? 'Dime cuál te interesa y te paso el menú, o dime qué se te antoja y lo afino.'
     : followZone
     ? '¿En qué ciudad o zona estás? Así te filtro los más cercanos.'
-    : opts.label || opts.openOnly
-      ? 'Dime cuál te interesa y te paso más detalle, o dime otra comida y lo afino.'
+    : cards.length
+      ? PICK_HINT
       : 'Dime qué se te antoja (pizza, hamburguesas, arepas…) y lo afino.';
   return reply(
     c,
@@ -1021,7 +1078,7 @@ async function foodFlow(c: Ctx, topic: 'search_food' | 'browse_directory' | 'ope
     [
       P(
         intro,
-        bulletList(cards, c.config),
+        numberedCards(cards, hasMore),
         moreNote,
         orderNote,
         promoNote,
@@ -1030,6 +1087,7 @@ async function foodFlow(c: Ctx, topic: 'search_food' | 'browse_directory' | 'ope
       ),
     ],
     {
+      quickMemo: pickOptions(cards, hasMore),
       memoryPatch: {
         zone,
         lastRestaurants: refs,
@@ -1338,9 +1396,7 @@ function staticTopic(c: Ctx, topic: CentralTopic): BrainResult | null {
             : `¡Hola! 👋 Veo *${n}* ligado a este número. ¿Te ayudo con el negocio o buscas comida?`,
         ]);
       }
-      return reply(c, topic, [
-        `¡Hola! 👋 Soy el asistente de *${BRAND}*. Puedo buscarte restaurantes y menús, explicarte cómo tener tu propio menú digital o ayudarte con tu negocio. ¿Qué necesitas?`,
-      ]);
+      return reply(c, topic, [`¡Hola! 👋 Soy el asistente de *${BRAND}*. ¿Qué hacemos hoy?`], { quick: GREETING_OPTIONS });
     }
     case 'thanks':
       return reply(c, topic, ['¡Con gusto! Si necesitas algo más, aquí estoy. 🙌']);
@@ -1584,9 +1640,9 @@ function askLocation(
     [
       P(
         label
-          ? `Claro 📍 Para decirte dónde conseguir *${label}* cerca de ti, primero necesito saber dónde estás.`
-          : 'Claro 📍 Para decirte los más cercanos necesito saber dónde estás.',
-        'Compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → *Enviar tu ubicación actual*; la ubicación en tiempo real también me sirve) o escríbeme tu dirección, sector o un punto de referencia.',
+          ? `📍 Para decirte dónde conseguir *${label}* cerca de ti necesito saber dónde estás.`
+          : '📍 Para mostrarte lo más cercano necesito saber dónde estás.',
+        'Comparte tu *ubicación actual* (clip 📎 → *Ubicación*) o escríbeme tu sector o dirección.',
       ),
     ],
     { memoryPatch: { brainPending: { kind: 'zone', near: true, topic, atMs: c.nowMs, ...extra } } },
@@ -2185,12 +2241,17 @@ async function configuredOffersReply(
     lines.push(...offerLines(hit.snap, hit.offer));
     if (far) lines.push(`Queda a unos ${Math.round(km!)} km, así que lo más probable es que no te llegue con delivery desde ahí.`);
     else if (km != null && km > NEARBY_LOCALITY_KM) lines.push(`Está a unos ${Math.round(km)} km. Revisa en el menú si llegan hasta donde estás.`);
-    lines.push(absMenu(hit.card, c.config));
+    if (shown.length === 1) lines.push(`🔗 ${absMenu(hit.card, c.config)}`);
+    else lines.push('');
   }
   const one = shown.length === 1 ? shown[0] : null;
   const mem = one ? offerMemoryOf(one.offer) : null;
-  return reply(c, 'menu_of', [P(...lines)], {
+  const picks: QuickOption[] = one
+    ? offerQuick(one.snap, one.offer)
+    : shown.map((hit) => ({ label: `Ver ${hit.card.nombre}`, say: `el de ${hit.card.nombre}` }));
+  return reply(c, 'menu_of', [P(...lines.filter((line, i, all) => line || i < all.length - 1))], {
     skipCompose: true,
+    quick: picks,
     memoryPatch: {
       activeRestaurant: one ? toRefs([one.card], c.config)[0] : null,
       lastRestaurants: toRefs(shown.map((hit) => hit.card), c.config),
@@ -2218,15 +2279,16 @@ function menuReply(
   ref: WaMasterRestaurantRef,
   lines: Array<string | null | undefined | false>,
   extraPatch: Partial<WaMasterSummary> = {},
+  quick?: QuickOption[],
 ): BrainResult {
   return reply(c, 'menu_of', [P(...lines)], {
     skipCompose: true,
+    ...(quick?.length ? { quick } : {}),
     memoryPatch: { activeRestaurant: ref, lastRestaurants: keepList(c, ref), brainPending: null, ...extraPatch },
   });
 }
 
-const HERE_NEXT =
-  'Cuando quieras te calculo el total con delivery hasta donde estás, o comparo con otra categoría.';
+const HERE_NEXT = '¿Qué hacemos ahora?';
 
 /**
  * Answers a question about the active restaurant's products from its real public menu.
@@ -2268,7 +2330,7 @@ async function menuTurn(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult
           atMs: c.nowMs,
           ...(mem ? { offer: mem } : {}),
         },
-      });
+      }, offerQuick(snap, offer));
     }
   }
   if (!isMenuAsk(ask, Boolean(view?.productIds.length))) return null;
@@ -2514,6 +2576,13 @@ async function menuTurn(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult
   const orderLink =
     totalBlock && !linkAlreadySent(c, ref.menuUrl) ? `Cuando quieras pedirlo, desde su menú: ${ref.menuUrl}` : null;
   const closing = !totalBlock && !optionsBlock && sel.source !== 'named' ? HERE_NEXT : null;
+  const nextActions: QuickOption[] | undefined = closing
+    ? [
+        { label: 'Total con delivery hasta mi zona 🛵', say: 'cuánto sería el total con delivery' },
+        ...(snap.online ? [{ label: 'Hacer mi pedido 🛍️', say: 'quiero pedir' }] : []),
+        { label: 'Ver otros restaurantes 🔄', say: 'muéstrame otros' },
+      ]
+    : undefined;
 
   return menuReply(
     c,
@@ -2530,9 +2599,10 @@ async function menuTurn(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult
       altNote,
       totalBlock ? 'Es un cálculo con los precios publicados ahora mismo; el total final lo confirma el menú al pedir.' : null,
       orderLink,
-      closing,
+      nextActions ? null : closing,
     ],
     { ...patchView(ids, sel.category?.nombre ?? lastCategoryOf(snap, lines), qty), ...pending },
+    nextActions,
   );
 }
 
@@ -2662,7 +2732,7 @@ async function orderAtRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Br
     'order_howto',
     [
       P(
-        `Listo, seguimos con *${ref.nombre}*. El pedido se arma y se confirma en su asistente (ahí eliges, confirmas y pagas); ya lleva lo que hablamos:`,
+        `🛍️ Listo, seguimos con *${ref.nombre}*. Ahí eliges, confirmas y pagas, y ya lleva lo que hablamos 👇`,
         link,
       ),
     ],
@@ -2737,18 +2807,20 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
       'menu_of',
       [
         P(
-          `Perfecto, *${snap.nombre}*. Tengo anotado: ${summary}.`,
-          'El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo por aquí no tomo pedidos). Te llevo con todo lo que hablamos:',
+          `🛍️ Perfecto, *${snap.nombre}*. Tengo anotado: ${summary}.`,
+          'El pedido se confirma y se paga en su asistente (yo por aquí no tomo pedidos). Ya lleva lo que hablamos 👇',
           link,
         ),
       ],
       { skipCompose: true, memoryPatch: patch },
     );
   }
-  const cats = snap.categories.map((cat) => {
+  // Short menu preview: the first categories with their cheapest price, the rest only counted.
+  const catLines = snap.categories.slice(0, 5).map((cat) => {
     const min = Math.min(...snap.products.filter((p) => p.categoriaId === cat.id && p.price > 0).map((p) => p.price));
-    return `${cat.nombre}${Number.isFinite(min) ? ` (desde ${money(snap, min)})` : ''}`;
+    return `• ${cat.nombre}${Number.isFinite(min) ? ` (desde ${money(snap, min)})` : ''}`;
   });
+  if (snap.categories.length > 5) catLines.push(`• y ${snap.categories.length - 5} más`);
   const addr = snap.delivery.address?.split('\n')[0]?.trim();
   // Is it even in the city they are searching? A directory FACT (its address), no delivery claim:
   // delivery is verified only when they ask for it.
@@ -2773,17 +2845,16 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
     'menu_of',
     [
       P(
-        `Perfecto, *${snap.nombre}*${addr ? ` (${addr})` : ''}.`,
-        catBlock ?? (snap.categories.length ? `En su menú veo: ${cats.join(', ')}. Precios en ${snap.currency}.` : null),
+        `🍽️ *${snap.nombre}*${addr ? `\n_${addr}_` : ''}`,
+        catBlock ?? (snap.categories.length ? `Su menú:\n${catLines.join('\n')}\n_Escribe una categoría para ver sus precios._` : null),
         farNote,
         farAlt,
-        'Pregúntame lo que necesites: las más baratas, comparar precios, qué variantes tiene un plato, el total de tu pedido con delivery…',
         linkAlreadySent(c, ref.menuUrl) && !/\b(link|enlace|url|pagina|manda\w*|pasa\w*|enviame|ver (el )?menu)\b/.test(c.t)
           ? null
-          : `Menú completo, por si quieres verlo: ${ref.menuUrl}`,
+          : `🔗 Menú completo: ${ref.menuUrl}`,
       ),
     ],
-    { skipCompose: true, memoryPatch: patch },
+    { skipCompose: true, quick: restaurantActions(snap), memoryPatch: patch },
   );
 }
 
@@ -3174,16 +3245,16 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
       const bits = [
         placeLabel,
         x.km != null ? `a ${km1(x.km)} km` : null,
-        x.card.isOpen === true ? 'abierto ahora' : x.card.isOpen === false ? 'cerrado ahora' : null,
+        x.card.isOpen === true ? '🟢 abierto' : x.card.isOpen === false ? '🔴 cerrado' : null,
         showPrices && x.cheapest && x.snap ? `${foodName ?? 'lo más barato'} desde ${money(x.snap, x.cheapest.price)}` : null,
         delivery ? deliveryTag(x) : null,
       ].filter(Boolean);
-      const dish = x.card.matchedDish && (dishQuery || /pizza|pizzer/.test(fold(food?.query || ''))) ? `\n   🍽 ${x.card.matchedDish}` : '';
-      // Short lists keep each menu link; long or names-only lists stay compact.
-      const link = shown.length <= 5 && !plan.noProducts && !plan.noDelivery ? `\n   ${absMenu(x.card, c.config)}` : '';
-      return `${i + 1}. *${x.card.nombre}*${bits.length ? ` — ${bits.join(' · ')}` : ''}${dish}${link}`;
+      const dish = x.card.matchedDish && (dishQuery || /pizza|pizzer/.test(fold(food?.query || ''))) ? `\n      🍽 ${x.card.matchedDish}` : '';
+      // Each number opens that restaurant's menu: the link comes with it, not in every line.
+      return `${i < QUICK_MAX ? keycap(i) : `${i + 1}.`} *${x.card.nombre}*${bits.length ? ` · ${bits.join(' · ')}` : ''}${dish}`;
     })
     .join('\n');
+  const listPicks = pickOptions(shown.map((x) => x.card));
   const more = n > shown.length && asked == null ? `Hay ${n - shown.length} más${plan.all ? '' : ': dime «todos» y te los paso'}.` : null;
   const approxNote =
     delivery && dest?.approx === 'place' && dest.label && shown.some((x) => x.quote?.kind === 'fee')
@@ -3192,9 +3263,10 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
   const refusals = [plan.noProducts ? 'no abrí menús ni te muestro productos ni precios' : null, plan.noDelivery ? 'no consulté delivery' : null].filter(Boolean);
   const footer = refusals.length
     ? `Solo te di los nombres: ${refusals.join(' y ')}. Dime cuáles quieres revisar (por ejemplo «revisa los tres primeros») y sigo.`
-    : 'Dime cuál te interesa y te muestro su menú con precios, o pídeme comparar sus menús o consultar el delivery.';
+    : `${PICK_HINT}\n_También puedo comparar sus menús o revisar el delivery._`;
   return reply(c, 'search_food', [P(header, list, more, partial, otherCities, approxNote, footer)], {
     skipCompose: true,
+    quickMemo: listPicks,
     memoryPatch: basePatch,
   });
 }
@@ -4195,7 +4267,23 @@ async function continuationTurn(c: Ctx): Promise<BrainResult | null> {
   return null;
 }
 
+/**
+ * A bare number answers the numbered options the last reply offered. The orchestrator turns it into
+ * the sentence that option stands for BEFORE anything reads it, so the brain (permissions,
+ * validations, memory) and the legacy flows handle it exactly as if the person had typed it.
+ * Without fresh options, a digit keeps its previous meaning.
+ */
 export async function runCentralBrain(params: BrainParams): Promise<BrainResult | null> {
+  const out = await runCentralBrainBase(params);
+  if (out) {
+    if (params.viaQuick) out.toolsUsed = [...new Set([...out.toolsUsed, 'quick_option'])];
+    // Whatever answered this turn, old numbers must not survive it.
+    if (out.memoryPatch.quickOptions === undefined) out.memoryPatch = { ...out.memoryPatch, quickOptions: null };
+  }
+  return out;
+}
+
+async function runCentralBrainBase(params: BrainParams): Promise<BrainResult | null> {
   const router = params.router?.active ? params.router : null;
   let out: BrainResult | null;
   let repairFlag = false;

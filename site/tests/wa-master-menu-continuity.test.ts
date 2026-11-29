@@ -266,7 +266,7 @@ describe('acceptance: full purchase conversation (isolated QA shop in Los Palos 
     expect(t2.memory.summary.activeRestaurant?.slug).toBe('qa-hamburgueseria-bladi');
     expect(body(t2)).toMatch(/HAMBURGUESAS \(desde 15\.000 COP\)/);
     expect(body(t2)).not.toMatch(/⚠️/); // it is in the same neighbourhood
-    expect(body(t2)).not.toContain(QA_LINK); // link already shown in the list: do not repeat
+    expect(body(t2)).toContain(QA_LINK); // the list has no links: the pick brings it, once
 
     // 3. Coverage + delivery fee (verified against the tariff and the distance).
     const t3 = await turn('¿Tiene cobertura hasta donde estoy y cuánto cuesta el delivery?', t2.memory);

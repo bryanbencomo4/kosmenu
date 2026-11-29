@@ -50,3 +50,15 @@ Esa línea **no estaba en esta rama**: se unió primero (`d6582be`, rama `releas
 1. Inmediato: `npx vercel promote dpl_7Ywq6T8Ndi3cLKNPmyqWAFtEC2Zs --scope bryanbencomo4s-projects`
    (o `npx vercel rollback` desde el proyecto).
 2. Apagado suave si hiciera falta: `PLATFORM_WA_MASTER=0` (vuelve al router clásico) o `PLATFORM_WA_INBOUND=0`.
+
+## Ronda 3 (29-nov-2026): producto vs atributos + respuestas con número
+
+**Estado: en el repo, SIN desplegar.** Pendiente de autorización explícita para Preview/Production.
+
+- **Bug «perro caliente pequeño» → «Toddy caliente»**: el resolvedor tomaba una sola palabra compartida ("caliente") como coincidencia y trataba el relleno de la frase («gustaría», «comprar», «puedo», «donde») como ingredientes no publicados. Ahora: el relleno conversacional no es atributo; la categoría del producto cuenta (Perros calientes → Clásico); con 2+ palabras el producto debe cubrir más de la mitad; el nombre del propio restaurante en la frase no es sabor; «caliente/calientes» son la misma palabra. Pruebas: `wa-master-offer-product-vs-attributes.test.ts`.
+- **Respuestas con número**: la respuesta puede terminar en opciones 1️⃣2️⃣3️⃣; escribir solo el número (o «opción 2», «la 2», 2️⃣) hace lo que dice la opción. El orquestador traduce el número a la frase de la opción ANTES de que nadie lea el mensaje, así que permisos, validaciones y memoria aplican igual que si la persona lo hubiera escrito. Las opciones caducan a los 45 min, se borran con cualquier otra respuesta, y un número sin opciones vigentes conserva su significado anterior. Pruebas: `wa-master-quick-replies.test.ts`.
+- **Dónde hay opciones**: saludo (buscar comida / ver menú / registrar negocio / hablar con una persona), lista de restaurantes (cada número abre ese menú; «Ver más opciones»), restaurante abierto (categoría, lo más barato, pedir, delivery, otros), respuesta de combinación (tamaños con precio, «Hacer mi pedido»).
+- **Formato**: listas sin muro de enlaces (el número trae el enlace), 🟢/🔴 de estado, ficha de producto en 2 líneas, textos más cortos.
+- **Otro hallazgo corregido**: «quiero hablar con una persona» escalaba pero respondía «no te entendí»; ahora responde el aviso de asesor.
+- **Verificación**: Vitest completo 1784 pasan / 0 fallan (45 omitidas); `tsc` limpio; `qa:det` 224/224; informe 503 inventariadas / 55 implementadas / 54 verificadas. Pruebas antiguas actualizadas porque su contrato cambió a propósito: el listado ya no lleva enlaces, y se retiró la prohibición de «1️⃣» del corpus de 250 (ahora es una función).
+- **Sin cambios** de variables de entorno, Wasender, webhook ni allowlist.

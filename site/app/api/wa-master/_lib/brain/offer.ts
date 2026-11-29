@@ -18,6 +18,7 @@ import {
 } from '../../../../_lib/menu-product-options';
 import { extractCities } from './topics';
 import { money, type MenuSnapshot } from './menu';
+import type { QuickOption } from './quick';
 
 export type OfferMemory = {
   productId: string;
@@ -92,6 +93,12 @@ const STOP = new Set([
   'esa', 'ese', 'eso', 'esta', 'este', 'mismo', 'misma', 'mejor', 'cambia', 'cambiala', 'cambiar',
   'agrega', 'agregale', 'agregar', 'anade', 'anadir', 'anadele', 'extra', 'doble', 'sin', 'mas',
   'cual', 'cuales', 'donde', 'cuando',
+  // Conversation around the order: never an ingredient, a flavor or an option.
+  'gustaria', 'gustar', 'gusta', 'gustan', 'antoja', 'antojo', 'quiere', 'quieres', 'queria', 'quisieras',
+  'comprar', 'compro', 'conseguir', 'consigo', 'conseguirlo', 'comer', 'encuentro', 'encontrar', 'venden', 'vende',
+  'hacen', 'hace', 'ofrecen', 'sirven', 'preparan', 'puede', 'pueden', 'podria', 'podrian', 'podrias',
+  'algo', 'alguna', 'alguno', 'algun', 'cerca', 'aqui', 'ahi', 'alla', 'hoy', 'ahorita', 'rico', 'rica',
+  'buen', 'bueno', 'buena', 'tipo', 'veces', 'vez', 'tal', 'eso', 'unos', 'unas',
 ]);
 
 const SIZE_WORD = /^(grande|median[ao]|pequen[ao]|normal|familiar|personal|individual|broaster|jumbo)$/;
@@ -120,10 +127,13 @@ function stemsOf(text: string): string[] {
   return tokensOf(text).map(stem).filter((w) => w.length >= 3);
 }
 
+/** "caliente" and "calientes" are the same word ("es" is a plural only after a consonant). */
+const looseKey = (word: string): string => stem(word).replace(/e$/, '');
+
 function covers(label: string, token: string): boolean {
-  const want = stem(token);
+  const want = looseKey(token);
   if (want.length < 3) return false;
-  return stemsOf(label).includes(want);
+  return tokensOf(label).some((part) => part.length >= 3 && looseKey(part) === want);
 }
 
 function groupRole(group: MenuOptionGroup): 'size' | 'flavor' | 'modifier' {
@@ -314,6 +324,11 @@ function productScore(product: CatalogProduct, words: string[]): number {
       score += covers(product.nombre, word) ? 10 : 4;
       continue;
     }
+    // "perro caliente": the kind of dish is often the category ("Perros calientes → Clásico").
+    if (product.categoria && covers(product.categoria, word)) {
+      score += 6;
+      continue;
+    }
     for (const group of product.options?.grupos ?? []) {
       if (groupRole(group) === 'size') continue;
       if (group.opciones.some((option) => covers(option.nombre, word))) {
@@ -328,6 +343,7 @@ function productScore(product: CatalogProduct, words: string[]): number {
 function wordsInProduct(product: CatalogProduct, words: string[]): string[] {
   return words.filter((word) => {
     if (covers(product.nombre, word) || covers(product.raw.descripcion || '', word)) return true;
+    if (product.categoria && covers(product.categoria, word)) return true;
     for (const group of product.options?.grupos ?? []) {
       if (groupRole(group) === 'size') continue;
       if (group.opciones.some((option) => covers(option.nombre, word))) return true;
@@ -411,6 +427,12 @@ export function resolveConfiguredOffer(
   prior: OfferMemory | null = null,
 ): ConfiguredOffer {
   const currency = snap.currency;
+  // The restaurant's own name ("el de TORO BRAVO") is where we are, never a flavor or an option.
+  const shopName = fold(snap.nombre).trim();
+  const at = shopName.length >= 3 ? fold(text).indexOf(shopName) : -1;
+  if (at >= 0 && fold(text).length === text.length) {
+    text = `${text.slice(0, at)} ${text.slice(at + shopName.length)}`;
+  }
   const t = fold(text);
   const removals = removalHits(text);
   const sizeQuestion = /\b(que|cuales|cual)\s+tamanos\b|\btamanos tienen\b|\bque medidas\b/.test(t);
@@ -460,14 +482,24 @@ export function resolveConfiguredOffer(
   }
   if (!chosen.product) return empty(currency, flavorWords.length ? 'absent' : 'none');
   const product = chosen.product;
-  if (flavorWords.length && !wordsInProduct(product, flavorWords).length && !prior) {
-    return empty(currency, 'absent');
+  if (flavorWords.length && !prior) {
+    // One shared word is not a match: "perro caliente" must not land on "Toddy caliente".
+    // With two or more words, the product (name, description, options or its category) has to
+    // cover MORE than half of them.
+    const covered = wordsInProduct(product, flavorWords).length;
+    if (flavorWords.length >= 2 ? covered * 2 <= flavorWords.length : covered === 0) {
+      return empty(currency, 'absent');
+    }
   }
 
   let selection = product.id === prior?.productId ? selectionFrom(prior) : prior ? carrySize(product, prior, all) : {};
 
   const unknown: string[] = [];
   const conflicts: string[] = [];
+  // Show the word the person typed ("pequeño"), not its folded stem ("pequeno").
+  const typed = new Map<string, string>();
+  for (const raw of text.split(/[^\p{L}\p{N}]+/u).filter(Boolean)) typed.set(stem(raw), raw.toLowerCase());
+  const spoken = (words: string[]): string[] => words.map((w) => typed.get(w) ?? w);
   const sizes = sizeOptions(product);
   const wantedSizes = largest
     ? [sizes.slice().sort((a, b) => sizePrice(snap, product, b) - sizePrice(snap, product, a))[0]].filter((size): size is NonNullable<typeof size> => Boolean(size))
@@ -482,7 +514,11 @@ export function resolveConfiguredOffer(
   const sizePick = conflicts.length ? null : wantedSizes[0] ?? null;
   if (sizePick) selection = applySize(product, selection, sizePick);
 
-  const used = new Set<string>([...flavorWords.filter((word) => covers(product.nombre, word) || covers(product.raw.descripcion || '', word))]);
+  const used = new Set<string>([
+    ...flavorWords.filter(
+      (word) => covers(product.nombre, word) || covers(product.raw.descripcion || '', word) || Boolean(product.categoria && covers(product.categoria, word)),
+    ),
+  ]);
   for (const word of flavorWords) {
     if (used.has(word)) continue;
     let placed = false;
@@ -573,7 +609,7 @@ export function resolveConfiguredOffer(
     offer.productName = product.nombre;
     offer.categoryName = product.categoria || null;
     offer.available = true;
-    offer.unknown = unknown;
+    offer.unknown = spoken(unknown);
     offer.ambiguous = [];
     offer.sizeQuotes = quoteSizes(snap, product, selectionFrom(null));
     return offer;
@@ -612,7 +648,7 @@ export function resolveConfiguredOffer(
     ajusteLabels: (product.options?.ajustes ?? []).filter((entry) => (selection.ajusteIds ?? []).includes(entry.id)).map((entry) => entry.label),
     exclusionesIds: selection.exclusionesIds ?? [],
     exclusionLabels,
-    unknown,
+    unknown: spoken(unknown),
     missingRequired,
     ambiguous: [],
     selection,
@@ -620,49 +656,62 @@ export function resolveConfiguredOffer(
   };
 }
 
+/** Short, readable lines for a priced (or still open) selection. Nothing is invented. */
 export function offerLines(snap: MenuSnapshot, offer: ConfiguredOffer): string[] {
   if (offer.kind === 'none') return [];
   if (offer.kind === 'absent') {
-    return [`No veo esa combinación en el menú publicado de *${snap.nombre}*. No voy a inventarla.`];
+    return [`No veo esa combinación en el menú de *${snap.nombre}* 😕`];
   }
   if (offer.ambiguous.length) {
-    return [
-      `Puede ser ${offer.ambiguous.map((product) => `*${product.nombre}*`).join(' o ')}. ¿Cuál de esas quieres?`,
-    ];
+    return [`En *${snap.nombre}* veo varias opciones. ¿Cuál quieres?`];
   }
   if (offer.kind === 'conflict') {
-    const sizes = offer.sizeQuotes.map((size) => `${size.label} (${money(snap, size.price)})`).join(' · ');
-    return [
-      `*${offer.productName}* no permite esa combinación. ${sizes ? `Los tamaños publicados son: ${sizes}.` : 'Elige una sola opción de ese grupo.'}`,
-    ];
+    return [`🍽️ *${offer.productName}* no permite esa combinación. Elige una sola opción por grupo.`];
   }
   const lines: string[] = [];
-  const where = offer.categoryName ? `${offer.productName} (${offer.categoryName})` : offer.productName;
-  if (offer.kind === 'ask' || offer.price == null) {
-    const quoted = offer.sizeQuotes.map((size) => `*${size.label}* ${money(snap, size.price)}`).join(' · ');
+  const open = offer.kind === 'ask' || offer.price == null;
+  if (open) {
+    const missing = offer.missingRequired.map((group) => group.groupName.toLowerCase());
     lines.push(
-      quoted
-        ? `*${where}* está en el menú de *${snap.nombre}*. ${offer.missingRequired.length ? `Falta elegir ${offer.missingRequired.map((group) => group.groupName).join(' y ')}.` : 'Dime el tamaño.'} ${quoted}.`
-        : `*${where}* está en el menú de *${snap.nombre}*. ¿Cuál quieres?`,
+      `🍽️ *${offer.productName}* está en *${snap.nombre}*.`,
+      offer.sizeQuotes.length ? `¿Qué ${missing.length ? missing.join(' y ') : 'tamaño'} prefieres?` : '¿Cuál prefieres?',
     );
   } else {
     const bits = [
-      offer.tamanoLabel ? `tamaño *${offer.tamanoLabel}*` : null,
+      offer.tamanoLabel ? `*${offer.tamanoLabel}*` : null,
       ...offer.picks.filter((pick) => pick.role !== 'size').map((pick) => `${pick.role === 'modifier' ? 'extra' : pick.groupName} *${pick.optionName}*${pick.extra > 0 ? ` (+${money(snap, pick.extra)})` : ''}`),
       ...offer.ajusteLabels.map((label) => `*${label}*`),
       ...offer.exclusionLabels.map((label) => `sin *${label}*`),
     ].filter(Boolean);
     lines.push(
-      `*${where}* en *${snap.nombre}*${bits.length ? `, ${bits.join(', ')}` : ''}.`,
-      `Precio de esa combinación: *${money(snap, offer.price)}*. Está disponible en el menú publicado.`,
+      `🍽️ *${offer.productName}*${bits.length ? ` · ${bits.join(' · ')}` : ''}`,
+      `💰 *${money(snap, offer.price!)}* en *${snap.nombre}* ✅ disponible`,
     );
     const otherSizes = offer.sizeQuotes.filter((size) => size.label !== offer.tamanoLabel);
     if (otherSizes.length) {
-      lines.push(`Otros tamaños de la misma: ${otherSizes.map((size) => `${size.label} ${money(snap, size.price)}`).join(' · ')}.`);
+      lines.push(`_También: ${otherSizes.map((size) => `${size.label} ${money(snap, size.price)}`).join(' · ')}_`);
     }
   }
   if (offer.unknown.length) {
-    lines.push(`No está publicado ${offer.unknown.map((word) => `*${word}*`).join(', ')} en ese producto, así que no lo agrego.`);
+    lines.push(`Ojo: no veo ${offer.unknown.map((word) => `*${word}*`).join(', ')} en este producto, así que no lo agrego.`);
   }
   return lines;
+}
+
+/** The numbered answers that fit this offer. Each `say` is a sentence the brain already understands. */
+export function offerQuick(snap: MenuSnapshot, offer: ConfiguredOffer): QuickOption[] {
+  if (offer.kind === 'none') return [];
+  if (offer.ambiguous.length) {
+    return offer.ambiguous.slice(0, 6).map((product) => ({ label: product.nombre, say: product.nombre }));
+  }
+  if (offer.kind === 'absent') return [{ label: 'Ver otros restaurantes 🔄', say: 'muéstrame otros' }];
+  const open = offer.kind === 'ask' || offer.kind === 'conflict' || offer.price == null;
+  if (open && offer.sizeQuotes.length) {
+    return offer.sizeQuotes.slice(0, 6).map((size) => ({ label: `${size.label} · ${money(snap, size.price)}`, say: size.label }));
+  }
+  if (open) return [];
+  return [
+    { label: 'Hacer mi pedido 🛍️', say: 'quiero pedir' },
+    { label: 'Ver otros restaurantes 🔄', say: 'muéstrame otros' },
+  ];
 }

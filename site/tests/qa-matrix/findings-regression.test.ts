@@ -66,7 +66,7 @@ describe('FX-1 · router apagado: el consumidor conserva restaurante y productos
 
   it('control: una pregunta sobre el menú NO dispara traspaso (no se sobre-corrige)', async () => {
     const r = await consumer([search, 'qué tiene QA Burger Maracaibo']);
-    rec.check('responde con el menú, sin enlace de traspaso', /En su menú veo/.test(r.last) && !/chatbot=1&h=/.test(r.last), r.last.slice(0, 100).replace(/\n/g, ' '));
+    rec.check('responde con el menú, sin enlace de traspaso', /Su menú:/.test(r.last) && !/chatbot=1&h=/.test(r.last), r.last.slice(0, 100).replace(/\n/g, ' '));
   });
 });
 
