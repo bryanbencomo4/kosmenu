@@ -13,9 +13,12 @@ describe('business gemini nlu', () => {
   });
 
   it('stays off without API key', () => {
-    expect(isBusinessGeminiEnabled({ GEMINI_API_KEY: '', BUSINESS_ASSISTANT_GEMINI: '1' })).toBe(
-      false,
-    );
+    expect(
+      isBusinessGeminiEnabled({
+        GEMINI_API_KEY: '',
+        BUSINESS_ASSISTANT_GEMINI: '1',
+      } as unknown as NodeJS.ProcessEnv),
+    ).toBe(false);
   });
 
   it('can be disabled explicitly even with key', () => {
@@ -23,7 +26,7 @@ describe('business gemini nlu', () => {
       isBusinessGeminiEnabled({
         GEMINI_API_KEY: 'x',
         BUSINESS_ASSISTANT_GEMINI: '0',
-      }),
+      } as unknown as NodeJS.ProcessEnv),
     ).toBe(false);
   });
 

@@ -4,6 +4,7 @@
  *
  *   node scripts/qa-promptfoo-run.mjs              # business pilot
  *   node scripts/qa-promptfoo-run.mjs --ab         # prompt A/B subset
+ *   node scripts/qa-promptfoo-run.mjs --catalog    # offline product/variant prices
  *   node scripts/qa-promptfoo-run.mjs --again      # allow re-run
  *
  * Requires: PROMPTFOO_SAFE_MODE=1 (enforced), site/.env.gemini-test.local
@@ -26,7 +27,153 @@ const pfStoreDir = path.join(outRoot, '.pf-store');
 
 const again = process.argv.includes('--again');
 const doAb = process.argv.includes('--ab');
-const mode = doAb ? 'ab' : 'pilot';
+const catalog = process.argv.includes('--catalog');
+const prospect = process.argv.includes('--prospect');
+const mode = prospect ? 'prospect' : catalog ? 'catalog' : doAb ? 'ab' : 'pilot';
+
+if (prospect) {
+  process.env.PROMPTFOO_SAFE_MODE = '1';
+  process.env.PLATFORM_WA_ALLOW_REAL_WASENDER = '0';
+  const bundle = spawnSync(
+    'npx',
+    [
+      'esbuild',
+      'promptfoo/fixtures/prospect-intent-entry.ts',
+      '--bundle',
+      '--platform=node',
+      '--format=esm',
+      '--outfile=promptfoo/.cache/prospect-intent.bundle.mjs',
+    ],
+    { cwd: siteDir, env: process.env, encoding: 'utf8', shell: true },
+  );
+  if (bundle.status !== 0) {
+    console.error(bundle.stderr || bundle.stdout);
+    process.exit(bundle.status || 1);
+  }
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const runId = `qa-promptfoo-prospect-${stamp}`;
+  const runDir = path.join(outRoot, runId);
+  fs.mkdirSync(runDir, { recursive: true });
+  const rawOut = path.join(runDir, 'promptfoo-raw.json');
+  console.log(`▶ Promptfoo prospect · ${runId} · sin Gemini, sin WA`);
+  const r = spawnSync(
+    'npx',
+    ['promptfoo', 'eval', '-c', 'promptfooconfig.prospect.yaml', '-o', rawOut, '--no-progress-bar', '--no-share', '--max-concurrency', '2'],
+    { cwd: pfDir, env: { ...process.env, PROMPTFOO_SAFE_MODE: '1', PROMPTFOO_CONFIG_DIR: pfStoreDir }, encoding: 'utf8', shell: true, timeout: 5 * 60 * 1000 },
+  );
+  let raw = null;
+  if (fs.existsSync(rawOut)) {
+    try { raw = JSON.parse(fs.readFileSync(rawOut, 'utf8')); } catch { raw = null; }
+  }
+  const list = raw?.results?.results || [];
+  let pass = 0;
+  let fail = 0;
+  for (const row of Array.isArray(list) ? list : []) {
+    const ok = row.success === true || row.gradingResult?.pass === true;
+    if (ok) pass += 1;
+    else {
+      fail += 1;
+      console.log(`  - ${row.description}: ${row.gradingResult?.reason || row.error}`);
+    }
+  }
+  fs.writeFileSync(path.join(runDir, 'summary.json'), JSON.stringify({ runId, mode: 'prospect', pass, fail, total: pass + fail, gemini: false, incrementsVerificadas: false }, null, 2));
+  console.log(`${fail ? '✖' : '✔'} ${runId}: ${pass}/${pass + fail} pass`);
+  process.exit(fail || r.status ? 1 : 0);
+}
+
+if (catalog) {
+  process.env.PROMPTFOO_SAFE_MODE = '1';
+  process.env.PLATFORM_WA_MASTER_ROUTER = '0';
+  process.env.PLATFORM_WA_INBOUND = '0';
+  process.env.PLATFORM_WA_ALLOW_REAL_WASENDER = '0';
+  process.env.PLATFORM_WA_MASTER_PUBLIC = '0';
+  const bundle = spawnSync(
+    'npx',
+    [
+      'esbuild',
+      'promptfoo/fixtures/catalog-offer-entry.ts',
+      '--bundle',
+      '--platform=node',
+      '--format=esm',
+      '--outfile=promptfoo/.cache/catalog-offer.bundle.mjs',
+    ],
+    { cwd: siteDir, env: process.env, encoding: 'utf8', shell: true },
+  );
+  if (bundle.status !== 0) {
+    console.error(bundle.stderr || bundle.stdout);
+    process.exit(bundle.status || 1);
+  }
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const runId = `qa-promptfoo-catalog-offer-${stamp}`;
+  const runDir = path.join(outRoot, runId);
+  const qaRunDir = path.join(runsRoot, runId);
+  fs.mkdirSync(runDir, { recursive: true });
+  fs.mkdirSync(qaRunDir, { recursive: true });
+  const rawOut = path.join(runDir, 'promptfoo-raw.json');
+  console.log(`▶ Promptfoo catalog · ${runId} · sin Gemini, sin WA`);
+  const t0 = Date.now();
+  const r = spawnSync(
+    'npx',
+    ['promptfoo', 'eval', '-c', 'promptfooconfig.catalog-offer.yaml', '-o', rawOut, '--no-progress-bar', '--no-share', '--max-concurrency', '2'],
+    {
+      cwd: pfDir,
+      env: { ...process.env, QA_RUN_ID: runId, PROMPTFOO_SAFE_MODE: '1', PROMPTFOO_CONFIG_DIR: pfStoreDir },
+      encoding: 'utf8',
+      shell: true,
+      timeout: 5 * 60 * 1000,
+    },
+  );
+  const elapsedMs = Date.now() - t0;
+  fs.writeFileSync(path.join(runDir, 'cli.log.txt'), [r.stdout || '', r.stderr || '', `exit=${r.status}`].join('\n---\n'));
+  let raw = null;
+  if (fs.existsSync(rawOut)) {
+    try {
+      raw = JSON.parse(fs.readFileSync(rawOut, 'utf8'));
+    } catch {
+      raw = null;
+    }
+  }
+  const results = raw?.results?.results || raw?.results || [];
+  const list = Array.isArray(results) ? results : [];
+  let pass = 0;
+  let fail = 0;
+  const rows = [];
+  for (const row of list) {
+    const success = row.success === true || row.gradingResult?.pass === true;
+    if (success) pass += 1;
+    else fail += 1;
+    rows.push({
+      description: row.description || row.testCase?.description || null,
+      pass: success,
+      reason: row.gradingResult?.reason || row.error || null,
+    });
+  }
+  const summary = {
+    runId,
+    mode: 'catalog',
+    assistant: 'wa_master',
+    at: new Date().toISOString(),
+    elapsedMs,
+    exitCode: r.status,
+    safeMode: true,
+    incrementsVerificadas: false,
+    gemini: false,
+    pass,
+    fail,
+    total: pass + fail,
+    rows,
+  };
+  fs.writeFileSync(path.join(runDir, 'summary.json'), JSON.stringify(summary, null, 2));
+  fs.writeFileSync(
+    path.join(qaRunDir, '_run.json'),
+    JSON.stringify({ runId, startedAt: new Date().toISOString(), kind: 'promptfoo-catalog-offer', incrementsVerificadas: false }, null, 2),
+  );
+  console.log(`${fail ? '✖' : '✔'} ${runId}: ${pass}/${pass + fail} pass`);
+  if (fail) {
+    for (const row of rows.filter((item) => !item.pass)) console.log(`  - ${row.description}: ${row.reason}`);
+  }
+  process.exit(fail || r.status ? 1 : 0);
+}
 
 process.env.PROMPTFOO_SAFE_MODE = process.env.PROMPTFOO_SAFE_MODE || '1';
 process.env.PROMPTFOO_CONFIG_DIR = process.env.PROMPTFOO_CONFIG_DIR || pfStoreDir;

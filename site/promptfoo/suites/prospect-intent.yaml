@@ -1,0 +1,79 @@
+- description: direct affiliation
+  vars:
+    text: '¿Cómo hago para unirme?'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial
+- description: indirect, brand written as el menu xfa
+  vars:
+    text: '¿Qué tengo que hacer para salir en El Menú Xfa?'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial
+- description: colloquial
+  vars:
+    text: 'Quiero formar parte del menú'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial
+- description: spelling
+  vars:
+    text: 'kiero registrar mi negosio en el menuxfa'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial
+- description: ambiguous brand only
+  vars:
+    text: 'El menúxfa'
+    expectSignal: ask
+    expectTopic: unknown
+- description: already has a restaurant
+  vars:
+    text: 'Tengo un negocio y me interesa lo que hacen'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial
+- description: new business, products on the platform
+  vars:
+    text: 'Quiero que mis productos aparezcan en su plataforma'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial
+- description: registered owner is not a new signup
+  vars:
+    text: 'Quiero cambiar el precio de un producto'
+    hasShops: 'true'
+    expectTopic: merchant_ops
+    expectAssistant: business
+    expectIntent: business.admin
+- description: diner menu search
+  vars:
+    text: 'Quiero una pizza de bocadillo y queso grande'
+    expectTopic: search_food
+    expectSignal: none
+    expectIntent: consumer.search
+    expectAssistant: consumer
+- description: recommendation is not a signup
+  vars:
+    text: 'Te recomiendo un restaurante muy bueno'
+    expectSignal: none
+- description: intent switch after a brand-only turn is still a signup
+  vars:
+    text: 'mejor quiero registrar mi local'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial
+- description: work with you, brand spelled xfa
+  vars:
+    text: 'Me gustaría trabajar con el xfa'
+    expectTopic: register
+    expectSignal: register
+    expectIntent: commercial.register
+    expectAssistant: commercial

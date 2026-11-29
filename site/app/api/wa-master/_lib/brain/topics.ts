@@ -91,6 +91,63 @@ export function fold(text: string): string {
     .trim();
 }
 
+/**
+ * The brand is El Menú Xfa. People write it as one word, split, or just "xfa".
+ * Folded text only (accents already removed).
+ */
+export function foldBrandMentions(folded: string): string {
+  return folded
+    .replace(/\b(?:el\s+)?menu\s*x\s*f\s*a\b/g, 'elmenuxfa')
+    .replace(/\b(?:el\s+)?menu\s*xfa\b/g, 'elmenuxfa')
+    .replace(/\b(?:el\s+)?menuxfa\b/g, 'elmenuxfa')
+    .replace(/\b(?:el\s+)?elmenu\s*xfa\b/g, 'elmenuxfa')
+    .replace(/\bmenu\s+de\s+xfa\b/g, 'elmenuxfa')
+    .replace(/\b(?:el\s+)?xfa\b/g, 'elmenuxfa')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Light spelling fixes that otherwise hide a signup ("kiero", "negosio", "menuxfa"). */
+export function foldColloquial(folded: string): string {
+  return foldBrandMentions(folded)
+    .replace(/\b(kiero|qiero)\b/g, 'quiero')
+    .replace(/\b(negosio|negozio)\b/g, 'negocio')
+    .replace(/\bafliar/g, 'afiliar')
+    .replace(/\bunirrme\b/g, 'unirme')
+    .replace(/\bregistrame\b/g, 'registrarme');
+}
+
+/**
+ * Someone who wants their own business on the platform, not a diner looking for a menu.
+ * `register` is clear. `ask` is only the brand or a vague interest, so we ask which they mean.
+ */
+export function prospectSignal(text: string): 'register' | 'ask' | null {
+  const x = foldColloquial(fold(text));
+  if (/\b(recomiend\w*|les recomiendo|te recomiendo)\b/.test(x) && !/\b(mi|registrar|unirme|afiliar|formar parte)\b/.test(x)) {
+    return null;
+  }
+  const joining =
+    /\b(formar parte|ser parte)\b/.test(x) ||
+    /\b(unirme|afiliarme|afiliar|registrarme|registrar mi|darme de alta)\b/.test(x) ||
+    /\b(trabajar|colaborar) con (ustedes|elmenuxfa)\b/.test(x) ||
+    /\bme (gustaria|interesa) (trabajar|ser parte|formar parte|unirme|afiliarme)\b/.test(x) ||
+    /\b(meter mi (local|negocio|restaurante|comercio)|incluir mi (local|negocio|restaurante|comercio|menu)|publicar mis productos|poner mi (local|negocio|restaurante|comercio))\b/.test(x) ||
+    /\baparezc\w*.{0,24}(ahi|alla|elmenuxfa|plataforma|aplicacion|menu)\b/.test(x) ||
+    /\bsalir en (elmenuxfa|la plataforma|su plataforma)\b/.test(x) ||
+    (/\b(salgo|aparezco) en\b/.test(x) && /\b(elmenuxfa|plataforma)\b/.test(x)) ||
+    /\bquiero que mis productos\b/.test(x) ||
+    /\btengo un negocio y me interesa\b/.test(x) ||
+    /\b(mi restaurante|mi local|mi negocio|mis productos).{0,40}(elmenuxfa|plataforma|aplicacion)\b/.test(x) ||
+    /\b(elmenuxfa|plataforma).{0,40}(unirme|afiliar|registrar|mi negocio|mi restaurante|mi local)\b/.test(x) ||
+    /\bcomo (hago|puedo) para unirme\b/.test(x) ||
+    /\bque tengo que hacer para (salir|unirme|registrar|aparecer)\b/.test(x);
+  if (joining && !/\b(quiero (comer|pedir|una pizza|hamburgues))\b/.test(x)) return 'register';
+  if (/\b(pizza|hamburgues|sushi|arepa|empanad|comer|antojo)\b/.test(x)) return null;
+  if (/^(hola\s+)?elmenuxfa[.!? ]*$/.test(x)) return 'ask';
+  if (/\b(me interesa|quiero saber)\b/.test(x) && /\belmenuxfa\b/.test(x) && !/\b(precio|plan|cuesta|registrar)\b/.test(x)) return 'ask';
+  return null;
+}
+
 const CITY_LIST: Array<{ re: RegExp; label: string }> = [
   { re: /\bsan cristobal\b/, label: 'San Cristóbal' },
   { re: /\btachira\b/, label: 'Táchira' },
@@ -333,7 +390,7 @@ export function classifyCentralTopic(params: {
   hasPendingName?: boolean;
 }): TopicResult {
   const original = params.text || '';
-  const t = fold(original);
+  const t = foldColloquial(fold(original));
   const hasShops = params.hasShops;
   const cities = extractCities(t);
   const food = parseFood(t) || undefined;
@@ -468,6 +525,16 @@ export function classifyCentralTopic(params: {
   if (/\bayudan a configurar\b|\bconfigurar el menu\b|\bconfigure el menu\b/.test(t)) return res('feature');
   if (/\bcambiar los precios\b/.test(t)) return res('feature');
 
+  // A clear signup must win over "qué hacen" ("tengo un negocio y me interesa lo que hacen").
+  // Price and plan questions stay on the published pricing answer ("¿cuánto cuesta afiliar?").
+  if (
+    !hasShops &&
+    prospectSignal(original) === 'register' &&
+    !/\b(cuanto cuesta|cuanto vale|precio|precios|planes|plan anual|plan mensual|mensualidad|suscripcion|membresia)\b/.test(t)
+  ) {
+    return res('register');
+  }
+
   // --- Platform info (new users) ---
   if (/\b(que es elmenuxfa|que hace(n)? (ustedes|elmenuxfa)|que hacen|explic\w+ que hacen|quienes son|a que se dedican|ustedes son un restaurante|que servicio ofrecen|como funciona (su|la|esta) plataforma|primera vez|no conozco la plataforma|como funciona esto|lo de los asistentes)\b/.test(t) && !/\bcomo funciona lo de los asistentes\b/.test(t)) {
     return res('what_is');
@@ -522,7 +589,15 @@ export function classifyCentralTopic(params: {
     return res('example_menu');
   }
   if (
-    /\b(registrar|registrarme|registro|afiliar|afiliarme|contratar|darme de alta|unirme|incorporar|trabajar con ustedes|poner mi (negocio|menu|restaurante)|menu digital para mi|tener mi (propio )?menu|quiero vender)\b/.test(t) ||
+    /\b(registrar|registrarme|registro|afiliar|afiliarme|contratar|darme de alta|unirme|incorporar|trabajar con ustedes|trabajar con elmenuxfa|poner mi (negocio|menu|restaurante)|menu digital para mi|tener mi (propio )?menu|quiero vender|formar parte|ser parte)\b/.test(t) ||
+    /\b(meter mi (local|negocio|restaurante|comercio)|incluir mi (local|negocio|restaurante|comercio|menu)|publicar mis productos|quiero que mis productos)\b/.test(t) ||
+    /\baparezc\w*.{0,24}(ahi|alla|elmenuxfa|plataforma|aplicacion|menu)\b/.test(t) ||
+    /\bsalir en (elmenuxfa|la plataforma|su plataforma)\b/.test(t) ||
+    /\b(salgo|aparezco) en\b/.test(t) && /\b(elmenuxfa|plataforma)\b/.test(t) ||
+    /\bcomo (hago|puedo) para unirme\b/.test(t) ||
+    /\bme interesa ser parte\b/.test(t) ||
+    /\bque tengo que hacer para (unirme|registrar|aparecer|salir en elmenuxfa)\b/.test(t) ||
+    /\b(mi restaurante|mi local|mi negocio|mis productos).{0,40}(elmenuxfa|plataforma|aplicacion)\b/.test(t) ||
     /\b(cuanto cuesta afiliar)\b/.test(t) ||
     /\b(tengo|tenemos) (un|una|mi) (negocio|restaurante|local|emprendimiento|pizzeria|hamburgueseria|cafeteria|panaderia|empanaderia|arepera|tienda)\b/.test(t) ||
     // "quiero q me pidan por whatsapp/ahí" = alta de negocio, no búsqueda de comida.

@@ -36,6 +36,12 @@ function num(v: unknown): number | null {
 /** Beyond this straight-line distance no restaurant delivers: it is another city. */
 export const MAX_SANE_DELIVERY_KM = 60;
 
+/**
+ * Towns next to the city the person named (Táriba next to San Cristóbal) stay.
+ * Anything farther is another place and must not be used to fill a short list.
+ */
+export const NEARBY_LOCALITY_KM = 40;
+
 /** Builds the info from a raw `comercios` row (also used by tests). */
 export function shopDeliveryFromRow(row: Record<string, unknown>): ShopDeliveryInfo {
   const branding = (row.branding_ia ?? null) as { config_negocio?: { inicio_menu?: Record<string, unknown> } } | null;

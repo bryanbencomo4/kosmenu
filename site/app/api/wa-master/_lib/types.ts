@@ -209,6 +209,17 @@ export type WaMasterMenuView = {
   productIds: string[];
   /** Quantities chosen so far (default 1 per shown product). */
   qty?: Record<string, number>;
+  /**
+   * The product and option ids already chosen (size, flavor, extras, removals).
+   * A later turn updates only the attribute the person changes.
+   */
+  offer?: {
+    productId: string;
+    tamanoId?: string;
+    grupos?: Record<string, string[]>;
+    ajusteIds?: string[];
+    exclusionesIds?: string[];
+  } | null;
   atMs: number;
 };
 

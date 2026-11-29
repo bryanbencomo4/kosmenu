@@ -1,0 +1,107 @@
+# Spoken orders resolved against the real option ids. Prices are checkout prices.
+- description: '1 generic product, flavor in a variant, size outside the name'
+  vars:
+    menu: generic
+    text: 'Quiero una pizza de bocadillo y queso grande'
+    expectKind: configured
+    expectProductId: p_generica
+    expectPrice: '18000'
+    expectTamanoId: t_gra
+    expectSizeSource: tamano
+    expectOptionIds: o_byq
+    expectAvailable: 'true'
+- description: '2 Nápoles size lives in the Tamaños group, not the product name'
+  vars:
+    menu: napoles
+    text: 'Quiero una pizza de bocadillo y queso grande'
+    expectKind: configured
+    expectProductId: 8851cf86-18a5-465c-a2bc-d326a0594fbb
+    expectPrice: '40000'
+    expectSizeSource: grupo
+    expectOptionIds: o_bd7zdd4j
+    expectAvailable: 'true'
+- description: '3 several option groups on the same product'
+  vars:
+    menu: napoles
+    text: 'Quiero una pizza de bocadillo y queso grande y le agrego extra'
+    expectKind: configured
+    expectProductId: 8851cf86-18a5-465c-a2bc-d326a0594fbb
+    expectPrice: '45000'
+    expectOptionIds: o_bd7zdd4j,o_y5ru4cxr
+    expectAvailable: 'true'
+- description: '4 modifier that changes the price'
+  vars:
+    menu: generic
+    text: 'Pizza de pepperoni grande con extra queso'
+    expectKind: configured
+    expectProductId: p_generica
+    expectPrice: '21500'
+    expectOptionIds: o_pep,o_exq
+- description: '5 modifier that does not change the price'
+  vars:
+    menu: generic
+    text: 'Pizza de pepperoni grande con maíz'
+    expectKind: configured
+    expectProductId: p_generica
+    expectPrice: '19500'
+    expectOptionIds: o_pep,o_maiz
+- description: '6 incompatible sizes in a single-choice group'
+  vars:
+    menu: napoles
+    text: 'Quiero la pizza de bocadillo y queso normal y grande'
+    expectKind: conflict
+    expectProductId: 8851cf86-18a5-465c-a2bc-d326a0594fbb
+    expectPrice: 'null'
+    expectAvailable: 'true'
+- description: '7 incomplete selection asks instead of quoting the small size'
+  vars:
+    menu: napoles
+    text: 'Quiero una pizza de bocadillo y queso'
+    expectKind: ask
+    expectProductId: 8851cf86-18a5-465c-a2bc-d326a0594fbb
+    expectPrice: 'null'
+    expectAvailable: 'true'
+- description: '8 change the size and keep the flavor'
+  vars:
+    menu: napoles
+    text: 'mejor normal'
+    priorJson: '{"productId":"8851cf86-18a5-465c-a2bc-d326a0594fbb","grupos":{"g_x8cpfu7o":["o_bd7zdd4j"]}}'
+    expectKind: configured
+    expectProductId: 8851cf86-18a5-465c-a2bc-d326a0594fbb
+    expectPrice: '16000'
+    expectOptionIds: o_c9b2j0ab
+- description: '9 change the flavor and keep the size'
+  vars:
+    menu: napoles
+    text: 'cambiala a margarita'
+    priorJson: '{"productId":"8851cf86-18a5-465c-a2bc-d326a0594fbb","grupos":{"g_x8cpfu7o":["o_bd7zdd4j"]}}'
+    expectKind: configured
+    expectProductId: 8212f2c3-3b56-4eb9-89e9-5e44c78de1cf
+    expectPrice: '40000'
+    expectOptionIds: o_bd7zdd4j
+- description: '10 the next turn still has the product and only adds the extra'
+  vars:
+    menu: napoles
+    text: 'agregale extra'
+    priorJson: '{"productId":"8851cf86-18a5-465c-a2bc-d326a0594fbb","grupos":{"g_x8cpfu7o":["o_c9b2j0ab"]}}'
+    expectKind: configured
+    expectProductId: 8851cf86-18a5-465c-a2bc-d326a0594fbb
+    expectPrice: '18000'
+    expectOptionIds: o_c9b2j0ab,o_y5ru4cxr
+- description: '11 a product that is not published is not available'
+  vars:
+    menu: napoles
+    text: 'Quiero una pizza hawaiana grande'
+    expectKind: absent
+    expectProductId: ''
+    expectPrice: 'null'
+    expectAvailable: 'false'
+- description: '12 an ingredient that cannot be removed is not invented'
+  vars:
+    menu: napoles
+    text: 'Quiero una pizza de bocadillo y queso grande sin salsa secreta'
+    expectKind: configured
+    expectProductId: 8851cf86-18a5-465c-a2bc-d326a0594fbb
+    expectPrice: '40000'
+    expectUnknown: salsa
+    forbidOptionIds: salsa
