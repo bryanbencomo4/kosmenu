@@ -48,11 +48,14 @@ const canon = (u: string) => trimUrl(u).replace(/\/+$/, '').toLowerCase();
 export function sanitizeDiscoveryLinks(text: string, toolUrls: string[]): string {
   const allowed = new Set([...Object.values(DISCOVERY_OFFICIAL_LINKS), ...toolUrls].map(canon));
   let strippedAny = false;
-  const cleaned = text.replace(URL_RE, (m) => {
-    if (allowed.has(canon(m))) return m;
-    strippedAny = true;
-    return '';
-  });
+  const cleaned = text
+    // Unwrap markdown bold/italic around URLs so no stray "**" clings to a valid link.
+    .replace(/\*{1,2}(https?:\/\/[^\s)>\]*_`~"']+)\*{1,2}/gi, '$1')
+    .replace(URL_RE, (m) => {
+      if (allowed.has(canon(m))) return m;
+      strippedAny = true;
+      return '';
+    });
   // Removing a URL that sat inside markdown bold left "en ** con su cuenta" (G-12 / G-11).
   let out = cleaned
     .replace(/\*\*\s*\*\*/g, '')

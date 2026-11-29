@@ -51,6 +51,13 @@ describe('formatChatText (WhatsApp-like)', () => {
     expect(out).not.toContain('<strong>');
   });
 
+  it('does not swallow sentence punctuation or bold markers into URL hrefs', () => {
+    const dot = html('Regístrate aquí: https://app.elmenuxfa.com/?tab=register.');
+    expect(dot).toContain('href="https://app.elmenuxfa.com/?tab=register"');
+    const bold = html('Info en https://business.elmenuxfa.com/**.');
+    expect(bold).toContain('href="https://business.elmenuxfa.com/"');
+  });
+
   it('linkifies phones and emails like WhatsApp', () => {
     const phone = html('WhatsApp: +58 414-0821633');
     expect(phone).toContain('data-chat-link="phone"');

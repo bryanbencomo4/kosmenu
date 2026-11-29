@@ -87,6 +87,7 @@ describe('sanitizeDiscoveryLinks preserves formatted official URLs and cleans st
       [],
     );
     expect(out).toContain('https://business.elmenuxfa.com/');
+    expect(out).not.toContain('**');
   });
 
   it('closes a dangling colon cleanly when a disallowed URL is stripped', () => {

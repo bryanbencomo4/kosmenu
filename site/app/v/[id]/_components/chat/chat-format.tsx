@@ -128,9 +128,13 @@ function collectLinkMatches(line: string): LinkMatch[] {
   const pushAll = (re: RegExp, kind: LinkKind, ok?: (raw: string) => boolean) => {
     re.lastIndex = 0;
     for (const m of line.matchAll(re)) {
-      const raw = m[0];
+      let raw = m[0];
+      if (kind === 'url') {
+        // Never swallow sentence-ending punctuation or markdown bold wrappers (**) into the href.
+        raw = raw.replace(/(?:\*{2,}|[.,;:!?)\]}>])+$/, '');
+      }
       const start = m.index ?? 0;
-      if (ok && !ok(raw)) continue;
+      if (!raw || (ok && !ok(raw))) continue;
       found.push({ start, end: start + raw.length, kind, raw });
     }
   };
