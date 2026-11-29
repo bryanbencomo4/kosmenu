@@ -15,6 +15,7 @@ vi.mock('../app/api/_lib/public-directory', () => ({
 }));
 
 import { listClientDirectory } from '../app/api/_lib/public-directory';
+import { sanitizeDiscoveryLinks } from '../app/api/asistente/_lib/prompt';
 import { discoveryOffTopicReply } from '../app/api/asistente/_lib/simulate';
 import { runSimulatedDiscoveryAgent } from '../app/api/asistente/_lib/simulate';
 
@@ -76,5 +77,24 @@ describe('discovery fallback: answers what was asked instead of listing restaura
     expect(discoveryOffTopicReply('sushi')).toBeNull();
     await ask('quiero pizza');
     expect(listMock).toHaveBeenCalled();
+  });
+});
+
+describe('sanitizeDiscoveryLinks preserves formatted official URLs and cleans stripped ones', () => {
+  it('keeps an official URL even when the model wraps it in markdown bold', () => {
+    const out = sanitizeDiscoveryLinks(
+      'Toda la información está en **https://business.elmenuxfa.com/** para negocios.',
+      [],
+    );
+    expect(out).toContain('https://business.elmenuxfa.com/');
+  });
+
+  it('closes a dangling colon cleanly when a disallowed URL is stripped', () => {
+    const out = sanitizeDiscoveryLinks(
+      'Mira en nuestro sitio:\nhttps://inventado.example\n\nDesde allí puedes empezar.',
+      [],
+    );
+    expect(out).not.toContain('inventado.example');
+    expect(out).not.toMatch(/sitio:\s*\n\n/);
   });
 });

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import {
@@ -8,6 +9,11 @@ import {
 import { BusinessAssistantView } from './BusinessAssistantView';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Asistente del negocio | elmenuxfa',
+  description: 'Gestiona tu menú, precios, pedidos y horarios desde el chat.',
+};
 
 type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>> | Record<

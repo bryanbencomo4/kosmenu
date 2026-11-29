@@ -37,7 +37,7 @@ export function buildDiscoverySystemPrompt(): string {
   ].join('\n');
 }
 
-const URL_RE = /https?:\/\/[^\s)>\]]+/gi;
+const URL_RE = /https?:\/\/[^\s)>\]*_`~"']+/gi;
 const trimUrl = (u: string) => u.replace(/[.,;:!?]+$/, '');
 const canon = (u: string) => trimUrl(u).replace(/\/+$/, '').toLowerCase();
 
@@ -47,9 +47,14 @@ const canon = (u: string) => trimUrl(u).replace(/\/+$/, '').toLowerCase();
  */
 export function sanitizeDiscoveryLinks(text: string, toolUrls: string[]): string {
   const allowed = new Set([...Object.values(DISCOVERY_OFFICIAL_LINKS), ...toolUrls].map(canon));
-  const cleaned = text.replace(URL_RE, (m) => (allowed.has(canon(m)) ? m : ''));
+  let strippedAny = false;
+  const cleaned = text.replace(URL_RE, (m) => {
+    if (allowed.has(canon(m))) return m;
+    strippedAny = true;
+    return '';
+  });
   // Removing a URL that sat inside markdown bold left "en ** con su cuenta" (G-12 / G-11).
-  return cleaned
+  let out = cleaned
     .replace(/\*\*\s*\*\*/g, '')
     .replace(/\*\*(\s+)/g, '$1')
     .replace(/(\s+)\*\*/g, '$1')
@@ -65,6 +70,11 @@ export function sanitizeDiscoveryLinks(text: string, toolUrls: string[]): string
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+  // If a disallowed URL was stripped right after a colon ("en nuestro sitio:\n\n"), close the sentence cleanly.
+  if (strippedAny) {
+    out = out.replace(/:\s*(?=\n\n|$)/g, '.');
+  }
+  return out;
 }
 
 const REG_HINT =

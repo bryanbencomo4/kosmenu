@@ -82,8 +82,8 @@ export function ChatCategoryCarousel({
             >
               {c.productCount}
             </span>
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-2.5 pb-2.5 pt-6">
-              <span className="line-clamp-2 text-[12.5px] font-semibold leading-tight tracking-wide text-white drop-shadow-sm">
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-2 pb-2.5 pt-6">
+              <span className="line-clamp-2 break-words text-[11.5px] font-semibold leading-tight text-white drop-shadow-sm">
                 {c.name}
               </span>
             </span>

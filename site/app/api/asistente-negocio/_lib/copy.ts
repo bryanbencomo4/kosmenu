@@ -136,7 +136,7 @@ export function needsAuthText(handoffStale: boolean): string {
   if (handoffStale) {
     return `Para seguir necesito que entres con tu cuenta 🔐\n\nUsa la tarjetita de abajo y retomamos justo donde lo dejaste 💪`;
   }
-  return `Para ver tu menú o cambiar algo, necesito que entres 🔐\n\nUsa la tarjetita de abajo — *no tienes que ir a ningún otro lado* 🙌`;
+  return `Para ver tu menú o cambiar algo, necesito que entres 🔐\n\nUsa la tarjetita de abajo y volvemos directo a este chat 🙌`;
 }
 
 export function noBusinessText(): string {
