@@ -12,6 +12,12 @@ export type CentralTopic =
   | 'thanks'
   | 'help'
   | 'ack'
+  /** "Tengo un negocio": the submenu of everything about the service (register, how it works, prices, example, renew). */
+  | 'business_menu'
+  /** Renew / pay / see the due date / change or cancel the plan / a payment problem. */
+  | 'renew'
+  /** "Cómo consigo más clientes". */
+  | 'grow'
   | 'what_is'
   | 'who_are_you'
   | 'official_number'
@@ -405,6 +411,23 @@ const HELP_ASK =
 /** A bare acknowledgement, answer or reaction with nothing to answer: "ok", "dale", "si", "no", "jajaja", "👍". */
 const ACK_ONLY =
   /^(?:ok+|okey|okay|oki|vale|dale|listo|lista|si+|sip|claro|no+|nop|nada|aja|ya|bueno|bien|perfecto|genial|excelente|super|entiendo|entendido|de acuerdo|(?:ja|je|ji|jo)+|jaj\w*|jej\w*|lol|xd+|haha+|ah|ahh|uh|mmm+|hmm+|ajam)$/;
+/** Renew, pay, due date, a payment that does not show, "mi plan": everything about the person's own plan. */
+const RENEW_RE =
+  /\b(renov\w*|reactiv\w*|se me (?:vencio|acabo)|(?:esta|estan|ya) venc\w+|vencio (?:mi|el|la)|venc(?:e|imiento)\b.{0,16}\b(?:plan|membresia|suscripcion|mensualidad|servicio)|pagar (?:mi |la |el |una |otra )?(?:plan|mensualidad|membresia|suscripcion|mes\b)|pago de (?:mi |la |el )?(?:plan|mensualidad|membresia|suscripcion)|fecha de (?:corte|pago|vencimiento)|cuando (?:vence|me toca pagar|toca pagar)|vence mi|mi (?:plan|membresia|suscripcion|mensualidad)|ya pague|hice (?:el|mi) (?:pago|transferencia)|mi pago no|pague y)\b/;
+/** "Renovar mi menú" (restyle it) is not "renovar mi plan"; an order or a food search is never a renewal. */
+export function isRenewAsk(folded: string): boolean {
+  if (!RENEW_RE.test(folded)) return false;
+  if (/\b(pedido|delivery|comida|restaurantes? cerca)\b/.test(folded)) return false;
+  const restyle = /\brenov\w*\b/.test(folded) && /\b(menu|carta|productos?|fotos?|logo|local|imagen|decoracion)\b/.test(folded);
+  return !(restyle && !/\b(plan|membresia|suscripcion|mensualidad|servicio)\b/.test(folded));
+}
+/** "Cómo consigo más clientes": growth, not a food search and not a signup. */
+const GROW_RE =
+  /\b(?:conseguir|atraer|captar|aumentar|tener|buscar|ganar) (?:mas |nuevos |mis )?clientes\b|\bvender mas\b|\bmas (?:ventas|clientes)\b|\bdarme a conocer\b|\bque me conozcan\b|\bpublicidad\b/;
+const GROW_PROSPECT_RE = /\bpromocionar(?:me| mi)?\b|\bpromocion de mi (?:negocio|restaurante|local)\b/;
+/** "Tengo un negocio" / "información del servicio": the person is a prospect who has not said what they want yet. */
+const BUSINESS_MENU_RE =
+  /^(?:(?:tengo|soy|manejo|administro|tengo mi|soy dueno de|soy duena de)(?: un| una| mi)? ?(?:negocio|restaurante|local|comercio|tienda|pizzeria|panaderia|cafeteria|emprendimiento)(?: propio| propia)?|(?:para )?(?:negocios|restaurantes|comercios|emprendedores)|servicio para (?:negocios|restaurantes|comercios))$|\b(?:informacion|info|detalles|saber mas|conocer|quiero conocer)\b.{0,24}\b(?:servicio|plataforma|para (?:mi )?negocio|para (?:mi )?restaurante)\b|\b(?:servicio|plataforma) para (?:negocios|restaurantes|comercios)\b/;
 const EMOJI_ONLY = /^[\p{Extended_Pictographic}\p{Emoji_Component}\s]+$/u;
 const GREETING_LEAD = /^(?:h?ola+|buenas+|buenos|buen|hey+|hi|hello|saludos|epa|ey|wenas|dias?|tardes|noches|amigo|amiga|hermano|bro|gente)$/;
 
@@ -471,6 +494,13 @@ export function classifyCentralTopic(params: {
   ) {
     return res('human_now');
   }
+
+  // --- The service itself: renew / pay the plan, win clients, "I have a business" ---
+  // The model reads the meaning; these are the cheap fast path for the clear cases (code validates later:
+  // a plan is only shown with a verified session, never from the phone number alone).
+  if (isRenewAsk(t)) return res('renew');
+  if (GROW_RE.test(t) || (!hasShops && GROW_PROSPECT_RE.test(t))) return res('grow');
+  if (!hasShops && BUSINESS_MENU_RE.test(t)) return res('business_menu');
 
   // --- Restaurant-specific assistant / contact ---
   if (

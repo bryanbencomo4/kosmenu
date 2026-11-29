@@ -63,6 +63,7 @@ const HANDOFF_OP_LABEL: Record<string, string> = {
   set_hours: 'el cambio de horario',
   admin_settings: 'el ajuste de tu negocio',
   admin_help: 'tu consulta',
+  membership: 'tu membresía',
   register_business: 'el registro de tu negocio',
 };
 
@@ -108,6 +109,12 @@ export function greetingText(
       return `¡Qué bien! 🎉 Vamos a crear tu negocio${name}.\n\nRegístrate o entra aquí abajo — no hace falta salir del chat 💬`;
     }
     return `¡Dale! 🚀 Seguimos el registro${name}. Dime cómo se llama el local y te guío paso a paso.`;
+  }
+  if (payload?.pendingOperation === 'membership') {
+    if (!authenticated) {
+      return `¡Hola! 👋 Vamos con *tu membresía*.\n\nEntra aquí abajo y te muestro tu plan, tu estado y tu fecha de corte ✨`;
+    }
+    return `¡Hola de nuevo! 🙌 Vamos con *tu membresía*.\n\nToca *💳 Membresía* abajo y te muestro tu plan, tu estado y cuántos días te quedan ✅`;
   }
   const opLabel = handoffOperationLabel(payload?.pendingOperation);
   if (opLabel) {

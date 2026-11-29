@@ -305,6 +305,9 @@ export function suggestBusinessChips(ctx: ChipContext): BusinessChip[] {
         catalog,
       );
     }
+    if (ctx.handoffPending === 'membership') {
+      return merge([chip('plan_go', '💳 Ver mi membresía', 'mi membresía')], catalog);
+    }
     return catalog;
   }
 

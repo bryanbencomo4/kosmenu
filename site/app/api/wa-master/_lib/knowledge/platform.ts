@@ -11,7 +11,7 @@ export const PLATFORM_WHAT_IS = [
 ].join('\n');
 
 export const PLATFORM_HOW_IT_WORKS = [
-  '1) Registras tu negocio y armás el menú (productos, precios, fotos).',
+  '1) Registras tu negocio y armas el menú (productos, precios, fotos).',
   '2) Compartes el enlace o QR del menú.',
   '3) Los clientes exploran y piden; tú recibes y atiendes pedidos desde el panel.',
 ].join('\n');

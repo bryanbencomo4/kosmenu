@@ -619,6 +619,10 @@ export async function runWaMasterOrchestrator(
     let footer: string | null = null;
     if (brainOwned && brainHit?.footer) {
       footer = brainHit.footer; // its options are already in the brain's memory patch
+    } else if (!open && ['business_name', 'zone', 'comercio_select'].includes(memory.summary.pendingQuestion ?? '') && !replies.some((r) => r.includes(MAIN_MENU_LINE))) {
+      // A question is open (the name of the business, the place): its answer is words, so only the way back is offered.
+      footer = MAIN_MENU_LINE;
+      memory = patchSummary(memory, { quickOptions: null }, nowMs);
     } else if (!open && !replies.some((r) => r.includes(MAIN_MENU_LINE))) {
       footer = mainMenuFooter(hasShops);
       // The numbers shown are the numbers that answer: remember them like any other menu.

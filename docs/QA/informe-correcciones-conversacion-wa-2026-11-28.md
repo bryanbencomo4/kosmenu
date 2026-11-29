@@ -91,3 +91,25 @@ Captura de producción: "hola buenas noches" desde el número del negocio devolv
 - También se reenvía `masterRouterInterpretVisitor` a la rama maestra (estaba declarado y no se pasaba).
 - Pruebas: `tests/wa-entry-burst.test.ts` (nuevo, 11) y ampliación de `tests/wa-master-quick-replies.test.ts`. Suite completa 1825 pasan, 0 fallan; tsc limpio; `qa:det` 224/224.
 - Límites conocidos: la agrupación es por instancia del servidor (si dos mensajes caen en instancias distintas se responden por separado, pero el tope por minuto, guardado en el hilo, sigue protegiendo); "asdf" desde un negocio sigue preguntando si es un producto.
+
+## Ronda 6 — Menús de servicio: registrar, renovar, informarse, conseguir clientes
+
+**Problema (captura de Bitech):** los menús cubrían buscar comida y gestionar el negocio, pero no el tema comercial: registrar un menú nuevo, renovar el servicio, informarse del servicio, conseguir clientes.
+
+**Decisiones de Bitech:** renovación por ambos canales (panel con sesión, o asesor según el caso); estructura de dos niveles (menú corto + submenús).
+
+**Cambios**
+- Menú principal del visitante: opción 3 «Tengo un negocio 🏪» abre el submenú *Tu negocio* (registrar, qué es y cómo funciona, planes y precios, ejemplo, Kit Portamenú, «Ya soy cliente: renovar o pagar», persona).
+- Menú del dueño (7 opciones): se añaden «Mi plan: renovar o ver vencimiento» y «Conseguir más clientes».
+- Submenú *Mi plan*: renovar/pagar, ver vencimiento, planes y precios, cambiar o cancelar, problema con un pago, persona.
+- Temas nuevos `renew`, `grow`, `business_menu` (clasificación determinista solo como vía rápida; la comprensión sigue en el modelo).
+- Renovación honesta: el plan y la fecha se muestran con sesión verificada (traspaso al asistente del negocio, chip «💳 Membresía»); cambio/cancelación/pago no reconocido los confirma una persona, sin inventar condiciones. WhatsApp no escribe datos del negocio.
+- Opciones de siguiente paso según el tema (precios → registrar/ejemplo/cómo funciona; ejemplo → registrar/planes…).
+- Al pedir el nombre del negocio solo se ofrece «0 Menú principal» (no se mezcla con otras opciones).
+- Asistente web: etiqueta «tu membresía», saludo y chip «💳 Ver mi membresía» cuando llega el traspaso de renovación.
+
+**Pruebas:** `wa-master-service-menu.test.ts` (25) + contratos actualizados en `wa-master-quick-replies.test.ts`. Suite completa 1850 pasan / 0 fallan; qa:det 224/224 (503 inventariadas / 55 implementadas / 54 verificadas).
+
+**Límites:** sin integración de cobro por WhatsApp (Zeno no está en producción); no hay lectura de vencimiento por teléfono solo; la unión de ráfagas es por instancia del servidor.
+
+**Rollback:** `npx vercel promote kosmenu-3kz45ews5-bryanbencomo4s-projects.vercel.app --scope bryanbencomo4s-projects` (vuelve a la ronda 5).

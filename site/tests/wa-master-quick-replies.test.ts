@@ -110,7 +110,7 @@ describe('greeting with numbered options', () => {
     const t = await conversation(['hola', '1']);
     expect(t[0]!.body).toMatch(/1️⃣ Buscar comida/);
     expect(t[0]!.body).toMatch(/2️⃣ Ver el menú/);
-    expect(t[0]!.body).toMatch(/3️⃣ Registrar mi negocio/);
+    expect(t[0]!.body).toMatch(/3️⃣ Tengo un negocio/);
     expect(t[0]!.body).toMatch(/4️⃣ Hablar con una persona/);
     expect(t[0]!.body.length).toBeLessThan(600);
     // 1 → asks where they are (the real first step of a search).
@@ -129,10 +129,16 @@ describe('greeting with numbered options', () => {
     expect(t[0]!.body).not.toMatch(/no te entendí/);
   });
 
-  it('"3" starts the business signup', async () => {
+  it('"3" opens the business submenu (register, how it works, prices, example, kit, renew)', async () => {
     const t = await conversation(['hola', '3']);
-    expect(t[1]!.body).toMatch(/negocio|registr/i);
     expect(t[1]!.body).not.toMatch(/no te entendí/);
+    expect(t[1]!.body).toMatch(/1️⃣ Registrar mi negocio/);
+    expect(t[1]!.body).toMatch(/2️⃣ ¿Qué es y cómo funciona\?/);
+    expect(t[1]!.body).toMatch(/3️⃣ Planes y precios/);
+    expect(t[1]!.body).toMatch(/4️⃣ Ver un menú de ejemplo/);
+    expect(t[1]!.body).toMatch(/5️⃣ Kit Portamenú/);
+    expect(t[1]!.body).toMatch(/6️⃣ Ya soy cliente: renovar o pagar/);
+    expect(t[1]!.body).toMatch(/0️⃣ Menú principal/);
   });
 
   it('"2" asks which restaurant (no invented one)', async () => {
@@ -291,7 +297,7 @@ describe('the business number: its own numbered menu', () => {
     const t = await merchantTalk(['hola', '2', '0']);
     expect(t[1]!.body).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
     expect(t[2]!.body).toMatch(/Veo \*Pizzas El Trueno\* ligado/);
-    expect(t[2]!.memory.summary.quickOptions?.options.length).toBe(5);
+    expect(t[2]!.memory.summary.quickOptions?.options.length).toBe(7);
   });
 
   it('a rate answer offers its two real ways (the assistant, or the panel) and "1" takes the first', async () => {

@@ -18,6 +18,7 @@ import type {
 import { issueMasterHandoff } from '../handoff';
 import { buildHandoffContextFromMemory } from '../knowledge/handoff-context';
 import {
+  PLATFORM_HOW_IT_WORKS,
   PLATFORM_WHAT_IS,
   formatKitRedirect,
   formatPublishedPricing,
@@ -190,13 +191,52 @@ function P(...parts: Array<string | null | undefined | false>): string {
 
 /** What a person with no business linked can really do from here. Each line is a sentence the brain already answers. */
 /** The menu for a person who also owns a business (their number is linked to one or more shops). */
+const ADVISOR_OPTION: QuickOption = { label: 'Hablar con una persona 🙋', say: 'necesito un asesor' };
+
 const MERCHANT_OPTIONS: QuickOption[] = [
   { label: 'Gestionar mi negocio 🏪', say: 'quiero gestionar mi negocio' },
   { label: 'Cambiar tasas y cobros 💱', say: 'quiero cambiar la tasa' },
   { label: 'Ver el enlace de mi menú 🔗', say: 'cuál es el enlace de mi menú' },
+  { label: 'Mi plan: renovar o ver vencimiento 💳', say: 'quiero ver mi plan' },
+  { label: 'Conseguir más clientes 📣', say: 'cómo consigo más clientes' },
   { label: 'Buscar comida para mí 📍', say: 'quiero comer algo' },
-  { label: 'Hablar con una persona 🙋', say: 'necesito un asesor' },
+  ADVISOR_OPTION,
 ];
+
+/** Submenu "Mi plan" (a person with a linked business). */
+const PLAN_OPTIONS: QuickOption[] = [
+  { label: 'Renovar o pagar mi plan 💳', say: 'quiero renovar mi plan' },
+  { label: 'Ver cuándo vence 📅', say: 'cuándo vence mi plan' },
+  { label: 'Planes y precios 💰', say: 'cuánto cuesta' },
+  { label: 'Cambiar o cancelar mi plan ✏️', say: 'quiero cambiar o cancelar mi plan' },
+  { label: 'Tengo un problema con un pago ⚠️', say: 'tengo un problema con mi pago' },
+  ADVISOR_OPTION,
+];
+
+/** Submenu "Tu negocio" (a person with no business linked who has one, or wants one). */
+const BUSINESS_OPTIONS: QuickOption[] = [
+  { label: 'Registrar mi negocio 🏪', say: 'quiero registrar mi negocio' },
+  { label: '¿Qué es y cómo funciona? 💡', say: 'explícame qué hacen y cómo funciona para mi negocio' },
+  { label: 'Planes y precios 💰', say: 'cuánto cuesta' },
+  { label: 'Ver un menú de ejemplo 👀', say: 'quiero ver un ejemplo de menú' },
+  { label: 'Kit Portamenú 📦', say: 'kit portamenú' },
+  { label: 'Ya soy cliente: renovar o pagar 💳', say: 'quiero renovar mi plan' },
+  ADVISOR_OPTION,
+];
+
+/** What comes next, by topic: the funnel of someone discovering the service (never the food menu again). */
+const REGISTER_NEXT: QuickOption = { label: 'Registrar mi negocio 🏪', say: 'quiero registrar mi negocio' };
+const PRICES_NEXT: QuickOption = { label: 'Planes y precios 💰', say: 'cuánto cuesta' };
+const EXAMPLE_NEXT: QuickOption = { label: 'Ver un menú de ejemplo 👀', say: 'quiero ver un ejemplo de menú' };
+const HOW_NEXT: QuickOption = { label: '¿Cómo funciona? 💡', say: 'explícame qué hacen y cómo funciona para mi negocio' };
+const WHAT_IS_FOLLOW: QuickOption[] = [
+  { label: 'Buscar comida cerca de mí 📍', say: 'quiero comer algo' },
+  { label: 'Tengo un negocio 🏪', say: 'tengo un negocio' },
+  ADVISOR_OPTION,
+];
+const INFO_FOLLOW: QuickOption[] = [REGISTER_NEXT, PRICES_NEXT, EXAMPLE_NEXT, ADVISOR_OPTION];
+const PRICING_FOLLOW: QuickOption[] = [REGISTER_NEXT, EXAMPLE_NEXT, HOW_NEXT, ADVISOR_OPTION];
+const EXAMPLE_FOLLOW: QuickOption[] = [REGISTER_NEXT, PRICES_NEXT, HOW_NEXT, ADVISOR_OPTION];
 
 /** The two answers to a business handoff offer ("sí" → the link again; "lo hago yo" → the panel path). */
 const OFFER_OPTIONS: QuickOption[] = [
@@ -205,8 +245,22 @@ const OFFER_OPTIONS: QuickOption[] = [
 ];
 
 /** Default options for a reply that did not bring its own: the person's real main menu. */
-function defaultQuick(c: Pick<Ctx, 'shops'>): QuickOption[] {
-  return c.shops.length ? MERCHANT_OPTIONS : GREETING_OPTIONS;
+function defaultQuick(c: Pick<Ctx, 'shops'>, topic?: CentralTopic): QuickOption[] {
+  if (c.shops.length) return topic === 'pricing' ? PLAN_OPTIONS : MERCHANT_OPTIONS;
+  switch (topic) {
+    case 'what_is':
+      return WHAT_IS_FOLLOW;
+    case 'how_start':
+    case 'assistant_info':
+    case 'feature':
+      return INFO_FOLLOW;
+    case 'pricing':
+      return PRICING_FOLLOW;
+    case 'example_menu':
+      return EXAMPLE_FOLLOW;
+    default:
+      return GREETING_OPTIONS;
+  }
 }
 
 /** The main menu footer for a person with (or without) a linked business: used by replies from older paths. */
@@ -220,8 +274,8 @@ export function mainMenuFooter(hasShops: boolean): string {
 const GREETING_OPTIONS: QuickOption[] = [
   { label: 'Buscar comida cerca de mí 📍', say: 'quiero comer algo' },
   { label: 'Ver el menú de un restaurante 🍽️', say: 'quiero ver el menú de un restaurante' },
-  { label: 'Registrar mi negocio 🏪', say: 'quiero registrar mi negocio' },
-  { label: 'Hablar con una persona 🙋', say: 'necesito un asesor' },
+  { label: 'Tengo un negocio 🏪', say: 'tengo un negocio' },
+  ADVISOR_OPTION,
 ];
 
 function absMenu(card: { slug: string; menuUrl?: string }, config: WaMasterConfig): string {
@@ -710,7 +764,7 @@ function reply(
         ? OFFER_OPTIONS
         : plain || asking
           ? undefined
-          : defaultQuick(c);
+          : defaultQuick(c, topic);
   const quick = offered?.length ? offered : undefined;
   const last = replies.length - 1;
   // Options that are part of the text (a numbered list, figures) reach the person exactly as written.
@@ -1472,6 +1526,12 @@ function staticTopic(c: Ctx, topic: CentralTopic): BrainResult | null {
     case 'ack':
       return reply(c, topic, ['👌 Perfecto. ¿Qué quieres hacer ahora?']);
     case 'what_is':
+      // Asked from the business side ("cómo funciona para mi negocio"): how it works, and where to go next.
+      if (/\b(negocio|restaurante|local|comercio)\b/.test(c.t)) {
+        return reply(c, topic, [
+          P(PLATFORM_WHAT_IS, `*Así funciona:*\n${PLATFORM_HOW_IT_WORKS}`, 'Si quieres, lo vemos con precios o con un ejemplo real 👇'),
+        ], { quick: [REGISTER_NEXT, PRICES_NEXT, EXAMPLE_NEXT, ADVISOR_OPTION] });
+      }
       return reply(c, topic, [
         P(
           `¡Hola! Somos *${BRAND}*, una plataforma que ayuda a restaurantes y comercios a publicar su menú digital y recibir pedidos; y a los clientes a encontrar dónde pedir.`,
@@ -1652,7 +1712,164 @@ function registerFlow(c: Ctx): BrainResult {
         ? { activeService: 'commercial' }
         : { pendingQuestion: 'business_name', activeService: 'commercial' },
       skipCompose: wantsKit || wantsAdmin,
+      // The name is being asked: a number would mean nothing here, only the way back is offered.
+      plain: !wantsAdmin,
     },
+  );
+}
+
+/** "Tengo un negocio": the submenu with everything about the service. */
+function businessMenuReply(c: Ctx): BrainResult {
+  return reply(
+    c,
+    'business_menu',
+    [P('🏪 ¡Genial! Te cuento lo que necesites de *ElMenúXFA* para tu negocio.', 'Elige una opción o cuéntame con tus palabras 👇')],
+    { quick: BUSINESS_OPTIONS },
+  );
+}
+
+type RenewKind = 'menu' | 'pay' | 'due' | 'change' | 'issue';
+
+/** What about the plan: the clear cases by wording; anything else opens the "Mi plan" menu. */
+function renewKind(t: string): RenewKind {
+  if (/\b(problema|no (me )?(deja|funciona|aparece|se refleja|refleja|reconoce)|ya pague|pague|hice (el|mi) (pago|transferencia)|me cobraron|cobro (doble|repetido))\b/.test(t)) return 'issue';
+  if (/\b(cancelar|cancelacion|dar de baja|darme de baja|cambiar|cambio|pausar|bajar)\b/.test(t)) return 'change';
+  if (/\b(renov\w*|reactiv\w*|pagar|pago|abonar|vencio|vencida|vencido|acabo)\b/.test(t)) return 'pay';
+  if (/\b(vence|vencimiento|fecha|corte|cuando|cuanto me queda|dias)\b/.test(t)) return 'due';
+  return 'menu';
+}
+
+/**
+ * Renew / pay / due date / change / payment problem. Honest by design: no plan data is shown from the phone
+ * number alone (it needs the verified session), no payment is taken here, and anything the platform has not
+ * published (cancellation terms, payment disputes) goes to a person.
+ */
+async function renewFlow(c: Ctx): Promise<BrainResult> {
+  const kind = renewKind(c.t);
+  const shop = pickShop(c);
+  if (!shop) {
+    return reply(
+      c,
+      'renew',
+      [
+        P(
+          '💳 No veo un negocio ligado a este número, así que desde aquí no puedo ver ni mover un plan.',
+          'Si ya eres cliente, entra a app.elmenuxfa.com con tu cuenta. Si no lo logras, o pagaste con otro número, una persona lo ubica y lo resuelve.',
+          'Y si aún no tienes tu menú, te cuento cómo empezar.',
+        ),
+      ],
+      { quick: [ADVISOR_OPTION, REGISTER_NEXT, PRICES_NEXT] },
+    );
+  }
+  const seeMine: QuickOption = { label: 'Ver mi plan y vencimiento 📅', say: 'cuándo vence mi plan' };
+  if (kind === 'menu') {
+    return reply(c, 'renew', [P(`💳 *Mi plan* · *${shop.publicName}*`, '¿Qué necesitas?')], {
+      quick: PLAN_OPTIONS,
+      memoryPatch: { selectedComercioId: shop.comercioId },
+    });
+  }
+  if (kind === 'change') {
+    return reply(
+      c,
+      'renew',
+      [
+        P(
+          `Para cambiar o cancelar el plan de *${shop.publicName}* lo confirma una persona según tu caso: no tengo publicadas las condiciones exactas y no quiero inventarlas.`,
+          'Antes de eso puedes ver tu plan y tu fecha de corte con tu sesión.',
+        ),
+      ],
+      { quick: [ADVISOR_OPTION, seeMine], memoryPatch: { selectedComercioId: shop.comercioId } },
+    );
+  }
+  if (kind === 'issue') {
+    return reply(
+      c,
+      'renew',
+      [
+        P(
+          'Lamento el inconveniente 🙏 Un pago que no aparece o un cobro raro lo tiene que revisar una persona.',
+          'Ten a mano la fecha, el monto y el método del pago; yo registro tu caso.',
+        ),
+      ],
+      { quick: [ADVISOR_OPTION, seeMine], memoryPatch: { selectedComercioId: shop.comercioId } },
+    );
+  }
+  // pay / due: the business assistant already carries the request, and shows the plan with the session.
+  const url = await businessHandoff(c, { intent: 'admin.settings', pendingOp: 'membership', shop, hint: 'mi membresía' });
+  const intro =
+    kind === 'due'
+      ? 'tu plan y la fecha de vencimiento los muestro con tu sesión verificada, no solo con el teléfono.'
+      : 'tu plan lo ves y lo gestionas con tu sesión verificada, no solo con el teléfono.';
+  return reply(
+    c,
+    'renew',
+    [
+      P(
+        `💳 *${shop.publicName}*: ${intro}`,
+        url
+          ? `Tu asistente del negocio ya lleva lo que hablamos; ahí está *💳 Membresía* con tu plan, tu estado y tu fecha de corte: ${url}`
+          : 'Entra a app.elmenuxfa.com y abre tu membresía.',
+        'Si prefieres renovar con una persona, o tu pago no aparece, te conecto con un asesor.',
+      ),
+    ],
+    {
+      quick: url
+        ? [
+            { label: 'Abrir mi membresía 💳', say: 'sí' },
+            { label: 'Prefiero hacerlo en el panel 🧭', say: 'lo hago yo' },
+            ADVISOR_OPTION,
+          ]
+        : [ADVISOR_OPTION, PRICES_NEXT],
+      skipCompose: true,
+      memoryPatch: {
+        selectedComercioId: shop.comercioId,
+        activeService: 'admin',
+        ...(url ? { lastHandoffUrl: url, lastHandoffAtMs: c.nowMs } : {}),
+        brainPending: url
+          ? { kind: 'offer', topic: 'renew', url, panelHint: 'entra a app.elmenuxfa.com con tu cuenta y abre tu membresía', atMs: c.nowMs }
+          : null,
+      },
+    },
+  );
+}
+
+/** "Cómo consigo más clientes": what the platform really gives (menu link, QR, orders, directory), no promises. */
+function growFlow(c: Ctx): BrainResult {
+  const shop = pickShop(c);
+  if (shop?.slug) {
+    const own = buildPublicMenuLinks({ slug: shop.slug, siteBase: c.config.publicSiteUrl });
+    return reply(
+      c,
+      'grow',
+      [
+        P(
+          `📣 Para que más gente conozca y pida en *${shop.publicName}*:`,
+          `• Comparte tu menú por WhatsApp e Instagram: ${own.menuUrl}\n• Ponlo en tu local con tu QR: ${own.qrUrl}\n• Tu menú también puede aparecer en el directorio de ElMenúXFA, donde los clientes buscan dónde pedir.`,
+          'Con promociones y productos en oferta le das más motivos para pedir.',
+        ),
+      ],
+      {
+        quick: [
+          { label: 'Crear una promoción 🏷️', say: 'quiero crear una promoción' },
+          { label: 'Kit Portamenú 📦', say: 'kit portamenú' },
+          { label: 'Ver mi enlace y QR 🔗', say: 'cuál es el enlace de mi menú' },
+          ADVISOR_OPTION,
+        ],
+        memoryPatch: { selectedComercioId: shop.comercioId },
+      },
+    );
+  }
+  return reply(
+    c,
+    'grow',
+    [
+      P(
+        '📣 Esto es lo que ElMenúXFA te da para que más gente te encuentre y pida:',
+        '• Un menú digital con enlace y *QR* para compartir en WhatsApp, Instagram y en tu local.\n• Pedidos con delivery o retiro desde ese mismo menú.\n• Aparecer en el directorio donde los clientes buscan dónde pedir (cuando tu menú está publicado).',
+        'Puedes ver cómo luce uno real o empezar tu registro cuando quieras 👇',
+      ),
+    ],
+    { quick: [REGISTER_NEXT, PRICES_NEXT, EXAMPLE_NEXT, { label: 'Kit Portamenú 📦', say: 'kit portamenú' }, ADVISOR_OPTION] },
   );
 }
 
@@ -5315,6 +5532,12 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
         ]),
       );
     }
+    case 'business_menu':
+      return finish(businessMenuReply(c));
+    case 'renew':
+      return finish(await renewFlow(c));
+    case 'grow':
+      return finish(growFlow(c));
     case 'greeting':
     case 'thanks':
     case 'help':
