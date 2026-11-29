@@ -29,7 +29,13 @@ import {
   type BusinessOrdersView,
 } from './orders-view';
 import { applyExtendedOp } from './apply-extended';
-import { resolveProductMatch, type ProductRow } from './product-match';
+import {
+  NO_PRODUCTS_TEXT,
+  productNameWords,
+  resolveProductMatch,
+  whichProductText,
+  type ProductRow,
+} from './product-match';
 
 export type { BusinessMenuView, BusinessMenuCategory, BusinessMenuProduct } from './menu-view';
 export type {
@@ -202,7 +208,10 @@ export async function guideChangeImage(
 ): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
   const products = await loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300));
-  const { product: match, ambiguous } = pickProduct(products, productHint);
+  if (!products.length) return { text: NO_PRODUCTS_TEXT };
+  const { product: match, ambiguous } = productNameWords(productHint).length
+    ? pickProduct(products, productHint)
+    : { product: null, ambiguous: [] as ProductRow[] };
   if (ambiguous.length) {
     return {
       text: ambiguousProductText(shop.nombre, ambiguous),
@@ -233,7 +242,11 @@ export async function proposePrice(
 ): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
   const products = await loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300));
-  const { product: match, ambiguous } = pickProduct(products, opts.productHint);
+  if (!products.length) return { text: NO_PRODUCTS_TEXT };
+  const named = productNameWords(opts.productHint).length > 0;
+  const { product: match, ambiguous } = named
+    ? pickProduct(products, opts.productHint)
+    : { product: null, ambiguous: [] as ProductRow[] };
   if (ambiguous.length) {
     return {
       text: ambiguousProductText(shop.nombre, ambiguous),
@@ -241,8 +254,12 @@ export async function proposePrice(
     };
   }
   if (!match) {
+    const example = String(products[0]?.nombre || 'Pizza margarita');
     return {
-      text: `No encontré ese producto en *${shop.nombre}* 😅\n\nDime el nombre tal cual o escribe “ver menú”.`,
+      text: whichProductText(
+        `¿De cuál producto quieres cambiar el precio? 💵\n\nEscríbeme el nombre (y si ya sabes el precio nuevo, mejor: “${example} a 12”) o tócalo abajo.`,
+        opts.productHint,
+      ),
       productsSample: mapProductsSample(products),
     };
   }
@@ -283,7 +300,11 @@ export async function proposeAvailability(
 ): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
   const products = await loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300));
-  const { product: match, ambiguous } = pickProduct(products, opts.productHint);
+  if (!products.length) return { text: NO_PRODUCTS_TEXT };
+  const named = productNameWords(opts.productHint).length > 0;
+  const { product: match, ambiguous } = named
+    ? pickProduct(products, opts.productHint)
+    : { product: null, ambiguous: [] as ProductRow[] };
   if (ambiguous.length) {
     return {
       text: ambiguousProductText(shop.nombre, ambiguous),
@@ -292,7 +313,12 @@ export async function proposeAvailability(
   }
   if (!match) {
     return {
-      text: `No encontré ese producto en *${shop.nombre}* 🙈\n\nDime el nombre o toca uno abajo.`,
+      text: whichProductText(
+        opts.available === false
+          ? '¿De cuál producto? Lo marcamos como agotado ⏸️\n\nEscríbeme el nombre o tócalo abajo.'
+          : '¿De cuál producto? Lo dejamos disponible ✅\n\nEscríbeme el nombre o tócalo abajo.',
+        opts.productHint,
+      ),
       productsSample: mapProductsSample(products),
     };
   }
@@ -319,8 +345,18 @@ export async function proposeAvailability(
 export async function readHours(shop: BusinessShop): Promise<BusinessToolResult> {
   const raw = formatHoursForChat(shop.horarios);
   return {
-    text: `🕒 Horario de *${shop.nombre}*:\n${raw}\n\nSi quieres cambiarlo, dime algo como “Lun-Vie 10:00-22:00”.`,
+    text: `🕒 Horario de *${shop.nombre}*:\n${raw}\n\n¿Lo quieres cambiar? Dime el horario nuevo, por ejemplo “Lun-Vie 10:00-22:00”.`,
   };
+}
+
+/** "¿Se puede cambiar el horario?" — a request to change it, but without the new hours yet. */
+function asksToChangeWithoutHours(text: string): boolean {
+  const t = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (/\d/.test(t)) return false;
+  return !/\b(24 ?horas|todo el dia|cerrado|cerramos|no abrimos|no abro|mediodia|medianoche)\b/.test(t);
 }
 
 export async function proposeHours(
@@ -328,6 +364,13 @@ export async function proposeHours(
   shop: BusinessShop,
   hoursText: string,
 ): Promise<BusinessToolResult> {
+  if (asksToChangeWithoutHours(hoursText)) {
+    return {
+      text: `¡Claro que sí! 🕒 Ahora mismo *${shop.nombre}* tiene:\n${formatHoursForChat(
+        shop.horarios,
+      )}\n\n¿Cuál es el horario nuevo? Escríbelo así:\n• *Lun-Vie 10:00-22:00*\n• *Todos los días 11:00-23:00*\n• *Lun-Sáb 9:00-21:00, domingo cerrado*`,
+    };
+  }
   const parsed = parseBusinessHoursText(hoursText);
   if (parsed.ok === false) {
     return {

@@ -271,7 +271,16 @@ describe('ficha edit becomes one confirmation with every change', () => {
       description: 'x',
     });
     expect(res.proposal).toBeUndefined();
-    expect(res.text).toMatch(/No encontré ese producto/);
+    expect(res.text).toMatch(/No encontré “hamburguesa triple”/);
+    expect(res.text).toMatch(/De cuál producto/);
+  });
+
+  it('no product named → asks which one (not "not found") with tappable products', async () => {
+    const res = await proposeUpdateProduct('u1', owner, 'quiero cambiar la descripción de un producto', {});
+    expect(res.proposal).toBeUndefined();
+    expect(res.text).not.toMatch(/No encontré/);
+    expect(res.text).toMatch(/De cuál producto/);
+    expect(res.productsSample?.length).toBeGreaterThan(0);
   });
 
   it('nothing to change asks what to change instead of failing', async () => {

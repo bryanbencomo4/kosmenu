@@ -815,12 +815,20 @@ export function inferFollowUpIntent(
       prev,
     );
   if (askedWhich && t.length >= 2 && t.length <= 80 && !/^(no|cancel|ver menu|menu|ayuda)\b/.test(t)) {
+    // "Agua 1 Lt. a 2" → product + new price; the "1" inside the name is not a price.
+    const trailing = /(?:^|\s)(?:a|en|por)\s*\$?\s*(\d[\d.,]*)\s*(?:\$|usd|dolares?|bs)?\s*[.!]*$/i.exec(raw);
+    const priceInAnswer = trailing?.[1] ? parseLocaleNumber(trailing[1]) ?? undefined : undefined;
     for (const prior of [...priorUserTexts].reverse()) {
       const pi = parseBusinessIntent(prior);
-      if (pi.kind === 'propose_price') return { ...pi, productHint: raw };
+      if (pi.kind === 'propose_price') {
+        return { ...pi, productHint: raw, newPrice: pi.newPrice ?? priceInAnswer };
+      }
       if (pi.kind === 'propose_availability') return { ...pi, productHint: raw };
       if (pi.kind === 'change_image') return { kind: 'change_image', productHint: raw };
+      if (pi.kind === 'delete_product') return { kind: 'delete_product', productHint: raw };
+      if (pi.kind === 'update_product') return { ...pi, productHint: raw };
     }
+    if (/quieres editar/.test(prev)) return { kind: 'update_product', productHint: raw, raw };
   }
   return null;
 }

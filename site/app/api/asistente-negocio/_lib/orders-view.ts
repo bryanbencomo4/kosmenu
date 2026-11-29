@@ -181,6 +181,7 @@ export function formatHoursForChat(horarios: unknown): string {
         }
       }
       if (lines.some((l) => !l.includes('cerrado'))) return lines.join('\n');
+      if (!(typeof obj.note === 'string' && obj.note.trim())) return 'Sin horario cargado todavía.';
     }
     if (typeof obj.note === 'string' && obj.note.trim()) return obj.note.trim();
     const days = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
@@ -202,7 +203,7 @@ export function formatHoursForChat(horarios: unknown): string {
       .filter(([k]) => !['updatedVia', 'updatedAt', 'sourceText', 'timezone', 'days'].includes(k))
       .map(([k, v]) => `• ${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`)
       .slice(0, 12);
-    return compact.length ? compact.join('\n') : 'Sin horario legible todavía.';
+    return compact.length ? compact.join('\n') : 'Sin horario cargado todavía.';
   }
   return String(horarios);
 }

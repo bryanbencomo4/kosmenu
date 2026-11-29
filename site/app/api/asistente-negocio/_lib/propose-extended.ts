@@ -26,7 +26,13 @@ import {
   canManageStaff,
   denied,
 } from './permissions';
-import { resolveProductMatch } from './product-match';
+import {
+  NO_PRODUCTS_TEXT,
+  productChips,
+  productNameWords,
+  resolveProductMatch,
+  whichProductText,
+} from './product-match';
 import { foldText } from './intents';
 import {
   canTransitionOrderStatus,
@@ -198,16 +204,23 @@ export async function proposeDeleteProduct(
     )
     .replace(/\s+/g, ' ')
     .trim();
-  const match = resolveProductMatch(products || [], cleaned || productHint);
+  if (!products?.length) return { text: NO_PRODUCTS_TEXT };
+  const match = productNameWords(cleaned || productHint).length
+    ? resolveProductMatch(products, cleaned || productHint)
+    : ({ status: 'none' } as const);
   if (match.status === 'ambiguous') {
     return {
       text: `Varios productos parecidos 👀\n${match.candidates
         .map((p) => `• ${p.nombre}`)
         .join('\n')}\n\nEscribe el nombre exacto.`,
+      productsSample: productChips(match.candidates),
     };
   }
   if (match.status !== 'exact') {
-    return { text: `No encontré ese producto para eliminar 🙈` };
+    return {
+      text: whichProductText('¿De cuál producto? Lo quito del menú 🗑️\n\nEscríbeme el nombre o tócalo abajo.', cleaned || productHint),
+      productsSample: productChips(products),
+    };
   }
   const p = match.product;
   const proposal = makeProposal(
@@ -330,16 +343,23 @@ export async function proposeUpdateProduct(
     .eq('comercio_id', shop.comercioId)
     .order('nombre')
     .limit(Math.max(cfg.maxProductsSample, 300));
-  const match = resolveProductMatch(products || [], productHint);
+  if (!products?.length) return { text: NO_PRODUCTS_TEXT };
+  const match = productNameWords(productHint).length
+    ? resolveProductMatch(products, productHint)
+    : ({ status: 'none' } as const);
   if (match.status === 'ambiguous') {
     return {
       text: `Varios productos parecidos 👀\n${match.candidates
         .map((p) => `• ${p.nombre}`)
         .join('\n')}\n\nEscribe el nombre exacto.`,
+      productsSample: productChips(match.candidates),
     };
   }
   if (match.status !== 'exact') {
-    return { text: `No encontré ese producto para modificar 🙈\n\nDime el nombre tal cual.` };
+    return {
+      text: whichProductText('¿De cuál producto? Dime cuál quieres editar ✏️\n\nEscríbeme el nombre o tócalo abajo.', productHint),
+      productsSample: productChips(products),
+    };
   }
   const p = match.product;
   const moneda = shop.moneda ? ` ${shop.moneda}` : '';

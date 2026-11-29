@@ -181,6 +181,9 @@ function contextualPriority(
     }
     case 'propose_availability':
       return productChips(result?.productsSample, 'stock');
+    case 'delete_product':
+    case 'update_product':
+      return productChips(result?.productsSample, 'pick');
     case 'change_image':
       return productChips(result?.productsSample, 'photo');
     case 'read_hours':

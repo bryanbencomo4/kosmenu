@@ -51,6 +51,54 @@ function nameTokens(raw: string): string[] {
     .map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w));
 }
 
+/** Words that never name a dish: requests, questions and the action itself. */
+const GENERIC_WORDS = new Set([
+  'puedo', 'puede', 'podemo', 'podria', 'podrias', 'podes', 'posible', 'se', 'me', 'te', 'le', 'les',
+  'quisiera', 'necesito', 'deseo', 'gustaria', 'como', 'hago', 'hacer', 'hay', 'forma', 'manera', 'ayuda',
+  'ayudame', 'ayudas', 'favor', 'porfa', 'porfavor', 'hola', 'buenas', 'ok', 'si', 'no', 'o', 'ya', 'solo',
+  'tambien', 'cual', 'cuale', 'algun', 'alguno', 'alguna', 'uno', 'otro', 'otra', 'mis', 'todo', 'toda',
+  'esto', 'eso', 'aqui', 'hoy', 'dime', 'tengo', 'tiene', 'cosa', 'sera', 'seria', 'bien', 'menu', 'carta',
+  'producto', 'plato', 'item', 'articulo', 'precio', 'valor', 'costo', 'monto', 'nombre', 'descripcion',
+  'categoria', 'foto', 'imagen', 'imagene', 'descripcione', 'nuevo', 'nueva', 'disponible', 'agotado', 'agotada', 'oculto',
+  'poner', 'ponle', 'ponerle', 'pon', 'subir', 'sube', 'subele', 'subirle', 'bajar', 'baja', 'bajale', 'bajarle',
+]);
+const GENERIC_VERB = /^(cambi|modific|actualiz|edit|elimin|borr|quit|agot|activ|desactiv|ocult|habilit|deshabilit|marc|dej|renombr)/;
+
+/**
+ * Words of the message that could be (part of) a dish name. Empty means the person did not name a
+ * product at all ("¿puedo cambiar el precio?"), so the assistant must ask which one instead of
+ * reporting it as not found.
+ */
+export function productNameWords(raw?: string): string[] {
+  if (!raw) return [];
+  return nameTokens(extractProductHint(raw)).filter(
+    (w) => w.length >= 2 && !STOP.has(w) && !GENERIC_WORDS.has(w) && !GENERIC_VERB.test(w),
+  );
+}
+
+export const NO_PRODUCTS_TEXT =
+  'Todavía no tienes platos en tu menú 📋\n\nMándame una foto de tu carta o dime “quiero agregar un plato” y lo armamos aquí mismo.';
+
+/**
+ * When no product matched: if the person never named one, just ask which (it is not an error);
+ * if they named something that is not on the menu, say what was searched and ask again.
+ */
+export function whichProductText(question: string, hint?: string): string {
+  const words = productNameWords(hint);
+  if (!words.length) return question;
+  return `No encontré “${words.join(' ')}” en tu menú 🙈\n\n${question}`;
+}
+
+/** Tappable product chips for "which product?" questions. */
+export function productChips(products: ProductRow[], limit = 8) {
+  return products.slice(0, limit).map((p) => ({
+    id: String(p.id),
+    nombre: String(p.nombre || ''),
+    precio: p.precio,
+    disponible: typeof p.disponible === 'boolean' ? p.disponible : null,
+  }));
+}
+
 /** True when a and b differ by a single insertion/deletion/substitution. */
 function editDistance1(a: string, b: string): boolean {
   if (a === b) return true;

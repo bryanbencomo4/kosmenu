@@ -244,10 +244,19 @@ export function mapGeminiClassifyToTurn(
         const t = fold(userText || '');
         const closesShop = /\b(cerrar|cierro|cerremos|pausar|apagar)\b/.test(t) && /\b(local|negocio|pizzeria|restaurante|tienda|arepera|hamburgueseria|hoy)\b/.test(t);
         const opensShop = /\b(abrir|abro|abrimos|encender|activar)\b/.test(t) && /\b(local|negocio|pizzeria|restaurante|tienda|pedidos)\b/.test(t);
-        if (closesShop || raw.available === false) {
+        if (closesShop) return { intent: { kind: 'propose_en_linea', enLinea: false }, source: 'gemini' };
+        if (opensShop) return { intent: { kind: 'propose_en_linea', enLinea: true }, source: 'gemini' };
+        // "quiero poner agotado un plato": about a dish that was not named → ask which, never close the shop.
+        if (/\b(plato|platos|producto|productos|item|articulo|agotad[oa]s?|agotar|disponible)\b/.test(t)) {
+          return {
+            intent: { kind: 'propose_availability', available: raw.available !== false },
+            source: 'gemini',
+          };
+        }
+        if (raw.available === false) {
           return { intent: { kind: 'propose_en_linea', enLinea: false }, source: 'gemini' };
         }
-        if (opensShop || raw.available === true) {
+        if (raw.available === true) {
           return { intent: { kind: 'propose_en_linea', enLinea: true }, source: 'gemini' };
         }
         return null;
@@ -543,6 +552,9 @@ function buildSystemPrompt(
     '- FICHA DEL PRODUCTO (igual que el panel) → update_product. Puede llevar varios campos a la vez: nameHint (nombre nuevo), descripcion (texto nuevo), categoria (nombre de la categoría destino), precioTachado (precio de comparación / "precio tachado"), available (true/false). productHint = el producto a editar. Ejemplos: "cambia la descripción de la torta a con chocolate belga" → update_product {productHint:"torta", descripcion:"con chocolate belga"}; "mueve la torta a la categoría Postres" → update_product {productHint:"torta", categoria:"Postres"}.',
     '- Si el usuario pide cambiar el precio Y otra cosa del mismo producto, usa update_product con esos campos y deja el precio fuera (o usa propose_price si es solo precio).',
     '- Usa los nombres EXACTOS de productos y categorías del contexto del negocio cuando se refiera a ellos (productHint / categoria). Si el nombre no aparece en el contexto, pon lo que dijo el usuario tal cual.',
+    '- Si pide cambiar/agotar/eliminar/editar un producto SIN decir cuál ("¿puedo cambiar el precio?", "quiero cambiar el precio de un producto", "quiero poner agotado un plato", "quiero eliminar un producto"), usa ese intent (propose_price, propose_availability, delete_product, update_product) y OMITE productHint: el sistema le pregunta cuál. Nunca pongas en productHint palabras genéricas ("producto", "plato", "precio"). Agotar un plato NUNCA es cerrar el negocio.',
+    '- Eliminar / borrar / quitar un producto del menú → delete_product (no update_product).',
+    '- Si pregunta si puede cambiar el horario o pide cambiarlo sin decir las horas, usa propose_hours SIN hoursText (el sistema le muestra el actual y le pide el nuevo).',
     '- NUNCA inventes números: newPrice, precioTachado y value solo si el número aparece literalmente en el mensaje del usuario. Si no hay número, omítelo.',
     '- Opinión o sugerencia sobre un precio SIN orden explícita ("creo que deberían bajar…", "si la ponen a 1$ venden más", "te lo juro") → chat (no propose_price). propose_price SOLO con instrucción clara: "ponla a 8", "cámbiale el precio a 10", "quiero que bajes la margarita a 8 dólares".',
     '- chat: saludos, opiniones o preguntas triviales; reply corto y cálido. NO digas "hablar con un humano" si puedes ayudar.',
