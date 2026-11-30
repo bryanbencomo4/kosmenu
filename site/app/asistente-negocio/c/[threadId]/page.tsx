@@ -17,10 +17,8 @@ export const metadata: Metadata = {
 };
 
 type PageProps = {
-  params: Promise<{ threadId: string }> | { threadId: string };
-  searchParams?:
-    | Promise<Record<string, string | string[] | undefined>>
-    | Record<string, string | string[] | undefined>;
+  params: Promise<{ threadId: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 function firstParam(value: string | string[] | undefined): string | null {
