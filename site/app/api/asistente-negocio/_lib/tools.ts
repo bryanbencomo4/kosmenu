@@ -29,6 +29,8 @@ import {
   type BusinessOrdersView,
 } from './orders-view';
 import { applyExtendedOp } from './apply-extended';
+import { BUSINESS_LOGO_TARGET, wantsBusinessLogo } from './intents';
+import { canManageSettings, denied } from './permissions';
 import {
   NO_PRODUCTS_TEXT,
   productNameWords,
@@ -206,10 +208,26 @@ export async function listCategories(shop: BusinessShop): Promise<BusinessToolRe
 }
 
 /** Guide photo change in-chat (confirm path lands later; pick product first). */
+/** Photo picker for the business logo (same card as a dish photo, different target). */
+export async function guideBusinessLogo(shop: BusinessShop): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) return { text: denied('cambiar el logo', shop) };
+  const { data } = await getServiceSupabaseClient()
+    .from('comercios')
+    .select('logo_url')
+    .eq('id', shop.comercioId)
+    .maybeSingle();
+  const current = data?.logo_url ? String(data.logo_url) : null;
+  return {
+    text: `Vamos con el *logo* de ${shop.nombre} 🖼️\n\nElige la imagen en la tarjeta de abajo (galería o cámara) y te la dejo lista para confirmar.`,
+    awaitPhoto: { productId: BUSINESS_LOGO_TARGET, productName: `Logo de ${shop.nombre}`, imageUrl: current },
+  };
+}
+
 export async function guideChangeImage(
   shop: BusinessShop,
   productHint?: string,
 ): Promise<BusinessToolResult> {
+  if (productHint && wantsBusinessLogo(productHint)) return guideBusinessLogo(shop);
   const cfg = getBusinessAssistantRuntimeConfig();
   const products = await loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300));
   if (!products.length) return { text: NO_PRODUCTS_TEXT };

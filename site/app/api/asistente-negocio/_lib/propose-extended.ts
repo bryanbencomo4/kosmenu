@@ -32,8 +32,9 @@ import {
   productNameWords,
   resolveProductMatch,
   whichProductText,
+  type ProductRow,
 } from './product-match';
-import { foldText } from './intents';
+import { BUSINESS_LOGO_TARGET, foldText } from './intents';
 import {
   canTransitionOrderStatus,
   normalizeOrderStatus,
@@ -322,6 +323,26 @@ export type ProductEditHint = {
   available?: boolean;
 };
 
+/**
+ * A list of dishes ("A, B y C"): every part must match exactly one product, else null (the caller
+ * falls back to asking which product). Distinct products only, at most 20.
+ */
+function resolveProductList<T extends ProductRow>(products: T[], hint: string): T[] | null {
+  const parts = hint
+    .split(/\s*,\s*|\s+y\s+|\s+e\s+/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length < 2 || parts.length > 20) return null;
+  const out: T[] = [];
+  for (const part of parts) {
+    const m = resolveProductMatch(products, part);
+    if (m.status !== 'exact') return null;
+    const prod = m.product as unknown as T;
+    if (!out.some((x) => String(x.id) === String(prod.id))) out.push(prod);
+  }
+  return out.length >= 2 ? out : null;
+}
+
 function clipText(s: string, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 }
@@ -347,7 +368,11 @@ export async function proposeUpdateProduct(
   const match = productNameWords(productHint).length
     ? resolveProductMatch(products, productHint)
     : ({ status: 'none' } as const);
-  if (match.status === 'ambiguous') {
+  // "mueve A, B y C a Boxes": a list of dishes, each of which must match exactly one product.
+  const wholeNameIsOneDish =
+    match.status === 'exact' && foldText(String(match.product.nombre)) === foldText(productHint);
+  const bulk = hint?.category && !wholeNameIsOneDish ? resolveProductList(products, productHint) : null;
+  if (!bulk && match.status === 'ambiguous') {
     return {
       text: `Varios productos parecidos 👀\n${match.candidates
         .map((p) => `• ${p.nombre}`)
@@ -355,13 +380,13 @@ export async function proposeUpdateProduct(
       productsSample: productChips(match.candidates),
     };
   }
-  if (match.status !== 'exact') {
+  if (!bulk && match.status !== 'exact') {
     return {
       text: whichProductText('¿De cuál producto? Dime cuál quieres editar ✏️\n\nEscríbeme el nombre o tócalo abajo.', productHint),
       productsSample: productChips(products),
     };
   }
-  const p = match.product;
+  const p = bulk ? bulk[0]! : (match as Extract<typeof match, { status: 'exact' }>).product;
   const moneda = shop.moneda ? ` ${shop.moneda}` : '';
 
   const newName = (hint?.newName || pair.to || '').trim();
@@ -398,7 +423,7 @@ export async function proposeUpdateProduct(
     if (hits.length === 0) {
       const names = categories.map((c) => c.nombre).join(', ') || '—';
       return {
-        text: `No encontré la categoría *${categoryWanted}* 📂\n\nTus categorías son: ${names}.`,
+        text: `No encontré la categoría *${categoryWanted}* 📂\n\nTus categorías son: ${names}.\n\nSi es nueva, primero dime “crea la categoría ${categoryWanted}” y luego los movemos.`,
       };
     }
     if (hits.length > 1) {
@@ -407,6 +432,28 @@ export async function proposeUpdateProduct(
       };
     }
     targetCategory = hits[0]!;
+  }
+
+  if (bulk) {
+    if (!targetCategory) return { text: `¿A qué categoría los movemos? 📂` };
+    const moving = bulk.filter((x) => String(x.categoria_id ?? '') !== targetCategory!.id);
+    if (!moving.length) return { text: `Todos esos ya están en *${targetCategory.nombre}* 👌` };
+    const names = moving.map((x) => String(x.nombre));
+    const proposal = makeProposal(
+      userId,
+      shop,
+      'update_product',
+      {
+        productIds: moving.map((x) => String(x.id)),
+        productName: names.join(', '),
+        categoriaId: targetCategory.id,
+      },
+      `Mover ${names.join(', ')} → ${targetCategory.nombre}`,
+    );
+    return {
+      text: `¿Movemos ${moving.length} productos a *${targetCategory.nombre}*? 📂\n\n${names.map((n) => `• ${n}`).join('\n')}\n\nConfirma y los actualizo.`,
+      proposal,
+    };
   }
 
   const data: Record<string, unknown> = {
@@ -1317,6 +1364,7 @@ export async function proposeProductImage(
   imageUrl: string,
   productId?: string,
 ): Promise<BusinessToolResult> {
+  if (productId === BUSINESS_LOGO_TARGET) return proposeBusinessLogo(userId, shop, imageUrl);
   if (!canManageCatalog(shop)) return { text: denied('cambiar fotos', shop) };
   if (!imageUrl.startsWith('http')) {
     return { text: `Primero elige o toma la foto 🖼️` };
@@ -1369,6 +1417,27 @@ export async function proposeProductImage(
   );
   return {
     text: `¿Usamos esta foto para *${match.product.nombre}*? 🖼️\n\nConfirma para reemplazarla.`,
+    proposal,
+  };
+}
+
+/** The picture was uploaded for the business itself (its logo), not for a dish. */
+export async function proposeBusinessLogo(
+  userId: string,
+  shop: BusinessShop,
+  imageUrl: string,
+): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) return { text: denied('cambiar el logo', shop) };
+  if (!imageUrl.startsWith('http')) return { text: `Primero elige o toma la imagen del logo 🖼️` };
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'update_business_profile',
+    { logoUrl: imageUrl },
+    `Cambiar el logo de ${shop.nombre}`,
+  );
+  return {
+    text: `¿Usamos esta imagen como logo de *${shop.nombre}*? 🖼️\n\nConfirma para guardarla.`,
     proposal,
   };
 }

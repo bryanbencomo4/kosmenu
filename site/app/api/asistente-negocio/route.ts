@@ -34,6 +34,7 @@ import {
   parseBusinessIntent,
   inferFollowUpIntent,
   parseBusinessIntents,
+  wantsBusinessLogo,
   type BusinessIntent,
 } from './_lib/intents';
 import { describeFx, rateCurrencies } from './_lib/fx';
@@ -69,6 +70,7 @@ import {
 } from './_lib/propose-extended';
 import {
   applyConfirm,
+  guideBusinessLogo,
   guideChangeImage,
   listMenu,
   listCategories,
@@ -270,6 +272,9 @@ async function executeBusinessIntent(params: {
         intent.productId,
       );
     case 'update_profile':
+      if (!intent.nombre && !intent.descripcionVisual && !intent.whatsapp && wantsBusinessLogo(userText)) {
+        return guideBusinessLogo(shop);
+      }
       return proposeUpdateProfile(userId, shop, {
         nombre: intent.nombre,
         descripcionVisual: intent.descripcionVisual,

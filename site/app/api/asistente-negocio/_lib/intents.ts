@@ -163,6 +163,14 @@ export function foldText(s: string) {
     .trim();
 }
 
+/** Photo target id the chat uses when the picture is the business logo, not a dish. */
+export const BUSINESS_LOGO_TARGET = '__business_logo__';
+
+/** "cambiar el logo de mi negocio", "foto de perfil": the picture is for the business itself. */
+export function wantsBusinessLogo(text: string): boolean {
+  return /\b(logo|logotipo|foto de perfil|imagen de perfil|avatar)\b/.test(foldText(text));
+}
+
 function parsePrice(text: string): number | undefined {
   const m = text.match(
     /(?:a|por|precio(?:\s+a)?|dejar(?:lo)?(?:\s+en)?|poner(?:lo)?(?:\s+en)?|cuesta|vale|=)\s*\$?\s*(\d[\d.,]*\d|\d)/i,

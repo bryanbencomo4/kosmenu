@@ -169,6 +169,29 @@ export async function applyExtendedOp(params: {
     };
   }
 
+  if (op === 'update_product' && Array.isArray(data.productIds)) {
+    // Several dishes moved to one category at once (only the category is ever touched here).
+    const ids = [...new Set(data.productIds.map(String).filter(Boolean))].slice(0, 40);
+    const categoriaId = String(data.categoriaId || '');
+    if (!ids.length || !categoriaId) throw new Error('product_id_missing');
+    const { data: cat } = await sb
+      .from('categorias')
+      .select('id,nombre')
+      .eq('id', categoriaId)
+      .eq('comercio_id', cid)
+      .maybeSingle();
+    if (!cat) throw new Error('category_not_found');
+    const { data: moved, error } = await sb
+      .from('productos')
+      .update({ categoria_id: categoriaId })
+      .in('id', ids)
+      .eq('comercio_id', cid)
+      .select('id');
+    if (error) throw new Error(error.message);
+    if (!moved?.length) throw new Error('product_not_found');
+    return { text: `¡Listo! ✅ Moví ${moved.length} productos a *${cat.nombre}* 📂` };
+  }
+
   if (op === 'update_product') {
     const productId = String(data.productId || '');
     if (!productId) throw new Error('product_id_missing');
@@ -857,6 +880,9 @@ export async function applyExtendedOp(params: {
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!updated) throw new Error('comercio_not_found');
+    if (Object.keys(patch).length === 1 && 'logo_url' in patch) {
+      return { text: `Logo actualizado ✅ *${updated.nombre}* 🖼️ Ya aparece en tu menú.` };
+    }
     return { text: `Perfil actualizado ✅ *${updated.nombre}*` };
   }
 
