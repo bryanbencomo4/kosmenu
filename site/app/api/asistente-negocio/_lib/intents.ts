@@ -63,6 +63,7 @@ export type BusinessIntent =
   | { kind: 'set_product_options'; raw?: string }
   | { kind: 'set_featured'; raw?: string; clear?: boolean }
   | { kind: 'set_upsell'; enabled?: boolean }
+  | { kind: 'payment_examples' }
   | { kind: 'set_product_image'; productHint?: string; imageUrl?: string; productId?: string }
   | { kind: 'update_profile'; nombre?: string; descripcionVisual?: string; whatsapp?: string }
   | {
@@ -100,6 +101,7 @@ const WRITE_KINDS = new Set([
   'set_product_options',
   'set_featured',
   'set_upsell',
+  'payment_examples',
   'set_product_image',
   'update_profile',
   'currency',
@@ -337,6 +339,14 @@ export function parseBusinessIntent(
   }
 
   // Payments
+  if (
+    /\b(metodos?|formas?)\s+de\s+pago\b/.test(t) &&
+    /\b(ejemplos?|demo|de prueba|de muestra)\b/.test(t) &&
+    // A named method ("un Zelle de prueba") is still a single real method.
+    !/\b(zelle|pago\s*movil|efectivo|transferencia|binance|paypal|zinli)\b/.test(t)
+  ) {
+    return { kind: 'payment_examples' };
+  }
   if (/\b(metodos? de pago|métodos? de pago)\b/.test(t) && !/\b(agrega|añade|crea|quitar|elimina)\b/.test(t)) {
     return { kind: 'list_payments' };
   }

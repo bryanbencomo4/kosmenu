@@ -851,6 +851,110 @@ export async function proposeUpsertPayment(
   };
 }
 
+/**
+ * Example payment methods for USD and Bs (demo / first setup). Every row that carries account
+ * data is built from obviously fake values AND a visible note, so a customer can never send
+ * money to a real person by following an example. Nothing already configured is touched: only
+ * example rows whose `tipo` is not there yet are added (same sync path as the panel).
+ */
+export const PAYMENT_EXAMPLE_NOTE = 'Datos de ejemplo: el negocio los reemplaza por los reales.';
+
+export function buildPaymentExampleRows(): Array<Record<string, unknown>> {
+  const note = { type: 'nota', label: 'Nota', value: PAYMENT_EXAMPLE_NOTE };
+  return [
+    {
+      nombre: 'Efectivo',
+      tipo: 'efectivo__usd',
+      descripcion: 'Paga en efectivo (dólares) al recibir o retirar tu pedido.',
+      detalles: null,
+    },
+    {
+      nombre: 'Pago digital: Zelle',
+      tipo: 'transferencia__usd__1',
+      descripcion: 'Cuenta de pago digital',
+      detalles: JSON.stringify({
+        name: 'Zelle',
+        fields: [
+          { type: 'correo', label: 'Correo', value: 'ejemplo@correo.com' },
+          { type: 'texto', label: 'Titular', value: 'Nombre del titular' },
+          note,
+        ],
+      }),
+    },
+    {
+      nombre: 'Efectivo',
+      tipo: 'efectivo__ves',
+      descripcion: 'Paga en efectivo (bolívares) al recibir o retirar tu pedido.',
+      detalles: null,
+    },
+    {
+      nombre: 'Pago digital: Pago móvil',
+      tipo: 'transferencia__ves__1',
+      descripcion: 'Cuenta de pago digital',
+      detalles: JSON.stringify({
+        name: 'Pago móvil',
+        fields: [
+          { type: 'texto', label: 'Banco', value: 'Banco de ejemplo (0000)' },
+          { type: 'telefono', label: 'Teléfono', value: '0400-0000000' },
+          { type: 'texto', label: 'Cédula o RIF', value: 'V-00000000' },
+          note,
+        ],
+      }),
+    },
+  ];
+}
+
+export async function proposePaymentExamples(
+  userId: string,
+  shop: BusinessShop,
+): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) return { text: denied('gestionar pagos', shop) };
+  const sb = getServiceSupabaseClient();
+  const { data: existing } = await sb
+    .from('metodos_pago')
+    .select('id,tipo,nombre,descripcion,detalles')
+    .eq('comercio_id', shop.comercioId)
+    .limit(60);
+
+  const isManaged = (tipo: unknown) => {
+    const tip = String(tipo || '').toLowerCase();
+    return tip.startsWith('efectivo__') || tip.startsWith('transferencia__');
+  };
+  const have = new Set((existing || []).map((m) => String(m.tipo || '').toLowerCase()));
+  const toAdd = buildPaymentExampleRows().filter((row) => !have.has(String(row.tipo)));
+  if (!toAdd.length) {
+    return { text: `*${shop.nombre}* ya tiene métodos de pago en USD y Bs 💳\n\nEscribe *métodos de pago* para verlos.` };
+  }
+
+  // Keep every managed method already there, then add the missing examples.
+  const rows: Array<Record<string, unknown>> = (existing || [])
+    .filter((m) => isManaged(m.tipo))
+    .map((m) => ({ nombre: m.nombre, tipo: m.tipo, descripcion: m.descripcion, detalles: m.detalles }));
+  rows.push(...toAdd);
+
+  const label = (row: Record<string, unknown>) => {
+    const cur = String(row.tipo).includes('__ves') ? 'Bs' : 'USD';
+    return `• *${String(row.nombre).replace(/^Pago digital: /, '')}* (${cur})`;
+  };
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'sync_payment_methods',
+    { rows },
+    `Agregar ${toAdd.length} métodos de pago de ejemplo (USD y Bs)`,
+  );
+  return {
+    text: [
+      `¿Agregamos estos métodos de pago de *ejemplo* en *${shop.nombre}*? 💳`,
+      '',
+      ...toAdd.map(label),
+      '',
+      '⚠️ Los datos (correo, teléfono, cédula) son *ficticios* y llevan una nota visible de “datos de ejemplo”. Reemplázalos por los reales antes de cobrar.',
+    ].join('\n'),
+    proposal,
+  };
+}
+
 export async function proposeDeletePayment(
   userId: string,
   shop: BusinessShop,

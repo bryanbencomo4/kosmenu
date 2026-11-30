@@ -66,6 +66,7 @@ import {
   proposeUpdateProfile,
   proposeUpsellBadge,
   proposeUpsellSetup,
+  proposePaymentExamples,
   proposeUpsertPayment,
   readDeliveryConfig,
 } from './_lib/propose-extended';
@@ -225,6 +226,8 @@ async function executeBusinessIntent(params: {
       return listPaymentMethods(shop);
     case 'upsert_payment':
       return proposeUpsertPayment(userId, shop, intent.raw || userText);
+    case 'payment_examples':
+      return proposePaymentExamples(userId, shop);
     case 'delete_payment':
       return proposeDeletePayment(userId, shop, intent.raw || userText);
     case 'read_delivery':
