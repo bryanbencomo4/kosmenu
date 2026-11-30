@@ -1309,14 +1309,16 @@ export function BusinessAssistantView(props: {
   }
 
   const showSidebarShell = !needsAuth && !showAuthCard;
-  const headerIconBtn =
-    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)]';
   const goToPanelHome = () => {
     if (isEmbedded()) {
       postToParent({ type: 'elmenuxfa:navigate', target: 'home' });
       return;
     }
     window.location.href = BUSINESS_ASSISTANT_APP_HOME;
+  };
+  const openMenuInChat = () => {
+    setThreadsOpen(false);
+    void sendText('ver mi menú');
   };
 
   return (
@@ -1328,10 +1330,10 @@ export function BusinessAssistantView(props: {
       onPointerDownCapture={unlockAudio}
     >
       <div className="flex h-full w-full flex-row overflow-hidden bg-[var(--chat-bg)]">
-        {/* Desktop modern WhatsApp–style persistent Chats sidebar */}
+        {/* Desktop modern WhatsApp–style left rail + Chats sidebar */}
         {showSidebarShell && desktopSidebarOpen ? (
           <div
-            className="hidden h-full w-[350px] shrink-0 border-r md:flex lg:w-[390px]"
+            className="hidden h-full w-[400px] shrink-0 border-r md:flex lg:w-[440px]"
             style={{ borderColor: 'var(--chat-header-border)' }}
             data-testid="business-threads-sidebar"
           >
@@ -1344,6 +1346,9 @@ export function BusinessAssistantView(props: {
               onOpen={(id) => openThread(id)}
               onDelete={removeThread}
               onNew={startNewConversation}
+              onBackToPanel={goToPanelHome}
+              onOpenMenuInChat={openMenuInChat}
+              onToggleTheme={toggleTheme}
             />
           </div>
         ) : null}
@@ -1374,7 +1379,7 @@ export function BusinessAssistantView(props: {
                 <button
                   type="button"
                   onClick={() => setDesktopSidebarOpen((v) => !v)}
-                  className={`${headerIconBtn} hidden md:inline-flex`}
+                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)] md:inline-flex"
                   aria-label={desktopSidebarOpen ? 'Ocultar lista de chats' : 'Mostrar lista de chats'}
                   title={desktopSidebarOpen ? 'Ocultar chats' : 'Mostrar chats'}
                   data-testid="business-sidebar-toggle"
@@ -1711,6 +1716,8 @@ export function BusinessAssistantView(props: {
             onDelete={removeThread}
             onNew={startNewConversation}
             onBackToPanel={goToPanelHome}
+            onOpenMenuInChat={openMenuInChat}
+            onToggleTheme={toggleTheme}
           />
         </div>
       ) : null}
