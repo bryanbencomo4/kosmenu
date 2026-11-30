@@ -260,12 +260,21 @@ describe('registering a new menu (same account or independent)', () => {
     expect(withWeb).toBeGreaterThan(1);
   });
 
-  it('independent: only the plain registration link, no handoff tied to this number', async () => {
+  it('independent: the assistant is offered as a plain link (no handoff tied to this number), plus the register link', async () => {
     const t = await talk(MERCHANT, ['hola', '6', '2']);
     expect(t[2]!.tools).not.toContain('handoff_business');
+    expect(t[2]!.body).toMatch(/Hazlo con el asistente del negocio aquí: https:\/\/app\.elmenuxfa\.com\/asistente/);
     expect(t[2]!.body).toMatch(/app\.elmenuxfa\.com\/\?tab=register/);
     expect(t[2]!.body).toMatch(/otro correo/);
     expect(t[2]!.body).not.toMatch(/asistente\?h=/);
+    expect(numbered(t[2]!.body)[0]).toMatch(/asistente del negocio/);
+    expect(numbered(t[2]!.body)).toContain('Hablar con una persona 🙋');
+  });
+
+  it('independent: "sí" resends the plain assistant link without claiming it carries the request context', async () => {
+    const t = await talk(MERCHANT, ['hola', '6', '2', 'sí']);
+    expect(t[3]!.body).toMatch(/Aquí lo tienes de nuevo: https:\/\/app\.elmenuxfa\.com\/asistente/);
+    expect(t[3]!.body).not.toMatch(/ya tiene el contexto/);
   });
 
   it('in words, without the menu', async () => {

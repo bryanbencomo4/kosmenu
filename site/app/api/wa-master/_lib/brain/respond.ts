@@ -1770,18 +1770,33 @@ async function newMenuFlow(c: Ctx, kind: NewMenuTurn): Promise<BrainResult> {
 
   if (kind === 'independent') {
     const links = officialProspectLinks(c.config);
+    // The web assistant creates the account, the business and the menu inside its chat. It is a plain
+    // link (no handoff code): the new business is not tied to this number or to this account.
+    const assistant = c.config.businessAssistantUrl || links.panel;
     return reply(
       c,
       'register',
       [
         P(
           '🆕 Para un negocio independiente (otro número, otra cuenta o el menú de otra persona) el proceso es el mismo de la web:',
-          `Regístralo aquí: ${links.register}`,
+          `Hazlo con el asistente del negocio aquí: ${assistant}`,
+          `O regístrate directo: ${links.register}`,
           'Crea la cuenta con *otro correo*; el WhatsApp para pedidos es el del nuevo negocio y no queda ligado a lo que ya tienes. Ahí mismo te voy pidiendo cada dato y armamos el menú con fotos o texto.',
           'Por seguridad, desde este chat no creo negocios. Si prefieres que te acompañe una persona, escribe *asesor*.',
         ),
       ],
-      { quick: [NEW_MENU_SAME, ADVISOR_OPTION], skipCompose: true, memoryPatch: { activeService: 'commercial' } },
+      {
+        quick: [
+          { label: 'Hacerlo con el asistente del negocio 🤖', say: 'sí' },
+          NEW_MENU_SAME,
+          ADVISOR_OPTION,
+        ],
+        skipCompose: true,
+        memoryPatch: {
+          activeService: 'commercial',
+          brainPending: { kind: 'offer', topic: 'register', url: assistant, panelHint: 'crea tu cuenta con otro correo en el asistente del negocio', atMs: c.nowMs },
+        },
+      },
     );
   }
 
@@ -5270,7 +5285,12 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
   if (pending) {
     if (pending.kind === 'offer') {
       if (AFFIRM.test(t) && t.length < 40 && pending.url) {
-        return reply(c, 'merchant_ops', [`Aquí lo tienes de nuevo: ${pending.url}\n\nInicia sesión ahí y continúa; ya tiene el contexto de tu solicitud.`], {
+        const withContext = pending.url.includes('?h=');
+        return reply(c, 'merchant_ops', [
+          withContext
+            ? `Aquí lo tienes de nuevo: ${pending.url}\n\nInicia sesión ahí y continúa; ya tiene el contexto de tu solicitud.`
+            : `Aquí lo tienes de nuevo: ${pending.url}\n\nAhí puedes entrar con tu cuenta o crear una nueva con otro correo.`,
+        ], {
           memoryPatch: { brainPending: null },
         });
       }
