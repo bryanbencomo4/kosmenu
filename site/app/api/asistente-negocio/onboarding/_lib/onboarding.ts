@@ -107,6 +107,133 @@ export function menuAiFailureText(status: number, data: Record<string, unknown> 
   return 'No pude leer tu carta esta vez 😅 Prueba con otra foto (bien iluminada y de frente) o escribe tus platos con sus precios.';
 }
 
+/* ------------------------------------------------------------------------------------------- *
+ * Several photos → one tidy menu.
+ * The AI function reads ONE file per call and always inserts its own categories, so N photos
+ * leave N copies of "Rolls". After each photo the chat tidies what that photo just created:
+ * same-named categories are merged into the first one, repeated dishes are dropped, empty
+ * categories are removed and the new ones are ordered after the existing ones.
+ * ------------------------------------------------------------------------------------------- */
+
+export type ConsolidateCategory = { id: string; nombre: string; orden: number | null; creado_por_ia: boolean | null };
+export type ConsolidateProduct = {
+  id: string;
+  categoria_id: string | null;
+  nombre: string;
+  precio: number | null;
+  creado_por_ia: boolean | null;
+};
+
+export type ConsolidationPlan = {
+  /** Dishes to move into the category that already existed under the same name. */
+  moves: Array<{ productIds: string[]; toCategoryId: string }>;
+  deleteProductIds: string[];
+  deleteCategoryIds: string[];
+  /** New order for categories adopted into the batch. */
+  orden: Array<{ categoryId: string; orden: number }>;
+  /** Categories created by the batch so far (including this photo's). */
+  batchIds: string[];
+  batchCategoryCount: number;
+  batchProductCount: number;
+};
+
+export function foldMenuName(s: string): string {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * @param knownIds category ids that existed BEFORE this photo was read (anything else AI-made is new)
+ * @param batchIds categories already adopted from earlier photos of this same batch
+ */
+export function planMenuConsolidation(input: {
+  categories: ConsolidateCategory[];
+  products: ConsolidateProduct[];
+  knownIds: string[];
+  batchIds: string[];
+}): ConsolidationPlan {
+  const known = new Set(input.knownIds);
+  const byId = new Map(input.categories.map((c) => [c.id, c]));
+  const productsOf = (categoryId: string) => input.products.filter((p) => p.categoria_id === categoryId);
+
+  const batch = new Map<string, ConsolidateCategory>(); // folded name → category
+  const batchIds: string[] = [];
+  for (const id of input.batchIds) {
+    const c = byId.get(id);
+    if (!c) continue;
+    batchIds.push(id);
+    const key = foldMenuName(c.nombre) || 'categoria';
+    if (!batch.has(key)) batch.set(key, c);
+  }
+
+  const fresh = input.categories
+    .filter((c) => !known.has(c.id) && c.creado_por_ia === true)
+    .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.nombre.localeCompare(b.nombre));
+
+  let maxOrden = input.categories
+    .filter((c) => known.has(c.id) || batch.has(foldMenuName(c.nombre) || 'categoria'))
+    .reduce((m, c) => Math.max(m, c.orden ?? 0), -1);
+
+  const plan: ConsolidationPlan = {
+    moves: [],
+    deleteProductIds: [],
+    deleteCategoryIds: [],
+    orden: [],
+    batchIds,
+    batchCategoryCount: 0,
+    batchProductCount: 0,
+  };
+  const touched = new Map<string, ConsolidateProduct[]>(); // category id → dishes after the plan
+
+  for (const cat of fresh) {
+    const own = productsOf(cat.id);
+    if (own.length === 0) {
+      plan.deleteCategoryIds.push(cat.id);
+      continue;
+    }
+    const key = foldMenuName(cat.nombre) || 'categoria';
+    const target = batch.get(key);
+    if (target) {
+      plan.moves.push({ productIds: own.map((p) => p.id), toCategoryId: target.id });
+      plan.deleteCategoryIds.push(cat.id);
+      touched.set(target.id, [...(touched.get(target.id) ?? productsOf(target.id)), ...own]);
+    } else {
+      batch.set(key, cat);
+      plan.batchIds.push(cat.id);
+      maxOrden += 1;
+      plan.orden.push({ categoryId: cat.id, orden: maxOrden });
+      touched.set(cat.id, own);
+    }
+  }
+
+  // The same dish read from two photos (same name and price) is kept once.
+  for (const [, dishes] of touched) {
+    const seen = new Set<string>();
+    for (const p of dishes) {
+      const k = `${foldMenuName(p.nombre)}|${Number(p.precio ?? 0)}`;
+      if (seen.has(k) && p.creado_por_ia === true) plan.deleteProductIds.push(p.id);
+      else seen.add(k);
+    }
+  }
+
+  const dropped = new Set(plan.deleteProductIds);
+  const movedAway = new Set(plan.moves.flatMap((m) => m.productIds));
+  for (const id of plan.batchIds) {
+    const own = productsOf(id).filter((p) => !dropped.has(p.id) && !movedAway.has(p.id));
+    const incoming = plan.moves
+      .filter((m) => m.toCategoryId === id)
+      .flatMap((m) => m.productIds)
+      .filter((pid) => !dropped.has(pid));
+    plan.batchCategoryCount += 1;
+    plan.batchProductCount += own.length + incoming.length;
+  }
+  return plan;
+}
+
 export type MenuAiOutcome =
   | { ok: true; createdCategories: number; createdProducts: number; catalogName: string }
   | { ok: false; text: string };

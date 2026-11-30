@@ -251,7 +251,7 @@ describe('POST /api/asistente-negocio/onboarding', () => {
     db.catalogos.push({ comercio_id: 'shop-9', nombre: 'Carta' });
     const { POST } = await import('../app/api/asistente-negocio/onboarding/route');
     const res = await POST(post({ action: 'menu_prepare', comercioId: 'shop-9' }));
-    expect(await res.json()).toEqual({ ok: true, catalogName: 'Carta' });
+    expect(await res.json()).toEqual({ ok: true, catalogName: 'Carta', categoryIds: [] });
   });
 
   it('uploads the menu photo to menu-scans under the shop folder', async () => {
@@ -435,7 +435,9 @@ describe('onboarding cards (WhatsApp style, in the chat)', () => {
       }),
     );
     expect(html).toContain('Paso 3 de 4');
-    expect(html).toContain('Foto de la carta');
+    expect(html).toContain('Fotos de la carta');
+    expect(html).toContain('Galería (varias)');
+    expect(html).toContain('multiple');
     expect(html).toContain('Escribir platos');
     expect(html).toContain('capture="environment"');
   });
@@ -449,8 +451,10 @@ describe('onboarding cards (WhatsApp style, in the chat)', () => {
         result: { createdCategories: 2, createdProducts: 5, catalogName: 'Menu principal' },
         onSeeMenu: () => {},
         onAddProduct: () => {},
+        onActivatePlan: () => {},
       }),
     );
+    expect(html).toContain('Activar mi plan aquí');
     expect(html).toContain('Paso 4 de 4');
     expect(html).toContain('/v/arepera-luna');
     expect(html).toContain('5 productos');

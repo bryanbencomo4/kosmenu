@@ -10,6 +10,8 @@ export const ONBOARDING_STEPS = ['Tu cuenta', 'Tu negocio', 'Tu menú', '¡Listo
  */
 export function OnboardingCard(props: {
   step: 1 | 2 | 3 | 4;
+  /** Overrides the step name (e.g. "Activa tu plan" for the payment card). */
+  stepLabel?: string;
   icon: string;
   title: string;
   subtitle?: string;
@@ -30,7 +32,7 @@ export function OnboardingCard(props: {
         ))}
       </div>
       <p className="px-3 pt-1.5 text-[11.5px] font-medium uppercase tracking-wide text-[var(--chat-send)]">
-        Paso {props.step} de {ONBOARDING_STEPS.length} · {ONBOARDING_STEPS[props.step - 1]}
+        Paso {props.step} de {ONBOARDING_STEPS.length} · {props.stepLabel ?? ONBOARDING_STEPS[props.step - 1]}
       </p>
       <div className="flex items-start gap-2.5 px-3 pt-1.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--chat-send)_14%,transparent)] text-[18px]" aria-hidden>

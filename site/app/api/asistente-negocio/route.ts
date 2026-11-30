@@ -405,6 +405,7 @@ function withResult(
     productsSample: result.productsSample,
     menuView: result.menuView ?? null,
     showAccountCard: result.showAccountCard ?? null,
+    showPlanPayment: result.showPlanPayment ?? null,
     ordersView: result.ordersView ?? null,
     metricsView: result.metricsView ?? null,
     customersView: result.customersView ?? null,

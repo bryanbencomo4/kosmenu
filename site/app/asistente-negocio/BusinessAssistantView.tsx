@@ -59,6 +59,7 @@ import { BusinessAuthCard } from './BusinessAuthCard';
 import { BusinessSetupCard, type CreatedShop } from './onboarding/BusinessSetupCard';
 import { MenuReadyCard } from './onboarding/MenuReadyCard';
 import { MenuStarterCard, type MenuBuildResult } from './onboarding/MenuStarterCard';
+import { PlanPaymentCard } from './onboarding/PlanPaymentCard';
 import {
   BusinessCustomersCard,
   type CustomersCardData,
@@ -112,6 +113,7 @@ type Msg = {
   showBusinessSetup?: boolean;
   menuStarter?: CreatedShop | null;
   menuReady?: { shop: CreatedShop; result: MenuBuildResult | null } | null;
+  planPayment?: CreatedShop | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
   metricsView?: MetricsCardData | null;
@@ -144,6 +146,7 @@ type ApiJson = {
   showAccountCard?: AccountCardMode | null;
   showBusinessSetup?: boolean;
   showMenuStarter?: CreatedShop | null;
+  showPlanPayment?: CreatedShop | null;
   proposal?: Proposal | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
@@ -798,6 +801,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         showAuthCard: wantAuth,
         showAccountCard: json.showAccountCard ?? null,
         showBusinessSetup: Boolean(json.showBusinessSetup),
+        planPayment: json.showPlanPayment ?? null,
         menuView: json.menuView ?? null,
         ordersView: json.ordersView ?? null,
         metricsView: json.metricsView ?? null,
@@ -952,7 +956,9 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
       pushOnboardingMessage({
         text: `¡Tu menú quedó armado! ✨ Creé *${result.createdCategories} ${
           result.createdCategories === 1 ? 'categoría' : 'categorías'
-        }* y *${result.createdProducts} ${result.createdProducts === 1 ? 'producto' : 'productos'}*.\n\nRevísalo y, si algo no quedó bien, dímelo aquí: "cambia el precio de la arepa a $4" ✍️`,
+        }* y *${result.createdProducts} ${result.createdProducts === 1 ? 'producto' : 'productos'}*.${
+          result.note ? `\n\n⚠️ ${result.note}` : ''
+        }\n\nRevísalo y, si algo no quedó bien, dímelo aquí: "cambia el precio de la arepa a $4" ✍️`,
         menuReady: { shop, result },
       });
       setChips(
@@ -960,6 +966,32 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
           { id: 'menu', label: '📋 Ver menú', text: 'ver menú' },
           { id: 'add', label: '➕ Agregar plato', text: 'quiero agregar un plato' },
           { id: 'member', label: '💳 Membresía', text: 'membresía' },
+        ]),
+      );
+    },
+    [mapChips, pushOnboardingMessage],
+  );
+
+  const onActivatePlan = useCallback(
+    (shop: CreatedShop) => {
+      pushOnboardingMessage({
+        text: `¡Vamos a activar *${shop.nombre}*! 💳 Elige tu plan y paga aquí mismo: en cuanto verifiquemos tu pago, tu menú queda público para tus clientes.`,
+        planPayment: shop,
+      });
+    },
+    [pushOnboardingMessage],
+  );
+
+  const onPlanActive = useCallback(
+    (shop: CreatedShop) => {
+      pushOnboardingMessage({
+        text: `¡Tu plan está activo! 🎉 *${shop.nombre}* ya es público y tus clientes pueden ver el menú y pedir.\n\nComparte tu enlace y, cuando llegue un pedido, te aviso por aquí. ¿Qué más ajustamos?`,
+      });
+      setChips(
+        mapChips([
+          { id: 'menu', label: '📋 Ver menú', text: 'ver menú' },
+          { id: 'link', label: '🔗 Enlace del menú', text: 'enlace del menú' },
+          { id: 'orders', label: '🧾 Pedidos', text: 'pedidos' },
         ]),
       );
     },
@@ -1416,6 +1448,15 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
                         result={m.menuReady.result}
                         onSeeMenu={() => void sendText('ver menú')}
                         onAddProduct={() => void sendText('quiero agregar un plato')}
+                        onActivatePlan={() => onActivatePlan(m.menuReady!.shop)}
+                      />
+                    ) : null}
+
+                    {m.planPayment ? (
+                      <PlanPaymentCard
+                        shop={m.planPayment}
+                        getToken={readBearer}
+                        onActive={() => onPlanActive(m.planPayment!)}
                       />
                     ) : null}
 

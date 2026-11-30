@@ -72,6 +72,9 @@ describe('asistente-negocio data probes', () => {
     it('does not steal menu / membership / account', () => {
       expect(kind('ver menú')).toBe('list_menu');
       expect(kind('mi membresía')).toBe('membership');
+      expect(kind('activar mi plan')).toBe('membership');
+      expect(kind('quiero pagar mi plan')).toBe('membership');
+      expect(kind('enviar mi pago')).toBe('membership');
       expect(kind('cambiar contraseña')).toBe('account');
       expect(kind('hablar con un humano')).toBe('escalate_human');
       expect(kind('cambiar precio')).toBe('propose_price');

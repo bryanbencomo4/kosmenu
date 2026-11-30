@@ -26,6 +26,8 @@ export function MenuReadyCard(props: {
   result: MenuBuildResult | null;
   onSeeMenu: () => void;
   onAddProduct: () => void;
+  /** Opens the plan payment card in the chat. */
+  onActivatePlan: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const url = publicMenuUrl(props.shop.slug);
@@ -69,15 +71,9 @@ export function MenuReadyCard(props: {
         👀 Ver mi menú aquí
       </OnboardingPrimaryButton>
       <div className="-mx-3 -mb-3 mt-3">
-        <a
-          href={activatePlanHref(props.shop)}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-[42px] w-full items-center justify-center gap-1.5 border-t border-[var(--chat-card-border)] text-[14px] font-medium text-[var(--chat-send)] active:bg-[var(--chat-composer)]"
-          data-testid="menu-ready-activate"
-        >
-          💳 Activar mi plan
-        </a>
+        <OnboardingLinkButton onClick={props.onActivatePlan} data-testid="menu-ready-activate">
+          💳 Activar mi plan aquí
+        </OnboardingLinkButton>
         <OnboardingLinkButton onClick={props.onAddProduct}>➕ Agregar otro plato</OnboardingLinkButton>
       </div>
     </OnboardingCard>

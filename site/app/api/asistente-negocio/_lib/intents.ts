@@ -587,7 +587,7 @@ export function parseBusinessIntent(
     };
   }
   if (
-    /\b(membres[ií]a|membresia|suscripci[oó]n|subscription|mi plan|el plan|que plan|qué plan|facturaci[oó]n|billing|renovar|cu[aá]nto (tiempo|falta).*(pagar|membres|plan)|cu[aá]nto (me )?(toca|debo|tengo que) pagar|cuando (pago|vence)|fecha de corte|pr[oó]ximo pago|plan (anual|actual|contratado))\b/.test(
+    /\b(membres[ií]a|membresia|suscripci[oó]n|subscription|mi plan|el plan|que plan|qué plan|facturaci[oó]n|billing|renovar|cu[aá]nto (tiempo|falta).*(pagar|membres|plan)|cu[aá]nto (me )?(toca|debo|tengo que) pagar|cuando (pago|vence)|fecha de corte|pr[oó]ximo pago|plan (anual|actual|contratado)|pagar (mi |el |la )?(plan|membres[ií]a|mensualidad)|activar (mi |el |la )?(plan|membres[ií]a|mensualidad)|(enviar|subir|mandar) (mi )?(pago|comprobante de (mi )?(plan|membres[ií]a)))\b/.test(
       t,
     )
   ) {

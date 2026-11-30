@@ -64,10 +64,13 @@ export async function readMembership(shop: BusinessShop): Promise<BusinessToolRe
         text: [
           `Aún no veo una membresía registrada para *${shop.nombre}* 📋`,
           '',
-          'Cuando actives el plan te digo aquí mismo cuántos días faltan para el próximo pago.',
+          'Actívala aquí mismo, sin salir del chat: elige tu plan y paga en la tarjeta de abajo 👇',
           '',
-          '¿Revisamos el menú, los pedidos o algo más?',
+          'Cuando se active te digo cuántos días faltan para el próximo pago.',
         ].join('\n'),
+        ...(shop.role === 'owner'
+          ? { showPlanPayment: { comercioId: shop.comercioId, nombre: shop.nombre, slug: shop.slug ?? null } }
+          : {}),
       };
     }
 
@@ -152,7 +155,17 @@ function formatMembershipText(
     lines.push('• Se cancelará al final del período actual.');
   }
 
-  lines.push('', '¿Algo más? Pedidos, menú, precios… aquí mismo 💬');
+  const needsPayment = status !== 'active' && shop.role === 'owner';
+  if (needsPayment) {
+    lines.push('', 'Puedes pagar y activarla aquí mismo, en la tarjeta de abajo 👇');
+  } else {
+    lines.push('', '¿Algo más? Pedidos, menú, precios… aquí mismo 💬');
+  }
 
-  return { text: lines.join('\n') };
+  return {
+    text: lines.join('\n'),
+    ...(needsPayment
+      ? { showPlanPayment: { comercioId: shop.comercioId, nombre: shop.nombre, slug: shop.slug ?? null } }
+      : {}),
+  };
 }

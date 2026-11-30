@@ -6,9 +6,60 @@ import { BusinessAuthCard } from '../../asistente-negocio/BusinessAuthCard';
 import { BusinessSetupCard } from '../../asistente-negocio/onboarding/BusinessSetupCard';
 import { MenuReadyCard } from '../../asistente-negocio/onboarding/MenuReadyCard';
 import { MenuStarterCard } from '../../asistente-negocio/onboarding/MenuStarterCard';
+import { PlanPaymentCard } from '../../asistente-negocio/onboarding/PlanPaymentCard';
+import type { PlanCheckout } from '../../asistente-negocio/onboarding/plan-payment-client';
 import { chatThemeVars, type ChatThemeMode } from '../../v/[id]/_components/chat/chat-theme';
 
 const shop = { comercioId: 'demo', nombre: 'Arepera La Esquina', slug: 'arepera-la-esquina' };
+
+const previewCheckout: PlanCheckout = {
+  plans: [
+    { code: 'menu_monthly', name: 'Menú Digital Mensual', priceUsd: 10, interval: 'month' },
+    { code: 'menu_yearly', name: 'Menú Digital Anual', priceUsd: 90, interval: 'year' },
+  ],
+  methods: [
+    {
+      code: 'pago_movil',
+      name: 'Pago Móvil',
+      tagline: 'Paga desde tu banco de Venezuela. Revisamos tu comprobante.',
+      verification: 'manual',
+      kind: 'bank_transfer',
+      isActive: true,
+      sortOrder: 30,
+      localCurrency: 'VES',
+      instructions: 'Transfiere el monto exacto en bolívares (tasa BCV del día).',
+      accountFields: [
+        { label: 'Banco', value: '0102 - Banco de Venezuela', copyable: true },
+        { label: 'Teléfono', value: '0414-0000000', copyable: true },
+        { label: 'Cédula / RIF', value: 'V-12345678', copyable: true },
+      ],
+      requiresReference: true,
+      requiresReceipt: true,
+      requiresAdvisorCode: false,
+      reviewSlaMinutes: 30,
+    },
+    {
+      code: 'gift_card',
+      name: 'Tarjeta de regalo',
+      tagline: 'Canjea el código de tu tarjeta.',
+      verification: 'automatic',
+      kind: 'gift_card',
+      isActive: true,
+      sortOrder: 90,
+      localCurrency: null,
+      instructions: null,
+      accountFields: [],
+      requiresReference: false,
+      requiresReceipt: false,
+      requiresAdvisorCode: false,
+      reviewSlaMinutes: 0,
+    },
+  ],
+  bcvRate: 52.35,
+  pending: null,
+  latest: null,
+  active: false,
+};
 
 function Bubble({ children }: { children: string }) {
   return (
@@ -51,7 +102,12 @@ export function DevBusinessOnboardingClient() {
             result={{ createdCategories: 4, createdProducts: 23, catalogName: 'Menu principal' }}
             onSeeMenu={() => {}}
             onAddProduct={() => {}}
+            onActivatePlan={() => {}}
           />
+        </div>
+        <div className="flex w-full flex-col items-start">
+          <Bubble>Elige tu plan y paga aquí mismo 💳</Bubble>
+          <PlanPaymentCard shop={shop} getToken={() => null} onActive={() => {}} previewCheckout={previewCheckout} />
         </div>
       </div>
     </div>

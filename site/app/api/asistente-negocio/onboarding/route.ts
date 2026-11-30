@@ -14,6 +14,7 @@ import {
   buildNewShopRow,
   normalizeShopSlug,
   normalizeWhatsappE164,
+  planMenuConsolidation,
 } from './_lib/onboarding';
 
 export const runtime = 'nodejs';
@@ -48,6 +49,16 @@ const menuPrepareSchema = z.object({
   comercioId: z.string().trim().min(1).max(64),
 });
 
+const idList = z.array(z.string().trim().min(1).max(64)).max(400);
+const consolidateSchema = z.object({
+  action: z.literal('menu_consolidate'),
+  comercioId: z.string().trim().min(1).max(64),
+  /** Categories that existed before the photo that was just read. */
+  knownIds: idList,
+  /** Categories adopted from the earlier photos of the same batch. */
+  batchIds: idList,
+});
+
 function apiAllowed(): boolean {
   const vercelEnv = (process.env.VERCEL_ENV || '').trim().toLowerCase();
   return (
@@ -70,7 +81,8 @@ export async function POST(req: Request) {
   const user = await getUserFromBearerRequest(req);
   if (!user) return json(req, { ok: false, error: 'unauthorized' }, 401);
 
-  const rate = consumeRateLimit(`business-onboarding:${user.id}`, 8, 60_000);
+  // Several menu photos mean an upload + a tidy-up call each; creation itself is idempotent.
+  const rate = consumeRateLimit(`business-onboarding:${user.id}`, 30, 60_000);
   if (!rate.ok) {
     return json(
       req,
@@ -93,6 +105,7 @@ export async function POST(req: Request) {
   const action = (raw as { action?: unknown } | null)?.action;
   if (action === 'create_business') return createBusiness(req, user.id, raw);
   if (action === 'menu_prepare') return menuPrepare(req, user.id, raw);
+  if (action === 'menu_consolidate') return menuConsolidate(req, user.id, raw);
   return json(req, { ok: false, error: 'unknown_action' }, 400);
 }
 
@@ -193,7 +206,85 @@ async function menuPrepare(req: Request, userId: string, raw: unknown) {
   if (!parsed.success) return json(req, { ok: false, error: 'invalid_fields' }, 400);
   const { res } = await ownedShopOr403(req, userId, parsed.data.comercioId);
   if (res) return res;
-  return json(req, { ok: true, catalogName: await catalogNameFor(parsed.data.comercioId) });
+  return json(req, {
+    ok: true,
+    catalogName: await catalogNameFor(parsed.data.comercioId),
+    categoryIds: await categoryIdsOf(parsed.data.comercioId),
+  });
+}
+
+async function categoryIdsOf(comercioId: string): Promise<string[]> {
+  const { data } = await getServiceSupabaseClient().from('categorias').select('id').eq('comercio_id', comercioId);
+  return (data || []).map((r) => String((r as { id: unknown }).id));
+}
+
+/** Tidies what the last photo created: merge same-named categories, drop repeated dishes. */
+async function menuConsolidate(req: Request, userId: string, raw: unknown) {
+  const parsed = consolidateSchema.safeParse(raw);
+  if (!parsed.success) return json(req, { ok: false, error: 'invalid_fields' }, 400);
+  const { comercioId, knownIds, batchIds } = parsed.data;
+  const { res } = await ownedShopOr403(req, userId, comercioId);
+  if (res) return res;
+
+  const sb = getServiceSupabaseClient();
+  const { data: cats, error: catErr } = await sb
+    .from('categorias')
+    .select('id,nombre,orden,creado_por_ia')
+    .eq('comercio_id', comercioId);
+  if (catErr) return json(req, { ok: false, error: 'consolidate_failed' }, 500);
+  const categories = (cats || []).map((c) => ({
+    id: String(c.id),
+    nombre: String(c.nombre ?? ''),
+    orden: typeof c.orden === 'number' ? c.orden : Number(c.orden) || 0,
+    creado_por_ia: c.creado_por_ia === true,
+  }));
+  const known = new Set(knownIds);
+  const watched = categories
+    .filter((c) => (!known.has(c.id) && c.creado_por_ia) || batchIds.includes(c.id))
+    .map((c) => c.id);
+  const { data: prods, error: prodErr } = watched.length
+    ? await sb.from('productos').select('id,categoria_id,nombre,precio,creado_por_ia').in('categoria_id', watched)
+    : { data: [], error: null };
+  if (prodErr) return json(req, { ok: false, error: 'consolidate_failed' }, 500);
+  const products = (prods || []).map((p) => ({
+    id: String(p.id),
+    categoria_id: p.categoria_id == null ? null : String(p.categoria_id),
+    nombre: String(p.nombre ?? ''),
+    precio: p.precio == null ? null : Number(p.precio),
+    creado_por_ia: p.creado_por_ia === true,
+  }));
+
+  const plan = planMenuConsolidation({ categories, products, knownIds, batchIds });
+  try {
+    for (const move of plan.moves) {
+      if (!move.productIds.length) continue;
+      const { error } = await sb.from('productos').update({ categoria_id: move.toCategoryId }).in('id', move.productIds);
+      if (error) throw error;
+    }
+    if (plan.deleteProductIds.length) {
+      const { error } = await sb.from('productos').delete().in('id', plan.deleteProductIds);
+      if (error) throw error;
+    }
+    for (const o of plan.orden) {
+      const { error } = await sb.from('categorias').update({ orden: o.orden }).eq('id', o.categoryId);
+      if (error) throw error;
+    }
+    if (plan.deleteCategoryIds.length) {
+      const { error } = await sb.from('categorias').delete().in('id', plan.deleteCategoryIds);
+      if (error) throw error;
+    }
+  } catch {
+    return json(req, { ok: false, error: 'consolidate_failed' }, 500);
+  }
+
+  const gone = new Set(plan.deleteCategoryIds);
+  return json(req, {
+    ok: true,
+    categoryIds: categories.map((c) => c.id).filter((id) => !gone.has(id)),
+    batchIds: plan.batchIds,
+    categories: plan.batchCategoryCount,
+    products: plan.batchProductCount,
+  });
 }
 async function menuFromPhoto(req: Request, userId: string) {
   let form: FormData;

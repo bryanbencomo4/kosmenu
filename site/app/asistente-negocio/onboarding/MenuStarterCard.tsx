@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { CreatedShop } from './BusinessSetupCard';
 import { freshAccessToken, runMenuAi } from './menu-ai-client';
+import { buildMenuFromPhotos, MENU_PHOTOS_MAX, type MenuBatchProgress } from './menu-batch';
 import { prepareMenuPhoto } from './prepare-menu-photo';
 import {
   OnboardingCard,
@@ -12,14 +13,47 @@ import {
   OnboardingPrimaryButton,
 } from './onboarding-ui';
 
-export type MenuBuildResult = { createdCategories: number; createdProducts: number; catalogName: string };
+export type MenuBuildResult = {
+  createdCategories: number;
+  createdProducts: number;
+  catalogName: string;
+  /** Extra line for the chat when some photos were skipped or the run stopped early. */
+  note?: string;
+};
 
 const MAX_TEXT = 2800;
 const TEXT_EXAMPLE = 'Arepa reina pepiada $3.5\nArepa de carne mechada $4\nCachapa con queso $5\nJugo natural $1.5';
-const PHOTO_STAGES = ['Subiendo tu foto…', 'Leyendo tu carta con IA…', 'Ordenando categorías…', 'Creando tus productos…', 'Casi listo…'];
 const TEXT_STAGES = ['Leyendo tus platos…', 'Ordenando categorías…', 'Creando tus productos…', 'Casi listo…'];
 
-/** Step 3: build the first menu from a photo of the printed menu or a typed list. */
+function photoStage(p: MenuBatchProgress | null): string {
+  if (!p) return 'Preparando tus fotos…';
+  const of = p.total > 1 ? ` (${p.index} de ${p.total})` : '';
+  if (p.phase === 'upload') return `Subiendo tu foto${of}…`;
+  if (p.phase === 'read') return `Leyendo la carta con IA${of}…`;
+  return `Ordenando categorías y precios${of}…`;
+}
+
+function photoNote(emptyPhotos: number[], failedPhotos: number[], stoppedText?: string): string | undefined {
+  const parts: string[] = [];
+  if (emptyPhotos.length) {
+    parts.push(
+      emptyPhotos.length === 1
+        ? `En la foto ${emptyPhotos[0]} no encontré platos.`
+        : `En las fotos ${emptyPhotos.join(', ')} no encontré platos.`,
+    );
+  }
+  if (failedPhotos.length) {
+    parts.push(
+      failedPhotos.length === 1
+        ? `La foto ${failedPhotos[0]} no se pudo leer; mándala de nuevo cuando quieras.`
+        : `Las fotos ${failedPhotos.join(', ')} no se pudieron leer; mándalas de nuevo cuando quieras.`,
+    );
+  }
+  if (stoppedText) parts.push(stoppedText);
+  return parts.length ? parts.join(' ') : undefined;
+}
+
+/** Step 3: build the first menu from photos of the printed menu (one or several) or a typed list. */
 export function MenuStarterCard(props: {
   shop: CreatedShop;
   getToken: () => string | null;
@@ -27,15 +61,18 @@ export function MenuStarterCard(props: {
   onLater: () => void;
 }) {
   const [tab, setTab] = useState<'photo' | 'text'>('photo');
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<Array<string | null>>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(0);
+  const [progress, setProgress] = useState<MenuBatchProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const galleryRef = useRef<HTMLInputElement | null>(null);
   const cameraRef = useRef<HTMLInputElement | null>(null);
+  const previewsRef = useRef<Array<string | null>>([]);
+  previewsRef.current = previews;
 
   useEffect(() => {
     if (!busy) return;
@@ -46,24 +83,40 @@ export function MenuStarterCard(props: {
 
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview);
+      for (const url of previewsRef.current) if (url) URL.revokeObjectURL(url);
     },
-    [preview],
+    [],
   );
 
-  const pick = (files: FileList | null) => {
-    const f = files?.[0];
-    if (!f) return;
+  const addFiles = (list: FileList | null) => {
+    const picked = Array.from(list ?? []).filter((f) => f.type.startsWith('image/') || f.type === 'application/pdf');
+    if (!picked.length) return;
     setError(null);
-    setFile(f);
-    setPreview(f.type.startsWith('image/') ? URL.createObjectURL(f) : null);
+    const room = MENU_PHOTOS_MAX - files.length;
+    if (picked.length > room) setError(`Puedo leer hasta ${MENU_PHOTOS_MAX} fotos a la vez 📷 Armamos estas y luego sigues con las demás.`);
+    const take = picked.slice(0, Math.max(0, room));
+    setFiles((cur) => [...cur, ...take]);
+    setPreviews((cur) => [...cur, ...take.map((f) => (f.type.startsWith('image/') ? URL.createObjectURL(f) : null))]);
+  };
+
+  const removeFile = (i: number) => {
+    const url = previews[i];
+    if (url) URL.revokeObjectURL(url);
+    setFiles((cur) => cur.filter((_, k) => k !== i));
+    setPreviews((cur) => cur.filter((_, k) => k !== i));
+    setError(null);
+  };
+
+  const finish = (r: MenuBuildResult) => {
+    setDone(true);
+    props.onDone(r);
   };
 
   const run = async () => {
     if (busy || done) return;
     setError(null);
-    if (tab === 'photo' && !file) {
-      setError('Elige una foto de tu carta (o tómala ahora) 📷');
+    if (tab === 'photo' && !files.length) {
+      setError('Elige las fotos de tu carta (o tómalas ahora) 📷');
       return;
     }
     if (tab === 'text' && text.trim().length < 3) {
@@ -71,34 +124,40 @@ export function MenuStarterCard(props: {
       return;
     }
     setBusy(true);
+    setProgress(null);
     try {
       const token = await freshAccessToken(props.getToken);
       if (!token) {
         setError('Tu sesión se cerró 🔐 Vuelve a entrar y seguimos.');
         return;
       }
-      let init: RequestInit;
       if (tab === 'photo') {
-        let ready: File;
-        try {
-          ready = await prepareMenuPhoto(file!);
-        } catch (e) {
-          setError(e instanceof Error ? e.message : 'No pude abrir esa foto. Prueba con otra.');
+        const out = await buildMenuFromPhotos({
+          files,
+          comercioId: props.shop.comercioId,
+          token,
+          prepare: prepareMenuPhoto,
+          onProgress: setProgress,
+        });
+        if (out.ok === false) {
+          setError(out.text);
           return;
         }
-        const fd = new FormData();
-        fd.append('comercioId', props.shop.comercioId);
-        fd.append('file', ready);
-        init = { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd };
-      } else {
-        init = {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ action: 'menu_prepare', comercioId: props.shop.comercioId }),
-        };
+        finish({
+          createdCategories: out.categories,
+          createdProducts: out.products,
+          catalogName: out.catalogName,
+          note: photoNote(out.emptyPhotos, out.failedPhotos, out.stoppedText),
+        });
+        return;
       }
-      const prepRes = await fetch('/api/asistente-negocio/onboarding', init);
-      const prep = (await prepRes.json().catch(() => ({}))) as { ok?: boolean; text?: string; imageUrl?: string; catalogName?: string };
+
+      const prepRes = await fetch('/api/asistente-negocio/onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'menu_prepare', comercioId: props.shop.comercioId }),
+      });
+      const prep = (await prepRes.json().catch(() => ({}))) as { ok?: boolean; text?: string; catalogName?: string };
       if (!prepRes.ok || !prep.ok) {
         setError(prep.text || 'No pude preparar tu menú 😅 Intenta de nuevo.');
         return;
@@ -107,23 +166,17 @@ export function MenuStarterCard(props: {
         token,
         comercioId: props.shop.comercioId,
         catalogName: prep.catalogName || 'Menu principal',
-        imageUrl: tab === 'photo' ? prep.imageUrl : undefined,
-        text: tab === 'text' ? text.trim() : undefined,
+        text: text.trim(),
       });
       if (json.ok === false) {
         setError(json.text);
         return;
       }
       if (!json.createdProducts) {
-        setError(
-          tab === 'photo'
-            ? 'No encontré platos en esa foto 🧐 Prueba con una más nítida, de frente y con buena luz, o escribe tus platos.'
-            : 'No encontré platos en el texto 🧐 Escribe un plato por línea con su precio, ej. "Arepa reina $3.5".',
-        );
+        setError('No encontré platos en el texto 🧐 Escribe un plato por línea con su precio, ej. "Arepa reina $3.5".');
         return;
       }
-      setDone(true);
-      props.onDone({
+      finish({
         createdCategories: json.createdCategories || 0,
         createdProducts: json.createdProducts || 0,
         catalogName: json.catalogName || 'Menú principal',
@@ -135,14 +188,17 @@ export function MenuStarterCard(props: {
     }
   };
 
-  const stages = tab === 'photo' ? PHOTO_STAGES : TEXT_STAGES;
+  const stageText =
+    tab === 'photo' ? photoStage(progress) : TEXT_STAGES[Math.min(stage, TEXT_STAGES.length - 1)]!;
+  const barPct = progress && progress.total > 0 ? Math.round(((progress.index - 1) / progress.total) * 100) : 0;
+  const canAddMore = files.length < MENU_PHOTOS_MAX && !done;
 
   return (
     <OnboardingCard
       step={3}
       icon="📋"
       title="Armemos tu menú"
-      subtitle="Mándame una foto de tu carta y la IA crea tus categorías, platos y precios. También puedes escribirlos."
+      subtitle="Mándame las fotos de tu carta (puedes enviar varias) y la IA crea tus categorías, platos y precios. También puedes escribirlos."
       dataAttr="business-menu-starter"
     >
       <div className="mb-3 grid grid-cols-2 rounded-full border border-[var(--chat-card-border)] p-1" role="tablist">
@@ -161,7 +217,7 @@ export function MenuStarterCard(props: {
               tab === t ? 'bg-[color-mix(in_srgb,var(--chat-send)_18%,transparent)] font-semibold text-[var(--chat-text)]' : 'text-[var(--chat-text-muted)]'
             }`}
           >
-            {t === 'photo' ? '📷 Foto de la carta' : '✍️ Escribir platos'}
+            {t === 'photo' ? '📷 Fotos de la carta' : '✍️ Escribir platos'}
           </button>
         ))}
       </div>
@@ -170,33 +226,63 @@ export function MenuStarterCard(props: {
 
       {busy ? (
         <div className="mb-3 rounded-lg bg-[var(--chat-composer)] px-3 py-3" role="status" aria-live="polite">
-          <p className="text-[13.5px] font-medium text-[var(--chat-text)]">{stages[Math.min(stage, stages.length - 1)]}</p>
+          <p className="text-[13.5px] font-medium text-[var(--chat-text)]">{stageText}</p>
           <div className="mt-2 h-[3px] overflow-hidden rounded-full bg-[var(--chat-card-border)]">
-            <div className="chat-onboarding-progress h-full w-1/3 rounded-full bg-[var(--chat-send)]" />
+            {tab === 'photo' && progress && progress.total > 1 ? (
+              <div
+                className="h-full rounded-full bg-[var(--chat-send)] transition-[width] duration-500"
+                style={{ width: `${Math.max(8, barPct)}%` }}
+              />
+            ) : (
+              <div className="chat-onboarding-progress h-full w-1/3 rounded-full bg-[var(--chat-send)]" />
+            )}
           </div>
-          <p className="mt-2 text-[11.5px] text-[var(--chat-text-muted)]">Suele tardar menos de un minuto. No cierres el chat.</p>
+          <p className="mt-2 text-[11.5px] text-[var(--chat-text-muted)]">
+            {tab === 'photo' && files.length > 1
+              ? 'Leo una foto a la vez para no perder ningún precio. Puede tardar un par de minutos; no cierres el chat.'
+              : 'Suele tardar menos de un minuto. No cierres el chat.'}
+          </p>
         </div>
       ) : tab === 'photo' ? (
         <div className="mb-3">
-          {file ? (
-            <div className="mb-2 flex items-center gap-2.5 rounded-lg bg-[var(--chat-composer)] p-2">
-              {preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="Tu carta" className="h-14 w-14 shrink-0 rounded-md object-cover" />
-              ) : (
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-[var(--chat-card)] text-xl">📄</span>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-[var(--chat-text)]">{file.name || 'Foto de la carta'}</p>
-                <button
-                  type="button"
-                  className="text-[12.5px] font-medium text-[var(--chat-send)]"
-                  onClick={() => galleryRef.current?.click()}
-                  disabled={done}
-                >
-                  Cambiar foto
-                </button>
+          {files.length ? (
+            <div className="mb-2 rounded-lg bg-[var(--chat-composer)] p-2">
+              <div className="grid grid-cols-4 gap-2" data-testid="menu-starter-thumbs">
+                {files.map((f, i) => (
+                  <div key={`${f.name}-${i}`} className="relative aspect-square overflow-hidden rounded-md bg-[var(--chat-card)]">
+                    {previews[i] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={previews[i]!} alt={`Foto ${i + 1} de tu carta`} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-xl">📄</span>
+                    )}
+                    {!done ? (
+                      <button
+                        type="button"
+                        aria-label={`Quitar foto ${i + 1}`}
+                        onClick={() => removeFile(i)}
+                        className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-[12px] leading-none text-white"
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+                {canAddMore ? (
+                  <button
+                    type="button"
+                    onClick={() => galleryRef.current?.click()}
+                    aria-label="Agregar otra foto"
+                    className="flex aspect-square items-center justify-center rounded-md border border-dashed border-[var(--chat-send)] text-[22px] text-[var(--chat-send)]"
+                    data-testid="menu-starter-add-more"
+                  >
+                    +
+                  </button>
+                ) : null}
               </div>
+              <p className="mt-2 text-[12px] text-[var(--chat-text-muted)]">
+                {files.length === 1 ? '1 foto lista.' : `${files.length} fotos listas.`} Toca + para sumar más (menú, cajas, combos…).
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
@@ -216,11 +302,11 @@ export function MenuStarterCard(props: {
                 data-testid="menu-starter-gallery"
               >
                 <span className="text-[20px]" aria-hidden>🖼️</span>
-                Galería
+                Galería (varias)
               </button>
             </div>
           )}
-          <p className="mt-2 text-[11.5px] text-[var(--chat-text-muted)]">Tip: de frente, con buena luz y que se lean los precios.</p>
+          <p className="mt-2 text-[11.5px] text-[var(--chat-text-muted)]">Tip: de frente, con buena luz y que se lean los precios. Sirven la carta, fotos de productos con su precio o un PDF.</p>
         </div>
       ) : (
         <label className="mb-3 block">
@@ -244,7 +330,7 @@ export function MenuStarterCard(props: {
       )}
 
       <OnboardingPrimaryButton busy={busy} disabled={done} onClick={() => void run()} data-testid="menu-starter-submit">
-        {done ? '✓ Menú creado' : busy ? 'Armando tu menú…' : 'Armar mi menú con IA'}
+        {done ? '✓ Menú creado' : busy ? 'Armando tu menú…' : tab === 'photo' && files.length > 1 ? `Armar mi menú con ${files.length} fotos` : 'Armar mi menú con IA'}
       </OnboardingPrimaryButton>
       <div className="-mx-3 -mb-3 mt-3">
         <OnboardingLinkButton disabled={busy || done} onClick={props.onLater}>
@@ -256,9 +342,10 @@ export function MenuStarterCard(props: {
         ref={galleryRef}
         type="file"
         accept="image/*,application/pdf"
+        multiple
         className="hidden"
         onChange={(e) => {
-          pick(e.target.files);
+          addFiles(e.target.files);
           e.target.value = '';
         }}
       />
@@ -269,7 +356,7 @@ export function MenuStarterCard(props: {
         capture="environment"
         className="hidden"
         onChange={(e) => {
-          pick(e.target.files);
+          addFiles(e.target.files);
           e.target.value = '';
         }}
       />
