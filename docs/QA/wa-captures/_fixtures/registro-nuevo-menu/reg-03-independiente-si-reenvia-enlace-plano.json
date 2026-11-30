@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_reg003",
+  "conversationId": "reg0000000000003",
+  "coverageId": "REG-03",
+  "assistant": "wa_master",
+  "at": "2026-11-30T21:00:00.000Z",
+  "latencyMs": 0,
+  "tokensIn": null,
+  "tokensOut": null,
+  "userMessage": "sí",
+  "assistantReply": "Aquí lo tienes de nuevo: https://app.elmenuxfa.com/asistente\n\nAhí puedes entrar con tu cuenta o crear una nueva con otro correo.\n\n🙋 Si prefieres, una persona del equipo te acompaña por aquí: escribe *asesor*.\n\n1️⃣ Gestionar mi negocio 🏪\n2️⃣ Cambiar tasas y cobros 💱\n3️⃣ Ver el enlace de mi menú 🔗\n4️⃣ Mi plan: renovar o ver vencimiento 💳\n5️⃣ Conseguir más clientes 📣\n6️⃣ Registrar un nuevo menú ➕\n7️⃣ Buscar comida para mí 📍\n8️⃣ Hablar con una persona 🙋\n0️⃣ Menú principal\n\n_Responde con un número o escríbeme lo que prefieras._",
+  "intentDetected": "unknown",
+  "intents": [
+    "unknown"
+  ],
+  "toolUsed": "brain",
+  "toolsUsed": [
+    "brain"
+  ],
+  "operationResult": "brain",
+  "handoffs": [],
+  "asserts": [],
+  "expects": {
+    "expectUrlIncludes": "https://app.elmenuxfa.com/asistente",
+    "expectReplyIncludes": "Aquí lo tienes de nuevo",
+    "forbidToolAny": [
+      "handoff_business"
+    ]
+  },
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "reg3"
+  }
+}

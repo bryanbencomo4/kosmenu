@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_reg002",
+  "conversationId": "reg0000000000002",
+  "coverageId": "REG-02",
+  "assistant": "wa_master",
+  "at": "2026-11-30T21:00:00.000Z",
+  "latencyMs": 0,
+  "tokensIn": null,
+  "tokensOut": null,
+  "userMessage": "2",
+  "assistantReply": "🆕 Para un negocio independiente (otro número, otra cuenta o el menú de otra persona) el proceso es el mismo de la web:\n\nHazlo con el asistente del negocio aquí: https://app.elmenuxfa.com/asistente\n\nO regístrate directo: https://app.elmenuxfa.com/?tab=register\n\nCrea la cuenta con *otro correo*; el WhatsApp para pedidos es el del nuevo negocio y no queda ligado a lo que ya tienes. Ahí mismo te voy pidiendo cada dato y armamos el menú con fotos o texto.\n\nPor seguridad, desde este chat no creo negocios. Si prefieres que te acompañe una persona, escribe *asesor*.\n\n1️⃣ Hacerlo con el asistente del negocio 🤖\n2️⃣ Otro menú en mi misma cuenta 🏪\n3️⃣ Hablar con una persona 🙋\n0️⃣ Menú principal\n\n_Responde con un número o escríbeme lo que prefieras._",
+  "intentDetected": "unknown",
+  "intents": [
+    "unknown"
+  ],
+  "toolUsed": "quick_option",
+  "toolsUsed": [
+    "brain",
+    "quick_option"
+  ],
+  "operationResult": "brain",
+  "handoffs": [],
+  "asserts": [],
+  "expects": {
+    "expectUrlIncludes": "https://app.elmenuxfa.com/asistente",
+    "expectReplyIncludes": "Hazlo con el asistente del negocio",
+    "forbidToolAny": [
+      "handoff_business"
+    ]
+  },
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "reg2"
+  }
+}

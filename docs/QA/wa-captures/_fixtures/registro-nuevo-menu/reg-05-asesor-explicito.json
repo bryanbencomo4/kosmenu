@@ -1,0 +1,39 @@
+{
+    "schemaVersion":  1,
+    "captureId":  "cap_fixture_reg005",
+    "conversationId":  "reg0000000000005",
+    "coverageId":  "REG-05",
+    "assistant":  "wa_master",
+    "at":  "2026-11-30T21:00:00.000Z",
+    "latencyMs":  0,
+    "tokensIn":  null,
+    "tokensOut":  null,
+    "userMessage":  "3",
+    "assistantReply":  "Claro, registro tu solicitud con el contexto de esta conversación para que un asesor se comunique contigo lo antes posible.",
+    "intentDetected":  "unknown",
+    "intents":  [
+                    "unknown"
+                ],
+    "toolUsed":  "escalate_human",
+    "toolsUsed":  [
+                      "brain",
+                      "quick_option",
+                      "escalate_human"
+                  ],
+    "operationResult":  "brain",
+    "handoffs":  [
+
+                 ],
+    "asserts":  [
+
+                ],
+    "expects":  {
+                    "expectReplyIncludes":  "asesor"
+                },
+    "meta":  {
+                 "vercelEnv":  null,
+                 "isolation":  true,
+                 "source":  "fixture",
+                 "messageIdHash":  "reg5"
+             }
+}
