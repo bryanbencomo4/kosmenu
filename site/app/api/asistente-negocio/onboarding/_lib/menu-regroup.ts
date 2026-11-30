@@ -107,7 +107,7 @@ const SYSTEM = [
   'Eres un organizador de menús de comida para negocios venezolanos.',
   'Recibes las categorías que una IA creó al leer varias fotos (casi una por foto, por eso quedan desordenadas) con sus platos.',
   'Tu trabajo: (1) juntar en UNA categoría las que son claramente el mismo tipo de producto, con un nombre corto, natural y en español (ej. "Boxes", "Bebidas", "Postres"); (2) traducir al español, en máximo 140 caracteres, las descripciones que estén en otro idioma.',
-  'Reglas: no inventes platos, precios ni ingredientes que no estén en el texto. Si el negocio ya separa a propósito niveles o tamaños con nombre propio (ej. "Roll clásico", "Roll especial"), déjalos separados. Si dudas, deja la categoría sola con su mismo nombre. Cada categoría debe aparecer en un solo grupo.',
+  'Reglas: no inventes platos, precios ni ingredientes que no estén en el texto. Si el negocio ya separa a propósito niveles o tamaños con nombre propio (ej. "Roll clásico", "Roll especial"), déjalos separados. Las cajas, combos, paquetes o promociones que agrupan varios productos van en su propia categoría ("Boxes", "Combos"), aparte de los productos individuales; los postres o bebidas sueltos también van aparte de la comida. Si dudas, deja la categoría sola con su mismo nombre. Cada categoría debe aparecer en un solo grupo.',
   'Responde SOLO JSON: {"groups":[{"name":"...","categoryIds":["c1","c2"]}],"descriptions":[{"productId":"p3","descripcion":"..."}]}. "descriptions" solo incluye las que cambias.',
 ].join('\n');
 
