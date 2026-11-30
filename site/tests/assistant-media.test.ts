@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   analyzeImage,
   classifyMediaMime,
+  groundedVoiceRequest,
   transcribeAudio,
+  transcribeVoiceRequest,
 } from '../app/api/_lib/assistant-media';
 import { normalizeWaInboundPayload } from '../app/api/wa-entry/_lib/contract';
 
@@ -38,6 +40,55 @@ describe('assistant media', () => {
     );
     mockGemini('[inaudible]');
     await expect(transcribeAudio({ bytes: Buffer.alloc(500), mime: 'audio/webm', env })).resolves.toBeNull();
+  });
+
+  it('voice note: returns the verbatim transcript and the condensed request when it is grounded', async () => {
+    mockGemini(
+      JSON.stringify({
+        transcripcion:
+          'Hola, oye, mira, se me acabó el queso, entonces la pizza cuatro quesos no la tengo hoy, ¿la puedes marcar como agotada por favor?',
+        pedido: 'Marca la pizza cuatro quesos como agotada.',
+      }),
+    );
+    const out = await transcribeVoiceRequest({ bytes: Buffer.alloc(500), mime: 'audio/ogg', env });
+    expect(out?.transcript).toMatch(/se me acabó el queso/);
+    expect(out?.request).toBe('Marca la pizza cuatro quesos como agotada.');
+  });
+
+  it('voice note: an ungrounded request is dropped (the transcript is used, as before)', async () => {
+    mockGemini(
+      JSON.stringify({
+        transcripcion: 'Quería saber cuándo se me vence el plan, que no me acuerdo cuándo pagué.',
+        pedido: 'Renueva mi plan anual con Zelle.',
+      }),
+    );
+    const out = await transcribeVoiceRequest({ bytes: Buffer.alloc(500), mime: 'audio/ogg', env });
+    expect(out?.transcript).toMatch(/cuándo se me vence el plan/);
+    expect(out?.request).toBeNull();
+  });
+
+  it('voice note: inaudible and non-JSON answers keep the old behaviour', async () => {
+    mockGemini(JSON.stringify({ transcripcion: '[inaudible]', pedido: '' }));
+    await expect(transcribeVoiceRequest({ bytes: Buffer.alloc(500), mime: 'audio/ogg', env })).resolves.toBeNull();
+    mockGemini('quiero ver mi menú');
+    await expect(transcribeVoiceRequest({ bytes: Buffer.alloc(500), mime: 'audio/ogg', env })).resolves.toEqual({
+      transcript: 'quiero ver mi menú',
+      request: null,
+    });
+  });
+
+  it('grounding: every number in the request must have been said (digits or words)', () => {
+    const said = 'Mira, quiero poner la margarita en diez dólares y la pepperoni en veinte y cinco.';
+    expect(groundedVoiceRequest(said, 'Cambia la margarita a 10 dólares y la pepperoni a 25.')).not.toBeNull();
+    expect(groundedVoiceRequest(said, 'Cambia la margarita a 12 dólares.')).toBeNull();
+    expect(groundedVoiceRequest('cambia la tasa a 245', 'Cambia la tasa a 245 bolívares.')).not.toBeNull();
+  });
+
+  it('grounding: most meaningful words must come from the transcript', () => {
+    const said = 'Hola buenas, mira, ¿qué horario tengo puesto en la página? Porque un cliente me dijo que aparecía cerrado.';
+    expect(groundedVoiceRequest(said, '¿Qué horario tengo puesto en la página?')).not.toBeNull();
+    expect(groundedVoiceRequest(said, 'Elimina todos mis productos del catálogo.')).toBeNull();
+    expect(groundedVoiceRequest(said, '')).toBeNull();
   });
 
   it('parses image analysis JSON (also inside code fences)', async () => {

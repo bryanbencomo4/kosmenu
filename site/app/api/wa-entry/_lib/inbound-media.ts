@@ -8,7 +8,7 @@ import {
   ASSISTANT_MEDIA_MAX_AUDIO_BYTES,
   ASSISTANT_MEDIA_MAX_IMAGE_BYTES,
   isAssistantMediaEnabled,
-  transcribeAudio,
+  transcribeVoiceRequest,
 } from '../../_lib/assistant-media';
 import { buildImageTurnText } from '../../wa-master/_lib/image-turn';
 import type { WaInboundMedia } from './contract';
@@ -127,14 +127,14 @@ export async function understandInboundWaMedia(
     if (!bytes) return { ok: false, reply: WA_MEDIA_FALLBACK_REPLY };
 
     if (media.kind === 'audio') {
-      const transcript = await transcribeAudio({ bytes, mime: media.mimetype || 'audio/ogg' });
-      if (!transcript) {
+      const voice = await transcribeVoiceRequest({ bytes, mime: media.mimetype || 'audio/ogg' });
+      if (!voice) {
         return {
           ok: false,
           reply: 'No alcancé a entender tu audio 🎧 ¿Me lo repites o me lo escribes?',
         };
       }
-      return { ok: true, text: transcript };
+      return { ok: true, text: voice.request ?? voice.transcript };
     }
 
     const analysis = await analyzeImage({

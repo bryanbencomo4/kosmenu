@@ -155,6 +155,134 @@ export async function transcribeAudio(input: {
   return clean.slice(0, 1200);
 }
 
+export type VoiceRequest = {
+  /** What the person said, verbatim. */
+  transcript: string;
+  /** The request alone, as the person would type it in a chat; null when it did not pass validation. */
+  request: string | null;
+};
+
+const VOICE_REQUEST_PROMPT = [
+  'Recibes una nota de voz enviada por WhatsApp a ElMenúXFA (menús digitales y pedidos para restaurantes y comercios en Venezuela).',
+  'Quien habla puede ser el dueño de un negocio o un cliente que busca comida.',
+  'Vocabulario frecuente: menú, carta, producto, precio, tasa, BCV, bolívares, dólares, Pago Móvil, Zelle, agotado, disponible, delivery, horario, plan, membresía, asistente, asesor, ElMenúXFA.',
+  'Devuelve SOLO un JSON con esta forma: {"transcripcion": "...", "pedido": "..."}',
+  '- transcripcion: lo que dice la persona, fiel y completo, palabra por palabra.',
+  '- pedido: lo que la persona pide o pregunta, en una o dos frases cortas en primera persona, como si lo escribiera en un chat.',
+  '  Empieza por lo que quiere: «Busco…», «Quiero…», «Cambia…», «Marca…», «¿Cuándo…?», «¿Qué…?».',
+  '  Sin saludos, sin muletillas (eh, mira, este, o sea) y sin los motivos que no cambian lo que pide.',
+  '  Conserva para quién es (para mí, para un amigo, para otro negocio, con otro número u otra cuenta) y cualquier detalle que cambie lo que hay que hacer.',
+  '  Si pide hablar con una persona o un asesor, escribe: «Quiero hablar con una persona».',
+  '  Usa las mismas palabras de la persona y copia tal cual nombres, productos, cantidades, precios y lugares. No agregues nada que no haya dicho.',
+  '  Si pide varias cosas, inclúyelas todas.',
+  'Si no se entiende nada o solo hay ruido o silencio: {"transcripcion": "[inaudible]", "pedido": ""}',
+].join('\n');
+
+function foldVoice(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9ñ\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const VOICE_STOPWORDS = new Set([
+  'para', 'pero', 'porque', 'como', 'cuando', 'donde', 'esta', 'este', 'esto', 'esos', 'esas', 'tengo', 'tiene',
+  'quiero', 'quisiera', 'necesito', 'puedes', 'puede', 'podrias', 'favor', 'gracias', 'hola', 'buenas', 'mira',
+  'tambien', 'entonces', 'sobre', 'desde', 'hasta', 'todo', 'todos', 'algo', 'algun', 'alguna', 'mucho', 'muy',
+  'cual', 'cuales', 'cuanto', 'cuanta', 'cuantos', 'quien', 'ahora', 'aqui', 'alla', 'solo', 'bien',
+]);
+
+const NUMBER_WORDS: Record<string, number> = {
+  cero: 0, uno: 1, una: 1, un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9,
+  diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17,
+  dieciocho: 18, diecinueve: 19, veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60,
+  setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, trescientos: 300,
+  quinientos: 500, mil: 1000,
+};
+
+/** Numbers said in the transcript, as digits ("diez" → 10, "veinte y cinco" → 20 and 5, "25" → 25). */
+function spokenNumbers(folded: string): Set<number> {
+  const out = new Set<number>();
+  const words = folded.split(' ');
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i]!;
+    if (/^\d+$/.test(w)) out.add(Number(w));
+    const n = NUMBER_WORDS[w];
+    if (n === undefined) continue;
+    out.add(n);
+    // "veinte y cinco", "treinta y dos": tens + units.
+    if (n >= 20 && n < 100 && words[i + 1] === 'y') {
+      const u = NUMBER_WORDS[words[i + 2] ?? ''];
+      if (u !== undefined && u < 10) out.add(n + u);
+    }
+  }
+  return out;
+}
+
+/**
+ * The model's condensed request is only used when it comes from what the person said: every number
+ * in it was said, and most of its meaningful words appear in the transcript. Otherwise null (the
+ * caller keeps the full transcript, as before).
+ */
+export function groundedVoiceRequest(transcript: string, request: string): string | null {
+  const req = request.replace(/^["“]|["”]$/g, '').trim();
+  if (req.length < 3 || req.length > 300) return null;
+  const ft = foldVoice(transcript);
+  const fr = foldVoice(req);
+  if (!fr) return null;
+  const said = spokenNumbers(ft);
+  for (const d of fr.match(/\d+/g) ?? []) {
+    if (!said.has(Number(d))) return null;
+  }
+  const tWords = ft.split(' ');
+  const content = fr.split(' ').filter((w) => w.length >= 4 && !VOICE_STOPWORDS.has(w) && !/^\d+$/.test(w));
+  if (!content.length) return req;
+  const present = content.filter((w) => {
+    const stem = w.slice(0, Math.min(w.length, 5));
+    return tWords.some((tw) => tw.startsWith(stem));
+  });
+  return present.length / content.length >= 0.6 ? req : null;
+}
+
+/**
+ * Voice note → verbatim transcript + the request alone (one model call). A long, spoken message
+ * (greetings, fillers, reasons) is hard for keyword rules; the request is what the person asks,
+ * checked against the transcript before it is used.
+ */
+export async function transcribeVoiceRequest(input: {
+  bytes: Buffer;
+  mime: string;
+  env?: NodeJS.ProcessEnv;
+}): Promise<VoiceRequest | null> {
+  const raw = await callGemini({
+    env: input.env,
+    mime: geminiAudioMime(input.mime),
+    bytes: input.bytes,
+    maxOutputTokens: 700,
+    json: true,
+    prompt: VOICE_REQUEST_PROMPT,
+  });
+  if (!raw) return null;
+  let transcript = '';
+  let pedido = '';
+  try {
+    const body = raw.replace(/```(?:json)?/gi, '').trim();
+    const j = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1)) as Record<string, unknown>;
+    transcript = String(j.transcripcion ?? '').trim();
+    pedido = String(j.pedido ?? '').trim();
+  } catch {
+    // Not JSON: treat the whole answer as the transcript (previous behaviour).
+    transcript = raw.trim();
+  }
+  transcript = transcript.replace(/^["“]|["”]$/g, '').trim();
+  if (!transcript || /^\[?inaudible\]?\.?$/i.test(transcript)) return null;
+  transcript = transcript.slice(0, 1200);
+  return { transcript, request: pedido ? groundedVoiceRequest(transcript, pedido) : null };
+}
+
 function parseAnalysis(raw: string): ImageAnalysis | null {
   const body = raw.replace(/```(?:json)?/gi, '').trim();
   const s = body.indexOf('{');

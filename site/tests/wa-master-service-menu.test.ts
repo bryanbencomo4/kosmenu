@@ -260,6 +260,21 @@ describe('registering a new menu (same account or independent)', () => {
     expect(withWeb).toBeGreaterThan(1);
   });
 
+  it('"¿me puedes pasar con una persona?" escalates like "necesito un asesor"', async () => {
+    for (const ask of ['¿Me puedes pasar con una persona?', 'pásame con alguien', 'me pasan con un asesor']) {
+      const t = await talk(MERCHANT, [ask]);
+      expect(t[0]!.escalate, ask).toBe(true);
+    }
+  });
+
+  it('the owner asking about their OWN hours is guided to their business (not a restaurant search)', async () => {
+    for (const ask of ['qué horario tengo configurado', '¿Qué horario tengo puesto en la página?', 'cuál es mi horario']) {
+      const t = await talk(MERCHANT, [ask]);
+      expect(t[0]!.body, ask).toMatch(/horario/);
+      expect(t[0]!.body, ask).not.toMatch(/ubicaci[oó]n actual|No encuentro/);
+    }
+  });
+
   it('"hablar con una persona" escalates AND carries a context link for a merchant (no re-explaining)', async () => {
     const t = await talk(MERCHANT, ['hola', 'necesito un asesor']);
     const last = t[t.length - 1]!;

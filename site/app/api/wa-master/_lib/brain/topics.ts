@@ -351,6 +351,10 @@ export function merchantDomain(t: string, opts: { mine: boolean }): MerchantDoma
   if (/\b(cierro|cerrar|abrir) (temporalmente|mi negocio)|horario de atencion de mi|cambiar el horario|cambiar mi horario\b/.test(t)) {
     return 'hours';
   }
+  // The owner asking about their OWN hours ("qué horario tengo", "mi horario"), not a restaurant's.
+  if (opts.mine && /\b(mi|mis) horarios?\b|\bhorarios? (que )?(tengo|tenemos)\b|\bhorarios? de mi (negocio|local|restaurante)\b/.test(t)) {
+    return 'hours';
+  }
   if (/\bprecio\b/.test(t) && /\b(cambi|actualiz|modific|pon|subir|bajar|editar)\w*/.test(t)) return 'price';
   if (/\b(tarifa de delivery|zona de reparto|zonas de reparto|zonas? de delivery|configurar (el )?delivery)\b/.test(t)) {
     return 'delivery';
@@ -485,6 +489,7 @@ export function classifyCentralTopic(params: {
   if (
     /\b(hablar|comunicarme|comunicarnos) con (un |una )?(asesor|asesora|humano|agente|persona( real)?|persona de (soporte|atencion)|alguien( primero)?)\b/.test(t) ||
     /\b(quiero|necesito|prefiero|pasame con|pasenme con) (un |una |hablar con )?(humano|asesor|asesora|persona real|agente)\b/.test(t) ||
+    /\bpas(a|e|ar|en|an)(me|nos)? con (un |una )?(humano|asesor|asesora|persona|agente|alguien)\b/.test(t) ||
     /\b(asesor|alguien) que conozca\b/.test(t) ||
     /\bme pueden contactar\b|\bque me (contacten|llamen)\b|\bllamenme\b|\bdemostracion\b/.test(t) ||
     /\bnecesito hablar con alguien\b/.test(t) ||
