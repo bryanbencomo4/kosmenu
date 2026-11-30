@@ -1,43 +1,39 @@
 {
-    "schemaVersion":  1,
-    "captureId":  "cap_fixture_reg004",
-    "conversationId":  "reg0000000000004",
-    "coverageId":  "REG-04",
-    "assistant":  "wa_master",
-    "at":  "2026-11-30T21:00:00.000Z",
-    "latencyMs":  0,
-    "tokensIn":  null,
-    "tokensOut":  null,
-    "userMessage":  "1",
-    "assistantReply":  "🏪 ¡Perfecto! Para registrar otro menú en tu misma cuenta (junto a *Pizzas El Trueno*) entra al asistente del negocio: ahí lo creas con tu sesión segura, yo no creo negocios desde este chat.\n\nYa lleva tu solicitud cargada: https://app.elmenuxfa.com/asistente?h=2Ep2FfTYPaxALmYad3jJTwRD\n\nTe va pidiendo nombre, tipo de negocio, el WhatsApp para pedidos (puede ser este mismo número u otro) y la ciudad; después armas el menú con fotos o texto.\n\n1️⃣ Abrir el asistente ➕\n2️⃣ Prefiero hacerlo en el panel 🧭\n3️⃣ Hablar con una persona 🙋\n0️⃣ Menú principal\n\n_Responde con un número o escríbeme lo que prefieras._",
-    "intentDetected":  "unknown",
-    "intents":  [
-                    "unknown"
-                ],
-    "toolUsed":  "quick_option",
-    "toolsUsed":  [
-                      "brain",
-                      "handoff_business",
-                      "quick_option"
-                  ],
-    "operationResult":  "brain",
-    "handoffs":  [
-                     "handoff_business"
-                 ],
-    "asserts":  [
-
-                ],
-    "expects":  {
-                    "expectUrlIncludes":  "app.elmenuxfa.com/asistente?h=",
-                    "expectReplyIncludes":  "Hablar con una persona",
-                    "expectHandoffAny":  [
-                                             "handoff_business"
-                                         ]
-                },
-    "meta":  {
-                 "vercelEnv":  null,
-                 "isolation":  true,
-                 "source":  "fixture",
-                 "messageIdHash":  "reg4"
-             }
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_reg004",
+  "conversationId": "reg0000000000004",
+  "coverageId": "REG-04",
+  "assistant": "wa_master",
+  "at": "2026-11-30T21:20:00.000Z",
+  "latencyMs": 0,
+  "tokensIn": null,
+  "tokensOut": null,
+  "userMessage": "1",
+  "assistantReply": "🏪 ¡Perfecto! Para registrar otro menú en tu misma cuenta (junto a *Pizzas El Trueno*) entra al asistente del negocio: ahí lo creas con tu sesión segura, yo no creo negocios desde este chat.\n\nYa lleva tu solicitud cargada: https://app.elmenuxfa.com/asistente?h=25aAueKjnrEEPufZ2g7TipxH\n\nTe va pidiendo nombre, tipo de negocio, el WhatsApp para pedidos (puede ser este mismo número u otro) y la ciudad; después armas el menú con fotos o texto.\n\n1️⃣ Abrir el asistente ➕\n2️⃣ Prefiero hacerlo en el panel 🧭\n3️⃣ Hablar con una persona 🙋\n0️⃣ Menú principal\n\n_Responde con un número o escríbeme lo que prefieras._",
+  "intentDetected": null,
+  "intents": [],
+  "toolUsed": "quick_option",
+  "toolsUsed": [
+    "brain",
+    "handoff_business",
+    "quick_option"
+  ],
+  "operationResult": "brain",
+  "handoffs": [
+    "handoff_business"
+  ],
+  "asserts": [],
+  "expects": {
+    "expectUrlIncludes": "app.elmenuxfa.com/asistente?h=",
+    "expectReplyIncludes": "Hablar con una persona",
+    "expectHandoffAny": [
+      "handoff_business"
+    ]
+  },
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "reg4"
+  }
 }

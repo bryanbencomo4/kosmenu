@@ -5468,14 +5468,40 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
   }
 
   switch (topic) {
-    case 'human_now':
+    case 'human_now': {
+      // A person is asked for. Their request goes to the team as before (escalation), and when this number
+      // has a business, the reply carries a link to the business assistant with the context of this chat,
+      // so nobody has to explain it again. Without a linked business there is no link (never a blind one).
+      const shop = pickShop(c);
+      const url = shop
+        ? await businessHandoff(c, { intent: 'admin.settings', pendingOp: 'admin_help', shop, hint: 'Pidió hablar con una persona' })
+        : null;
+      const patch = { ...clearPending, humanIntervened: true };
+      if (!url) {
+        return {
+          ...reply(c, topic, [], { memoryPatch: patch }),
+          specialist: 'support',
+          intent: 'support.human',
+          escalateHuman: true,
+        };
+      }
       return {
-        ...reply(c, topic, []),
+        ...reply(
+          c,
+          topic,
+          [
+            P(
+              '🙋 Listo: registré tu solicitud y un asesor se comunica contigo lo antes posible.',
+              `Mientras tanto, si quieres seguir con el asistente del negocio, entra aquí: ya tiene todo lo que hablamos, así no tienes que explicarlo de nuevo.\n\n${url}`,
+            ),
+          ],
+          { skipCompose: true, memoryPatch: { ...patch, lastHandoffUrl: url, lastHandoffAtMs: c.nowMs } },
+        ),
         specialist: 'support',
         intent: 'support.human',
         escalateHuman: true,
-        memoryPatch: { ...clearPending, humanIntervened: true },
       };
+    }
     case 'search_food': {
       const zone = tr0.cities[0] || null;
       if (!zone) {

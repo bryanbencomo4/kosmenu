@@ -260,6 +260,24 @@ describe('registering a new menu (same account or independent)', () => {
     expect(withWeb).toBeGreaterThan(1);
   });
 
+  it('"hablar con una persona" escalates AND carries a context link for a merchant (no re-explaining)', async () => {
+    const t = await talk(MERCHANT, ['hola', 'necesito un asesor']);
+    const last = t[t.length - 1]!;
+    expect(last.escalate).toBe(true);
+    expect(last.tools).toContain('handoff_business');
+    expect(last.body).toMatch(/asesor se comunica/);
+    expect(last.body).toMatch(/https:\/\/app\.elmenuxfa\.com\/asistente\?h=/);
+    expect(last.body).toMatch(/no tienes que explicarlo de nuevo/);
+  });
+
+  it('"hablar con una persona" from a number with no business: escalates, with no link', async () => {
+    const t = await talk(VISITOR, ['hola', 'necesito un asesor']);
+    const last = t[t.length - 1]!;
+    expect(last.escalate).toBe(true);
+    expect(last.tools).not.toContain('handoff_business');
+    expect(last.body).not.toMatch(/asistente\?h=/);
+  });
+
   it('independent: the assistant is offered as a plain link (no handoff tied to this number), plus the register link', async () => {
     const t = await talk(MERCHANT, ['hola', '6', '2']);
     expect(t[2]!.tools).not.toContain('handoff_business');
