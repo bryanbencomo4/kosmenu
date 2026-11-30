@@ -27,8 +27,8 @@ function firstParam(value: string | string[] | undefined): string | null {
 }
 
 export default async function BusinessAssistantThreadPage({ params, searchParams }: PageProps) {
-  const resolvedParams = await Promise.resolve(params);
-  const query = await Promise.resolve(searchParams ?? {});
+  const resolvedParams = await params;
+  const query: Record<string, string | string[] | undefined> = (await searchParams) ?? {};
   const handoffCode = normalizeHandoffCode(firstParam(query.h));
   const threadId = normalizeThreadId(resolvedParams.threadId);
 
