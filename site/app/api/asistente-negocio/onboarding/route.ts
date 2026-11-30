@@ -16,6 +16,7 @@ import {
   normalizeWhatsappE164,
   planMenuConsolidation,
 } from './_lib/onboarding';
+import { planRegroupMoves, regroupWithModel, type RegroupCategory, type RegroupDish } from './_lib/menu-regroup';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -62,6 +63,13 @@ const consolidateSchema = z.object({
   knownIds: idList,
   /** Categories adopted from the earlier photos of the same batch. */
   batchIds: idList,
+});
+
+const regroupSchema = z.object({
+  action: z.literal('menu_regroup'),
+  comercioId: z.string().trim().min(1).max(64),
+  /** Categories of this batch; when omitted, every AI-made category of the shop. */
+  categoryIds: idList.optional(),
 });
 
 function apiAllowed(): boolean {
@@ -111,6 +119,7 @@ export async function POST(req: Request) {
   if (action === 'create_business') return createBusiness(req, user.id, raw);
   if (action === 'menu_prepare') return menuPrepare(req, user.id, raw);
   if (action === 'menu_consolidate') return menuConsolidate(req, user.id, raw);
+  if (action === 'menu_regroup') return menuRegroup(req, user.id, raw);
   return json(req, { ok: false, error: 'unknown_action' }, 400);
 }
 
@@ -311,6 +320,104 @@ async function menuConsolidate(req: Request, userId: string, raw: unknown) {
     products: plan.batchProductCount,
   });
 }
+/**
+ * Once all photos are in: the model decides which AI-made categories are really one ("Cinnamon
+ * Rolls" + "Box Qrolls" + "Rolls" → "Boxes") and fixes non-Spanish descriptions; this only applies
+ * what validates. Never fails the flow: any problem leaves the menu as it was.
+ */
+async function menuRegroup(req: Request, userId: string, raw: unknown) {
+  const parsed = regroupSchema.safeParse(raw);
+  if (!parsed.success) return json(req, { ok: false, error: 'invalid_fields' }, 400);
+  const { comercioId } = parsed.data;
+  const { res } = await ownedShopOr403(req, userId, comercioId);
+  if (res) return res;
+
+  const sb = getServiceSupabaseClient();
+  const { data: cats, error: catErr } = await sb
+    .from('categorias')
+    .select('id,nombre,orden,creado_por_ia')
+    .eq('comercio_id', comercioId);
+  if (catErr) return json(req, { ok: false, error: 'regroup_failed' }, 500);
+  const all = (cats || []).map((c) => ({
+    id: String(c.id),
+    nombre: String(c.nombre ?? ''),
+    orden: typeof c.orden === 'number' ? c.orden : Number(c.orden) || 0,
+    ia: c.creado_por_ia === true,
+  }));
+  const asked = parsed.data.categoryIds ? new Set(parsed.data.categoryIds) : null;
+  // Only categories the AI made (the owner's own are never touched), at most 40 per call.
+  const regroupable = all.filter((c) => c.ia && (!asked || asked.has(c.id))).slice(0, 40);
+  const unchanged = async () => {
+    const ids = regroupable.map((c) => c.id);
+    const { data: p } = ids.length ? await sb.from('productos').select('id').in('categoria_id', ids) : { data: [] };
+    return json(req, { ok: true, changed: false, categories: ids.length, products: (p || []).length });
+  };
+  if (regroupable.length < 3) return unchanged();
+
+  const { data: prods, error: prodErr } = await sb
+    .from('productos')
+    .select('id,categoria_id,nombre,descripcion,creado_por_ia')
+    .in('categoria_id', regroupable.map((c) => c.id));
+  if (prodErr) return json(req, { ok: false, error: 'regroup_failed' }, 500);
+  const dishesOf = new Map<string, RegroupDish[]>();
+  for (const p of prods || []) {
+    const cid = p.categoria_id == null ? '' : String(p.categoria_id);
+    const list = dishesOf.get(cid) || [];
+    list.push({ id: String(p.id), nombre: String(p.nombre ?? ''), descripcion: String(p.descripcion ?? '') });
+    dishesOf.set(cid, list);
+  }
+  const catsForModel: RegroupCategory[] = regroupable.map((c) => ({
+    id: c.id,
+    nombre: c.nombre,
+    orden: c.orden,
+    dishes: dishesOf.get(c.id) || [],
+  }));
+
+  const plan = await regroupWithModel(catsForModel);
+  if (!plan) return unchanged();
+
+  const inBatch = new Set(regroupable.map((c) => c.id));
+  const moves = planRegroupMoves(
+    catsForModel,
+    plan,
+    all.filter((c) => !inBatch.has(c.id)).map((c) => ({ id: c.id, nombre: c.nombre, orden: c.orden })),
+  );
+  const ownDish = new Set((prods || []).filter((p) => p.creado_por_ia === true).map((p) => String(p.id)));
+  try {
+    for (const m of moves.moves) {
+      const { error } = await sb.from('productos').update({ categoria_id: m.toCategoryId }).in('id', m.productIds);
+      if (error) throw error;
+    }
+    for (const k of moves.keep) {
+      const patch: { orden: number; nombre?: string } = { orden: k.orden };
+      if (k.rename) patch.nombre = k.rename;
+      const { error } = await sb.from('categorias').update(patch).eq('id', k.categoryId);
+      if (error) throw error;
+    }
+    if (moves.deleteCategoryIds.length) {
+      const { error } = await sb.from('categorias').delete().in('id', moves.deleteCategoryIds);
+      if (error) throw error;
+    }
+    for (const d of plan.descriptions) {
+      if (!ownDish.has(d.productId)) continue;
+      const { error } = await sb.from('productos').update({ descripcion: d.descripcion }).eq('id', d.productId);
+      if (error) throw error;
+    }
+  } catch {
+    return json(req, { ok: false, error: 'regroup_failed' }, 500);
+  }
+
+  const gone = new Set(moves.deleteCategoryIds);
+  const left = regroupable.filter((c) => !gone.has(c.id));
+  return json(req, {
+    ok: true,
+    changed: moves.deleteCategoryIds.length > 0 || plan.descriptions.length > 0,
+    categories: left.length,
+    products: (prods || []).length,
+    categoryIds: left.map((c) => c.id),
+  });
+}
+
 async function menuFromPhoto(req: Request, userId: string) {
   let form: FormData;
   try {

@@ -142,7 +142,7 @@ export function isBusinessGeminiEnabled(env: NodeJS.ProcessEnv = process.env): b
   return Boolean((env.GEMINI_API_KEY || '').trim());
 }
 
-function geminiModel(env: NodeJS.ProcessEnv = process.env): string {
+export function geminiModel(env: NodeJS.ProcessEnv = process.env): string {
   return (
     (env.BUSINESS_ASSISTANT_GEMINI_MODEL || '').trim() ||
     (env.CHATBOT_GEMINI_MODEL || '').trim() ||

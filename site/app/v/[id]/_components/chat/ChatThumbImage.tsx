@@ -333,6 +333,20 @@ export function ChatThumbImage({
     );
   }
 
+  // A dish that never had a photo has nothing to retry: just the letter tile, no button.
+  if (!failed && !(src || '').trim() && !(sourceUrl || '').trim()) {
+    return (
+      <span
+        className="relative z-20 flex h-full w-full items-center justify-center bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
+        data-chat-thumb="empty"
+      >
+        <span className="text-xl font-semibold leading-none" aria-hidden>
+          {letter}
+        </span>
+      </span>
+    );
+  }
+
   if (failed || !activeSrc) {
     return (
       <span

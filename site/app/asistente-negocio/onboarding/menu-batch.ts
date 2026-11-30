@@ -165,5 +165,19 @@ export async function buildMenuFromPhotos(params: {
           : 'No encontré platos en esas fotos 🧐 Prueba con fotos más nítidas, de frente y con buena luz, o escribe tus platos.',
     };
   }
+  // Several photos usually leave one category per photo: one last bounded pass groups the ones
+  // that are the same kind of thing. Any failure simply keeps the menu as it is.
+  if (batch.length >= 3) {
+    params.onProgress?.({ index: total, total, phase: 'tidy' });
+    try {
+      const g = await api(token, { json: { action: 'menu_regroup', comercioId, categoryIds: batch } });
+      if (g.status === 200 && g.data.ok) {
+        categories = g.data.categories ?? categories;
+        products = g.data.products ?? products;
+      }
+    } catch {
+      /* keep the menu as it is */
+    }
+  }
   return { ok: true, categories, products: products || aiProducts, catalogName, emptyPhotos, failedPhotos, stoppedText };
 }
