@@ -130,6 +130,7 @@ import {
   type TopicResult,
 } from './topics';
 import { repairReply, sameAsPrevious } from './repeat';
+import { newMenuTurn, type NewMenuTurn } from './new-menu';
 
 export const BRAIN_PENDING_TTL_MS = 30 * 60 * 1000;
 
@@ -199,9 +200,17 @@ const MERCHANT_OPTIONS: QuickOption[] = [
   { label: 'Ver el enlace de mi menú 🔗', say: 'cuál es el enlace de mi menú' },
   { label: 'Mi plan: renovar o ver vencimiento 💳', say: 'quiero ver mi plan' },
   { label: 'Conseguir más clientes 📣', say: 'cómo consigo más clientes' },
+  { label: 'Registrar un nuevo menú ➕', say: 'quiero registrar un nuevo menú' },
   { label: 'Buscar comida para mí 📍', say: 'quiero comer algo' },
   ADVISOR_OPTION,
 ];
+
+/** The two ways to register one more menu (same account, or an independent business). */
+const NEW_MENU_SAME: QuickOption = { label: 'Otro menú en mi misma cuenta 🏪', say: 'quiero registrar otro menú asociado a mi misma cuenta' };
+const NEW_MENU_INDEPENDENT: QuickOption = {
+  label: 'Un negocio independiente (otro número) 🆕',
+  say: 'quiero registrar un negocio independiente con otro número',
+};
 
 /** Submenu "Mi plan" (a person with a linked business). */
 const PLAN_OPTIONS: QuickOption[] = [
@@ -1714,6 +1723,78 @@ function registerFlow(c: Ctx): BrainResult {
       skipCompose: wantsKit || wantsAdmin,
       // The name is being asked: a number would mean nothing here, only the way back is offered.
       plain: !wantsAdmin,
+    },
+  );
+}
+
+/**
+ * "Registrar un nuevo menú" from a number that already has a business. Guide only: the registration
+ * itself happens in the web assistant with the owner's own session (this chat never creates anything).
+ *  - start: ask which kind (same account / independent)
+ *  - same_account: hand off to the web assistant with the request loaded (a second business in this account)
+ *  - independent: the plain registration page, with no link to this number or account
+ */
+async function newMenuFlow(c: Ctx, kind: NewMenuTurn): Promise<BrainResult> {
+  const shop = pickShop(c);
+  const names = c.shops.map((s) => `*${s.publicName}*`).slice(0, 3).join(', ');
+
+  if (kind === 'start') {
+    return reply(
+      c,
+      'register',
+      [
+        P(
+          '➕ ¡Claro! Te guío para registrar otro menú, igual que en la web.',
+          `Puede ser:\n• *En tu misma cuenta*: un segundo negocio junto a ${names}. Puede usar este mismo WhatsApp u otro para los pedidos.\n• *Independiente*: otro número u otra cuenta, por ejemplo el negocio de otra persona. Queda totalmente separado.`,
+          '¿Cuál prefieres?',
+        ),
+      ],
+      { quick: [NEW_MENU_SAME, NEW_MENU_INDEPENDENT, ADVISOR_OPTION], memoryPatch: { activeService: 'commercial' } },
+    );
+  }
+
+  if (kind === 'independent') {
+    const links = officialProspectLinks(c.config);
+    return reply(
+      c,
+      'register',
+      [
+        P(
+          '🆕 Para un negocio independiente (otro número, otra cuenta o el menú de otra persona) el proceso es el mismo de la web:',
+          `Regístralo aquí: ${links.register}`,
+          'Crea la cuenta con *otro correo*; el WhatsApp para pedidos es el del nuevo negocio y no queda ligado a lo que ya tienes. Ahí mismo te voy pidiendo cada dato y armamos el menú con fotos o texto.',
+          'Por seguridad, desde este chat no creo negocios. Si prefieres que te acompañe una persona, escribe *asesor*.',
+        ),
+      ],
+      { quick: [NEW_MENU_SAME, ADVISOR_OPTION], skipCompose: true, memoryPatch: { activeService: 'commercial' } },
+    );
+  }
+
+  // same account
+  const url = await businessHandoff(c, { intent: 'admin.settings', pendingOp: 'register_business', shop, hint: 'Registrar otro menú' });
+  return reply(
+    c,
+    'register',
+    [
+      P(
+        `🏪 ¡Perfecto! Para registrar otro menú en tu misma cuenta (junto a ${names}) entra al asistente del negocio: ahí lo creas con tu sesión segura, yo no creo negocios desde este chat.`,
+        url
+          ? `Ya lleva tu solicitud cargada: ${url}`
+          : 'Entra a app.elmenuxfa.com con tu cuenta y dile *registrar otro negocio*.',
+        'Te va pidiendo nombre, tipo de negocio, el WhatsApp para pedidos (puede ser este mismo número u otro) y la ciudad; después armas el menú con fotos o texto.',
+      ),
+    ],
+    {
+      quick: url ? [{ label: 'Abrir el asistente ➕', say: 'sí' }, { label: 'Prefiero hacerlo en el panel 🧭', say: 'lo hago yo' }, ADVISOR_OPTION] : [NEW_MENU_INDEPENDENT, ADVISOR_OPTION],
+      skipCompose: true,
+      memoryPatch: {
+        activeService: 'admin',
+        ...(shop ? { selectedComercioId: shop.comercioId } : {}),
+        ...(url ? { lastHandoffUrl: url, lastHandoffAtMs: c.nowMs } : {}),
+        brainPending: url
+          ? { kind: 'offer', topic: 'register', url, panelHint: 'entra a app.elmenuxfa.com con tu cuenta y pide registrar otro negocio', atMs: c.nowMs }
+          : null,
+      },
     },
   );
 }
@@ -4730,6 +4811,13 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     prospectSignal(text) !== 'register';
   const tr0: TopicResult = platformMisread ? { ...tr1, topic: 'unknown' } : tr1;
   const c: Ctx = { ...params, tr: tr0, t, shops, tools: [] };
+
+  // "Registrar un nuevo menú": the same account (a second business) or an independent one. With no
+  // business linked to this number it is simply the registration of a first business.
+  const newMenu = newMenuTurn(text);
+  if (newMenu) {
+    return shops.length ? newMenuFlow(c, newMenu) : registerFlow({ ...c, tr: { ...tr0, topic: 'register' } });
+  }
 
   if (!shops.length && prospectSignal(text) === 'ask' && !['register', 'pricing', 'how_start', 'what_is'].includes(tr0.topic)) {
     return reply(

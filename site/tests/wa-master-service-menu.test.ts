@@ -156,6 +156,7 @@ describe('the business number: its plan and its growth', () => {
       'Ver el enlace de mi menú 🔗',
       'Mi plan: renovar o ver vencimiento 💳',
       'Conseguir más clientes 📣',
+      'Registrar un nuevo menú ➕',
       'Buscar comida para mí 📍',
       'Hablar con una persona 🙋',
     ]);
@@ -225,6 +226,54 @@ describe('the business number: its plan and its growth', () => {
   it('"0" from anywhere in these menus brings the main menu back', async () => {
     const t = await talk(MERCHANT, ['hola', '4', '0']);
     expect(numbered(t[2]!.body)).toContain('Mi plan: renovar o ver vencimiento 💳');
+  });
+});
+
+describe('registering a new menu (same account or independent)', () => {
+  it('6 → asks which kind: same account or an independent business', async () => {
+    const t = await talk(MERCHANT, ['hola', '6']);
+    expect(t[1]!.body).toMatch(/misma cuenta/);
+    expect(t[1]!.body).toMatch(/Independiente/);
+    expect(numbered(t[1]!.body)).toEqual(['Otro menú en mi misma cuenta 🏪', 'Un negocio independiente (otro número) 🆕', 'Hablar con una persona 🙋']);
+    expect(t[1]!.tools).not.toContain('handoff_business');
+  });
+
+  it('same account: the web assistant gets the request loaded (no business is created from WhatsApp)', async () => {
+    const t = await talk(MERCHANT, ['hola', '6', '1']);
+    expect(t[2]!.tools).toContain('handoff_business');
+    expect(t[2]!.body).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
+    expect(t[2]!.body).toMatch(/mismo número u otro|este mismo número u otro/);
+    expect(t[2]!.body).toMatch(/no creo negocios/);
+  });
+
+  it('independent: only the plain registration link, no handoff tied to this number', async () => {
+    const t = await talk(MERCHANT, ['hola', '6', '2']);
+    expect(t[2]!.tools).not.toContain('handoff_business');
+    expect(t[2]!.body).toMatch(/app\.elmenuxfa\.com\/\?tab=register/);
+    expect(t[2]!.body).toMatch(/otro correo/);
+    expect(t[2]!.body).not.toMatch(/asistente\?h=/);
+  });
+
+  it('in words, without the menu', async () => {
+    const a = await talk(MERCHANT, ['quiero registrar un nuevo menú']);
+    expect(a[0]!.body).toMatch(/misma cuenta/);
+    const b = await talk(MERCHANT, ['quiero registrar otro menú en mi misma cuenta']);
+    expect(b[0]!.tools).toContain('handoff_business');
+    const c = await talk(MERCHANT, ['quiero registrarle el menú a un negocio independiente con otro número']);
+    expect(c[0]!.body).toMatch(/tab=register/);
+  });
+
+  it('adding a product or a promotion is NOT a new menu', async () => {
+    for (const text of ['quiero agregar otro producto a mi menú', 'crear una nueva promoción para mi negocio', 'agregar una nueva categoría al menú']) {
+      const t = await talk(MERCHANT, [text]);
+      expect(t[0]!.body, text).not.toMatch(/Independiente|misma cuenta|otro menú/);
+    }
+  });
+
+  it('a person with no business linked is simply sent to register the first one', async () => {
+    const t = await talk(VISITOR, ['quiero registrar un nuevo menú']);
+    expect(t[0]!.body).toMatch(/nombre de tu negocio|registro/i);
+    expect(t[0]!.body).not.toMatch(/misma cuenta/);
   });
 });
 

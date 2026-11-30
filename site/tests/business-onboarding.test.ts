@@ -231,6 +231,34 @@ describe('POST /api/asistente-negocio/onboarding', () => {
     expect(db.inserts).toHaveLength(0);
   });
 
+  it('another menu in the same account is created only when asked for, never twice for the same name', async () => {
+    membershipMock.mockResolvedValue({ list: [shop()], selected: shop() });
+    const { POST } = await import('../app/api/asistente-negocio/onboarding/route');
+    const body = { action: 'create_business', nombre: 'Sushi Luna', categoria: 'Restaurante', whatsapp: '0414 7654321', additional: true };
+    const res = await POST(post(body));
+    const json = (await res.json()) as { ok: boolean; existing: boolean; slug: string };
+    expect(json.ok).toBe(true);
+    expect(json.existing).toBe(false);
+    expect(db.inserts).toHaveLength(1);
+    expect(db.inserts[0]).toMatchObject({ owner_id: 'user-1', whatsapp: '+584147654321', en_linea: false, billing_exempt: false });
+
+    // The same name again (a double tap) returns the one that exists.
+    membershipMock.mockResolvedValue({ list: [shop(), shop({ comercioId: 'shop-10', nombre: 'Sushi Luna', slug: 'sushi-luna' })], selected: null });
+    const again = await POST(post(body));
+    const j2 = (await again.json()) as { existing: boolean; comercioId: string };
+    expect(j2.existing).toBe(true);
+    expect(j2.comercioId).toBe('shop-10');
+    expect(db.inserts).toHaveLength(1);
+  });
+
+  it('only staff-owned shops count: a collaborator cannot be blocked by, or edit, a shop that is not theirs', async () => {
+    membershipMock.mockResolvedValue({ list: [shop({ role: 'staff' })], selected: null });
+    const { POST } = await import('../app/api/asistente-negocio/onboarding/route');
+    const res = await POST(post({ action: 'create_business', nombre: 'Mi Propio Local', categoria: 'Bar', whatsapp: '04121234567' }));
+    expect(((await res.json()) as { existing: boolean }).existing).toBe(false);
+    expect(db.inserts).toHaveLength(1);
+  });
+
   it('rejects an incomplete WhatsApp with a friendly hint', async () => {
     membershipMock.mockResolvedValue({ list: [], selected: null });
     const { POST } = await import('../app/api/asistente-negocio/onboarding/route');

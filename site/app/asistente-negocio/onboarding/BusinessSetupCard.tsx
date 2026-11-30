@@ -37,6 +37,8 @@ const TYPE_LABELS: Record<BusinessType, string> = {
 export function BusinessSetupCard(props: {
   getToken: () => string | null;
   onCreated: (shop: CreatedShop) => void;
+  /** Another menu for an account that already has a business (same account, own link and plan). */
+  additional?: boolean;
 }) {
   const [nombre, setNombre] = useState('');
   const [categoria, setCategoria] = useState<BusinessType>('Restaurante');
@@ -75,6 +77,7 @@ export function BusinessSetupCard(props: {
           categoria,
           whatsapp: whatsapp.trim(),
           ciudad: ciudad.trim() || undefined,
+          ...(props.additional ? { additional: true } : {}),
         }),
       });
       const json = (await res.json().catch(() => ({}))) as {
@@ -100,9 +103,14 @@ export function BusinessSetupCard(props: {
   return (
     <OnboardingCard
       step={2}
+      stepLabel={props.additional ? 'Nuevo negocio' : undefined}
       icon="🏪"
-      title="Registra tu negocio"
-      subtitle="Así te encontrarán tus clientes. Puedes cambiarlo cuando quieras."
+      title={props.additional ? 'Registra otro negocio' : 'Registra tu negocio'}
+      subtitle={
+        props.additional
+          ? 'Queda en tu misma cuenta, con su propio enlace y su propio plan.'
+          : 'Así te encontrarán tus clientes. Puedes cambiarlo cuando quieras.'
+      }
       dataAttr="business-setup-card"
     >
       <form
@@ -141,7 +149,11 @@ export function BusinessSetupCard(props: {
           value={whatsapp}
           onChange={(e) => setWhatsapp(e.target.value)}
           disabled={done}
-          hint="Aquí te llegarán los pedidos de tus clientes."
+          hint={
+            props.additional
+              ? 'Aquí llegarán los pedidos de este negocio: puede ser el mismo número que ya usas u otro.'
+              : 'Aquí te llegarán los pedidos de tus clientes.'
+          }
           data-testid="business-setup-whatsapp"
         />
         <OnboardingField
@@ -155,7 +167,7 @@ export function BusinessSetupCard(props: {
           data-testid="business-setup-city"
         />
         <OnboardingPrimaryButton type="submit" busy={busy} disabled={done} data-testid="business-setup-submit">
-          {done ? '✓ Negocio creado' : 'Crear mi negocio'}
+          {done ? '✓ Negocio creado' : props.additional ? 'Crear este negocio' : 'Crear mi negocio'}
         </OnboardingPrimaryButton>
       </form>
     </OnboardingCard>

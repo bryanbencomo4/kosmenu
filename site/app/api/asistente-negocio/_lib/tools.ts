@@ -67,6 +67,8 @@ export type BusinessToolResult = {
   menuView?: BusinessMenuView;
   /** In-chat secure account card (email / password). */
   showAccountCard?: 'password' | 'email' | 'menu';
+  /** Registration card for another business under this same account (a second menu). */
+  showNewBusiness?: boolean;
   /** Plan payment card (activate the plan without leaving the chat). */
   showPlanPayment?: { comercioId: string; nombre: string; slug: string | null };
   /** Structured orders list (replaces ugly bullet dumps). */

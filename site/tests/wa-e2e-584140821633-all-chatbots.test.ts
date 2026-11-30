@@ -492,15 +492,16 @@ describe('E2E simulation from WhatsApp +584140821633 to every chatbot & action',
     expect(chatDayLabel(now, now)).toBe('Hoy');
   });
 
-  it('Journey 3: WA +584140821633 → Growth (5) & Discovery consumer flow (0 → 6)', async () => {
+  it('Journey 3: WA +584140821633 → Growth (5) & Discovery consumer flow (0 → 7)', async () => {
     await sendWa('hola');
     const grow = await sendWa('5');
     expect(grow).toContain('elmenuxfa.com/v/pizzas-el-trueno');
 
     const back = await sendWa('0');
-    expect(back).toContain('6️⃣ Buscar comida para mí');
+    expect(back).toContain('6️⃣ Registrar un nuevo menú');
+    expect(back).toContain('7️⃣ Buscar comida para mí');
 
-    const consumer = await sendWa('6');
+    const consumer = await sendWa('7');
     expect(consumer).toMatch(/ubicaci[oó]n|sector|comida|antoja|buscar|zona|ciudad/i);
 
     const { runSimulatedDiscoveryAgent } = await import('../app/api/asistente/_lib/simulate');
@@ -622,5 +623,36 @@ describe('E2E simulation from WhatsApp +584140821633 to every chatbot & action',
       cartSnapshot: snapshot,
     });
     expect(checkout.text).toMatch(/pedido|carrito|confirmar|checkout/i);
+  });
+
+  it('Journey 5: WA +584140821633 → Registrar un nuevo menú (6) → same account → the web card for a second business', async () => {
+    // Journey 1 used up this user's per-minute budget of the web assistant.
+    (await import('../app/api/_lib/rate-limit')).resetRateLimitStoreForTests();
+    await sendWa('hola');
+    const ask = await sendWa('6');
+    expect(ask).toMatch(/misma cuenta/);
+    expect(ask).toMatch(/Independiente/);
+
+    const same = await sendWa('1');
+    const code = extractHandoffCode(same);
+    expect(code).toBeTruthy();
+
+    // The web assistant opens with the card to register ANOTHER business in this account.
+    const boot = await businessApi({ handoffCode: code, handoffAction: 'peek' });
+    expect(boot.authenticated).toBe(true);
+    expect(boot.showNewBusiness).toBe(true);
+    expect(boot.showBusinessSetup).toBe(false);
+    expect(String(boot.text)).toMatch(/otro menú/);
+
+    // Nothing was created from WhatsApp.
+    expect(fakeDb.comercios).toHaveLength(1);
+
+    // And in the web chat itself, asking for another menu opens the same card (kept in the same account).
+    const chat = await businessApi({
+      comercioId: SHOP_ID,
+      messages: [{ role: 'user', text: 'quiero registrar otro negocio' }],
+    });
+    expect(chat.showNewBusiness).toBe(true);
+    expect(String(chat.text)).toMatch(/misma cuenta/);
   });
 });

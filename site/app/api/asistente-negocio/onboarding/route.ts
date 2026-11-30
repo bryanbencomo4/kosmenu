@@ -42,7 +42,12 @@ const createSchema = z.object({
   categoria: z.enum(BUSINESS_TYPES),
   whatsapp: z.string().trim().min(7).max(24),
   ciudad: z.string().trim().max(160).optional(),
+  /** Another business under an account that already has one (a second menu). */
+  additional: z.boolean().optional(),
 });
+
+/** Abuse guard for the "another menu" path (a person with more than this talks to a human). */
+const MAX_OWNED_SHOPS = 10;
 
 const menuPrepareSchema = z.object({
   action: z.literal('menu_prepare'),
@@ -124,8 +129,9 @@ async function createBusiness(req: Request, userId: string, raw: unknown) {
   }
 
   const membership = await resolveMembership(userId);
-  const owned = membership.list.find((s) => s.role === 'owner');
-  if (owned) {
+  const ownedList = membership.list.filter((s) => s.role === 'owner');
+  const owned = ownedList[0];
+  if (owned && !parsed.data.additional) {
     // Double taps / reloads must never create a second shop.
     return json(req, {
       ok: true,
@@ -134,6 +140,25 @@ async function createBusiness(req: Request, userId: string, raw: unknown) {
       nombre: owned.nombre,
       slug: owned.slug,
     });
+  }
+  if (parsed.data.additional) {
+    // A second menu is a deliberate choice, but a double tap (same name) still must not duplicate it.
+    const key = normalizeShopSlug(parsed.data.nombre);
+    const same = ownedList.find((s) => normalizeShopSlug(s.nombre) === key);
+    if (same) {
+      return json(req, { ok: true, existing: true, comercioId: same.comercioId, nombre: same.nombre, slug: same.slug });
+    }
+    if (ownedList.length >= MAX_OWNED_SHOPS) {
+      return json(
+        req,
+        {
+          ok: false,
+          error: 'too_many_shops',
+          text: 'Ya tienes muchos negocios en esta cuenta 🙌 Para agregar más, escríbenos y lo coordinamos con una persona.',
+        },
+        409,
+      );
+    }
   }
 
   const sb = getServiceSupabaseClient();

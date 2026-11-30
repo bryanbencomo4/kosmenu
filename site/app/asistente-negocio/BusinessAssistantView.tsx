@@ -111,6 +111,7 @@ type Msg = {
   showAuthCard?: boolean;
   showAccountCard?: AccountCardMode | null;
   showBusinessSetup?: boolean;
+  showNewBusiness?: boolean;
   menuStarter?: CreatedShop | null;
   menuReady?: { shop: CreatedShop; result: MenuBuildResult | null } | null;
   planPayment?: CreatedShop | null;
@@ -145,6 +146,7 @@ type ApiJson = {
   showAuthCard?: boolean;
   showAccountCard?: AccountCardMode | null;
   showBusinessSetup?: boolean;
+  showNewBusiness?: boolean;
   showMenuStarter?: CreatedShop | null;
   showPlanPayment?: CreatedShop | null;
   proposal?: Proposal | null;
@@ -573,7 +575,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         const scope = threadScopeFromToken(readBearer());
         threadScopeRef.current = scope;
         let restored: ReturnType<typeof loadThread> = null;
-        const onboardingStep = Boolean(json.showBusinessSetup || json.showMenuStarter);
+        const onboardingStep = Boolean(json.showBusinessSetup || json.showMenuStarter || json.showNewBusiness);
         if (!preserve && !wantAuth && !onboardingStep && !skipRestoreRef.current && scope !== 'anon') {
           const activeId = getActiveThreadId(scope);
           const candidate = activeId ? loadThread(scope, activeId) : null;
@@ -639,6 +641,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
               proposal: json.proposal ?? null,
               showAuthCard: wantAuth,
               showBusinessSetup: Boolean(json.showBusinessSetup),
+              showNewBusiness: Boolean(json.showNewBusiness),
               menuStarter: json.showMenuStarter ?? null,
               menuView: json.menuView ?? null,
             },
@@ -801,6 +804,7 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         showAuthCard: wantAuth,
         showAccountCard: json.showAccountCard ?? null,
         showBusinessSetup: Boolean(json.showBusinessSetup),
+        showNewBusiness: Boolean(json.showNewBusiness),
         planPayment: json.showPlanPayment ?? null,
         menuView: json.menuView ?? null,
         ordersView: json.ordersView ?? null,
@@ -1431,6 +1435,10 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
 
                     {isLast && m.showBusinessSetup && !needsAuth && !selectedComercioId ? (
                       <BusinessSetupCard getToken={readBearer} onCreated={onShopCreated} />
+                    ) : null}
+
+                    {isLast && m.showNewBusiness && !needsAuth ? (
+                      <BusinessSetupCard additional getToken={readBearer} onCreated={onShopCreated} />
                     ) : null}
 
                     {m.menuStarter ? (

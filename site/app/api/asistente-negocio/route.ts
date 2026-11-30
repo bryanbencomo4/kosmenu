@@ -187,10 +187,13 @@ async function executeBusinessIntent(params: {
     case 'register':
       return {
         text: [
-          `Sí — puedes tener *otro menú* para otro negocio 🏪`,
+          `¡Claro! Puedes tener *otro menú* en tu misma cuenta 🏪`,
           '',
-          `Ahora estás en *${shop.nombre}*. Dime el *nombre* del otro local y lo armamos aquí mismo paso a paso.`,
+          `Ahora estás en *${shop.nombre}*. Llena la tarjetita de abajo con los datos del nuevo negocio: el WhatsApp para pedidos puede ser el mismo que ya usas u otro. Tendrá su propio enlace y su propio plan.`,
+          '',
+          `Si lo que quieres es *cambiar* a otro de tus negocios, dime su nombre. Y si es un negocio totalmente independiente (otra persona u otro correo), entra con esa otra cuenta en el chat y regístralo ahí.`,
         ].join('\n'),
+        showNewBusiness: true,
       };
     case 'add_product':
       return proposeCreateProduct(userId, shop, userText);
@@ -406,6 +409,7 @@ function withResult(
     menuView: result.menuView ?? null,
     showAccountCard: result.showAccountCard ?? null,
     showPlanPayment: result.showPlanPayment ?? null,
+    showNewBusiness: result.showNewBusiness === true,
     ordersView: result.ordersView ?? null,
     metricsView: result.metricsView ?? null,
     customersView: result.customersView ?? null,
@@ -627,7 +631,20 @@ async function handlePost(req: Request) {
     // An old / already-used WhatsApp link must never feel like an error: the link only carries
     // context, the real access is the owner's own session. Signed in → straight to the home;
     // signed out → friendly sign-in, no talk of "links".
-    if (handoffError && !authenticated) {
+    // WhatsApp "registrar otro menú": an account that already has a business gets the registration
+    // card for a second one (the new business lands in this same account).
+    const newBusinessHandoff = Boolean(
+      authenticated && !handoffError && membership.list.length > 0 && payload?.pendingOperation === 'register_business',
+    );
+
+    if (newBusinessHandoff) {
+      bootText = [
+        '¡Dale! 🚀 Vamos a registrar *otro menú* en tu misma cuenta.',
+        '',
+        `Ya tienes *${membership.list[0]!.nombre}*${membership.list.length > 1 ? ` y ${membership.list.length - 1} más` : ''}. Llena la tarjetita de abajo con los datos del nuevo negocio: el WhatsApp para pedidos puede ser el mismo u otro.`,
+      ].join('\n');
+      chipPhase = 'boot';
+    } else if (handoffError && !authenticated) {
       bootText = '¡Hola de nuevo! 👋\n\nEntra con tu cuenta aquí abajo y retomamos justo donde lo dejaste 💬';
       chipPhase = 'auth';
     } else if (handoffError && authenticated && selectedShop) {
@@ -684,7 +701,8 @@ async function handlePost(req: Request) {
       showAuthCard: !authenticated,
       showBusinessSetup: Boolean(authenticated && membership.list.length === 0),
       showMenuStarter: menuStarter,
-      needsComercioSelect: Boolean(authenticated && !selectedShop && membership.list.length > 1),
+      showNewBusiness: newBusinessHandoff,
+      needsComercioSelect: Boolean(authenticated && !selectedShop && membership.list.length > 1 && !newBusinessHandoff),
       handoffHint: humanHandoffHint(payload),
       handoffDraft: (payload?.conversationHint || '').trim().slice(0, 160) || null,
       chips: suggestBusinessChips({

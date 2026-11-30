@@ -297,7 +297,7 @@ describe('the business number: its own numbered menu', () => {
     const t = await merchantTalk(['hola', '2', '0']);
     expect(t[1]!.body).toMatch(/app\.elmenuxfa\.com\/asistente\?h=/);
     expect(t[2]!.body).toMatch(/Veo \*Pizzas El Trueno\* ligado/);
-    expect(t[2]!.memory.summary.quickOptions?.options.length).toBe(7);
+    expect(t[2]!.memory.summary.quickOptions?.options.length).toBe(8);
   });
 
   it('a rate answer offers its two real ways (the assistant, or the panel) and "1" takes the first', async () => {
