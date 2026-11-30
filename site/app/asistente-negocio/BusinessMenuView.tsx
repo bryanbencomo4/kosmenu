@@ -42,6 +42,11 @@ export type BusinessMenuViewData = {
   currency: string;
   categories: BusinessMenuCategory[];
   products: BusinessMenuProduct[];
+  pickAction?: {
+    promptPrefix: string;
+    promptSuffix?: string;
+    label?: string;
+  };
 };
 
 const PAGE = 8;
@@ -253,6 +258,10 @@ export function BusinessMenuView({ menu, onAction }: BusinessMenuViewProps) {
   }, [focusCategoryId, menu]);
 
   const pickProduct = (p: BusinessMenuProduct) => {
+    if (menu.pickAction) {
+      onAction(`${menu.pickAction.promptPrefix}${p.name}${menu.pickAction.promptSuffix || ''}`);
+      return;
+    }
     setManaging({
       id: p.id,
       name: p.name,
@@ -280,7 +289,7 @@ export function BusinessMenuView({ menu, onAction }: BusinessMenuViewProps) {
   return (
     <div
       ref={hostProbeRef}
-      className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+      className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
       data-business-menu-view="1"
     >
       {/* Category jump rail — same component and aesthetics as the consumer chat */}

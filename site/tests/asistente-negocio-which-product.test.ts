@@ -92,6 +92,13 @@ describe('a request without a product name is a question, not "not found"', () =
 
     const img = await guideChangeImage(shop, 'cambiar la foto de un producto');
     expect(img.text).toMatch(/De cuál producto es la foto/);
+    expect(img.menuView?.products.length).toBe(3);
+    expect(img.menuView?.pickAction?.promptPrefix).toBe('Cambiar foto de ');
+
+    const missingImg = await guideChangeImage(shop, 'de una hamburguesa porfa');
+    expect(missingImg.text).toMatch(/No encontré “hamburguesa” en tu menú/);
+    expect(missingImg.menuView?.products.length).toBe(3);
+    expect(missingImg.menuView?.pickAction?.promptPrefix).toBe('Cambiar foto de ');
   });
 
   it('a shop with no dishes is told how to add them', async () => {

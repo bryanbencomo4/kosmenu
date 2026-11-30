@@ -26,6 +26,7 @@ import {
   canManageStaff,
   denied,
 } from './permissions';
+import { buildMenuView } from './menu-view';
 import {
   NO_PRODUCTS_TEXT,
   productChips,
@@ -210,18 +211,39 @@ export async function proposeDeleteProduct(
   const match = productNameWords(cleaned || productHint).length
     ? resolveProductMatch(products, cleaned || productHint)
     : ({ status: 'none' } as const);
+async function loadCatsForPicker(comercioId: string) {
+  const sb = getServiceSupabaseClient();
+  const { data } = await sb
+    .from('categorias')
+    .select('id, nombre, imagen_url')
+    .eq('comercio_id', comercioId)
+    .order('nombre', { ascending: true })
+    .limit(60);
+  return (data || []) as Array<{ id: unknown; nombre: unknown; imagen_url?: unknown }>;
+}
+
   if (match.status === 'ambiguous') {
+    const cats = await loadCatsForPicker(shop.comercioId);
     return {
       text: `Varios productos parecidos 👀\n${match.candidates
         .map((p) => `• ${p.nombre}`)
-        .join('\n')}\n\nEscribe el nombre exacto.`,
+        .join('\n')}\n\nTócalo en tu menú aquí abajo o escribe el nombre exacto.`,
       productsSample: productChips(match.candidates),
+      menuView: buildMenuView(shop, cats, match.candidates, {
+        promptPrefix: 'Eliminar producto ',
+        label: 'Toca el producto para quitarlo del menú',
+      }),
     };
   }
   if (match.status !== 'exact') {
+    const cats = await loadCatsForPicker(shop.comercioId);
     return {
-      text: whichProductText('¿De cuál producto? Lo quito del menú 🗑️\n\nEscríbeme el nombre o tócalo abajo.', cleaned || productHint),
+      text: whichProductText('¿De cuál producto? Lo quito del menú 🗑️\n\nTócalo en tu menú aquí abajo o escríbeme el nombre.', cleaned || productHint),
       productsSample: productChips(products),
+      menuView: buildMenuView(shop, cats, products, {
+        promptPrefix: 'Eliminar producto ',
+        label: 'Toca el producto para quitarlo del menú',
+      }),
     };
   }
   const p = match.product;
@@ -374,17 +396,43 @@ export async function proposeUpdateProduct(
     match.status === 'exact' && foldText(String(match.product.nombre)) === foldText(productHint);
   const bulk = hint?.category && !wholeNameIsOneDish ? resolveProductList(products, productHint) : null;
   if (!bulk && match.status === 'ambiguous') {
+    const sb = getServiceSupabaseClient();
+    const { data: cats } = await sb
+      .from('categorias')
+      .select('id, nombre, imagen_url')
+      .eq('comercio_id', shop.comercioId)
+      .order('nombre', { ascending: true })
+      .limit(60);
     return {
       text: `Varios productos parecidos 👀\n${match.candidates
         .map((p) => `• ${p.nombre}`)
-        .join('\n')}\n\nEscribe el nombre exacto.`,
+        .join('\n')}\n\nTócalo en tu menú aquí abajo o escribe el nombre exacto.`,
       productsSample: productChips(match.candidates),
+      menuView: buildMenuView(
+        shop,
+        (cats || []) as Array<{ id: unknown; nombre: unknown; imagen_url?: unknown }>,
+        match.candidates,
+        { promptPrefix: 'Editar producto ', label: 'Toca el producto para editarlo' },
+      ),
     };
   }
   if (!bulk && match.status !== 'exact') {
+    const sb = getServiceSupabaseClient();
+    const { data: cats } = await sb
+      .from('categorias')
+      .select('id, nombre, imagen_url')
+      .eq('comercio_id', shop.comercioId)
+      .order('nombre', { ascending: true })
+      .limit(60);
     return {
-      text: whichProductText('¿De cuál producto? Dime cuál quieres editar ✏️\n\nEscríbeme el nombre o tócalo abajo.', productHint),
+      text: whichProductText('¿De cuál producto? Dime cuál quieres editar ✏️\n\nTócalo en tu menú aquí abajo o escríbeme el nombre.', productHint),
       productsSample: productChips(products),
+      menuView: buildMenuView(
+        shop,
+        (cats || []) as Array<{ id: unknown; nombre: unknown; imagen_url?: unknown }>,
+        products,
+        { promptPrefix: 'Editar producto ', label: 'Toca el producto para editarlo' },
+      ),
     };
   }
   const p = bulk ? bulk[0]! : (match as Extract<typeof match, { status: 'exact' }>).product;

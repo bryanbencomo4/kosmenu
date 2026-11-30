@@ -19,10 +19,20 @@ export type BusinessMenuCategory = {
   availableCount: number;
 };
 
+export type BusinessMenuPickAction = {
+  /** Text sent when the owner taps a product card (prefix + product name + optional suffix). */
+  promptPrefix: string;
+  promptSuffix?: string;
+  /** Optional short caption shown above the menu picker. */
+  label?: string;
+};
+
 export type BusinessMenuView = {
   currency: string;
   categories: BusinessMenuCategory[];
   products: BusinessMenuProduct[];
+  /** When set, tapping a product immediately selects it for that action instead of opening the generic sheet. */
+  pickAction?: BusinessMenuPickAction;
 };
 
 export function buildMenuView(
@@ -32,11 +42,12 @@ export function buildMenuView(
     id: unknown;
     nombre: unknown;
     descripcion?: unknown;
-    precio: unknown;
-    disponible: unknown;
+    precio?: unknown;
+    disponible?: unknown;
     categoria_id?: unknown;
     imagen_url?: unknown;
   }>,
+  pickAction?: BusinessMenuPickAction,
 ): BusinessMenuView {
   const currency = (shop.moneda || 'USD').trim() || 'USD';
   const products: BusinessMenuProduct[] = productsRaw.map((p) => {
@@ -91,5 +102,5 @@ export function buildMenuView(
     });
   }
 
-  return { currency, categories, products };
+  return pickAction ? { currency, categories, products, pickAction } : { currency, categories, products };
 }

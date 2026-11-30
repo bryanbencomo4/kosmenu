@@ -235,15 +235,28 @@ export async function guideChangeImage(
     ? pickProduct(products, productHint)
     : { product: null, ambiguous: [] as ProductRow[] };
   if (ambiguous.length) {
+    const categories = await loadCategories(shop.comercioId);
     return {
       text: ambiguousProductText(shop.nombre, ambiguous),
       productsSample: mapProductsSample(ambiguous),
+      menuView: buildMenuView(shop, categories, ambiguous, {
+        promptPrefix: 'Cambiar foto de ',
+        label: 'Toca el producto para cambiar su foto',
+      }),
     };
   }
   if (!match) {
+    const categories = await loadCategories(shop.comercioId);
     return {
-      text: `¿De cuál producto es la foto? 🖼️\n\nEscríbeme el nombre o elige uno aquí abajo.`,
+      text: whichProductText(
+        `¿De cuál producto es la foto? 🖼️\n\nTócalo en tu menú aquí abajo o escríbeme el nombre.`,
+        productHint,
+      ),
       productsSample: mapProductsSample(products),
+      menuView: buildMenuView(shop, categories, products, {
+        promptPrefix: 'Cambiar foto de ',
+        label: 'Toca el producto para cambiar su foto',
+      }),
     };
   }
   return {
@@ -270,19 +283,31 @@ export async function proposePrice(
     ? pickProduct(products, opts.productHint)
     : { product: null, ambiguous: [] as ProductRow[] };
   if (ambiguous.length) {
+    const categories = await loadCategories(shop.comercioId);
     return {
       text: ambiguousProductText(shop.nombre, ambiguous),
       productsSample: mapProductsSample(ambiguous),
+      menuView: buildMenuView(shop, categories, ambiguous, {
+        promptPrefix: 'Cambiar precio de ',
+        promptSuffix: opts.newPrice != null ? ` a ${opts.newPrice}` : '',
+        label: 'Toca el producto para cambiar su precio',
+      }),
     };
   }
   if (!match) {
     const example = String(products[0]?.nombre || 'Pizza margarita');
+    const categories = await loadCategories(shop.comercioId);
     return {
       text: whichProductText(
-        `¿De cuál producto quieres cambiar el precio? 💵\n\nEscríbeme el nombre (y si ya sabes el precio nuevo, mejor: “${example} a 12”) o tócalo abajo.`,
+        `¿De cuál producto quieres cambiar el precio? 💵\n\nTócalo en tu menú aquí abajo o escríbeme el nombre (por ejemplo: “${example} a 12”).`,
         opts.productHint,
       ),
       productsSample: mapProductsSample(products),
+      menuView: buildMenuView(shop, categories, products, {
+        promptPrefix: 'Cambiar precio de ',
+        promptSuffix: opts.newPrice != null ? ` a ${opts.newPrice}` : '',
+        label: 'Toca el producto para cambiar su precio',
+      }),
     };
   }
   if (opts.newPrice == null) {
@@ -328,20 +353,30 @@ export async function proposeAvailability(
     ? pickProduct(products, opts.productHint)
     : { product: null, ambiguous: [] as ProductRow[] };
   if (ambiguous.length) {
+    const categories = await loadCategories(shop.comercioId);
     return {
       text: ambiguousProductText(shop.nombre, ambiguous),
       productsSample: mapProductsSample(ambiguous),
+      menuView: buildMenuView(shop, categories, ambiguous, {
+        promptPrefix: opts.available === false ? 'Agotar ' : 'Disponible ',
+        label: opts.available === false ? 'Toca el producto para marcarlo agotado' : 'Toca el producto para marcarlo disponible',
+      }),
     };
   }
   if (!match) {
+    const categories = await loadCategories(shop.comercioId);
     return {
       text: whichProductText(
         opts.available === false
-          ? '¿De cuál producto? Lo marcamos como agotado ⏸️\n\nEscríbeme el nombre o tócalo abajo.'
-          : '¿De cuál producto? Lo dejamos disponible ✅\n\nEscríbeme el nombre o tócalo abajo.',
+          ? '¿De cuál producto? Lo marcamos como agotado ⏸️\n\nTócalo en tu menú aquí abajo o escríbeme el nombre.'
+          : '¿De cuál producto? Lo dejamos disponible ✅\n\nTócalo en tu menú aquí abajo o escríbeme el nombre.',
         opts.productHint,
       ),
       productsSample: mapProductsSample(products),
+      menuView: buildMenuView(shop, categories, products, {
+        promptPrefix: opts.available === false ? 'Agotar ' : 'Disponible ',
+        label: opts.available === false ? 'Toca el producto para marcarlo agotado' : 'Toca el producto para marcarlo disponible',
+      }),
     };
   }
   const available = opts.available !== false;
