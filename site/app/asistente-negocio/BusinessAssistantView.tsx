@@ -1311,13 +1311,13 @@ export function BusinessAssistantView(props: {
   const showSidebarShell = !needsAuth && !showAuthCard;
   const headerIconBtn =
     'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)]';
-  const goToPanelHome = useCallback(() => {
+  const goToPanelHome = () => {
     if (isEmbedded()) {
       postToParent({ type: 'elmenuxfa:navigate', target: 'home' });
       return;
     }
     window.location.href = BUSINESS_ASSISTANT_APP_HOME;
-  }, []);
+  };
 
   return (
     <div
