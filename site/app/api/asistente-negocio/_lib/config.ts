@@ -27,6 +27,7 @@ export type BusinessAllowedOp =
   | 'toggle_promo_rule'
   | 'delete_promo_rule'
   | 'update_business_profile'
+  | 'set_pre_checkout_upsell'
   | 'invite_staff'
   | 'revoke_staff';
 
@@ -55,6 +56,7 @@ export const BUSINESS_ALLOWED_OPS: readonly BusinessAllowedOp[] = [
   'toggle_promo_rule',
   'delete_promo_rule',
   'update_business_profile',
+  'set_pre_checkout_upsell',
   'invite_staff',
   'revoke_staff',
 ] as const;

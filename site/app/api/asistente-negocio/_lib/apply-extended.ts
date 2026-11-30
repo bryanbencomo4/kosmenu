@@ -9,6 +9,8 @@ import {
   type DeliveryConfig,
 } from '../../../_lib/delivery-config';
 import { parseProductMenuOptions } from '../../../_lib/menu-product-options';
+import { parsePreCheckoutUpsell } from '../../../_lib/pre-checkout-upsell';
+import { mergeUpsellConfig } from './upsell-setup';
 import type { BusinessShop } from './auth';
 import type { BusinessAllowedOp } from './config';
 import { normalizeCurrency, rateSentence } from './fx';
@@ -842,6 +844,38 @@ export async function applyExtendedOp(params: {
     if (error) throw new Error(error.message);
     if (!deleted) throw new Error('rule_not_found');
     return { text: `Promoción eliminada 🗑️ *${deleted.name}*` };
+  }
+
+  if (op === 'set_pre_checkout_upsell') {
+    // Re-validate: the stored config only keeps categories of THIS shop and known kinds.
+    const parsed = parsePreCheckoutUpsell({ pre_checkout: data.config });
+    const { data: cats } = await sb.from('categorias').select('id').eq('comercio_id', cid).limit(100);
+    const own = new Set((cats || []).map((c) => String(c.id)));
+    const config = {
+      ...parsed,
+      categorias: parsed.categorias.filter((c) => own.has(c.id)),
+      reglas: parsed.reglas.filter((r) => !r.categoria_id || own.has(r.categoria_id)),
+    };
+    if (config.activo && config.categorias.length === 0) throw new Error('upsell_sin_categorias');
+    const { data: row, error: readErr } = await sb
+      .from('comercios')
+      .select('upsell_config')
+      .eq('id', cid)
+      .maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    const { data: updated, error } = await sb
+      .from('comercios')
+      .update({ upsell_config: mergeUpsellConfig(row?.upsell_config ?? null, config) })
+      .eq('id', cid)
+      .select('id,nombre')
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) throw new Error('comercio_not_found');
+    return {
+      text: config.activo
+        ? `Ventas sugeridas activadas ✅ *${updated.nombre}* 🛍️ Tus clientes verán las sugerencias antes de pagar.`
+        : `Ventas sugeridas desactivadas ⏸️ *${updated.nombre}*`,
+    };
   }
 
   if (op === 'update_business_profile') {

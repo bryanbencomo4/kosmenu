@@ -35,6 +35,7 @@ import {
   type ProductRow,
 } from './product-match';
 import { BUSINESS_LOGO_TARGET, foldText } from './intents';
+import { UPSELL_KIND_LABEL, buildPreCheckoutConfig, classifyUpsellCategories } from './upsell-setup';
 import {
   canTransitionOrderStatus,
   normalizeOrderStatus,
@@ -1417,6 +1418,77 @@ export async function proposeProductImage(
   );
   return {
     text: `¿Usamos esta foto para *${match.product.nombre}*? 🖼️\n\nConfirma para reemplazarla.`,
+    proposal,
+  };
+}
+
+/**
+ * "Activa las ventas sugeridas": the model says which category is which kind of extra; the code
+ * only keeps known ids and kinds. Nothing is written until the owner confirms.
+ */
+export async function proposeUpsellSetup(
+  userId: string,
+  shop: BusinessShop,
+  enabled: boolean,
+): Promise<BusinessToolResult> {
+  if (!canManageMarketing(shop)) return { text: denied('configurar ventas sugeridas', shop) };
+  const sb = getServiceSupabaseClient();
+  const { data: row } = await sb.from('comercios').select('upsell_config').eq('id', shop.comercioId).maybeSingle();
+  const existing = row?.upsell_config ?? null;
+
+  if (!enabled) {
+    const config = buildPreCheckoutConfig(existing, new Map(), false);
+    const proposal = makeProposal(userId, shop, 'set_pre_checkout_upsell', { config }, 'Desactivar ventas sugeridas');
+    return {
+      text: `¿Desactivamos las *ventas sugeridas* en *${shop.nombre}*? 🛍️\n\nTus clientes irán directo del carrito al pago.`,
+      proposal,
+    };
+  }
+
+  const { data: cats } = await sb
+    .from('categorias')
+    .select('id,nombre,rol')
+    .eq('comercio_id', shop.comercioId)
+    .order('orden', { ascending: true })
+    .limit(40);
+  const list = cats || [];
+  if (!list.length) return { text: `Primero necesito tu menú 📋 Arma las categorías y platos, y luego activamos las ventas sugeridas.` };
+  const { data: prods } = await sb
+    .from('productos')
+    .select('nombre,categoria_id')
+    .eq('comercio_id', shop.comercioId)
+    .limit(300);
+  const dishesOf = new Map<string, string[]>();
+  for (const p of prods || []) {
+    const key = String(p.categoria_id ?? '');
+    dishesOf.set(key, [...(dishesOf.get(key) || []), String(p.nombre ?? '')]);
+  }
+  const upsellCats = list.map((c) => ({
+    id: String(c.id),
+    nombre: String(c.nombre ?? ''),
+    rol: c.rol,
+    dishes: dishesOf.get(String(c.id)) || [],
+  }));
+  const kinds = await classifyUpsellCategories(upsellCats);
+  if (!kinds.size) {
+    return {
+      text: `Casi todo en tu menú son platos principales 🍽️ y no veo qué sugerir como extra.\n\nDime qué categoría quieres ofrecer al final del pedido (por ejemplo “sugiere Bebidas”) y lo activamos.`,
+    };
+  }
+  const config = buildPreCheckoutConfig(existing, kinds, true);
+  const nameOf = new Map(upsellCats.map((c) => [c.id, c.nombre]));
+  const lines = config.categorias
+    .filter((c) => nameOf.has(c.id))
+    .map((c) => `• *${nameOf.get(c.id)}* (${UPSELL_KIND_LABEL[c.tipo].toLowerCase()})`);
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'set_pre_checkout_upsell',
+    { config },
+    `Activar ventas sugeridas: ${lines.length} categoría(s)`,
+  );
+  return {
+    text: `¿Activamos las *ventas sugeridas* en *${shop.nombre}*? 🛍️\n\nAntes de pagar, tus clientes verán sugerencias de:\n${lines.join('\n')}\n\nConfirma y queda lista.`,
     proposal,
   };
 }

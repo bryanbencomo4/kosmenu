@@ -108,6 +108,7 @@ const ALLOWED = new Set([
   'revoke_staff',
   'set_product_options',
   'set_featured',
+  'set_upsell',
   'update_profile',
   'membership',
   'account',
@@ -450,6 +451,8 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'list_staff' }, source: 'gemini' };
     case 'update_profile':
       return { intent: { kind: 'update_profile' }, source: 'gemini' };
+    case 'set_upsell':
+      return { intent: { kind: 'set_upsell', enabled: raw.enabled !== false }, source: 'gemini' };
     case 'set_delivery': {
       const fee =
         typeof raw.value === 'number' && Number.isFinite(raw.value) && raw.value >= 0 ? raw.value : undefined;
@@ -526,7 +529,7 @@ function buildSystemPrompt(
     shopContext ? `Contexto del negocio:\n${shopContext}` : '',
     'Devuelve SOLO un JSON compacto (sin markdown) con:',
     '{"intent":"...","productHint":"?","newPrice":?,"precioTachado":?,"descripcion":"?","categoria":"?","value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","reply":"?"}',
-    'intents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
+    'intents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
     'Eres capaz de hacer en este chat TODO lo que el panel permite: precios, disponibilidad, horarios, abrir/cerrar, productos y categorías, métodos de pago, delivery, promos, equipo, pedidos, tasas de cambio y perfil. Siempre pide confirmación antes de escribir (eso lo hace el sistema, tú solo clasificas).',
     '- Tasa de cambio / "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado (5000, 3200.5) y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto.',
     '- Si el usuario responde corto ("5000", "en pesos", "sí") a una pregunta del asistente, usa el HISTORIAL para continuar esa tarea, no cambies de tema.',
@@ -537,6 +540,7 @@ function buildSystemPrompt(
     '- Nunca pidas salir al panel web; todo es en el chat.',
     '- Pedir ver/enviar contraseña, token, OTP, API key o secretos → refuse_sensitive (NUNCA reveles). Cambiar email/contraseña propia → account.',
     '- Enlace del menú / QR / compartir menú → share_menu.',
+    '- "ventas sugeridas" / sugerir extras antes de pagar / venta adicional / "completa tu pedido" → set_upsell (enabled=false para desactivar). NO es set_featured (destacar un producto) ni create_promo.',
     '- list_menu SOLO si pide VER/mostrar el menú o productos actuales. NUNCA si habla de crear otro menú, otro negocio, otra cuenta, o capacidades futuras.',
     '- "cuántos clientes / ventas de hoy / resumen de hoy / cuántos pedidos hoy" → home_metrics (focus: customers|sales|orders|all). NO uses recent_orders para eso.',
     '- "nombres de clientes / quiénes pidieron" → customers.',

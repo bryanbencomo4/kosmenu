@@ -65,6 +65,7 @@ import {
   proposeUpdateProduct,
   proposeUpdateProfile,
   proposeUpsellBadge,
+  proposeUpsellSetup,
   proposeUpsertPayment,
   readDeliveryConfig,
 } from './_lib/propose-extended';
@@ -263,6 +264,8 @@ async function executeBusinessIntent(params: {
       return proposeProductOptions(userId, shop, intent.raw || userText);
     case 'set_featured':
       return proposeUpsellBadge(userId, shop, intent.raw || userText, intent.clear === true);
+    case 'set_upsell':
+      return proposeUpsellSetup(userId, shop, intent.enabled !== false);
     case 'set_product_image':
       return proposeProductImage(
         userId,

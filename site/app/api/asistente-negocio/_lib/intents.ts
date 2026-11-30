@@ -62,6 +62,7 @@ export type BusinessIntent =
   | { kind: 'revoke_staff'; raw?: string }
   | { kind: 'set_product_options'; raw?: string }
   | { kind: 'set_featured'; raw?: string; clear?: boolean }
+  | { kind: 'set_upsell'; enabled?: boolean }
   | { kind: 'set_product_image'; productHint?: string; imageUrl?: string; productId?: string }
   | { kind: 'update_profile'; nombre?: string; descripcionVisual?: string; whatsapp?: string }
   | {
@@ -98,6 +99,7 @@ const WRITE_KINDS = new Set([
   'revoke_staff',
   'set_product_options',
   'set_featured',
+  'set_upsell',
   'set_product_image',
   'update_profile',
   'currency',
@@ -323,6 +325,15 @@ export function parseBusinessIntent(
     )
   ) {
     return { kind: 'share_menu' };
+  }
+
+  // "Ventas sugeridas" (what customers are offered before paying) — fast path; the model also routes here.
+  if (
+    /\b(ventas?\s+sugerid[ao]s?|venta\s+sugerida|sugerencias?\s+de\s+venta|ventas?\s+adicionales?|upsell(?:ing)?|completa\s+tu\s+pedido)\b/.test(
+      t,
+    )
+  ) {
+    return { kind: 'set_upsell', enabled: /\b(desactiva|apaga|quita|deshabilita|pausa|no quiero)\w*\b/.test(t) ? false : true };
   }
 
   // Payments
