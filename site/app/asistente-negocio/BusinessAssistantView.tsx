@@ -1,5 +1,6 @@
 'use client';
 
+import { MessageSquare, PanelLeft, SquarePen } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -15,7 +16,7 @@ import {
   loadBusinessHandoffContext,
   saveBusinessHandoffContext,
 } from '../_lib/conversation-handoff-client';
-import { chatDayKey, chatDayLabel, conversationContinues } from '../_lib/conversation-continuity';
+import { chatDayKey, chatDayLabel } from '../_lib/conversation-continuity';
 import { formatChatText } from '../v/[id]/_components/chat/chat-format';
 import { ChatDayChip } from '../v/[id]/_components/chat/ChatDayChip';
 import {
@@ -77,13 +78,15 @@ import {
   type OrdersListData,
 } from './BusinessOrdersListCard';
 import { BusinessPhotoPickerCard, type PhotoTarget } from './BusinessPhotoPickerCard';
-import { BusinessThreadsSheet } from './BusinessThreadsSheet';
+import { BusinessThreadsSidebar } from './BusinessThreadsSidebar';
 import {
   deleteThread,
+  findThreadByHandoffCode,
   getActiveThreadId,
   listThreads,
   loadThread,
   newThreadId,
+  normalizeThreadId,
   saveThread,
   setActiveThreadId,
   threadScopeFromToken,
@@ -242,13 +245,55 @@ function writeStoredShop(id: string | null) {
   }
 }
 
-export function BusinessAssistantView(props: { initialHandoffCode: string | null }) {
+function readThreadIdFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const m = /^\/asistente-negocio\/c\/([^/?#]+)/.exec(window.location.pathname);
+    if (m?.[1]) return normalizeThreadId(decodeURIComponent(m[1]));
+    const q = new URLSearchParams(window.location.search).get('c');
+    return normalizeThreadId(q);
+  } catch {
+    return null;
+  }
+}
+
+function syncThreadUrl(threadId: string | null, mode: 'push' | 'replace' = 'replace') {
+  if (typeof window === 'undefined') return;
+  if (isEmbedded()) {
+    postToParent({ type: 'elmenuxfa:thread', threadId });
+    return;
+  }
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('h');
+    url.searchParams.delete('c');
+    url.hash = '';
+    url.pathname = threadId
+      ? `/asistente-negocio/c/${encodeURIComponent(threadId)}`
+      : '/asistente-negocio';
+    const next = `${url.pathname}${url.search}`;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (next === current && !window.location.hash) return;
+    if (mode === 'push') window.history.pushState({ threadId }, '', next);
+    else window.history.replaceState({ threadId }, '', next);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function BusinessAssistantView(props: {
+  initialHandoffCode: string | null;
+  initialThreadId?: string | null;
+}) {
   const listId = useId();
   const [mounted, setMounted] = useState(false);
   const [theme, setTheme] = useState<ChatThemeMode>('light');
   const [soundsEnabled, setSoundsEnabled] = useState(true);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [code, setCode] = useState<string | null>(props.initialHandoffCode);
+  const initialThreadIdRef = useRef<string | null>(
+    normalizeThreadId(props.initialThreadId) ?? null,
+  );
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
@@ -273,9 +318,11 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
   const bootedOnceRef = useRef(false);
   const messagesRef = useRef<Msg[]>([]);
   const threadIdRef = useRef<string | null>(null);
+  const [activeThreadId, setActiveThreadState] = useState<string | null>(null);
   const threadScopeRef = useRef<string>('anon');
   const skipRestoreRef = useRef(false);
   const [threadsOpen, setThreadsOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [threadList, setThreadList] = useState<ThreadMeta[]>([]);
   const [shopNames, setShopNames] = useState<Record<string, string>>({});
   /** Product whose photo we are waiting for (set by the assistant, cleared on the next answer). */
@@ -570,18 +617,30 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
           for (const m of json.membership) if (m?.comercioId) names[m.comercioId] = m.nombre || '';
           setShopNames(names);
         }
-        // Reopening the app (or a used / expired WhatsApp link) must feel like WhatsApp:
-        // the last conversation is simply still there. Restored per user on this device.
         const scope = threadScopeFromToken(readBearer());
         threadScopeRef.current = scope;
-        let restored: ReturnType<typeof loadThread> = null;
+        if (scope !== 'anon') setThreadList(listThreads(scope));
+        const shopNow = json.selectedComercioId || selectedComercioIdRef.current || null;
         const onboardingStep = Boolean(json.showBusinessSetup || json.showMenuStarter || json.showNewBusiness);
+        const requestedThreadId = initialThreadIdRef.current || readThreadIdFromLocation();
+        initialThreadIdRef.current = null;
+        let restored: ReturnType<typeof loadThread> = null;
+        // Entering from a WhatsApp link (?h=...) ALWAYS starts a clean conversation for that topic
+        // (unless the exact same link already created a thread on this device, in which case we
+        // reopen only that thread — never mixing unrelated past chats).
+        const comingFromWaLink = Boolean(code);
         if (!preserve && !wantAuth && !onboardingStep && !skipRestoreRef.current && scope !== 'anon') {
-          const activeId = getActiveThreadId(scope);
-          const candidate = activeId ? loadThread(scope, activeId) : null;
-          const shopNow = json.selectedComercioId || selectedComercioIdRef.current || null;
-          if (candidate && (!candidate.meta.comercioId || !shopNow || candidate.meta.comercioId === shopNow)) {
-            restored = candidate;
+          if (comingFromWaLink) {
+            const byCode = code ? findThreadByHandoffCode(scope, code) : null;
+            if (byCode) restored = loadThread(scope, byCode.id);
+          } else if (requestedThreadId) {
+            restored = loadThread(scope, requestedThreadId);
+          } else {
+            const activeId = getActiveThreadId(scope);
+            const candidate = activeId ? loadThread(scope, activeId) : null;
+            if (candidate && (!candidate.meta.comercioId || !shopNow || candidate.meta.comercioId === shopNow)) {
+              restored = candidate;
+            }
           }
         }
         skipRestoreRef.current = false;
@@ -593,59 +652,47 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
             createdAt: m.createdAt,
             imageUrl: m.imageUrl || undefined,
           }));
-          // A fresh WhatsApp link only stays in this chat when it is about the same thing.
-          // Anything else starts its own conversation; the previous one stays in the list.
-          const fresh =
-            Boolean(json.handoffValid) &&
-            Boolean(json.text) &&
-            !restored.messages.some((m) => m.text === json.text);
-          const incoming = [hint, stored?.pendingOperation, json.text].filter(Boolean).join(' ');
-          const sameTopic =
-            !fresh ||
-            conversationContinues({
-              recentTexts: restored.messages.map((m) => m.text),
-              incoming,
-            });
-          const greeting: Msg = {
-            id,
-            role: 'assistant',
-            text: json.text || '¡Hola de nuevo! 👋',
-            createdAt: Date.now(),
-            proposal: json.proposal ?? null,
-            menuView: json.menuView ?? null,
-          };
-          if (fresh && !sameTopic) {
-            threadIdRef.current = newThreadId();
-            setActiveThreadId(scope, threadIdRef.current);
-            setMessages([greeting]);
-          } else {
-            threadIdRef.current = restored.meta.id;
-            setMessages(fresh ? [...back, greeting] : back);
-          }
+          threadIdRef.current = restored.meta.id;
+          setActiveThreadState(restored.meta.id);
+          setActiveThreadId(scope, restored.meta.id);
+          syncThreadUrl(restored.meta.id, 'replace');
+          setMessages(back);
         } else if (!preserve) {
-          if (!threadIdRef.current || bootedOnceRef.current === false) {
-            threadIdRef.current = newThreadId();
-          }
+          const nextId = newThreadId();
+          threadIdRef.current = nextId;
+          setActiveThreadState(nextId);
           // The server text already says "Seguimos con …" / "Retomamos …"; never repeat it.
           const alreadyContinues = /\b(seguimos con|retomamos)\b/i.test(json.text || '');
           const continuity =
             !wantAuth && Boolean(json.handoffValid) && hint && !alreadyContinues
               ? `\n\nSigo con tu solicitud: *${hint}*. ¿La aplicamos?`
               : '';
-          setMessages([
-            {
-              id,
-              role: 'assistant',
-              text: `${json.text || '¡Hola! 👋'}${continuity}`,
-              createdAt: Date.now(),
-              proposal: json.proposal ?? null,
-              showAuthCard: wantAuth,
-              showBusinessSetup: Boolean(json.showBusinessSetup),
-              showNewBusiness: Boolean(json.showNewBusiness),
-              menuStarter: json.showMenuStarter ?? null,
-              menuView: json.menuView ?? null,
-            },
-          ]);
+          const firstMsg: Msg = {
+            id,
+            role: 'assistant',
+            text: `${json.text || '¡Hola! 👋'}${continuity}`,
+            createdAt: Date.now(),
+            proposal: json.proposal ?? null,
+            showAuthCard: wantAuth,
+            showBusinessSetup: Boolean(json.showBusinessSetup),
+            showNewBusiness: Boolean(json.showNewBusiness),
+            menuStarter: json.showMenuStarter ?? null,
+            menuView: json.menuView ?? null,
+          };
+          setMessages([firstMsg]);
+          if (!wantAuth && !onboardingStep && scope !== 'anon' && comingFromWaLink) {
+            saveThread(scope, nextId, shopNow, [firstMsg], {
+              titleHint: hint || null,
+              handoffCode: code,
+              allowAssistantOnly: true,
+            });
+            setActiveThreadId(scope, nextId);
+            setThreadList(listThreads(scope));
+            syncThreadUrl(nextId, 'replace');
+          } else if (!wantAuth && !onboardingStep && requestedThreadId) {
+            // Requested thread ID does not exist locally → reset URL to clean new chat.
+            syncThreadUrl(null, 'replace');
+          }
           // The WhatsApp context lives in the first message; the input always starts empty
           // so the owner can simply continue the conversation.
         }
@@ -687,6 +734,9 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
       if (!id) return;
       saveThread(scope, id, selectedComercioIdRef.current, messagesRef.current);
       setActiveThreadId(scope, id);
+      setActiveThreadState(id);
+      setThreadList(listThreads(scope));
+      syncThreadUrl(id, 'replace');
     }, 600);
     return () => window.clearTimeout(t);
   }, [messages, needsAuth, sessionReady]);
@@ -696,12 +746,17 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
     if (threadIdRef.current && scope !== 'anon') {
       saveThread(scope, threadIdRef.current, selectedComercioIdRef.current, messagesRef.current);
     }
-    threadIdRef.current = newThreadId();
+    const freshId = newThreadId();
+    threadIdRef.current = freshId;
+    setActiveThreadState(freshId);
     setActiveThreadId(scope, null);
+    if (scope !== 'anon') setThreadList(listThreads(scope));
+    syncThreadUrl(null, 'push');
     skipRestoreRef.current = true;
     bootedOnceRef.current = false;
     photoTargetRef.current = null;
     pendingImageRef.current = null;
+    setCode(null);
     setThreadsOpen(false);
     setMessages([]);
     setBootKey((k) => k + 1);
@@ -713,11 +768,12 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
       saveThread(scope, threadIdRef.current, selectedComercioIdRef.current, messagesRef.current);
     }
     setThreadList(listThreads(scope));
+    setDesktopSidebarOpen(true);
     setThreadsOpen(true);
   }, []);
 
   const openThread = useCallback(
-    (id: string) => {
+    (id: string, opts?: { fromHistory?: boolean }) => {
       const scope = threadScopeRef.current;
       if (threadIdRef.current && threadIdRef.current !== id) {
         saveThread(scope, threadIdRef.current, selectedComercioIdRef.current, messagesRef.current);
@@ -728,7 +784,9 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
         return;
       }
       threadIdRef.current = id;
+      setActiveThreadState(id);
       setActiveThreadId(scope, id);
+      setCode(null);
       if (found.meta.comercioId) applySelectedShop(found.meta.comercioId);
       photoTargetRef.current = null;
       pendingImageRef.current = null;
@@ -741,6 +799,8 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
           imageUrl: m.imageUrl || undefined,
         })),
       );
+      setThreadList(listThreads(scope));
+      if (!opts?.fromHistory) syncThreadUrl(id, 'push');
       setThreadsOpen(false);
     },
     [applySelectedShop],
@@ -749,12 +809,34 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
   const removeThread = useCallback((id: string) => {
     const scope = threadScopeRef.current;
     deleteThread(scope, id);
-    setThreadList(listThreads(scope));
+    const remaining = listThreads(scope);
+    setThreadList(remaining);
     if (threadIdRef.current === id) {
-      threadIdRef.current = newThreadId();
+      const freshId = newThreadId();
+      threadIdRef.current = freshId;
+      setActiveThreadState(freshId);
       setActiveThreadId(scope, null);
+      syncThreadUrl(null, 'replace');
+      skipRestoreRef.current = true;
+      bootedOnceRef.current = false;
+      setCode(null);
+      setMessages([]);
+      setBootKey((k) => k + 1);
     }
   }, []);
+
+  // Support browser Back/Forward between per-conversation URLs (/asistente-negocio/c/<id>).
+  useEffect(() => {
+    if (typeof window === 'undefined' || isEmbedded()) return;
+    const onPop = () => {
+      const id = readThreadIdFromLocation();
+      if (id && id !== threadIdRef.current) {
+        openThread(id, { fromHistory: true });
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [openThread]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -1226,6 +1308,10 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
     );
   }
 
+  const showSidebarShell = !needsAuth && !showAuthCard;
+  const headerIconBtn =
+    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)]';
+
   return (
     <div
       className="flex w-full flex-col overflow-hidden"
@@ -1234,34 +1320,104 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
       data-business-assistant="1"
       onPointerDownCapture={unlockAudio}
     >
-      <div className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[var(--chat-bg)] shadow-sm sm:border-x sm:border-[var(--chat-header-border)]">
-        <ChatHeader
-          businessName="elmenuxfa.com"
-          logoUrl={BRAND_AVATAR}
-          initialLetter="e"
-          cartCount={0}
-          cartTotalLabel=""
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onBack={() => {
-            if (isEmbedded()) {
-              postToParent({ type: 'elmenuxfa:navigate', target: 'home' });
-              return;
+      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-row overflow-hidden bg-[var(--chat-bg)] shadow-sm sm:border-x sm:border-[var(--chat-header-border)]">
+        {/* Desktop WhatsApp Web–style persistent Chats sidebar */}
+        {showSidebarShell && desktopSidebarOpen ? (
+          <div
+            className="hidden h-full w-[320px] shrink-0 border-r md:flex lg:w-[350px]"
+            style={{ borderColor: 'var(--chat-header-border)' }}
+            data-testid="business-threads-sidebar"
+          >
+            <BusinessThreadsSidebar
+              threads={threadList}
+              activeId={activeThreadId}
+              shopNames={shopNames}
+              theme={theme}
+              onOpen={(id) => openThread(id)}
+              onDelete={removeThread}
+              onNew={startNewConversation}
+            />
+          </div>
+        ) : null}
+
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <ChatHeader
+            businessName="elmenuxfa.com"
+            logoUrl={BRAND_AVATAR}
+            initialLetter="e"
+            cartCount={0}
+            cartTotalLabel=""
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onBack={() => {
+              if (isEmbedded()) {
+                postToParent({ type: 'elmenuxfa:navigate', target: 'home' });
+                return;
+              }
+              window.location.href = BUSINESS_ASSISTANT_APP_HOME;
+            }}
+            onOpenMenu={() => undefined}
+            onOpenCart={() => undefined}
+            onNewConversation={startNewConversation}
+            hideCommerceActions
+            rightActions={
+              showSidebarShell ? (
+                <>
+                  {/* Desktop: toggle left Chats sidebar */}
+                  <button
+                    type="button"
+                    onClick={() => setDesktopSidebarOpen((v) => !v)}
+                    className={`${headerIconBtn} hidden md:inline-flex`}
+                    aria-label={desktopSidebarOpen ? 'Ocultar lista de chats' : 'Mostrar lista de chats'}
+                    title={desktopSidebarOpen ? 'Ocultar chats' : 'Mostrar chats'}
+                    data-testid="business-sidebar-toggle"
+                  >
+                    <PanelLeft className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
+                  </button>
+                  {/* Mobile: open Chats drawer */}
+                  <button
+                    type="button"
+                    onClick={openThreads}
+                    className={`${headerIconBtn} relative md:hidden`}
+                    aria-label="Historial de chats"
+                    title="Chats"
+                    data-testid="business-threads-mobile-btn"
+                  >
+                    <MessageSquare className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
+                    {threadList.length > 0 ? (
+                      <span
+                        className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-[9px] font-bold"
+                        style={{
+                          backgroundColor: 'var(--chat-send)',
+                          color: 'var(--chat-send-fg)',
+                        }}
+                      >
+                        {threadList.length > 9 ? '9+' : threadList.length}
+                      </span>
+                    ) : null}
+                  </button>
+                  {/* Quick New Chat icon (WhatsApp compose icon) */}
+                  <button
+                    type="button"
+                    onClick={startNewConversation}
+                    className={`${headerIconBtn} md:hidden`}
+                    aria-label="Nuevo chat"
+                    title="Nuevo chat"
+                    data-testid="business-new-chat-header"
+                  >
+                    <SquarePen className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
+                  </button>
+                </>
+              ) : null
             }
-            window.location.href = BUSINESS_ASSISTANT_APP_HOME;
-          }}
-          onOpenMenu={() => undefined}
-          onOpenCart={() => undefined}
-          onNewConversation={startNewConversation}
-          hideCommerceActions
-          extraMenuActions={[
-            { id: 'threads', label: 'Conversaciones', onSelect: openThreads, testId: 'business-threads-open' },
-          ]}
-          isTyping={busy}
-          subtitle={busy ? undefined : 'Asistente del negocio'}
-          soundsEnabled={soundsEnabled}
-          onToggleSounds={toggleSounds}
-        />
+            extraMenuActions={[
+              { id: 'threads', label: 'Conversaciones', onSelect: openThreads, testId: 'business-threads-open' },
+            ]}
+            isTyping={busy}
+            subtitle={busy ? undefined : 'Asistente del negocio'}
+            soundsEnabled={soundsEnabled}
+            onToggleSounds={toggleSounds}
+          />
 
         <div
           className="relative flex min-h-0 flex-1 flex-col"
@@ -1561,17 +1717,35 @@ export function BusinessAssistantView(props: { initialHandoffCode: string | null
             }}
           />
         </div>
+        </div>
       </div>
+      {/* Mobile slide-over WhatsApp Chats drawer */}
       {threadsOpen ? (
-        <BusinessThreadsSheet
-          threads={threadList}
-          activeId={threadIdRef.current}
-          shopNames={shopNames}
-          onOpen={openThread}
-          onDelete={removeThread}
-          onNew={startNewConversation}
-          onClose={() => setThreadsOpen(false)}
-        />
+        <div
+          className="fixed inset-0 z-[90] flex md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chats"
+        >
+          <div className="relative z-10 h-full w-[min(86vw,340px)] shadow-2xl">
+            <BusinessThreadsSidebar
+              threads={threadList}
+              activeId={activeThreadId}
+              shopNames={shopNames}
+              theme={theme}
+              onOpen={(id) => openThread(id)}
+              onDelete={removeThread}
+              onNew={startNewConversation}
+              onClose={() => setThreadsOpen(false)}
+            />
+          </div>
+          <button
+            type="button"
+            aria-label="Cerrar"
+            className="flex-1 bg-black/45"
+            onClick={() => setThreadsOpen(false)}
+          />
+        </div>
       ) : null}
     </div>
   );

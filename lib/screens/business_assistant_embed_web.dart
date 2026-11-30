@@ -71,6 +71,16 @@ class _BusinessAssistantEmbedState extends State<BusinessAssistantEmbed> {
         widget.onNeedAuth();
       case 'elmenuxfa:navigate':
         widget.onHome();
+      case 'elmenuxfa:thread':
+        final raw = data['threadId'];
+        final id = raw is String ? raw.trim() : '';
+        final valid = RegExp(r'^[A-Za-z0-9_-]{3,64}$').hasMatch(id);
+        final nextPath = valid ? '/asistente/c/$id' : '/asistente';
+        if (html.window.location.pathname != nextPath ||
+            (html.window.location.search ?? '').isNotEmpty ||
+            html.window.location.hash.isNotEmpty) {
+          html.window.history.replaceState(null, '', nextPath);
+        }
     }
   }
 

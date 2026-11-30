@@ -6,7 +6,7 @@
  * session + a confirm token), so keeping the history on the device costs the server nothing
  * and survives link expiry, reloads and re-opening the app.
  *
- * Design for speed: a tiny index (id/title/date) is read to list conversations; each
+ * Design for speed: a tiny index (id/title/preview/date) is read to list conversations; each
  * conversation lives under its own key and is only parsed when opened.
  * Namespaced per user so a shared device never mixes two owners; wiped on sign-out.
  */
@@ -25,6 +25,21 @@ export type ThreadMeta = {
   title: string;
   updatedAt: number;
   count: number;
+  /** Short snippet of the latest message for WhatsApp-style chat list rows. */
+  preview?: string;
+  /** Who sent the latest message (renders WhatsApp checkmarks when 'user'). */
+  lastRole?: 'assistant' | 'user';
+  /** Optional WhatsApp handoff code that originated this thread. */
+  handoffCode?: string | null;
+};
+
+export type SaveThreadOptions = {
+  /** Preferred topic title (e.g. from a WhatsApp handoff hint). */
+  titleHint?: string | null;
+  /** WhatsApp handoff code that started this thread. */
+  handoffCode?: string | null;
+  /** Allow persisting a fresh handoff thread before the owner sends a reply. */
+  allowAssistantOnly?: boolean;
 };
 
 const PREFIX = 'elmenuxfa:ba:v1';
@@ -38,6 +53,14 @@ function ls(): Storage | null {
   } catch {
     return null;
   }
+}
+
+/** Validate a conversation ID coming from a URL segment or query param. */
+export function normalizeThreadId(raw: string | null | undefined): string | null {
+  const v = String(raw || '').trim();
+  if (!v || v.length < 3 || v.length > 64) return null;
+  if (!/^[A-Za-z0-9_-]+$/.test(v)) return null;
+  return v;
 }
 
 /** Namespace from the JWT `sub` (unverified: used only to separate local data per user). */
@@ -83,6 +106,12 @@ export function listThreads(scope: string): ThreadMeta[] {
   return readIndex(scope).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+export function findThreadByHandoffCode(scope: string, handoffCode: string): ThreadMeta | null {
+  const code = String(handoffCode || '').trim();
+  if (!code) return null;
+  return readIndex(scope).find((m) => m.handoffCode === code) ?? null;
+}
+
 export function getActiveThreadId(scope: string): string | null {
   try {
     return ls()?.getItem(activeKey(scope)) || null;
@@ -112,10 +141,24 @@ export function loadThread(scope: string, id: string): { meta: ThreadMeta; messa
   }
 }
 
-function titleFrom(messages: StoredMsg[]): string {
-  const first = messages.find((m) => m.role === 'user' && m.text.trim());
-  const t = (first?.text || 'Conversación').replace(/\s+/g, ' ').trim();
-  return t.length > 48 ? `${t.slice(0, 47)}…` : t;
+function cleanSnippet(raw: string, maxLen: number): string {
+  const t = raw
+    .replace(/[*_`~]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!t) return '';
+  return t.length > maxLen ? `${t.slice(0, maxLen - 1)}…` : t;
+}
+
+function titleFrom(messages: StoredMsg[], titleHint?: string | null, existingTitle?: string | null): string {
+  const firstUser = messages.find((m) => m.role === 'user' && m.text.trim());
+  const hint = titleHint ? cleanSnippet(titleHint, 48) : '';
+  if (hint) return hint;
+  if (existingTitle && existingTitle !== 'Conversación') return existingTitle;
+  if (firstUser) return cleanSnippet(firstUser.text, 48) || 'Conversación';
+  const firstAssistant = messages.find((m) => m.role === 'assistant' && m.text.trim());
+  return (firstAssistant && cleanSnippet(firstAssistant.text, 48)) || 'Conversación';
 }
 
 export function saveThread(
@@ -123,6 +166,7 @@ export function saveThread(
   id: string,
   comercioId: string | null,
   messages: Array<StoredMsg & Record<string, unknown>>,
+  opts?: SaveThreadOptions,
 ) {
   const clean: StoredMsg[] = messages
     .filter((m) => m.text && String(m.text).trim())
@@ -134,12 +178,25 @@ export function saveThread(
       createdAt: m.createdAt,
       imageUrl: m.imageUrl && /^https?:/i.test(String(m.imageUrl)) ? String(m.imageUrl) : null,
     }));
-  // Nothing worth keeping until the owner actually says something.
-  if (!clean.some((m) => m.role === 'user')) return;
+  if (!clean.length) return;
+  // Nothing worth keeping until the owner actually says something, unless a fresh WhatsApp handoff started it.
+  if (!opts?.allowAssistantOnly && !clean.some((m) => m.role === 'user')) return;
   try {
     ls()?.setItem(threadKey(scope, id), JSON.stringify(clean));
-    const index = readIndex(scope).filter((m) => m.id !== id);
-    index.push({ id, comercioId, title: titleFrom(clean), updatedAt: Date.now(), count: clean.length });
+    const all = readIndex(scope);
+    const existing = all.find((m) => m.id === id);
+    const index = all.filter((m) => m.id !== id);
+    const last = clean[clean.length - 1]!;
+    index.push({
+      id,
+      comercioId,
+      title: titleFrom(clean, opts?.titleHint, existing?.title),
+      updatedAt: Date.now(),
+      count: clean.length,
+      preview: cleanSnippet(last.text, 72) || undefined,
+      lastRole: last.role,
+      handoffCode: opts?.handoffCode !== undefined ? opts.handoffCode : (existing?.handoffCode ?? null),
+    });
     index.sort((a, b) => b.updatedAt - a.updatedAt);
     const keep = index.slice(0, MAX_THREADS);
     for (const dropped of index.slice(MAX_THREADS)) ls()?.removeItem(threadKey(scope, dropped.id));

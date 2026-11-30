@@ -18,9 +18,25 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Uses existing Supabase session + Next /api/asistente-negocio.
 /// Auth is the same AuthScreen on app root — never a second login form.
 class BusinessAssistantScreen extends StatefulWidget {
-  const BusinessAssistantScreen({super.key, this.handoffCode});
+  const BusinessAssistantScreen({
+    super.key,
+    this.handoffCode,
+    this.initialThreadId,
+  });
 
   final String? handoffCode;
+  final String? initialThreadId;
+
+  static String? threadIdFromUri(Uri uri) {
+    final segs = uri.pathSegments;
+    if (segs.length >= 3 && segs[0] == 'asistente' && segs[1] == 'c') {
+      final id = segs[2].trim();
+      if (RegExp(r'^[A-Za-z0-9_-]{3,64}$').hasMatch(id)) return id;
+    }
+    final q = uri.queryParameters['c']?.trim();
+    if (q != null && RegExp(r'^[A-Za-z0-9_-]{3,64}$').hasMatch(q)) return q;
+    return null;
+  }
 
   static String? handoffCodeFromUri(Uri uri) {
     final fromQuery = uri.queryParameters['h']?.trim();
@@ -196,7 +212,11 @@ class _BusinessAssistantScreenState extends State<BusinessAssistantScreen> {
 
   Uri _embedUri() {
     final code = _handoffCode?.trim() ?? '';
-    return ElmenuxfaApiConfig.uri('/asistente-negocio').replace(
+    final thread = widget.initialThreadId?.trim() ?? '';
+    final path = (code.isEmpty && thread.isNotEmpty)
+        ? '/asistente-negocio/c/${Uri.encodeComponent(thread)}'
+        : '/asistente-negocio';
+    return ElmenuxfaApiConfig.uri(path).replace(
       queryParameters: {'embed': '1'},
       fragment: code.isEmpty ? null : 'h=${Uri.encodeComponent(code)}',
     );

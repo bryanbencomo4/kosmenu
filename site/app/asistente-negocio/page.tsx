@@ -6,6 +6,7 @@ import {
   isBusinessAssistantUiEnabled,
   normalizeHandoffCode,
 } from '../_lib/business-assistant';
+import { normalizeThreadId } from './_lib/thread-store';
 import { BusinessAssistantView } from './BusinessAssistantView';
 
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,7 @@ function firstParam(value: string | string[] | undefined): string | null {
 export default async function BusinessAssistantPage({ searchParams }: PageProps) {
   const params = await Promise.resolve(searchParams ?? {});
   const handoffCode = normalizeHandoffCode(firstParam(params.h));
+  const threadId = normalizeThreadId(firstParam(params.c));
 
   if (!isBusinessAssistantUiEnabled()) {
     return (
@@ -57,7 +59,7 @@ export default async function BusinessAssistantPage({ searchParams }: PageProps)
 
   return (
     <main className="min-h-[100dvh] w-full">
-      <BusinessAssistantView initialHandoffCode={handoffCode} />
+      <BusinessAssistantView initialHandoffCode={handoffCode} initialThreadId={threadId} />
     </main>
   );
 }

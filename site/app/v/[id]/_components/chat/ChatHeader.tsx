@@ -58,6 +58,8 @@ type ChatHeaderProps = {
   hideNewConversation?: boolean;
   /** Extra overflow actions (take / return / close in merchant panel). */
   extraMenuActions?: ChatHeaderMenuAction[];
+  /** Optional custom icon buttons rendered left of the overflow menu. */
+  rightActions?: React.ReactNode;
 };
 
 export function ChatHeader({
@@ -86,6 +88,7 @@ export function ChatHeader({
   hideCommerceActions = false,
   hideNewConversation = false,
   extraMenuActions,
+  rightActions,
 }: ChatHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [soundsOn, setSoundsOn] = useState(true);
@@ -212,6 +215,8 @@ export function ChatHeader({
           </button>
         </>
       ) : null}
+
+      {rightActions}
 
       <div className="relative" ref={menuRef}>
         <button

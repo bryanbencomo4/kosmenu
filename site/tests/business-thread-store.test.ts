@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAllThreads,
   deleteThread,
+  findThreadByHandoffCode,
   getActiveThreadId,
   listThreads,
   loadThread,
+  normalizeThreadId,
   saveThread,
   setActiveThreadId,
   threadScopeFromToken,
@@ -70,5 +72,31 @@ describe('business assistant thread store', () => {
     expect(threadScopeFromToken(`h.${payload}.s`)).toBe('user-123');
     expect(threadScopeFromToken('garbage')).toBe('anon');
     expect(threadScopeFromToken(null)).toBe('anon');
+  });
+
+  it('persists a fresh WhatsApp handoff as its own thread with title, preview and code lookup', () => {
+    saveThread('u1', 'th_old', 'c1', [msg('1', 'user', 'Ver mi plan'), msg('2', 'assistant', 'Tu plan está activo')]);
+    saveThread(
+      'u1',
+      'th_wa',
+      'c1',
+      [msg('3', 'assistant', 'Seguimos con tu solicitud: *Cambiar precio de la margarita*.')],
+      { titleHint: 'Cambiar precio de la margarita', handoffCode: 'h_abc123', allowAssistantOnly: true },
+    );
+
+    const found = findThreadByHandoffCode('u1', 'h_abc123');
+    expect(found?.id).toBe('th_wa');
+    expect(found?.title).toBe('Cambiar precio de la margarita');
+    expect(found?.preview).toContain('Cambiar precio de la margarita');
+    expect(found?.lastRole).toBe('assistant');
+    expect(findThreadByHandoffCode('u1', 'h_other')).toBeNull();
+    expect(listThreads('u1')).toHaveLength(2);
+  });
+
+  it('normalizes URL thread IDs safely', () => {
+    expect(normalizeThreadId('th_abc123-XYZ')).toBe('th_abc123-XYZ');
+    expect(normalizeThreadId('../evil')).toBeNull();
+    expect(normalizeThreadId('ab')).toBeNull();
+    expect(normalizeThreadId('')).toBeNull();
   });
 });

@@ -430,9 +430,14 @@ class _KosmenuAppState extends State<KosmenuApp> {
       // Prefer route URI; on web also merge Uri.base (#h=… survives path routing).
       final code = BusinessAssistantScreen.handoffCodeFromUri(uri) ??
           (kIsWeb ? BusinessAssistantScreen.handoffCodeFromUri(Uri.base) : null);
+      final threadId = BusinessAssistantScreen.threadIdFromUri(uri) ??
+          (kIsWeb ? BusinessAssistantScreen.threadIdFromUri(Uri.base) : null);
       return MaterialPageRoute(
         settings: settings,
-        builder: (_) => BusinessAssistantScreen(handoffCode: code),
+        builder: (_) => BusinessAssistantScreen(
+          handoffCode: code,
+          initialThreadId: threadId,
+        ),
       );
     }
 
