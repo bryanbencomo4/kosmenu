@@ -801,8 +801,19 @@ async function processMasterAssistantBranch(params: {
       nowMs,
     });
     escalateRegistered = registered.ok;
+    const handoffUrl =
+      registered.ok &&
+      orch.toolsUsed?.includes('handoff_business') &&
+      orch.memory?.summary?.lastHandoffUrl &&
+      orch.memory.summary.lastHandoffUrl.includes('?h=')
+        ? orch.memory.summary.lastHandoffUrl
+        : null;
     escalateReplies = [
-      registered.ok ? HUMAN_SUPPORT_SUCCESS_REPLY : HUMAN_SUPPORT_FAILURE_REPLY,
+      registered.ok
+        ? handoffUrl
+          ? `${HUMAN_SUPPORT_SUCCESS_REPLY}\n\nMientras tanto, si quieres seguir con el asistente del negocio, entra aquí (ya tiene todo lo que hablamos, así no tienes que explicarlo de nuevo):\n${handoffUrl}`
+          : HUMAN_SUPPORT_SUCCESS_REPLY
+        : HUMAN_SUPPORT_FAILURE_REPLY,
     ];
   }
   if (!orch.escalateHuman) {

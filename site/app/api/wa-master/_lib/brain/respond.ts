@@ -5473,8 +5473,23 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
       // has a business, the reply carries a link to the business assistant with the context of this chat,
       // so nobody has to explain it again. Without a linked business there is no link (never a blind one).
       const shop = pickShop(c);
+      const lastRealAsk = [...c.memory.turns]
+        .reverse()
+        .find(
+          (turn) =>
+            turn.role === 'user' &&
+            turn.text.trim().length > 2 &&
+            !/^(\d+|hola|buenas|asesor|necesito un asesor|hablar con (un |una )?(asesor|persona|humano))$/i.test(
+              turn.text.trim(),
+            ),
+        )?.text;
       const url = shop
-        ? await businessHandoff(c, { intent: 'admin.settings', pendingOp: 'admin_help', shop, hint: 'Pidió hablar con una persona' })
+        ? await businessHandoff(c, {
+            intent: 'admin.settings',
+            pendingOp: 'admin_help',
+            shop,
+            hint: lastRealAsk || undefined,
+          })
         : null;
       const patch = { ...clearPending, humanIntervened: true };
       if (!url) {
