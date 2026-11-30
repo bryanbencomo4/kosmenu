@@ -1009,7 +1009,7 @@ export function ChatComposer({
 
       {replyTo ? (
         <div
-          className="mx-auto mb-1.5 flex w-full max-w-5xl items-center gap-2 overflow-hidden rounded-xl border-l-[3px] border-[var(--chat-send)] bg-[var(--chat-input)] py-1 pl-2.5 pr-1 shadow-sm"
+          className="mb-1.5 flex w-full items-center gap-2 overflow-hidden rounded-xl border-l-[3px] border-[var(--chat-send)] bg-[var(--chat-input)] py-1 pl-2.5 pr-1 shadow-sm"
           data-chat-reply-bar="1"
           data-chat-reply-id={replyTo.messageId}
           data-chat-reply-kind={replyTo.kind || 'text'}
@@ -1060,7 +1060,7 @@ export function ChatComposer({
 
       {voiceDraft ? (
         <div
-          className="mx-auto mb-2 flex max-w-5xl items-center gap-2 rounded-2xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-3 py-2"
+          className="mb-2 flex w-full items-center gap-2 rounded-2xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-3 py-2"
           data-chat-voice-draft="1"
         >
           {/* Same bubble player the chat uses, so the preview already looks like WhatsApp. */}
@@ -1176,7 +1176,7 @@ export function ChatComposer({
         </div>
       ) : null}
 
-      <div className="relative mx-auto flex w-full max-w-5xl items-end gap-1.5">
+      <div className="relative flex w-full items-end gap-1.5">
         {lockedRecording ? (
           // Locked (hands-free), like WhatsApp: trash → discard, live waveform + timer,
           // pause → preview, send → send now.

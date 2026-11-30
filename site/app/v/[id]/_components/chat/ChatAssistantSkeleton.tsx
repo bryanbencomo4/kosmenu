@@ -42,7 +42,7 @@ export function ChatAssistantSkeleton({
       aria-busy="true"
       aria-label="Cargando asistente"
     >
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden sm:border-x"
+      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden"
         style={{ borderColor: colors.headerBorder }}
       >
         {/* Header */}

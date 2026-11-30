@@ -1,6 +1,5 @@
 'use client';
 
-import { PanelLeft } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -322,7 +321,6 @@ export function BusinessAssistantView(props: {
   const threadScopeRef = useRef<string>('anon');
   const skipRestoreRef = useRef(false);
   const [threadsOpen, setThreadsOpen] = useState(false);
-  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [threadList, setThreadList] = useState<ThreadMeta[]>([]);
   const [shopNames, setShopNames] = useState<Record<string, string>>({});
   /** Product whose photo we are waiting for (set by the assistant, cleared on the next answer). */
@@ -768,7 +766,6 @@ export function BusinessAssistantView(props: {
       saveThread(scope, threadIdRef.current, selectedComercioIdRef.current, messagesRef.current);
     }
     setThreadList(listThreads(scope));
-    setDesktopSidebarOpen(true);
     setThreadsOpen(true);
   }, []);
 
@@ -1331,7 +1328,7 @@ export function BusinessAssistantView(props: {
     >
       <div className="flex h-full w-full flex-row overflow-hidden bg-[var(--chat-bg)]">
         {/* Desktop modern WhatsApp–style left rail + Chats sidebar */}
-        {showSidebarShell && desktopSidebarOpen ? (
+        {showSidebarShell ? (
           <div
             className="hidden h-full w-[400px] shrink-0 border-r md:flex lg:w-[440px]"
             style={{ borderColor: 'var(--chat-header-border)' }}
@@ -1362,6 +1359,7 @@ export function BusinessAssistantView(props: {
             cartTotalLabel=""
             theme={theme}
             onToggleTheme={toggleTheme}
+            hideBackOnDesktop={showSidebarShell}
             onBack={() => {
               // Mobile: ← returns to the full-screen Chats list (exact WhatsApp Android UX).
               if (showSidebarShell && typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -1374,20 +1372,6 @@ export function BusinessAssistantView(props: {
             onOpenCart={() => undefined}
             onNewConversation={startNewConversation}
             hideCommerceActions
-            rightActions={
-              showSidebarShell ? (
-                <button
-                  type="button"
-                  onClick={() => setDesktopSidebarOpen((v) => !v)}
-                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)] md:inline-flex"
-                  aria-label={desktopSidebarOpen ? 'Ocultar lista de chats' : 'Mostrar lista de chats'}
-                  title={desktopSidebarOpen ? 'Ocultar chats' : 'Mostrar chats'}
-                  data-testid="business-sidebar-toggle"
-                >
-                  <PanelLeft className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
-                </button>
-              ) : null
-            }
             extraMenuActions={[
               { id: 'threads', label: 'Chats', onSelect: openThreads, testId: 'business-threads-open' },
               { id: 'panel', label: 'Ir al panel', onSelect: goToPanelHome },
@@ -1432,7 +1416,7 @@ export function BusinessAssistantView(props: {
             aria-live="polite"
             data-testid="business-thread"
           >
-            <div ref={contentRef} className="mx-auto flex w-full max-w-5xl flex-col pb-1">
+            <div ref={contentRef} className="flex w-full flex-col pb-1 md:px-6">
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
                 const isUser = m.role === 'user';

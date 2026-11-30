@@ -60,6 +60,8 @@ type ChatHeaderProps = {
   extraMenuActions?: ChatHeaderMenuAction[];
   /** Optional custom icon buttons rendered left of the overflow menu. */
   rightActions?: React.ReactNode;
+  /** Hide the left back arrow on desktop (md+) when a persistent Chats sidebar is shown. */
+  hideBackOnDesktop?: boolean;
 };
 
 export function ChatHeader({
@@ -89,6 +91,7 @@ export function ChatHeader({
   hideNewConversation = false,
   extraMenuActions,
   rightActions,
+  hideBackOnDesktop = false,
 }: ChatHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [soundsOn, setSoundsOn] = useState(true);
@@ -133,7 +136,11 @@ export function ChatHeader({
     >
       <button
         type="button"
-        className={iconBtn}
+        className={
+          hideBackOnDesktop
+            ? 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)] md:hidden'
+            : iconBtn
+        }
         onClick={onBack}
         aria-label="Volver al menú"
       >

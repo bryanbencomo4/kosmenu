@@ -3335,7 +3335,7 @@ export function ChatAssistantView({
     >
       {/* Centered column matches the public menu shell (max-w-5xl). */}
       <div
-        className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden shadow-sm sm:border-x sm:border-[var(--chat-header-border)]"
+        className="flex h-full min-h-0 w-full flex-col overflow-hidden"
         data-chat-shell="1"
       >
       <h2 id={regionId} className="sr-only">
