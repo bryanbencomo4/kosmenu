@@ -246,6 +246,20 @@ describe('registering a new menu (same account or independent)', () => {
     expect(t[2]!.body).toMatch(/no creo negocios/);
   });
 
+  it('every reply that sends the person to the web also offers a person from the team', async () => {
+    const paths: string[][] = [['hola', '6', '1'], ['hola', '6', '2'], ['hola', '1'], ['hola', '2'], ['hola', '3'], ['hola', '4'], ['hola', '5']];
+    let withWeb = 0;
+    for (const turns of paths) {
+      const t = await talk(MERCHANT, turns);
+      for (const turn of t) {
+        if (!/app\.elmenuxfa\.com|elmenuxfa\.com\/asistente-negocio/i.test(turn.body)) continue;
+        withWeb += 1;
+        expect(turn.body, turns.join(' > ')).toMatch(/asesor|Hablar con una persona|una persona/i);
+      }
+    }
+    expect(withWeb).toBeGreaterThan(1);
+  });
+
   it('independent: only the plain registration link, no handoff tied to this number', async () => {
     const t = await talk(MERCHANT, ['hola', '6', '2']);
     expect(t[2]!.tools).not.toContain('handoff_business');

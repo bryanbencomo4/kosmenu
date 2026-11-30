@@ -193,6 +193,10 @@ function P(...parts: Array<string | null | undefined | false>): string {
 /** What a person with no business linked can really do from here. Each line is a sentence the brain already answers. */
 /** The menu for a person who also owns a business (their number is linked to one or more shops). */
 const ADVISOR_OPTION: QuickOption = { label: 'Hablar con una persona 🙋', say: 'necesito un asesor' };
+/** A reply that sends the person to the web (panel, web assistant, registration page). */
+const WEB_REDIRECT_RE = /app\.elmenuxfa\.com|elmenuxfa\.com\/asistente-negocio/i;
+const ADVISOR_MENTION_RE = /\basesor\b|una persona|alguien del equipo/i;
+const ADVISOR_LINE = '🙋 Si prefieres, una persona del equipo te acompaña por aquí: escribe *asesor*.';
 
 const MERCHANT_OPTIONS: QuickOption[] = [
   { label: 'Gestionar mi negocio 🏪', say: 'quiero gestionar mi negocio' },
@@ -759,7 +763,18 @@ function reply(
   // `quickMemo` are options the message already shows (a numbered list), and `plain` is a question
   // where a number would mean nothing (only the way back is offered). Otherwise the default options
   // of the person's situation are shown: the same menu a program offers, always ending in 0.
-  const { quick: quickShown, quickMemo, plain, ...extra } = extraIn;
+  const { quick: quickIn, quickMemo, plain, ...extra } = extraIn;
+  // Whenever this chat sends the person to the web (panel, assistant, registration), a person from the
+  // team is always offered too: as an option and, if the text does not already say it, as a line.
+  const sendsToWeb = replies.some((r) => WEB_REDIRECT_RE.test(r));
+  const quickShown =
+    sendsToWeb && quickIn?.length && !quickMemo?.length && !quickIn.some((o) => o.say === ADVISOR_OPTION.say)
+      ? [...quickIn.slice(0, QUICK_MAX - 1), ADVISOR_OPTION]
+      : quickIn;
+  if (sendsToWeb && !replies.some((r) => ADVISOR_MENTION_RE.test(r)) && !quickShown?.some((o) => o.say === ADVISOR_OPTION.say)) {
+    const at = replies.length - 1;
+    if (at >= 0) replies = replies.map((r, i) => (i === at ? P(r, ADVISOR_LINE) : r));
+  }
   // A question the brain is waiting on ("¿consumir o gestionar?", "¿dónde estás?") owns the next
   // number: its own answers are read, the default menu is not offered over them.
   const asking = Boolean(extra.memoryPatch?.brainPending);
