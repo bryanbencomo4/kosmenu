@@ -155,10 +155,10 @@ function titleFrom(messages: StoredMsg[], titleHint?: string | null, existingTit
   const firstUser = messages.find((m) => m.role === 'user' && m.text.trim());
   const hint = titleHint ? cleanSnippet(titleHint, 48) : '';
   if (hint) return hint;
-  if (existingTitle && existingTitle !== 'Conversación') return existingTitle;
+  const isPlaceholder = !existingTitle || existingTitle === 'Conversación' || existingTitle === 'Nuevo chat';
+  if (!isPlaceholder) return existingTitle;
   if (firstUser) return cleanSnippet(firstUser.text, 48) || 'Conversación';
-  const firstAssistant = messages.find((m) => m.role === 'assistant' && m.text.trim());
-  return (firstAssistant && cleanSnippet(firstAssistant.text, 48)) || 'Conversación';
+  return 'Nuevo chat';
 }
 
 export function saveThread(

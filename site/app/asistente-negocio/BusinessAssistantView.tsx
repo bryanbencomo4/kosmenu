@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageSquare, PanelLeft, SquarePen } from 'lucide-react';
+import { PanelLeft } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -1311,6 +1311,13 @@ export function BusinessAssistantView(props: {
   const showSidebarShell = !needsAuth && !showAuthCard;
   const headerIconBtn =
     'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)]';
+  const goToPanelHome = useCallback(() => {
+    if (isEmbedded()) {
+      postToParent({ type: 'elmenuxfa:navigate', target: 'home' });
+      return;
+    }
+    window.location.href = BUSINESS_ASSISTANT_APP_HOME;
+  }, []);
 
   return (
     <div
@@ -1320,11 +1327,11 @@ export function BusinessAssistantView(props: {
       data-business-assistant="1"
       onPointerDownCapture={unlockAudio}
     >
-      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-row overflow-hidden bg-[var(--chat-bg)] shadow-sm sm:border-x sm:border-[var(--chat-header-border)]">
-        {/* Desktop WhatsApp Web–style persistent Chats sidebar */}
+      <div className="flex h-full w-full flex-row overflow-hidden bg-[var(--chat-bg)]">
+        {/* Desktop modern WhatsApp–style persistent Chats sidebar */}
         {showSidebarShell && desktopSidebarOpen ? (
           <div
-            className="hidden h-full w-[320px] shrink-0 border-r md:flex lg:w-[350px]"
+            className="hidden h-full w-[350px] shrink-0 border-r md:flex lg:w-[390px]"
             style={{ borderColor: 'var(--chat-header-border)' }}
             data-testid="business-threads-sidebar"
           >
@@ -1333,6 +1340,7 @@ export function BusinessAssistantView(props: {
               activeId={activeThreadId}
               shopNames={shopNames}
               theme={theme}
+              mode="desktop"
               onOpen={(id) => openThread(id)}
               onDelete={removeThread}
               onNew={startNewConversation}
@@ -1350,11 +1358,12 @@ export function BusinessAssistantView(props: {
             theme={theme}
             onToggleTheme={toggleTheme}
             onBack={() => {
-              if (isEmbedded()) {
-                postToParent({ type: 'elmenuxfa:navigate', target: 'home' });
+              // Mobile: ← returns to the full-screen Chats list (exact WhatsApp Android UX).
+              if (showSidebarShell && typeof window !== 'undefined' && window.innerWidth < 768) {
+                openThreads();
                 return;
               }
-              window.location.href = BUSINESS_ASSISTANT_APP_HOME;
+              goToPanelHome();
             }}
             onOpenMenu={() => undefined}
             onOpenCart={() => undefined}
@@ -1362,56 +1371,21 @@ export function BusinessAssistantView(props: {
             hideCommerceActions
             rightActions={
               showSidebarShell ? (
-                <>
-                  {/* Desktop: toggle left Chats sidebar */}
-                  <button
-                    type="button"
-                    onClick={() => setDesktopSidebarOpen((v) => !v)}
-                    className={`${headerIconBtn} hidden md:inline-flex`}
-                    aria-label={desktopSidebarOpen ? 'Ocultar lista de chats' : 'Mostrar lista de chats'}
-                    title={desktopSidebarOpen ? 'Ocultar chats' : 'Mostrar chats'}
-                    data-testid="business-sidebar-toggle"
-                  >
-                    <PanelLeft className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
-                  </button>
-                  {/* Mobile: open Chats drawer */}
-                  <button
-                    type="button"
-                    onClick={openThreads}
-                    className={`${headerIconBtn} relative md:hidden`}
-                    aria-label="Historial de chats"
-                    title="Chats"
-                    data-testid="business-threads-mobile-btn"
-                  >
-                    <MessageSquare className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
-                    {threadList.length > 0 ? (
-                      <span
-                        className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-[9px] font-bold"
-                        style={{
-                          backgroundColor: 'var(--chat-send)',
-                          color: 'var(--chat-send-fg)',
-                        }}
-                      >
-                        {threadList.length > 9 ? '9+' : threadList.length}
-                      </span>
-                    ) : null}
-                  </button>
-                  {/* Quick New Chat icon (WhatsApp compose icon) */}
-                  <button
-                    type="button"
-                    onClick={startNewConversation}
-                    className={`${headerIconBtn} md:hidden`}
-                    aria-label="Nuevo chat"
-                    title="Nuevo chat"
-                    data-testid="business-new-chat-header"
-                  >
-                    <SquarePen className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => setDesktopSidebarOpen((v) => !v)}
+                  className={`${headerIconBtn} hidden md:inline-flex`}
+                  aria-label={desktopSidebarOpen ? 'Ocultar lista de chats' : 'Mostrar lista de chats'}
+                  title={desktopSidebarOpen ? 'Ocultar chats' : 'Mostrar chats'}
+                  data-testid="business-sidebar-toggle"
+                >
+                  <PanelLeft className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden />
+                </button>
               ) : null
             }
             extraMenuActions={[
-              { id: 'threads', label: 'Conversaciones', onSelect: openThreads, testId: 'business-threads-open' },
+              { id: 'threads', label: 'Chats', onSelect: openThreads, testId: 'business-threads-open' },
+              { id: 'panel', label: 'Ir al panel', onSelect: goToPanelHome },
             ]}
             isTyping={busy}
             subtitle={busy ? undefined : 'Asistente del negocio'}
@@ -1719,7 +1693,7 @@ export function BusinessAssistantView(props: {
         </div>
         </div>
       </div>
-      {/* Mobile slide-over WhatsApp Chats drawer */}
+      {/* Mobile full-screen WhatsApp Android Chats view */}
       {threadsOpen ? (
         <div
           className="fixed inset-0 z-[90] flex md:hidden"
@@ -1727,23 +1701,16 @@ export function BusinessAssistantView(props: {
           aria-modal="true"
           aria-label="Chats"
         >
-          <div className="relative z-10 h-full w-[min(86vw,340px)] shadow-2xl">
-            <BusinessThreadsSidebar
-              threads={threadList}
-              activeId={activeThreadId}
-              shopNames={shopNames}
-              theme={theme}
-              onOpen={(id) => openThread(id)}
-              onDelete={removeThread}
-              onNew={startNewConversation}
-              onClose={() => setThreadsOpen(false)}
-            />
-          </div>
-          <button
-            type="button"
-            aria-label="Cerrar"
-            className="flex-1 bg-black/45"
-            onClick={() => setThreadsOpen(false)}
+          <BusinessThreadsSidebar
+            threads={threadList}
+            activeId={activeThreadId}
+            shopNames={shopNames}
+            theme={theme}
+            mode="mobile"
+            onOpen={(id) => openThread(id)}
+            onDelete={removeThread}
+            onNew={startNewConversation}
+            onBackToPanel={goToPanelHome}
           />
         </div>
       ) : null}

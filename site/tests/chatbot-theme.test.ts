@@ -18,8 +18,8 @@ describe('chat theme', () => {
   it('exposes messaging palette tokens', () => {
     expect(CHAT_THEME_LIGHT.bg.toLowerCase()).toBe('#efeae2');
     expect(CHAT_THEME_LIGHT.bubbleOut.toLowerCase()).toBe('#d9fdd3');
-    expect(CHAT_THEME_DARK.bg.toLowerCase()).toBe('#0b141a');
-    expect(CHAT_THEME_DARK.bubbleOut.toLowerCase()).toBe('#005c4b');
+    expect(CHAT_THEME_DARK.bg.toLowerCase()).toBe('#0b0b0b');
+    expect(CHAT_THEME_DARK.bubbleOut.toLowerCase()).toBe('#144d37');
     const vars = chatThemeVars('light');
     expect(vars['--chat-bg']).toBe(CHAT_THEME_LIGHT.bg);
   });

@@ -9,8 +9,8 @@ const STORAGE_KEY = 'elmenuxfa:chat-theme-v1';
 
 export const CHAT_THEME_LIGHT = {
   bg: '#EFEAE2',
-  header: '#F0F2F5',
-  headerBorder: 'rgba(0,0,0,0.06)',
+  header: '#FFFFFF',
+  headerBorder: 'rgba(0,0,0,0.08)',
   bubbleIn: '#FFFFFF',
   bubbleOut: '#D9FDD3',
   text: '#111B21',
@@ -19,31 +19,32 @@ export const CHAT_THEME_LIGHT = {
   link: '#027EB5',
   composer: '#F0F2F5',
   input: '#FFFFFF',
-  send: '#00A884',
+  send: '#1DAB61',
   sendFg: '#FFFFFF',
-  system: 'rgba(255,255,255,0.82)',
+  system: 'rgba(255,255,255,0.88)',
   card: '#FFFFFF',
   cardBorder: 'rgba(0,0,0,0.08)',
   pattern: 'rgba(0,0,0,0.03)',
 } as const;
 
 export const CHAT_THEME_DARK = {
-  bg: '#0B141A',
-  header: '#1F2C34',
-  headerBorder: 'rgba(255,255,255,0.06)',
-  bubbleIn: '#202C33',
-  /** Official WA dark outgoing green */
-  bubbleOut: '#005C4B',
-  text: '#E9EDEF',
-  textMuted: '#8696A0',
+  bg: '#0B0B0B',
+  header: '#161717',
+  headerBorder: 'rgba(255,255,255,0.08)',
+  bubbleIn: '#242626',
+  /** Modern Meta WhatsApp dark outgoing green */
+  bubbleOut: '#144D37',
+  text: '#F7F8FA',
+  textMuted: '#8E9396',
   /** WhatsApp dark link cyan */
   link: '#53BDEB',
-  composer: '#1F2C34',
-  input: '#2A3942',
-  send: '#00A884',
-  sendFg: '#FFFFFF',
-  system: 'rgba(32,44,51,0.92)',
-  card: '#202C33',
+  composer: '#161717',
+  input: '#242626',
+  /** Modern Meta WhatsApp vibrant green + dark icon */
+  send: '#21C063',
+  sendFg: '#0B141A',
+  system: 'rgba(24,25,25,0.92)',
+  card: '#1C1E1E',
   cardBorder: 'rgba(255,255,255,0.08)',
   pattern: 'rgba(255,255,255,0.03)',
 } as const;
