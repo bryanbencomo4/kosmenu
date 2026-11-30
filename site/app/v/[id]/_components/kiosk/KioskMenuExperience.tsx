@@ -36,6 +36,11 @@ import type { MenuThemeMode } from '../../_lib/menu-theme';
 
 /** Cap hero slides — keeps home bandwidth tiny (next slide loads only after current is ready). */
 const MAX_HOME_HERO_IMAGES = 5;
+/** Header fold dead band (px) around the sentinel edge; see the fold effect. */
+const CHROME_FOLD_PAST = 16;
+const CHROME_UNFOLD_BEFORE = 8;
+/** Fold/unfold animation length (ms) — heights are only re-measured once settled. */
+const CHROME_SETTLE_MS = 300;
 
 function isMainCategoryRole(role: string | null | undefined) {
   return parseCategoryUpsellKind(role) === null;
@@ -414,29 +419,73 @@ export const KioskMenuExperience = forwardRef<
   useKioskPageChrome({ themeMode });
   const [chromeCompact, setChromeCompact] = useState(false);
   const chromeSentinelRef = useRef<HTMLDivElement | null>(null);
+  const chromeInnerRef = useRef<HTMLDivElement | null>(null);
+  const chromeCompactRef = useRef(false);
+  const chromeLockUntilRef = useRef(0);
+  const [chromeMinHeight, setChromeMinHeight] = useState<number | null>(null);
 
   useEffect(() => {
     if (screen === 'home' || voucher) {
+      chromeCompactRef.current = false;
       setChromeCompact(false);
       return;
     }
     const sentinel = chromeSentinelRef.current;
-    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    if (!sentinel) return;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setChromeCompact(!entry.isIntersecting);
-      },
-      {
-        // Collapse as soon as the sentinel leaves the sticky chrome band.
-        root: null,
-        threshold: 0,
-        rootMargin: stickyOffsetClass === 'top-12' ? '-48px 0px 0px 0px' : '0px 0px 0px 0px',
-      },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
+    // Folding uses a dead band (hysteresis): it folds once the sentinel is
+    // CHROME_FOLD_PAST px beyond the band, and only unfolds after the page is
+    // scrolled back CHROME_UNFOLD_BEFORE px short of it. A scroll position that
+    // rests right on the edge can therefore never flip the header back and forth.
+    const offsetPx = stickyOffsetClass === 'top-12' ? 48 : 0;
+    let raf = 0;
+    const evaluate = () => {
+      raf = 0;
+      const remaining = sentinel.getBoundingClientRect().bottom - offsetPx;
+      const wasCompact = chromeCompactRef.current;
+      const next = wasCompact ? remaining <= CHROME_UNFOLD_BEFORE : remaining < -CHROME_FOLD_PAST;
+      if (next === wasCompact) return;
+      chromeCompactRef.current = next;
+      chromeLockUntilRef.current = Date.now() + CHROME_SETTLE_MS;
+      setChromeCompact(next);
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(evaluate);
+    };
+    // Capture: works for the window and for any nested scroller.
+    document.addEventListener('scroll', schedule, { passive: true, capture: true });
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      document.removeEventListener('scroll', schedule, { capture: true });
+      window.removeEventListener('resize', schedule);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
   }, [screen, stickyOffsetClass, voucher]);
+
+  // The header keeps the layout space of its EXPANDED size at all times. Folding
+  // only changes how much of that space is painted, so the page height and the
+  // scroll position never change when the header folds or unfolds (that shift was
+  // what made the header jump when the scroll rested right on the fold point).
+  useEffect(() => {
+    if (screen === 'home' || voucher) return;
+    const inner = chromeInnerRef.current;
+    if (!inner) return;
+    const measure = () => {
+      if (chromeCompactRef.current || Date.now() < chromeLockUntilRef.current) return;
+      const height = Math.ceil(inner.getBoundingClientRect().height);
+      if (height > 0) setChromeMinHeight((prev) => (prev === height ? prev : height));
+    };
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(inner);
+    // After an unfold finishes its animation, take the settled expanded height.
+    const timer = chromeCompact ? null : window.setTimeout(measure, CHROME_SETTLE_MS + 40);
+    return () => {
+      observer?.disconnect();
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [chromeCompact, screen, voucher]);
 
   const topBar = (
     <KioskTopBar
@@ -535,9 +584,11 @@ export const KioskMenuExperience = forwardRef<
         aria-hidden
       />
       <div
-        className={`${stickyChromeClass} isolate`}
+        className={`${stickyChromeClass} isolate pointer-events-none`}
+        style={chromeMinHeight ? { minHeight: chromeMinHeight } : undefined}
         data-chrome-compact={chromeCompact ? '1' : '0'}
       >
+        <div ref={chromeInnerRef} className="pointer-events-auto">
         {topBar}
         <header
           className={`border-b px-5 backdrop-blur-xl transition-[padding,background-color,box-shadow,border-color] duration-200 ease-out ${
@@ -663,6 +714,7 @@ export const KioskMenuExperience = forwardRef<
             ) : null}
           </label>
         </header>
+        </div>
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-5 py-4 pb-36">
