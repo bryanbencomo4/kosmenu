@@ -522,7 +522,7 @@ export function BusinessAssistantView(props: {
 
   // Paint html/body with the chat background so mobile keyboard animations never flash purple/white.
   useEffect(() => {
-    const bg = theme === 'dark' ? '#0b141a' : '#efeae2';
+    const bg = theme === 'dark' ? '#0b0b0b' : '#efeae2';
     const prevHtml = document.documentElement.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
     document.documentElement.style.backgroundColor = bg;
@@ -1436,7 +1436,7 @@ export function BusinessAssistantView(props: {
                   >
                     <div
                       className={[
-                        'relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm',
+                        'relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
                         radius,
                         isUser
                           ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'

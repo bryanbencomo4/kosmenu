@@ -44,11 +44,11 @@ export function AdminTopbar({
   }, [compact]);
 
   if (compact) {
-    const bg = inboxDark ? '#202c33' : '#f0f2f5';
-    const border = inboxDark ? '#222d34' : 'rgba(0,0,0,0.08)';
-    const fg = inboxDark ? '#e9edef' : '#111b21';
-    const muted = inboxDark ? '#8696a0' : '#667781';
-    const hover = inboxDark ? '#2a3942' : '#e9edef';
+    const bg = inboxDark ? '#161717' : '#ffffff';
+    const border = inboxDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+    const fg = inboxDark ? '#f7f8fa' : '#111b21';
+    const muted = inboxDark ? '#8e9396' : '#667781';
+    const hover = inboxDark ? '#2e2f2f' : '#f0f2f5';
     return (
       <header
         className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5 sm:px-3"

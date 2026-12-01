@@ -33,7 +33,7 @@ export function DiscoveryComposer({
   onShareLocation,
   onComposerFocus,
   onRecordingChange,
-  placeholder = 'Escribe un mensaje',
+  placeholder = 'Mensaje',
   inputTestId = 'discovery-composer-input',
   sendTestId = 'discovery-composer-send',
 }: DiscoveryComposerProps) {

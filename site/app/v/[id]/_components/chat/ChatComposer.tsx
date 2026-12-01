@@ -968,10 +968,10 @@ export function ChatComposer({
 
   return (
     <form
-      className="relative z-20 shrink-0 px-1.5 pt-1"
+      className="relative z-20 shrink-0 px-2 pt-1.5 sm:px-3 sm:pt-2"
       style={{
         backgroundColor: 'var(--chat-composer)',
-        paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))',
+        paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
       }}
       data-chat-composer="1"
       onSubmit={(event) => {

@@ -842,7 +842,7 @@ export function DiscoveryAssistantView({
   }, []);
 
   useEffect(() => {
-    const bg = theme === 'dark' ? '#0b141a' : '#efeae2';
+    const bg = theme === 'dark' ? '#0b0b0b' : '#efeae2';
     const prevHtml = document.documentElement.style.backgroundColor;
     const prevBody = document.body.style.backgroundColor;
     document.documentElement.style.backgroundColor = bg;
@@ -1477,7 +1477,7 @@ export function DiscoveryAssistantView({
                     {hasBubble ? (
                       <div
                         className={[
-                          'relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm',
+                          'relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
                           radius,
                           isUser
                             ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
@@ -1523,7 +1523,7 @@ export function DiscoveryAssistantView({
 
                     {hasCategories ? (
                       <div
-                        className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+                        className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
                         data-chat-catalog-categories="1"
                         data-discovery-categories="1"
                       >
@@ -1569,7 +1569,7 @@ export function DiscoveryAssistantView({
 
                     {hasProducts ? (
                       <div
-                        className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+                        className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
                         data-discovery-products="1"
                       >
                         <DiscoveryProductCarousel
@@ -1593,7 +1593,7 @@ export function DiscoveryAssistantView({
 
                     {showMenus ? (
                       <div
-                        className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+                        className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
                         data-chat-catalog-products="1"
                         data-discovery-cards="1"
                       >
@@ -1687,7 +1687,7 @@ export function DiscoveryAssistantView({
               onShareLocation={onShareLocation}
               onRecordingChange={setRecording}
               onComposerFocus={() => setComposerFocusTick((t) => t + 1)}
-              placeholder="Escribe un mensaje"
+              placeholder="Mensaje"
             />
           </div>
         </div>

@@ -597,7 +597,7 @@ export function WaControlClient() {
   };
 
   const panelBg = theme === 'dark' ? '#111b21' : '#ffffff';
-  const elevated = theme === 'dark' ? '#202c33' : '#f0f2f5';
+  const elevated = theme === 'dark' ? '#242626' : '#f0f2f5';
   const border = theme === 'dark' ? '#222d34' : 'rgba(0,0,0,0.08)';
   const textMuted = 'var(--chat-text-muted)';
 
@@ -721,7 +721,7 @@ export function WaControlClient() {
                   style={{
                     backgroundColor: active
                       ? theme === 'dark'
-                        ? '#2a3942'
+                        ? '#2e2f2f'
                         : '#f0f2f5'
                       : 'transparent',
                   }}

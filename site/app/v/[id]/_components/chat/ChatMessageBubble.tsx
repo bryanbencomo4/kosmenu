@@ -455,7 +455,7 @@ export function ChatMessageBubble({
       {hasText || hasVoice || hasLocation || mediaAttachments.length > 0 ? (
         <div
           className={[
-            'group relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm',
+            'group relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
             radius,
             isUser
               ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
@@ -700,7 +700,7 @@ export function ChatMessageBubble({
 
       {catalogCategories.length > 0 ? (
         <div
-          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
           data-chat-catalog-categories="1"
         >
           <ChatCategoryCarousel
@@ -712,7 +712,7 @@ export function ChatMessageBubble({
 
       {showCatalogProducts || standaloneCards.length > 0 ? (
         <div
-          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
           data-chat-catalog-products="1"
         >
           {showCatalogProducts ? (
