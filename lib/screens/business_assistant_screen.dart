@@ -204,11 +204,10 @@ class _BusinessAssistantScreenState extends State<BusinessAssistantScreen> {
     });
   }
 
+  /// Embed even when logged out so the Next chat can show the same login form
+  /// (email + Google) instead of a red error or a bare redirect.
   bool _canEmbed() =>
-      kIsWeb &&
-      businessAssistantEmbedSupported &&
-      !_embedFailed &&
-      Supabase.instance.client.auth.currentSession != null;
+      kIsWeb && businessAssistantEmbedSupported && !_embedFailed;
 
   Uri _embedUri() {
     final code = _handoffCode?.trim() ?? '';
@@ -494,7 +493,7 @@ class _BusinessAssistantScreenState extends State<BusinessAssistantScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '🔐 Entrar al panel',
+            '🔐 Entra a tu cuenta',
             style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 13,
@@ -503,13 +502,13 @@ class _BusinessAssistantScreenState extends State<BusinessAssistantScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Usa el mismo inicio de sesión de tu negocio',
+            'Misma cuenta de app.elmenuxfa.com: correo, contraseña o Google.',
             style: TextStyle(fontSize: 12, color: p.textMuted),
           ),
           const SizedBox(height: 10),
           ChatCardButton(
             palette: p,
-            label: 'Ir a iniciar sesión',
+            label: 'Iniciar sesión',
             onPressed: _openCanonicalLogin,
           ),
         ],
@@ -579,6 +578,10 @@ class _BusinessAssistantScreenState extends State<BusinessAssistantScreen> {
           onHome: _goHome,
           onNeedAuth: () {
             if (!mounted) return;
+            // No session yet: keep the embed so Next shows BusinessAuthCard
+            // (password + Google). Only fall back to native if a session was
+            // expected and the iframe still asked for auth.
+            if (Supabase.instance.client.auth.currentSession == null) return;
             setState(() {
               _embedFailed = true;
               _useEmbed = false;

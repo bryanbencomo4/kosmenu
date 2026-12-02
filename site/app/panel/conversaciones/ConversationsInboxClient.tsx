@@ -150,7 +150,9 @@ function ConversationsInboxInner({
         setError(
           res.status === 401
             ? 'Sesión expirada. Vuelve a iniciar sesión.'
-            : String(data.error || 'No se pudieron cargar tus comercios'),
+            : res.status === 403 || data.error === 'forbidden'
+              ? 'No tienes acceso. Entra con la cuenta del negocio.'
+              : String(data.error || 'No se pudieron cargar tus comercios'),
         );
         return;
       }
@@ -212,7 +214,9 @@ function ConversationsInboxInner({
           setError(
             res.status === 401
               ? 'Sesión expirada. Vuelve a iniciar sesión.'
-              : String(data.error || 'No se pudo cargar la bandeja'),
+              : res.status === 403 || data.error === 'forbidden'
+                ? 'No tienes acceso a este comercio. Entra con la cuenta del negocio.'
+                : String(data.error || 'No se pudo cargar la bandeja'),
           );
           if (res.status === 401) setRows([]);
           return;

@@ -23,6 +23,15 @@ type BusinessAuthCardProps = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RESEND_COOLDOWN_S = 60;
 
+function isEmbedded(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.self !== window.top && new URLSearchParams(window.location.search).get('embed') === '1';
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Create the account or sign in without leaving the chat (same Supabase auth as the app).
  * The password only lives in this component's memory and is never written into the thread.
@@ -34,6 +43,7 @@ export function BusinessAuthCard({ onAuthed, initialMode }: BusinessAuthCardProp
   const [showPassword, setShowPassword] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -58,6 +68,24 @@ export function BusinessAuthCard({ onAuthed, initialMode }: BusinessAuthCardProp
     },
     [onAuthed],
   );
+
+  // Return from Google OAuth (hash/query tokens) → continue in this chat.
+  useEffect(() => {
+    const sb = getBrowserSupabase();
+    if (!sb) return;
+    let cancelled = false;
+    void sb.auth.getSession().then(({ data }) => {
+      const token = data.session?.access_token;
+      if (!cancelled && token) finish(token);
+    });
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session?.access_token) finish(session.access_token);
+    });
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+    };
+  }, [finish]);
 
   const signIn = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -100,6 +128,41 @@ export function BusinessAuthCard({ onAuthed, initialMode }: BusinessAuthCardProp
 
   const emailRedirectTo = () =>
     typeof window !== 'undefined' ? `${window.location.origin}/asistente-negocio` : appSiteUrl;
+
+  /** Same Google OAuth as app.elmenuxfa.com AuthScreen. */
+  const signInWithGoogle = async () => {
+    if (busy || googleBusy) return;
+    setError(null);
+    setInfo(null);
+    if (mode === 'register' && !accepted) {
+      setError('Acepta los términos y la privacidad para crear tu cuenta.');
+      return;
+    }
+    const sb = getBrowserSupabase();
+    if (!sb) {
+      setError('No pude conectar ahora 😅 Recarga la página e intenta de nuevo.');
+      return;
+    }
+    setGoogleBusy(true);
+    try {
+      // Embedded in Flutter: land back on the app shell so one session covers both.
+      // Standalone Next: stay on the business assistant.
+      const redirectTo = isEmbedded()
+        ? `${appSiteUrl.replace(/\/$/, '')}/asistente`
+        : typeof window !== 'undefined'
+          ? `${window.location.origin}/asistente-negocio`
+          : `${appSiteUrl.replace(/\/$/, '')}/asistente`;
+      const { error: err } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (err) setError(translateAuthError(err.message, err.code));
+    } catch {
+      setError('No pude abrir Google 😅 Intenta de nuevo.');
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   const submit = async () => {
     if (busy) return;
@@ -333,6 +396,26 @@ export function BusinessAuthCard({ onAuthed, initialMode }: BusinessAuthCardProp
         <OnboardingPrimaryButton type="submit" busy={busy} data-testid="business-auth-submit">
           {mode === 'register' ? 'Crear mi cuenta' : 'Entrar'}
         </OnboardingPrimaryButton>
+        <div className="my-3 flex items-center gap-3 text-[12px] text-[var(--chat-text-muted)]">
+          <span className="h-px flex-1 bg-[var(--chat-card-border)]" />
+          o
+          <span className="h-px flex-1 bg-[var(--chat-card-border)]" />
+        </div>
+        <button
+          type="button"
+          disabled={busy || googleBusy}
+          onClick={() => void signInWithGoogle()}
+          data-testid="business-auth-google"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-4 text-[13.5px] font-semibold text-[var(--chat-text)] transition hover:bg-[color-mix(in_srgb,var(--chat-send)_8%,transparent)] disabled:opacity-60"
+        >
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34.2 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.5-.4-3.5z" />
+            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16.1 19 13 24 13c3 0 5.8 1.1 7.9 3l5.7-5.7C34.2 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.3 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.6 39.6 16.3 44 24 44z" />
+            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-1.1 3.1-3.5 5.5-6.5 7.1l.1.1 6.2 5.2C39.2 37.1 44 31.5 44 24c0-1.3-.1-2.5-.4-3.5z" />
+          </svg>
+          {googleBusy ? 'Abriendo Google…' : 'Continuar con Google'}
+        </button>
       </form>
     </OnboardingCard>
   );

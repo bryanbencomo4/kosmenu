@@ -463,10 +463,29 @@ export function BusinessAssistantView(props: {
       window.addEventListener('message', onEmbedMessage);
       postToParent({ type: 'elmenuxfa:ready' });
       embedTimer = setTimeout(() => {
-        if (!gotToken && !cancelled) {
+        void (async () => {
+          if (gotToken || cancelled) return;
+          // Password/Google login inside the iframe persists on this origin — reuse it
+          // when Flutter did not post a token (e.g. after a remount).
+          try {
+            const { data } = (await sb?.auth.getSession()) ?? { data: { session: null } };
+            const token = data.session?.access_token;
+            if (token) {
+              writeBearer(token);
+              gotToken = true;
+              setNeedsAuth(false);
+              setShowAuthCard(false);
+              setSessionReady(true);
+              return;
+            }
+          } catch {
+            /* fall through to auth card */
+          }
+          setNeedsAuth(true);
+          setShowAuthCard(true);
           postToParent({ type: 'elmenuxfa:need-auth' });
           setSessionReady(true);
-        }
+        })();
       }, 4000);
     } else {
       void (async () => {
@@ -481,8 +500,16 @@ export function BusinessAssistantView(props: {
     }
 
     // Never wipe the thread on TOKEN_REFRESHED / INITIAL_SESSION — that felt like a "reset".
+    // Embedded: still honor SIGNED_IN from the inline BusinessAuthCard (password/Google).
     const { data: sub } = sb?.auth.onAuthStateChange((event, session) => {
-      if (embedded) return; // session comes from the Flutter shell via postMessage
+      if (embedded) {
+        if (event === 'SIGNED_IN' && session?.access_token) {
+          writeBearer(session.access_token);
+          setNeedsAuth(false);
+          setShowAuthCard(false);
+        }
+        return;
+      }
       writeBearer(session?.access_token ?? null);
       if (event === 'SIGNED_OUT') {
         setNeedsAuth(true);

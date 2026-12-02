@@ -93,12 +93,18 @@ function friendlyPanelError(code: string, status?: number) {
     not_in_human_mode: 'Únete al chat antes de escribir.',
     supervision_disabled: 'La supervisión no está activa para este comercio.',
     unauthorized: 'Sesión expirada. Vuelve a iniciar sesión.',
+    forbidden:
+      'No tienes acceso a este comercio. Entra con la cuenta del negocio.',
+    forbidden_role:
+      'Tu rol no permite esta acción. Entra con una cuenta de administrador o encargado.',
     not_found: 'No encontramos esta conversación.',
     empty_message: 'Escribe un mensaje o adjunta un archivo.',
     payload_too_large:
       'El archivo es demasiado grande. Prueba una foto más liviana o un audio más corto.',
   };
   if (map[code]) return map[code];
+  if (status === 401) return map.unauthorized;
+  if (status === 403) return map.forbidden;
   if (status === 429) return map.rate_limited;
   if (status === 413) return map.payload_too_large;
   return code || 'No se pudo completar la acción.';

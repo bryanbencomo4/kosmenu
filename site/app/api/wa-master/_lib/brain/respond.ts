@@ -15,7 +15,7 @@ import type {
   WaMasterDiscoveryCtx,
   WaMasterDiscoveryExecute,
 } from '../discovery-bridge';
-import { issueMasterHandoff } from '../handoff';
+import { commerceAssistantIsLive, issueMasterHandoff } from '../handoff';
 import { buildHandoffContextFromMemory } from '../knowledge/handoff-context';
 import {
   PLATFORM_HOW_IT_WORKS,
@@ -1014,8 +1014,22 @@ async function restaurantFlow(c: Ctx, topic: CentralTopic, name: string | null):
         extra: { conversationHint: `Cliente desde WhatsApp central: ${c.text.trim().slice(0, 140)}` },
       }),
     });
-    const chat = issued?.url || card.chatUrl || null;
+    const assistantLive = issued?.openChatbot === true;
+    const chat = issued?.url || (assistantLive ? card.chatUrl : null) || null;
     if (issued?.url) c.tools.push('handoff_commerce_chatbot');
+    if (!assistantLive) {
+      return reply(
+        c,
+        topic,
+        [
+          P(
+            `*${card.nombre}* no tiene el asistente virtual activo por ahora.`,
+            `Aquí está su menú, donde también ves el contacto que publicaron: ${issued?.url || url}`,
+          ),
+        ],
+        { memoryPatch: patch },
+      );
+    }
     return reply(
       c,
       topic,
@@ -1035,13 +1049,14 @@ async function restaurantFlow(c: Ctx, topic: CentralTopic, name: string | null):
     );
   }
   if (topic === 'contact_of') {
+    const chat = await gatedChatUrl(card);
     return reply(
       c,
       topic,
       [
         P(
           `Aquí tienes *${card.nombre}*: ${url}`,
-          `En su menú ves la ubicación y el contacto que el negocio publicó.${card.chatUrl ? ` Y si prefieres preguntarle algo sobre sus platos, su asistente está aquí: ${card.chatUrl}` : ''}`,
+          `En su menú ves la ubicación y el contacto que el negocio publicó.${chat ? ` Y si prefieres preguntarle algo sobre sus platos, su asistente está aquí: ${chat}` : ''}`,
           'No comparto números que el negocio no haya hecho públicos.',
         ),
       ],
@@ -1218,7 +1233,7 @@ async function foodFlow(c: Ctx, topic: 'search_food' | 'browse_directory' | 'ope
       : `Estos son algunos restaurantes${where}:`;
   const followZone = !zone && !geo && cards.length >= 5;
   const follow = geoFar
-    ? 'Para afinarlo, compárteme tu *ubicación actual* (clip 📎 → *Ubicación*) o escríbeme tu dirección con sector y ciudad (por ejemplo «Av. Bolívar Norte, La Viña, Valencia»).'
+    ? 'Para afinarlo, escríbeme tu dirección con *sector y ciudad* (ej. «Av. Bolívar Norte, La Viña, Valencia»). En el celular también puedes enviar tu ubicación; en WhatsApp Web/PC escribe la dirección.'
     : followZone
     ? '¿En qué ciudad o zona estás? Así te filtro los más cercanos.'
     : cards.length
@@ -1485,12 +1500,19 @@ async function featureFlow(c: Ctx, topic: CentralTopic): Promise<BrainResult> {
 
 async function assistantInfo(c: Ctx): Promise<BrainResult> {
   const { cards } = await dirSearch(c, 'search_restaurants', { limit: 12 });
-  const withChat = cards.find((r) => r.chatUrl);
+  let demo: { nombre: string; chatUrl: string } | null = null;
+  for (const r of cards) {
+    const chat = await gatedChatUrl(r);
+    if (chat) {
+      demo = { nombre: r.nombre, chatUrl: chat };
+      break;
+    }
+  }
   return reply(c, 'assistant_info', [
     P(
       'Cada restaurante puede tener su asistente virtual: responde a los clientes con la información real del negocio (productos, precios, horarios) y los orienta para pedir. Funciona cuando el negocio lo tiene habilitado.',
       'Un menú digital muestra tu carta; el asistente además conversa con el cliente y resuelve dudas.',
-      withChat?.chatUrl ? `Puedes probar uno real ahora: *${withChat.nombre}* → ${withChat.chatUrl}` : null,
+      demo ? `Puedes probar uno real ahora: *${demo.nombre}* → ${demo.chatUrl}` : null,
       '¿Tienes un negocio y quieres uno?',
     ),
   ]);
@@ -2056,7 +2078,7 @@ function askLocation(
         label
           ? `📍 Para decirte dónde conseguir *${label}* cerca de ti necesito saber dónde estás.`
           : '📍 Para mostrarte lo más cercano necesito saber dónde estás.',
-        'Comparte tu *ubicación actual* (clip 📎 → *Ubicación*) o escríbeme tu sector o dirección.',
+        'Escríbeme tu dirección con *sector y ciudad* (ej. «Av. Bolívar Norte, La Viña, Valencia»). En el celular también puedes enviar tu ubicación (clip 📎 → *Ubicación*); en WhatsApp Web/PC escribe la dirección.',
       ),
     ],
     { memoryPatch: { brainPending: { kind: 'zone', near: true, topic, atMs: c.nowMs, ...extra } } },
@@ -2085,7 +2107,7 @@ async function askLocationOnce(
     label: label ?? extra.query ?? prev?.query ?? null,
     openOnly: extra.openOnly ?? prev?.openOnly,
   });
-  const note = 'Todavía no sé dónde estás, así que te muestro lo que hay sin ordenarlo por cercanía 📍. Cuando me compartas tu ubicación (clip 📎 → *Ubicación*) lo ordeno por distancia.';
+  const note = 'Todavía no sé dónde estás, así que te muestro lo que hay sin ordenarlo por cercanía 📍. Cuando me escribas tu dirección (sector y ciudad) o me envíes tu ubicación lo ordeno por distancia.';
   if (out.replies[0]) out.replies = [P(note, out.replies[0]), ...out.replies.slice(1)];
   out.memoryPatch = { ...out.memoryPatch, brainPending: null };
   return out;
@@ -2208,11 +2230,12 @@ async function imageFlow(c: Ctx, img: ImageTurn, params: BrainParams): Promise<B
       'Te aclaro algo: yo no recibo ni verifico pagos desde este chat; el comprobante lo confirma directamente el restaurante.';
     if (last.length === 1) {
       const r = last[0];
+      const chat = await gatedChatUrl(r);
       return reply(cc, 'order_howto', [
         P(
           ack,
           honest,
-          `Si es del pedido en *${r.nombre}*, mándaselo por su chat para que lo validen: ${r.chatUrl || r.menuUrl}`,
+          `Si es del pedido en *${r.nombre}*, mándaselo por su ${chat ? 'chat' : 'menú'} para que lo validen: ${chat || r.menuUrl}`,
           bits.length ? null : 'Si puedes, reenvíalo con mejor luz y sin recortes para que se lea bien.',
         ),
       ]);
@@ -2331,7 +2354,16 @@ export function isDeliveryQuestion(t: string): boolean {
 }
 
 const LOCATION_HOWTO =
-  'compárteme tu *ubicación actual* (toca el clip 📎 → *Ubicación* → *Enviar tu ubicación actual*) o escríbeme tu dirección o sector';
+  'escríbeme tu dirección con *sector y ciudad* (ej. «Av. Bolívar Norte, La Viña, Valencia»). En el celular también puedes enviar tu ubicación (clip 📎 → *Ubicación*); en WhatsApp Web/PC escribe la dirección';
+
+/** Only advertise chatUrl when the shop assistant is still live (DB flag). */
+async function gatedChatUrl(ref: {
+  id: string;
+  chatUrl?: string | null;
+}): Promise<string | null> {
+  if (!ref.chatUrl) return null;
+  return (await commerceAssistantIsLive(ref.id)) ? ref.chatUrl : null;
+}
 
 /** The same link twice in a conversation reads like a bot: send it once, then just answer. */
 function linkAlreadySent(c: Ctx, url: string): boolean {
@@ -2397,14 +2429,14 @@ async function orderRedirectFlow(c: Ctx, topic: CentralTopic): Promise<BrainResu
     );
   }
   if (!ref) return null;
-  const openChatbot = Boolean(ref.chatUrl);
+  const wantChatbot = Boolean(ref.chatUrl);
   const issued = await issueMasterHandoff({
     store: c.handoffStore,
     config: c.config,
     destination: 'commerce_chatbot',
     fromDigits: c.fromDigits,
     nowMs: c.nowMs,
-    openChatbot,
+    openChatbot: wantChatbot,
     payload: buildHandoffContextFromMemory({
       memory: c.memory,
       identity: c.identity,
@@ -2417,6 +2449,7 @@ async function orderRedirectFlow(c: Ctx, topic: CentralTopic): Promise<BrainResu
     }),
   });
   if (issued?.url) c.tools.push('handoff_commerce_chatbot');
+  const openChatbot = issued?.openChatbot === true;
   const link = issued?.url || (openChatbot ? ref.chatUrl : null) || absMenu(ref, c.config);
   return reply(
     c,
@@ -2500,7 +2533,7 @@ async function deliveryFlow(
   }
   const approxNote =
     dest?.approx === 'place' && dest.label
-      ? `Lo calculé con la zona que me dijiste (*${dest.label}*), que es aproximada; si me compartes tu ubicación exacta lo afino.`
+      ? `Lo calculé con la zona que me dijiste (*${dest.label}*), que es aproximada; si me das una dirección más precisa (${LOCATION_HOWTO}) lo afino.`
       : null;
   const alternatives = !ans.delivers && dest ? await alternativesNote(c, ref.id, dest) : null;
   return reply(
@@ -2512,7 +2545,7 @@ async function deliveryFlow(
         approxNote,
         alternatives,
         opts.ageNote
-          ? 'Usé la ubicación que me compartiste antes; si ya no estás ahí, mándame la nueva y lo recalculo.'
+          ? `Usé la ubicación que me compartiste antes; si ya no estás ahí, ${LOCATION_HOWTO} y lo recalculo.`
           : null,
         linkAlreadySent(c, ref.menuUrl)
           ? null
@@ -2981,7 +3014,7 @@ async function menuTurn(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult
         pending = { brainPending: { kind: 'delivery', comercioId: ref.id, topic: 'menu_total', atMs: c.nowMs } };
       }
       if (q.dest?.approx === 'place' && q.dest.label && t.total != null && q.quote.kind === 'fee') {
-        approxNote = `La tarifa la calculé con la zona que me dijiste (*${q.dest.label}*), que es aproximada; con tu ubicación exacta puede variar.`;
+        approxNote = `La tarifa la calculé con la zona que me dijiste (*${q.dest.label}*), que es aproximada; si me das una dirección más precisa (${LOCATION_HOWTO}) puede variar.`;
       }
       Object.assign(pending, geoPatchOf(c, q.origDest, q.fresh));
       if (q.quote.kind === 'blocked' && q.dest) altNote = await alternativesNote(c, ref.id, q.dest);
@@ -3123,14 +3156,14 @@ function orderMentions(
 
 /** "Quiero pedir" while talking about one restaurant: take them to its menu/assistant with context. */
 async function orderAtRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult> {
-  const openChatbot = Boolean(ref.chatUrl);
+  const wantChatbot = Boolean(ref.chatUrl);
   const issued = await issueMasterHandoff({
     store: c.handoffStore,
     config: c.config,
     destination: 'commerce_chatbot',
     fromDigits: c.fromDigits,
     nowMs: c.nowMs,
-    openChatbot,
+    openChatbot: wantChatbot,
     payload: buildHandoffContextFromMemory({
       memory: c.memory,
       identity: c.identity,
@@ -3146,6 +3179,7 @@ async function orderAtRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Br
     }),
   });
   if (issued?.url) c.tools.push('handoff_commerce_chatbot');
+  const openChatbot = issued?.openChatbot === true;
   const link = issued?.url || (openChatbot ? ref.chatUrl : null) || ref.menuUrl;
   return reply(
     c,
@@ -3179,13 +3213,14 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
     brainPending: null,
   };
   if (!snap) {
+    const chat = await gatedChatUrl(ref);
     return reply(
       c,
       'menu_of',
       [
         P(
           `Perfecto, *${ref.nombre}*: ${ref.menuUrl}`,
-          ref.chatUrl ? `Y su asistente virtual, por si quieres preguntarle algo: ${ref.chatUrl}` : null,
+          chat ? `Y su asistente virtual, por si quieres preguntarle algo: ${chat}` : null,
           'Ahí eliges tus productos y completas el pedido.',
         ),
       ],
@@ -3198,14 +3233,14 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
   const wanted = snap.online ? orderMentions(c, snap) : [];
   if (wanted.length) {
     const delivery = /\b(delivery|domicilio|envio|a domicilio)\b/.test(c.t);
-    const openChatbot = Boolean(ref.chatUrl);
+    const wantChatbot = Boolean(ref.chatUrl);
     const issued = await issueMasterHandoff({
       store: c.handoffStore,
       config: c.config,
       destination: 'commerce_chatbot',
       fromDigits: c.fromDigits,
       nowMs: c.nowMs,
-      openChatbot,
+      openChatbot: wantChatbot,
       payload: buildHandoffContextFromMemory({
         memory: c.memory,
         identity: c.identity,
@@ -3222,6 +3257,7 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
       }),
     });
     if (issued?.url) c.tools.push('handoff_commerce_chatbot');
+    const openChatbot = issued?.openChatbot === true;
     const link = issued?.url || (openChatbot ? ref.chatUrl : null) || ref.menuUrl;
     const where = openChatbot ? 'su asistente' : 'su menú';
     const summary = wanted
@@ -3685,7 +3721,7 @@ async function searchFlow(c: Ctx, plan: TurnPlan): Promise<BrainResult | null> {
   const more = n > shown.length && asked == null ? `Hay ${n - shown.length} más${plan.all ? '' : ': dime «todos» y te los paso'}.` : null;
   const approxNote =
     delivery && dest?.approx === 'place' && dest.label && shown.some((x) => x.quote?.kind === 'fee')
-      ? `Calculé el delivery con la zona que me dijiste (*${dest.label}*), que es aproximada; con tu ubicación exacta lo afino.`
+      ? `Calculé el delivery con la zona que me dijiste (*${dest.label}*), que es aproximada; si me das una dirección más precisa (${LOCATION_HOWTO}) lo afino.`
       : null;
   const refusals = [plan.noProducts ? 'no abrí menús ni te muestro productos ni precios' : null, plan.noDelivery ? 'no consulté delivery' : null].filter(Boolean);
   const footer = refusals.length
@@ -3792,7 +3828,7 @@ async function crossCompareFlow(c: Ctx, dir: 'cheapest' | 'priciest'): Promise<B
     const fee = win.quote.free ? 0 : win.quote.fee;
     total = `Con delivery${dest?.label ? ` hasta *${dest.label}*` : ''}: ${money(win.snap, win.product.price)} + ${money(win.snap, fee)} = *${money(win.snap, win.product.price + fee)}*${dest?.approx === 'place' ? ' (tarifa calculada con la zona que me dijiste, aproximada)' : ''}.`;
   } else if (win.quote.kind === 'needs_location' || coarse || !dest) {
-    total = 'Dime tu zona exacta o comparte tu ubicación y te calculo el total con delivery.';
+    total = `Para calcular el total con delivery, ${LOCATION_HOWTO}.`;
   } else if (win.quote.kind === 'blocked') {
     total = `Ojo: *${win.ref.nombre}* no te llega con delivery (${win.quote.reason}).`;
   } else if (win.quote.kind === 'none' || win.quote.kind === 'no_tariff') {
@@ -5192,7 +5228,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
     out.replies = [
       P(
         'Entendido, olvido esa ubicación 👍',
-        'Compárteme tu *ubicación actual* (clip 📎 → *Ubicación*) o escríbeme tu dirección con sector y ciudad, y busco de nuevo.',
+        'Escríbeme tu dirección con *sector y ciudad* (ej. «Av. Bolívar Norte, La Viña, Valencia») y busco de nuevo. En el celular también puedes enviar tu ubicación; en WhatsApp Web/PC escribe la dirección.',
       ),
     ];
     out.memoryPatch = { ...out.memoryPatch, geo: null, placeText: null };
@@ -5301,7 +5337,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
         [
           P(
             'No logré ubicar esa dirección 🤔',
-            'Prueba escribiéndola con el sector y la ciudad (por ejemplo «Av. Bolívar Norte, urbanización La Viña, Valencia»), o compárteme tu *ubicación actual* desde el clip 📎 → *Ubicación*.',
+            'Prueba con *sector y ciudad* (ej. «Av. Bolívar Norte, urbanización La Viña, Valencia»). En WhatsApp Web/PC no se puede enviar ubicación en vivo: escribe la dirección así para que pueda buscar lo más cercano.',
           ),
         ],
         { memoryPatch: { brainPending: { ...pending, atMs: c.nowMs } } },
@@ -5337,7 +5373,7 @@ async function runCentralBrainInner(params: BrainParams): Promise<BrainResult | 
       return reply(
         c,
         'search_food',
-        [P('📍 Para mostrarte lo más cercano necesito saber dónde estás.', 'Comparte tu *ubicación actual* (clip 📎 → *Ubicación*) o escríbeme tu sector o dirección.')],
+        [P('📍 Para mostrarte lo más cercano necesito saber dónde estás.', 'Escríbeme tu dirección con *sector y ciudad* (ej. «Av. Bolívar Norte, La Viña, Valencia»). En el celular también puedes enviar tu ubicación; en WhatsApp Web/PC escribe la dirección.')],
         { memoryPatch: { brainPending: pending } },
       );
     }

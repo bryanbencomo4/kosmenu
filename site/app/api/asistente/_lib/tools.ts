@@ -7,7 +7,9 @@ import {
   listClientDirectory,
   type ClientDirectoryBusiness,
 } from '../../_lib/public-directory';
-import { buildServerDiscoveryChatUrl } from './chat-links';
+import {
+  buildServerDiscoveryChatUrlAsync,
+} from './chat-links';
 
 export type DiscoveryRestaurantCard = {
   id: string;
@@ -125,10 +127,10 @@ function zonaLabel(entry: ClientDirectoryBusiness): string | null {
   );
 }
 
-export function toDiscoveryRestaurantCard(
+export async function toDiscoveryRestaurantCard(
   entry: ClientDirectoryBusiness,
   options?: { includeChatLink?: boolean; includeDishes?: boolean },
-): DiscoveryRestaurantCard {
+): Promise<DiscoveryRestaurantCard> {
   const card: DiscoveryRestaurantCard = {
     id: entry.id,
     slug: entry.slug,
@@ -155,7 +157,7 @@ export function toDiscoveryRestaurantCard(
     card.productNames = (entry.productNames || []).slice(0, 60);
   }
   if (options?.includeChatLink !== false) {
-    const chatUrl = buildServerDiscoveryChatUrl(entry.slug, entry.id);
+    const chatUrl = await buildServerDiscoveryChatUrlAsync(entry.slug, entry.id);
     if (chatUrl) card.chatUrl = chatUrl;
   }
   return card;
@@ -222,8 +224,10 @@ export async function executeDiscoveryTool(
       limit: typeof args.limit === 'number' ? args.limit : undefined,
       offset: typeof args.offset === 'number' ? args.offset : undefined,
     });
-    const restaurants = payload.results.map((r) =>
-      toDiscoveryRestaurantCard(r, { includeDishes: args.includeDishes === true }),
+    const restaurants = await Promise.all(
+      payload.results.map((r) =>
+        toDiscoveryRestaurantCard(r, { includeDishes: args.includeDishes === true }),
+      ),
     );
     return {
       ok: true,
@@ -278,8 +282,10 @@ export async function executeDiscoveryTool(
       120,
     );
     const page = filtered.slice(0, limit);
-    const restaurants = page.map((r) =>
-      toDiscoveryRestaurantCard(r, { includeDishes: args.includeDishes === true }),
+    const restaurants = await Promise.all(
+      page.map((r) =>
+        toDiscoveryRestaurantCard(r, { includeDishes: args.includeDishes === true }),
+      ),
     );
     return {
       ok: true,
@@ -322,7 +328,7 @@ export async function executeDiscoveryTool(
         text: 'No encontré ese comercio en el directorio público.',
       };
     }
-    const restaurant = toDiscoveryRestaurantCard(hit);
+    const restaurant = await toDiscoveryRestaurantCard(hit);
     return {
       ok: true,
       tool: name,
@@ -347,7 +353,7 @@ export async function executeDiscoveryTool(
       typeof args.menuUrl === 'string' && args.menuUrl.trim()
         ? args.menuUrl.trim()
         : `/v/${encodeURIComponent(slug)}`;
-    const chatUrl = buildServerDiscoveryChatUrl(slug, commerceId || null);
+    const chatUrl = await buildServerDiscoveryChatUrlAsync(slug, commerceId || null);
     return {
       ok: true,
       tool: name,
