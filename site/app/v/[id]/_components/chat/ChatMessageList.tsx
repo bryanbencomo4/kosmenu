@@ -387,8 +387,8 @@ export function ChatMessageList({
           backgroundRepeat: 'repeat',
           backgroundPosition: 'top center',
           backgroundSize: '420px auto',
-          // Keep doodles subtle — dense wallpaper looked noisy at higher opacity.
-          opacity: theme === 'dark' ? 0.07 : 0.055,
+          // WhatsApp Desktop doodle wash — low opacity over the bluish chat bg.
+          opacity: theme === 'dark' ? 0.06 : 0.055,
           filter: theme === 'light' ? 'invert(1)' : 'none',
         }}
       />

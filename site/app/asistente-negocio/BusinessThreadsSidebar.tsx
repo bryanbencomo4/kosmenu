@@ -48,10 +48,10 @@ type SidebarProps = {
 };
 
 /**
- * Modern Meta WhatsApp–style inbox ("elmenuxfa.com"):
- * - Neutral charcoal (#161717) dark / pure white (#FFFFFF) light surface
- * - Desktop: slim WhatsApp left rail (Chats, Mi menú, Panel, WhatsApp) + Chats list pane
- * - Mobile: full-screen WhatsApp Android inbox with bottom navigation bar + floating green FAB
+ * WhatsApp Desktop–style inbox ("elmenuxfa.com"):
+ * - Dark: sidebar #111B21 / headers #202C33 / fields #2A3942 / accent #00A884
+ * - Desktop: slim left rail + Chats list pane
+ * - Mobile: full-screen inbox with bottom navigation + floating green FAB
  */
 export function BusinessThreadsSidebar({
   threads,
@@ -82,15 +82,15 @@ export function BusinessThreadsSidebar({
     });
   }, [query, shopNames, threads]);
 
-  const paneBg = isDark ? '#161717' : '#FFFFFF';
-  const railBg = isDark ? '#1D1F1F' : '#F7F8FA';
-  const searchBg = isDark ? '#2E2F2F' : '#F0F2F5';
-  const rowActiveBg = isDark ? '#2E2F2F' : '#F0F2F5';
-  const rowHoverCls = isDark ? 'hover:bg-[#222323]' : 'hover:bg-[#F5F6F6]';
-  const greenBg = isDark ? '#21C063' : '#1DAB61';
-  const greenFg = isDark ? '#0B141A' : '#FFFFFF';
-  const activePillBg = isDark ? '#103529' : '#D9FDD3';
-  const activePillFg = isDark ? '#25D366' : '#008069';
+  const paneBg = isDark ? '#111B21' : '#FFFFFF';
+  const railBg = isDark ? '#111B21' : '#F0F2F5';
+  const searchBg = isDark ? '#2A3942' : '#F0F2F5';
+  const rowActiveBg = isDark ? '#2A3942' : '#F0F2F5';
+  const rowHoverCls = isDark ? 'hover:bg-[#202C33]' : 'hover:bg-[#F5F6F6]';
+  const greenBg = '#00A884';
+  const greenFg = '#FFFFFF';
+  const activePillBg = isDark ? '#005C4B' : '#D9FDD3';
+  const activePillFg = isDark ? '#E9EDEF' : '#008069';
 
   const openWhatsApp = () => {
     if (!WA_BOT_HREF) return;
@@ -160,7 +160,7 @@ export function BusinessThreadsSidebar({
                 onClick={openWhatsApp}
                 title="Volver a WhatsApp"
                 aria-label="Volver a WhatsApp"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-black/5 hover:text-[#25D366] dark:hover:bg-white/10"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-black/5 hover:text-[#00A884] dark:hover:bg-white/10"
               >
                 <MessageCircle className="h-[20px] w-[20px]" strokeWidth={1.9} aria-hidden />
               </button>
@@ -187,10 +187,13 @@ export function BusinessThreadsSidebar({
 
       {/* Main Chats column */}
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Seamless top bar — "elmenuxfa.com" just like WhatsApp Android/Desktop */}
+        {/* Top bar — WhatsApp Desktop header chrome */}
         <div
           className="flex h-14 shrink-0 items-center justify-between gap-2 px-4 sm:h-[60px]"
-          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+          style={{
+            paddingTop: 'env(safe-area-inset-top)',
+            backgroundColor: isDark ? '#202C33' : '#FFFFFF',
+          }}
         >
           <h2 className="truncate text-[22px] font-bold tracking-tight text-[var(--chat-text)]">
             elmenuxfa.com
@@ -203,7 +206,7 @@ export function BusinessThreadsSidebar({
               title="Nuevo chat"
               aria-label="Nuevo chat"
               data-testid="business-new-chat"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:brightness-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#21C063]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:brightness-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00A884]"
               style={{ backgroundColor: greenBg, color: greenFg }}
             >
               <MessageSquarePlus className="h-[19px] w-[19px]" strokeWidth={2.2} aria-hidden />

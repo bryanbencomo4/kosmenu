@@ -596,9 +596,9 @@ export function WaControlClient() {
     }
   };
 
-  const panelBg = theme === 'dark' ? '#111b21' : '#ffffff';
-  const elevated = theme === 'dark' ? '#242626' : '#f0f2f5';
-  const border = theme === 'dark' ? '#222d34' : 'rgba(0,0,0,0.08)';
+  const panelBg = theme === 'dark' ? '#111B21' : '#ffffff';
+  const elevated = theme === 'dark' ? '#2A3942' : '#f0f2f5';
+  const border = theme === 'dark' ? '#2A3942' : 'rgba(0,0,0,0.08)';
   const textMuted = 'var(--chat-text-muted)';
 
   return (
@@ -610,7 +610,7 @@ export function WaControlClient() {
         ...themeVars,
         backgroundColor: panelBg,
         color: 'var(--chat-text)',
-        fontFamily: 'Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif',
+        fontFamily: 'var(--chat-font)',
       }}
     >
       {/* ===== Chat list ===== */}
@@ -929,7 +929,7 @@ export function WaControlClient() {
                   backgroundRepeat: 'repeat',
                   backgroundPosition: 'top center',
                   backgroundSize: '420px auto',
-                  opacity: theme === 'dark' ? 0.07 : 0.055,
+                  opacity: theme === 'dark' ? 0.06 : 0.055,
                   filter: theme === 'light' ? 'invert(1)' : 'none',
                 }}
               />

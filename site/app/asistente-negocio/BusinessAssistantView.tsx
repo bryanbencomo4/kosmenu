@@ -1396,7 +1396,7 @@ export function BusinessAssistantView(props: {
               backgroundRepeat: 'repeat',
               backgroundPosition: 'top center',
               backgroundSize: '420px auto',
-              opacity: theme === 'dark' ? 0.07 : 0.055,
+              opacity: theme === 'dark' ? 0.06 : 0.055,
               filter: theme === 'light' ? 'invert(1)' : 'none',
             }}
           />

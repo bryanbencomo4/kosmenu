@@ -44,7 +44,7 @@ export function AdminTopbar({
   }, [compact]);
 
   if (compact) {
-    const bg = inboxDark ? '#161717' : '#ffffff';
+    const bg = inboxDark ? '#202C33' : '#ffffff';
     const border = inboxDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
     const fg = inboxDark ? '#f7f8fa' : '#111b21';
     const muted = inboxDark ? '#8e9396' : '#667781';

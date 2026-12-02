@@ -50,7 +50,7 @@ class ChatPalette {
     dark: false,
     bg: Color(0xFFEFEAE2),
     header: Color(0xFFFFFFFF),
-    headerBorder: Color(0x14000000),
+    headerBorder: Color(0xFFE9EDEF),
     bubbleIn: Color(0xFFFFFFFF),
     bubbleOut: Color(0xFFD9FDD3),
     text: Color(0xFF111B21),
@@ -58,28 +58,29 @@ class ChatPalette {
     link: Color(0xFF027EB5),
     composer: Color(0xFFF0F2F5),
     input: Color(0xFFFFFFFF),
-    send: Color(0xFF1DAB61),
+    send: Color(0xFF00A884),
     sendFg: Color(0xFFFFFFFF),
     card: Color(0xFFFFFFFF),
-    cardBorder: Color(0x14000000),
+    cardBorder: Color(0xFFE9EDEF),
   );
 
+  /// WhatsApp Desktop dark — mirrors `CHAT_THEME_DARK` in chat-theme.ts.
   static const darkTheme = ChatPalette(
     dark: true,
-    bg: Color(0xFF0B0B0B),
-    header: Color(0xFF161717),
-    headerBorder: Color(0x14FFFFFF),
-    bubbleIn: Color(0xFF242626),
-    bubbleOut: Color(0xFF144D37),
-    text: Color(0xFFF7F8FA),
-    textMuted: Color(0xFF8E9396),
+    bg: Color(0xFF0B141A),
+    header: Color(0xFF202C33),
+    headerBorder: Color(0xFF2A3942),
+    bubbleIn: Color(0xFF202C33),
+    bubbleOut: Color(0xFF005C4B),
+    text: Color(0xFFE9EDEF),
+    textMuted: Color(0xFF8696A0),
     link: Color(0xFF53BDEB),
-    composer: Color(0xFF161717),
-    input: Color(0xFF242626),
-    send: Color(0xFF21C063),
-    sendFg: Color(0xFF0B141A),
-    card: Color(0xFF1C1E1E),
-    cardBorder: Color(0x14FFFFFF),
+    composer: Color(0xFF202C33),
+    input: Color(0xFF2A3942),
+    send: Color(0xFF00A884),
+    sendFg: Color(0xFFFFFFFF),
+    card: Color(0xFF2A3942),
+    cardBorder: Color(0xFF2A3942),
   );
 
   static ChatPalette of({required bool dark}) => dark ? darkTheme : light;
@@ -99,7 +100,7 @@ class ChatWallpaper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final alpha = palette.dark ? 0.07 : 0.055;
+    final alpha = palette.dark ? 0.06 : 0.055;
     // Light theme inverts the (white) doodle to dark lines, like `filter: invert(1)`.
     final matrix = palette.dark
         ? <double>[

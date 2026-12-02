@@ -346,9 +346,9 @@ function ConversationsInboxInner({
       className="mx-auto flex min-h-[100dvh] max-w-lg flex-col overflow-hidden md:min-h-[70vh] md:rounded-xl md:border"
       style={{
         ...THEME_VARS,
-        backgroundColor: 'var(--chat-card)',
+        backgroundColor: 'var(--chat-sidebar)',
         color: 'var(--chat-text)',
-        borderColor: 'var(--chat-card-border)',
+        borderColor: 'var(--chat-header-border)',
       }}
       data-chat-theme="dark"
     >
