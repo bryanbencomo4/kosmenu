@@ -19,12 +19,18 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
     expect(voice).toMatch(/1x/);
     expect(voice).toMatch(/rounded-full px-2\.5/);
     expect(voice).toMatch(/data-chat-voice-cancel/);
+    expect(voice).toMatch(/data-chat-voice-meta-row/);
+    expect(voice).toMatch(/formatVoiceTranscriptQuote/);
+    expect(voice).toMatch(/CHAT_VOICE_TRANSCRIPT_CLASS/);
     expect(voice).not.toMatch(/controls/);
 
     const bubble = read('app/v/[id]/_components/chat/ChatMessageBubble.tsx');
     expect(bubble).toMatch(/ChatVoiceNote/);
+    expect(bubble).toMatch(/data-chat-voice-transcript/);
+    expect(bubble).toMatch(/formatVoiceTranscriptQuote/);
     expect(bubble).toMatch(/ChatBubbleInteractionShell/);
     expect(bubble).not.toMatch(/<audio[\s\S]*controls/);
+    expect(bubble).not.toMatch(/italic text-\[var\(--chat-text-muted\)\]/);
 
     const shell = read('app/v/[id]/_components/chat/ChatBubbleInteractionShell.tsx');
     expect(shell).toMatch(/data-chat-react-button/);

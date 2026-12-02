@@ -69,7 +69,11 @@ import {
 } from '../v/[id]/_components/chat/ChatBubbleInteractionShell';
 import { ChatCategoryCarousel } from '../v/[id]/_components/chat/ChatCategoryCarousel';
 import { ChatMediaPendingOverlay } from '../v/[id]/_components/chat/ChatMediaPendingOverlay';
-import { ChatVoiceNote } from '../v/[id]/_components/chat/ChatVoiceNote';
+import {
+  CHAT_VOICE_TRANSCRIPT_CLASS,
+  ChatVoiceNote,
+  formatVoiceTranscriptQuote,
+} from '../v/[id]/_components/chat/ChatVoiceNote';
 import { buildReplyContextLine } from '../v/[id]/_components/chat/chat-gestures';
 import type {
   ChatCatalogCategory,
@@ -1630,7 +1634,7 @@ export function DiscoveryAssistantView({
                           </div>
                         ) : null}
                         {hasVoice ? (
-                          <div className="mb-1">
+                          <div className={hasText ? 'mb-0.5' : undefined}>
                             <ChatVoiceNote
                               src={m.voiceUrl}
                               durationMs={m.voiceDurationMs}
@@ -1648,6 +1652,8 @@ export function DiscoveryAssistantView({
                               incoming={!isUser}
                               avatarUrl={isUser ? undefined : BRAND_AVATAR}
                               avatarLetter={isUser ? undefined : BRAND_NAME}
+                              time={timeLabel}
+                              ticks={ticks}
                             />
                           </div>
                         ) : null}
@@ -1677,19 +1683,24 @@ export function DiscoveryAssistantView({
                             ) : null}
                           </div>
                         ) : null}
-                        {hasText ? (
+                        {hasText && hasVoice ? (
+                          <div
+                            className={`${CHAT_VOICE_TRANSCRIPT_CLASS} whitespace-pre-wrap`}
+                            data-chat-voice-transcript="1"
+                          >
+                            {formatChatText(
+                              formatVoiceTranscriptQuote(toWhatsAppText(m.text)),
+                            )}
+                          </div>
+                        ) : hasText ? (
                           <ChatBubbleTextWithMeta
                             time={timeLabel}
                             ticks={ticks}
-                            className={`whitespace-pre-wrap${
-                              hasVoice
-                                ? ' text-[12.5px] italic text-[var(--chat-text-muted)]'
-                                : ''
-                            }`}
+                            className="whitespace-pre-wrap"
                           >
                             {formatChatText(toWhatsAppText(m.text))}
                           </ChatBubbleTextWithMeta>
-                        ) : (
+                        ) : hasVoice ? null : (
                           <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
                         )}
                       </ChatBubbleInteractionShell>

@@ -31,7 +31,11 @@ import {
   type ChatVoicePayload,
 } from '../../v/[id]/_components/chat/ChatComposer';
 import { ChatReactionPicker } from '../../v/[id]/_components/chat/ChatReactionPicker';
-import { ChatVoiceNote } from '../../v/[id]/_components/chat/ChatVoiceNote';
+import {
+  CHAT_VOICE_TRANSCRIPT_CLASS,
+  ChatVoiceNote,
+  formatVoiceTranscriptQuote,
+} from '../../v/[id]/_components/chat/ChatVoiceNote';
 import { formatChatText } from '../../v/[id]/_components/chat/chat-format';
 import {
   REPLY_LONG_PRESS_MS,
@@ -1262,11 +1266,13 @@ function MessageBubble({
           ) : null}
 
           {m.mediaKind === 'audio' && m.mediaUrl ? (
-            <div className="mb-1">
+            <div className={m.text ? 'mb-0.5' : undefined}>
               <ChatVoiceNote
                 src={m.mediaUrl}
                 incoming={!mine}
                 avatarLetter={mine ? 'T' : 'C'}
+                time={formatTime(m.atMs)}
+                ticks={mine ? 'sent' : null}
               />
             </div>
           ) : null}
@@ -1308,34 +1314,31 @@ function MessageBubble({
           ) : null}
 
           {m.text ? (
-            <div
-              className={[
-                'whitespace-pre-wrap break-words leading-[1.35]',
-                m.mediaKind === 'audio'
-                  ? 'text-[12.5px] italic'
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              style={
-                m.mediaKind === 'audio'
-                  ? { color: 'var(--chat-text-muted)' }
-                  : undefined
-              }
-            >
-              {formatChatText(m.text)}
-            </div>
+            m.mediaKind === 'audio' ? (
+              <div
+                className={`${CHAT_VOICE_TRANSCRIPT_CLASS} whitespace-pre-wrap`}
+                data-chat-voice-transcript="1"
+              >
+                {formatChatText(formatVoiceTranscriptQuote(m.text))}
+              </div>
+            ) : (
+              <div className="whitespace-pre-wrap break-words leading-[1.35]">
+                {formatChatText(m.text)}
+              </div>
+            )
           ) : null}
 
-          <div
-            className="mt-0.5 flex items-center justify-end gap-1.5 pl-8 text-[11px]"
-            style={{ color: 'var(--chat-text-muted)' }}
-          >
-            <span>
-              {m.role === 'contact' ? '' : m.role === 'assistant' ? 'Asistente' : 'Tú'}
-            </span>
-            <span>{formatTime(m.atMs)}</span>
-          </div>
+          {m.mediaKind === 'audio' ? null : (
+            <div
+              className="mt-0.5 flex items-center justify-end gap-1.5 pl-8 text-[11px]"
+              style={{ color: 'var(--chat-text-muted)' }}
+            >
+              <span>
+                {m.role === 'contact' ? '' : m.role === 'assistant' ? 'Asistente' : 'Tú'}
+              </span>
+              <span>{formatTime(m.atMs)}</span>
+            </div>
+          )}
         </div>
 
         {m.reactions && m.reactions.length > 0 ? (

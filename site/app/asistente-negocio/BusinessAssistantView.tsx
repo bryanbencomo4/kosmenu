@@ -41,7 +41,11 @@ import {
   toggleChatReaction,
 } from '../v/[id]/_components/chat/ChatBubbleInteractionShell';
 import { ChatMediaPendingOverlay } from '../v/[id]/_components/chat/ChatMediaPendingOverlay';
-import { ChatVoiceNote } from '../v/[id]/_components/chat/ChatVoiceNote';
+import {
+  CHAT_VOICE_TRANSCRIPT_CLASS,
+  ChatVoiceNote,
+  formatVoiceTranscriptQuote,
+} from '../v/[id]/_components/chat/ChatVoiceNote';
 import { ChatHeader } from '../v/[id]/_components/chat/ChatHeader';
 import { buildReplyContextLine } from '../v/[id]/_components/chat/chat-gestures';
 import type {
@@ -1610,7 +1614,7 @@ export function BusinessAssistantView(props: {
                         </div>
                       ) : null}
                       {m.voiceUrl ? (
-                        <div className="mb-1">
+                        <div className={m.text && !m.voicePending ? 'mb-0.5' : undefined}>
                           <ChatVoiceNote
                             src={m.voiceUrl}
                             durationMs={m.voiceDurationMs}
@@ -1628,6 +1632,8 @@ export function BusinessAssistantView(props: {
                             incoming={!isUser}
                             avatarUrl={isUser ? undefined : BRAND_AVATAR}
                             avatarLetter={isUser ? undefined : 'e'}
+                            time={timeLabel}
+                            ticks={ticks}
                           />
                         </div>
                       ) : null}
@@ -1657,17 +1663,22 @@ export function BusinessAssistantView(props: {
                           ) : null}
                         </div>
                       ) : null}
-                      {m.text && !m.voicePending ? (
+                      {m.text && !m.voicePending && m.voiceUrl ? (
+                        <div
+                          className={`${CHAT_VOICE_TRANSCRIPT_CLASS} whitespace-pre-wrap`}
+                          data-chat-voice-transcript="1"
+                        >
+                          {formatChatText(formatVoiceTranscriptQuote(m.text))}
+                        </div>
+                      ) : m.text && !m.voicePending ? (
                         <ChatBubbleTextWithMeta
                           time={timeLabel}
                           ticks={ticks}
-                          className={`whitespace-pre-wrap ${
-                            m.voiceUrl ? 'text-[12.5px] italic text-[var(--chat-text-muted)]' : ''
-                          }`}
+                          className="whitespace-pre-wrap"
                         >
-                          {formatChatText(m.voiceUrl ? `“${m.text}”` : m.text)}
+                          {formatChatText(m.text)}
                         </ChatBubbleTextWithMeta>
-                      ) : (
+                      ) : m.voiceUrl ? null : (
                         <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
                       )}
                     </ChatBubbleInteractionShell>

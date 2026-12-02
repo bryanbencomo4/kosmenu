@@ -13,7 +13,11 @@ import { ChatHoursCard } from './ChatHoursCard';
 import { ChatPaymentMethodsCard } from './ChatPaymentMethodsCard';
 import { ChatProductCard } from './ChatProductCard';
 import { ChatProductCarousel } from './ChatProductCarousel';
-import { ChatVoiceNote } from './ChatVoiceNote';
+import {
+  CHAT_VOICE_TRANSCRIPT_CLASS,
+  ChatVoiceNote,
+  formatVoiceTranscriptQuote,
+} from './ChatVoiceNote';
 import {
   ChatBubbleMetaRow,
   ChatBubbleTail,
@@ -336,7 +340,7 @@ export function ChatMessageBubble({
             </div>
           ) : null}
           {hasVoice ? (
-            <div className="mb-1">
+            <div className={hasText ? 'mb-0.5' : undefined}>
               <ChatVoiceNote
                 src={message.voiceUrl}
                 ttsText={message.voiceTtsText}
@@ -354,6 +358,8 @@ export function ChatMessageBubble({
                 incoming={!isUser}
                 avatarUrl={voiceAvatarUrl}
                 avatarLetter={voiceAvatarLetter}
+                time={timeLabel}
+                ticks={ticks}
               />
             </div>
           ) : null}
@@ -438,19 +444,15 @@ export function ChatMessageBubble({
           {hasLocation && message.location ? (
             <ChatLocationCard location={message.location} />
           ) : null}
-          {hasText ? (
-            <ChatBubbleTextWithMeta
-              time={timeLabel}
-              ticks={ticks}
-              className={
-                hasVoice
-                  ? 'text-[12.5px] italic text-[var(--chat-text-muted)]'
-                  : undefined
-              }
-            >
+          {hasText && hasVoice ? (
+            <div className={CHAT_VOICE_TRANSCRIPT_CLASS} data-chat-voice-transcript="1">
+              {formatChatText(formatVoiceTranscriptQuote(message.text))}
+            </div>
+          ) : hasText ? (
+            <ChatBubbleTextWithMeta time={timeLabel} ticks={ticks}>
               {formatChatText(message.text)}
             </ChatBubbleTextWithMeta>
-          ) : (
+          ) : hasVoice ? null : (
             <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
           )}
         </ChatBubbleInteractionShell>

@@ -11,6 +11,8 @@ import {
 } from 'react';
 
 import { formatChatByteSize } from './ChatMediaPendingOverlay';
+import { ChatReceiptTicks } from './ChatReceiptTicks';
+import type { ChatDeliveryStatus } from './chat-types';
 
 type ChatVoiceNoteProps = {
   src?: string | null | undefined;
@@ -28,6 +30,12 @@ type ChatVoiceNoteProps = {
   incoming?: boolean;
   avatarUrl?: string | null;
   avatarLetter?: string;
+  /**
+   * WhatsApp Desktop puts the clock + ticks on the same row as the duration
+   * (under the waveform, right side) — not under the transcript.
+   */
+  time?: string;
+  ticks?: ChatDeliveryStatus | null;
 };
 
 const BAR_COUNT = 42;
@@ -87,6 +95,8 @@ export function ChatVoiceNote({
   incoming = false,
   avatarUrl = null,
   avatarLetter: _avatarLetter = '?',
+  time = '',
+  ticks = null,
 }: ChatVoiceNoteProps) {
   void _avatarLetter;
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -364,12 +374,16 @@ export function ChatVoiceNote({
   const displayMs = playing || currentMs > 0 ? currentMs : totalMs;
   const showSpeed = playing || currentMs > 0;
 
+  // WhatsApp Desktop outgoing: played bars near-white, rest muted on green.
   const playedColor = incoming
     ? 'color-mix(in srgb, var(--chat-link) 78%, #8696A0)'
-    : 'color-mix(in srgb, #D1F4FC 70%, #005C4B)';
+    : '#FFFFFF';
   const unplayedColor = incoming
     ? 'color-mix(in srgb, var(--chat-text-muted) 90%, transparent)'
-    : 'color-mix(in srgb, #E9EDEF 32%, #005C4B)';
+    : 'color-mix(in srgb, #FFFFFF 38%, #005C4B)';
+  const controlColor = incoming
+    ? 'var(--chat-text-muted)'
+    : 'color-mix(in srgb, #E9EDEF 88%, transparent)';
 
   const avatar = (
     <div
@@ -380,9 +394,11 @@ export function ChatVoiceNote({
       <div
         className="grid h-11 w-11 place-items-center overflow-hidden rounded-full"
         style={{
-          backgroundColor: incoming
-            ? 'color-mix(in srgb, var(--chat-text) 12%, #111B21)'
-            : '#0B141A',
+          backgroundColor: avatarUrl
+            ? '#111B21'
+            : incoming
+              ? 'color-mix(in srgb, var(--chat-text) 14%, #111B21)'
+              : '#3B4A54',
         }}
       >
         {avatarUrl ? (
@@ -390,9 +406,10 @@ export function ChatVoiceNote({
           <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <User
-            className="h-6 w-6"
-            style={{ color: incoming ? '#8696A0' : '#00A884' }}
-            strokeWidth={1.75}
+            className="h-7 w-7"
+            style={{ color: '#DFE5E7' }}
+            strokeWidth={1.5}
+            fill="currentColor"
           />
         )}
       </div>
@@ -478,9 +495,11 @@ export function ChatVoiceNote({
     </button>
   );
 
+  const showMeta = Boolean(time) || Boolean(ticks);
+
   return (
     <div
-      className="flex w-full min-w-[15rem] max-w-[18.5rem] items-center gap-2"
+      className="flex w-full min-w-[15rem] max-w-[20rem] items-center gap-2.5"
       data-chat-voice="1"
       data-chat-voice-incoming={incoming ? '1' : '0'}
       data-chat-voice-tts={ttsText && !src ? '1' : '0'}
@@ -506,7 +525,8 @@ export function ChatVoiceNote({
           onClick={toggle}
           onPointerDown={(e) => e.stopPropagation()}
           disabled={!canPlay}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition enabled:hover:bg-[color-mix(in_srgb,var(--chat-text)_10%,transparent)] disabled:opacity-40"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition enabled:hover:bg-[color-mix(in_srgb,var(--chat-text)_10%,transparent)] disabled:opacity-40"
+          style={{ color: controlColor }}
           aria-label={playing ? 'Pausar nota de voz' : 'Reproducir nota de voz'}
           data-chat-voice-play="1"
         >
@@ -522,7 +542,7 @@ export function ChatVoiceNote({
         <div
           ref={waveRef}
           className={[
-            'relative flex h-8 items-end gap-[1.5px]',
+            'relative flex h-[30px] items-end gap-[1.5px]',
             pending ? 'cursor-default opacity-80' : 'cursor-pointer touch-none',
           ].join(' ')}
           data-chat-voice-wave="1"
@@ -550,18 +570,37 @@ export function ChatVoiceNote({
           {!pending ? (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full shadow-sm"
+              className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full"
               style={{
                 left: `calc(${progress * 100}% - 6px)`,
-                backgroundColor: '#53BDEB',
+                backgroundColor: incoming ? '#53BDEB' : '#FFFFFF',
+                boxShadow: '0 1px 2px rgba(11,20,26,0.28)',
               }}
               data-chat-voice-scrubber="1"
             />
           ) : null}
         </div>
-        <p className="mt-1 text-[11px] tabular-nums leading-none text-[var(--chat-text-muted)]">
-          {pending ? sizeLabel || formatDuration(totalMs || durationMs) : formatDuration(displayMs)}
-        </p>
+        {/* Duration left · clock + ticks right (WhatsApp Desktop). */}
+        <div
+          className="mt-1 flex items-center justify-between gap-2 text-[11px] tabular-nums leading-none text-[var(--chat-text-muted)]"
+          data-chat-voice-meta-row="1"
+        >
+          <span>
+            {pending
+              ? sizeLabel || formatDuration(totalMs || durationMs)
+              : formatDuration(displayMs)}
+          </span>
+          {showMeta ? (
+            <span
+              className="inline-flex items-center gap-0.5 whitespace-nowrap"
+              data-chat-meta="1"
+              data-chat-voice-meta="1"
+            >
+              {time ? <span>{time}</span> : null}
+              {ticks ? <ChatReceiptTicks status={ticks} /> : null}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       {/* Incoming WA Desktop: avatar/speed on the right */}
@@ -569,3 +608,15 @@ export function ChatVoiceNote({
     </div>
   );
 }
+
+/** WhatsApp Desktop voice transcript: straight quotes, no italic. */
+export function formatVoiceTranscriptQuote(text: string): string {
+  const t = text.trim();
+  if (!t) return '';
+  const bare = t.replace(/^[“"«]\s*|\s*[”"»]$/g, '').trim();
+  return `"${bare}"`;
+}
+
+/** Shared class for the transcript line under a voice note. */
+export const CHAT_VOICE_TRANSCRIPT_CLASS =
+  'mt-1 whitespace-pre-wrap break-words text-[13px] leading-[1.35] text-[color-mix(in_srgb,var(--chat-text)_78%,transparent)]';
