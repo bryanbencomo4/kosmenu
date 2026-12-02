@@ -59,6 +59,8 @@ type ChatMessageListProps = {
   onCloseSaleReadyToPay?: (messageId: string) => void;
   /** Full-screen image viewer. */
   onOpenImage?: (src: string, alt: string) => void;
+  /** Cancel in-flight media upload / voice transcription. */
+  onCancelUpload?: (message: ChatMessage) => void;
   /** Pull-to-refresh at the very top (touch). Parent may no-op. */
   onRefresh?: () => void;
   /** Avatar for incoming voice notes (business logo). */
@@ -91,6 +93,7 @@ export function ChatMessageList({
   onCloseSaleWantMore,
   onCloseSaleReadyToPay,
   onOpenImage,
+  onCancelUpload,
   onRefresh,
   voiceAvatarUrl = null,
   voiceAvatarLetter = '?',
@@ -468,6 +471,7 @@ export function ChatMessageList({
                 onCloseSaleWantMore={onCloseSaleWantMore}
                 onCloseSaleReadyToPay={onCloseSaleReadyToPay}
                 onOpenImage={onOpenImage}
+                onCancelUpload={onCancelUpload}
                 voiceAvatarUrl={voiceAvatarUrl}
                 voiceAvatarLetter={voiceAvatarLetter}
               />

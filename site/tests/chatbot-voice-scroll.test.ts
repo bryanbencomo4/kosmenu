@@ -18,6 +18,7 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
     expect(voice).toMatch(/1\.5/);
     expect(voice).toMatch(/1x/);
     expect(voice).toMatch(/rounded-full px-2\.5/);
+    expect(voice).toMatch(/data-chat-voice-cancel/);
     expect(voice).not.toMatch(/controls/);
 
     const bubble = read('app/v/[id]/_components/chat/ChatMessageBubble.tsx');

@@ -1,5 +1,7 @@
 'use client';
 
+import { Clock } from 'lucide-react';
+
 import type { ChatDeliveryStatus } from './chat-types';
 
 type ChatReceiptTicksProps = {
@@ -8,10 +10,20 @@ type ChatReceiptTicksProps = {
 
 /**
  * Honest outbound receipts (not fake “human read”):
- * 1 grey = sent (queued), 2 grey = delivered (server/demo accepted),
- * 2 blue = read (assistant finished processing / replied).
+ * clock = pending upload, 1 grey = sent, 2 grey = delivered, 2 blue = read.
  */
 export function ChatReceiptTicks({ status = 'sent' }: ChatReceiptTicksProps) {
+  if (status === 'pending') {
+    return (
+      <Clock
+        className="ml-0.5 inline-block h-[11px] w-[11px] shrink-0 align-middle text-[var(--chat-text-muted)]"
+        strokeWidth={2.25}
+        aria-hidden
+        data-chat-receipt="pending"
+      />
+    );
+  }
+
   const color =
     status === 'read' ? '#53BDEB' : 'color-mix(in srgb, var(--chat-text-muted) 90%, transparent)';
   const double = status === 'delivered' || status === 'read';

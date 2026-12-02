@@ -40,6 +40,7 @@ import {
   ChatBubbleInteractionShell,
   toggleChatReaction,
 } from '../v/[id]/_components/chat/ChatBubbleInteractionShell';
+import { ChatMediaPendingOverlay } from '../v/[id]/_components/chat/ChatMediaPendingOverlay';
 import { ChatVoiceNote } from '../v/[id]/_components/chat/ChatVoiceNote';
 import { ChatHeader } from '../v/[id]/_components/chat/ChatHeader';
 import { buildReplyContextLine } from '../v/[id]/_components/chat/chat-gestures';
@@ -133,6 +134,11 @@ type Msg = {
   awaitPhoto?: PhotoTarget | null;
   voiceUrl?: string | null;
   voiceDurationMs?: number;
+  voicePending?: boolean;
+  voiceBytes?: number;
+  mediaPending?: boolean;
+  uploadProgress?: number;
+  deliveryStatus?: 'pending' | 'sent' | 'read';
   imageUrl?: string | null;
   replyTo?: ChatReplyRef | null;
   reactions?: ChatReaction[];
@@ -917,7 +923,9 @@ export function BusinessAssistantView(props: {
         imageProductId?: string | null;
         /** Local photo preview for the user bubble (no product-photo routing). */
         previewImageUrl?: string | null;
-        voice?: { url: string; durationMs: number } | null;
+        voice?: { url: string; durationMs: number; bytes?: number } | null;
+        /** Reuse an optimistic bubble id (voice/image pending → ready). */
+        replaceMessageId?: string | null;
       },
     ) => {
       const trimmed = text.trim();
@@ -987,19 +995,27 @@ export function BusinessAssistantView(props: {
       unlockAudio();
       const quoted = replyToRef.current;
       setReplyTo(null);
+      const replaceId = opts?.replaceMessageId || null;
       const userMsg: Msg = {
-        id: newId('u'),
+        id: replaceId || newId('u'),
         role: 'user',
         text: outbound,
         createdAt: Date.now(),
         voiceUrl: opts?.voice?.url ?? null,
         voiceDurationMs: opts?.voice?.durationMs,
+        voicePending: false,
+        voiceBytes: opts?.voice?.bytes,
+        mediaPending: false,
+        uploadProgress: undefined,
+        deliveryStatus: 'sent',
         imageUrl: opts?.imageUrl || opts?.previewImageUrl || null,
         ...(quoted ? { replyTo: quoted } : {}),
       };
-      const nextMsgs = [...messages, userMsg];
+      const nextMsgs = replaceId
+        ? messages.map((m) => (m.id === replaceId ? { ...m, ...userMsg, id: replaceId } : m))
+        : [...messages, userMsg];
       setMessages(nextMsgs);
-      playChatSound('messageSent');
+      if (!replaceId) playChatSound('messageSent');
       setBusy(true);
       await consumeOnce();
       try {
@@ -1187,33 +1203,59 @@ export function BusinessAssistantView(props: {
     async (payload: ChatVoicePayload) => {
       if (busy || mediaBusy) return;
       unlockAudio();
+      playChatSound('messageSent');
+      const msgId = newId('u');
+      let transcript = (payload.transcript || '').trim();
+      const needsStt = !transcript;
+      // Optimistic WA bubble: waveform + cancel + clock while STT runs.
+      setMessages((m) => [
+        ...m,
+        {
+          id: msgId,
+          role: 'user',
+          text: '',
+          createdAt: Date.now(),
+          voiceUrl: payload.url,
+          voiceDurationMs: payload.durationMs,
+          voicePending: needsStt,
+          voiceBytes: payload.blob.size,
+          uploadProgress: needsStt ? 0.15 : undefined,
+          deliveryStatus: needsStt ? 'pending' : 'sent',
+        },
+      ]);
       setMediaBusy(true);
       try {
-        let transcript = (payload.transcript || '').trim();
-        if (!transcript) {
+        if (needsStt) {
           const media = await postMedia(payload.blob, 'voz.webm');
           if (media && media.ok && media.kind === 'audio') transcript = media.transcript.trim();
+          setMessages((prev) =>
+            prev.map((row) =>
+              row.id === msgId
+                ? {
+                    ...row,
+                    voicePending: false,
+                    uploadProgress: undefined,
+                    deliveryStatus: 'sent',
+                  }
+                : row,
+            ),
+          );
         }
         if (!transcript) {
-          setMessages((m) => [
-            ...m,
-            {
-              id: newId('u'),
-              role: 'user',
-              text: '',
-              createdAt: Date.now(),
-              voiceUrl: payload.url,
-              voiceDurationMs: payload.durationMs,
-            },
-          ]);
-          playChatSound('messageSent');
           pushLocalAssistant(
             'No alcancé a entender tu audio 🎧 ¿Me lo repites un poquito más cerca del micrófono o me lo escribes?',
           );
           return;
         }
         setMediaBusy(false);
-        await sendText(transcript, { voice: { url: payload.url, durationMs: payload.durationMs } });
+        await sendText(transcript, {
+          voice: {
+            url: payload.url,
+            durationMs: payload.durationMs,
+            bytes: payload.blob.size,
+          },
+          replaceMessageId: msgId,
+        });
       } finally {
         setMediaBusy(false);
       }
@@ -1449,7 +1491,11 @@ export function BusinessAssistantView(props: {
                 const groupedWithPrev = Boolean(prev) && !dayChanged && prev.role === m.role;
                 const radius = chatBubbleRadius(isUser, groupedWithPrev);
                 const timeLabel = formatChatClock(m.createdAt);
-                const ticks = isUser ? 'read' : null;
+                const ticks = isUser
+                  ? m.deliveryStatus === 'pending'
+                    ? 'pending'
+                    : m.deliveryStatus || 'sent'
+                  : null;
                 const isLast = index === messages.length - 1;
                 return (
                   <div key={m.id} className="flex w-full flex-col">
@@ -1525,6 +1571,17 @@ export function BusinessAssistantView(props: {
                           <ChatVoiceNote
                             src={m.voiceUrl}
                             durationMs={m.voiceDurationMs}
+                            pending={m.voicePending}
+                            uploadProgress={m.uploadProgress}
+                            byteSize={m.voiceBytes}
+                            onCancel={
+                              m.voicePending
+                                ? () =>
+                                    setMessages((prev) =>
+                                      prev.filter((row) => row.id !== m.id),
+                                    )
+                                : undefined
+                            }
                             incoming={!isUser}
                             avatarUrl={isUser ? undefined : BRAND_AVATAR}
                             avatarLetter={isUser ? undefined : 'e'}
@@ -1532,15 +1589,32 @@ export function BusinessAssistantView(props: {
                         </div>
                       ) : null}
                       {m.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={m.imageUrl}
-                          alt="Imagen enviada"
-                          className="mb-1 max-h-56 w-full rounded-lg object-cover"
+                        <div
+                          className="relative mb-1 w-full overflow-hidden rounded-lg"
                           data-chat-media-image="1"
-                        />
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={m.imageUrl}
+                            alt="Imagen enviada"
+                            className={[
+                              'max-h-56 w-full object-cover',
+                              m.mediaPending ? 'brightness-[0.85]' : '',
+                            ].join(' ')}
+                          />
+                          {m.mediaPending ? (
+                            <ChatMediaPendingOverlay
+                              progress={m.uploadProgress}
+                              onCancel={() =>
+                                setMessages((prev) =>
+                                  prev.filter((row) => row.id !== m.id),
+                                )
+                              }
+                            />
+                          ) : null}
+                        </div>
                       ) : null}
-                      {m.text ? (
+                      {m.text && !m.voicePending ? (
                         <ChatBubbleTextWithMeta
                           time={timeLabel}
                           ticks={ticks}

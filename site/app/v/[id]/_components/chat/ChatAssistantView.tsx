@@ -262,6 +262,8 @@ function createMessage(
     voiceTtsText?: string | null;
     voiceDurationMs?: number;
     voicePending?: boolean;
+    mediaPending?: boolean;
+    uploadProgress?: number;
     attachments?: ChatAttachment[];
     location?: ChatMessage['location'];
     replyTo?: ChatReplyRef | null;
@@ -300,6 +302,8 @@ function createMessage(
     voiceTtsText: options?.voiceTtsText,
     voiceDurationMs: options?.voiceDurationMs,
     voicePending: options?.voicePending,
+    mediaPending: options?.mediaPending,
+    uploadProgress: options?.uploadProgress,
     attachments: options?.attachments,
     location: options?.location,
     replyTo: options?.replyTo ?? undefined,
@@ -572,6 +576,54 @@ export function ChatAssistantView({
   const [recording, setRecording] = useState(false);
   const [composerFocusTick, setComposerFocusTick] = useState(0);
   const [errorText, setErrorText] = useState<string | null>(null);
+  /** AbortControllers for in-flight voice/image uploads keyed by message id. */
+  const uploadAbortRef = useRef(new Map<string, AbortController>());
+  const uploadProgressTimersRef = useRef(new Map<string, number>());
+
+  const clearUploadProgressTimer = useCallback((messageId: string) => {
+    const t = uploadProgressTimersRef.current.get(messageId);
+    if (t) window.clearTimeout(t);
+    uploadProgressTimersRef.current.delete(messageId);
+  }, []);
+
+  const startUploadProgress = useCallback(
+    (messageId: string) => {
+      clearUploadProgressTimer(messageId);
+      let p = 0.14;
+      const tick = () => {
+        p = Math.min(0.9, p + 0.035 + Math.random() * 0.045);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId ? { ...m, uploadProgress: p } : m,
+          ),
+        );
+        if (p < 0.9) {
+          uploadProgressTimersRef.current.set(
+            messageId,
+            window.setTimeout(tick, 160 + Math.floor(Math.random() * 80)),
+          );
+        }
+      };
+      uploadProgressTimersRef.current.set(
+        messageId,
+        window.setTimeout(tick, 90),
+      );
+    },
+    [clearUploadProgressTimer],
+  );
+
+  const cancelUpload = useCallback(
+    (message: ChatMessage) => {
+      const ac = uploadAbortRef.current.get(message.id);
+      ac?.abort();
+      uploadAbortRef.current.delete(message.id);
+      clearUploadProgressTimer(message.id);
+      setMessages((prev) => prev.filter((m) => m.id !== message.id));
+      setIsTyping(false);
+      setErrorText(null);
+    },
+    [clearUploadProgressTimer],
+  );
   const [cartBusy, setCartBusy] = useState(false);
   const [soundsEnabled, setSoundsEnabled] = useState(true);
   const playedReceiveIdsRef = useRef<Set<string>>(new Set());
@@ -2802,17 +2854,18 @@ export function ChatAssistantView({
         ? ''
         : (payload.transcript ?? '').trim();
 
-      // Show the voice bubble right away; the transcript is filled in after STT.
+      // Show the voice bubble immediately (WhatsApp): waveform + cancel + clock.
       const reply = replyToRef.current;
       setReplyTo(null);
       const attachmentId = `audio-${Date.now()}`;
-      const userMsg = createMessage('user', placeholder, {
+      const needsUpload = !humanSupervisionActive;
+      const userMsg = createMessage('user', needsUpload ? '' : placeholder, {
         replyTo: reply,
-        deliveryStatus: 'sent',
+        deliveryStatus: needsUpload ? 'pending' : 'sent',
         voiceUrl: payload.url,
         voiceDurationMs: payload.durationMs,
-        // Spinner only while AI STT runs; human mode shows playable note immediately.
-        voicePending: !humanSupervisionActive,
+        voicePending: needsUpload,
+        uploadProgress: needsUpload ? 0.12 : undefined,
         attachments: [
           {
             id: attachmentId,
@@ -2837,8 +2890,11 @@ export function ChatAssistantView({
         }
         const synced: ChatMessage = {
           ...userMsg,
+          text: placeholder,
           voiceUrl: dataUrl,
           voicePending: false,
+          deliveryStatus: 'delivered',
+          uploadProgress: undefined,
           attachments: userMsg.attachments?.map((a) =>
             a.id === attachmentId ? { ...a, url: dataUrl } : a,
           ),
@@ -2858,9 +2914,12 @@ export function ChatAssistantView({
           consumerPayload: chatMessageToSupervisionPayload(synced),
           onWatch: () => setSupervisionWatchActive(true),
         });
-        setMessages((prev) => markLatestUserMessage(prev, 'delivered'));
         return;
       }
+
+      const abort = new AbortController();
+      uploadAbortRef.current.set(userMsg.id, abort);
+      startUploadProgress(userMsg.id);
 
       // Header shows "escribiendo…" and the composer locks while we transcribe.
       setIsTyping(true);
@@ -2881,7 +2940,7 @@ export function ChatAssistantView({
           form.set('file', file, voiceFileName(audioMime));
           const res = await fetch(
             `/api/chat/${encodeURIComponent(comercioId)}/media`,
-            { method: 'POST', body: form },
+            { method: 'POST', body: form, signal: abort.signal },
           );
           const data = (await res.json().catch(() => null)) as {
             ok?: boolean;
@@ -2897,10 +2956,26 @@ export function ChatAssistantView({
           } else {
             note = describeVoiceMediaFailure(res.status, data);
           }
-        } catch {
+        } catch (err) {
+          if (abort.signal.aborted) {
+            clearUploadProgressTimer(userMsg.id);
+            uploadAbortRef.current.delete(userMsg.id);
+            setIsTyping(false);
+            return;
+          }
           note = 'No se pudo contactar el servicio de transcripción de voz.';
         }
       }
+
+      if (abort.signal.aborted) {
+        clearUploadProgressTimer(userMsg.id);
+        uploadAbortRef.current.delete(userMsg.id);
+        setIsTyping(false);
+        return;
+      }
+
+      clearUploadProgressTimer(userMsg.id);
+      uploadAbortRef.current.delete(userMsg.id);
 
       // Prefer the server transcript when it is more complete; browser is the fallback.
       const transcript =
@@ -2914,7 +2989,15 @@ export function ChatAssistantView({
         setMessages((prev) => [
           ...markLatestUserMessage(
             prev.map((m) =>
-              m.id === userMsg.id ? { ...m, voicePending: false } : m,
+              m.id === userMsg.id
+                ? {
+                    ...m,
+                    text: placeholder,
+                    voicePending: false,
+                    uploadProgress: undefined,
+                    deliveryStatus: 'sent' as const,
+                  }
+                : m,
             ),
             'read',
           ),
@@ -2931,6 +3014,8 @@ export function ChatAssistantView({
         ...userMsg,
         text: transcript,
         voicePending: false,
+        uploadProgress: undefined,
+        deliveryStatus: 'sent',
         attachments: userMsg.attachments?.map((a) =>
           a.id === attachmentId ? { ...a, analysis: transcript } : a,
         ),
@@ -2977,6 +3062,7 @@ export function ChatAssistantView({
       live,
       runAssistantTurn,
       comercioId,
+      businessName,
       answerCatalogIntent,
       answerLocationIntent,
       answerHoursIntent,
@@ -2985,6 +3071,8 @@ export function ChatAssistantView({
       answerFulfillmentIntent,
       answerPaymentIntent,
       playAssistantReceivedOnce,
+      startUploadProgress,
+      clearUploadProgressTimer,
     ],
   );
 
@@ -3012,26 +3100,68 @@ export function ChatAssistantView({
 
       // Images in chat are not payment proofs — steer the customer to checkout.
       if (payload.kind === 'image') {
-        const persistedUrl = await persistImage();
         const label = `📷 ${payload.file.name || 'Imagen'}`;
-        const attachment: ChatAttachment = {
-          id: `file-${Date.now()}`,
-          kind: 'image',
-          name: payload.file.name || label,
-          mime: payload.file.type || 'image/jpeg',
-          size: payload.file.size,
-          url: persistedUrl,
-          analysis: null,
-        };
+        const attachmentId = `file-${Date.now()}`;
         const reply = replyToRef.current;
         setReplyTo(null);
+        // Optimistic bubble with blob preview + cancel overlay (WhatsApp).
         const userMsg = createMessage('user', label, {
           replyTo: reply,
-          deliveryStatus: 'sent',
-          attachments: [attachment],
+          deliveryStatus: 'pending',
+          mediaPending: true,
+          uploadProgress: 0.12,
+          attachments: [
+            {
+              id: attachmentId,
+              kind: 'image',
+              name: payload.file.name || label,
+              mime: payload.file.type || 'image/jpeg',
+              size: payload.file.size,
+              url: payload.url,
+              analysis: null,
+            },
+          ],
         });
-        const withUser = [...messages, userMsg];
-        setMessages(withUser);
+        setMessages((prev) => [...prev, userMsg]);
+        const abort = new AbortController();
+        uploadAbortRef.current.set(userMsg.id, abort);
+        startUploadProgress(userMsg.id);
+
+        let persistedUrl = payload.url;
+        try {
+          persistedUrl = await persistImage();
+        } catch {
+          persistedUrl = payload.url;
+        }
+        if (abort.signal.aborted) {
+          clearUploadProgressTimer(userMsg.id);
+          uploadAbortRef.current.delete(userMsg.id);
+          return;
+        }
+        clearUploadProgressTimer(userMsg.id);
+        uploadAbortRef.current.delete(userMsg.id);
+
+        const ready: ChatMessage = {
+          ...userMsg,
+          mediaPending: false,
+          uploadProgress: undefined,
+          deliveryStatus: 'sent',
+          attachments: [
+            {
+              id: attachmentId,
+              kind: 'image',
+              name: payload.file.name || label,
+              mime: payload.file.type || 'image/jpeg',
+              size: payload.file.size,
+              url: persistedUrl,
+              analysis: null,
+            },
+          ],
+        };
+        setMessages((prev) =>
+          prev.map((m) => (m.id === userMsg.id ? ready : m)),
+        );
+        const withUser = [...messages, ready];
         saveChatHistory(comercioId, withUser);
 
         if (humanSupervisionActive) {
@@ -3044,7 +3174,7 @@ export function ChatAssistantView({
             },
             consumerText: label,
             consumerMessageId: userMsg.id,
-            consumerPayload: chatMessageToSupervisionPayload(userMsg),
+            consumerPayload: chatMessageToSupervisionPayload(ready),
             onWatch: () => setSupervisionWatchActive(true),
           });
           setMessages((prev) => markLatestUserMessage(prev, 'delivered'));
@@ -3053,6 +3183,10 @@ export function ChatAssistantView({
 
         setIsTyping(true);
         await sleep(humanLocalReplyMs());
+        if (abort.signal.aborted) {
+          setIsTyping(false);
+          return;
+        }
         const notice = createMessage(
           'assistant',
           'Si es un *comprobante de pago*, adjúntalo en el *checkout* al confirmar el pedido (ahí queda registrado para el local). Desde el chat no procesamos comprobantes.',
@@ -3154,6 +3288,8 @@ export function ChatAssistantView({
       cartCount,
       onOpenCheckout,
       playAssistantReceivedOnce,
+      startUploadProgress,
+      clearUploadProgressTimer,
     ],
   );
 
@@ -3422,6 +3558,7 @@ export function ChatAssistantView({
         onCloseSaleWantMore={handleCloseSaleWantMore}
         onCloseSaleReadyToPay={handleCloseSaleReadyToPay}
         onOpenImage={openImage}
+        onCancelUpload={cancelUpload}
         onRefresh={refreshConversation}
         voiceAvatarUrl={logoUrl}
         voiceAvatarLetter={initialLetter}

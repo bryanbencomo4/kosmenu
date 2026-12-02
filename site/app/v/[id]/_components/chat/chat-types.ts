@@ -68,11 +68,12 @@ export type ChatCartActionData =
 
 /**
  * Honest outbound receipts (not fake WhatsApp “read by a person”):
- * - sent: queued in UI, request not yet accepted
+ * - pending: uploading / still in flight (clock icon)
+ * - sent: queued in UI, request accepted locally
  * - delivered: server/API accepted the turn
  * - read: assistant finished processing and replied (or failed after accept)
  */
-export type ChatDeliveryStatus = 'sent' | 'delivered' | 'read';
+export type ChatDeliveryStatus = 'pending' | 'sent' | 'delivered' | 'read';
 
 export type ChatAttachment = {
   id: string;
@@ -157,9 +158,13 @@ export type ChatMessage = {
   voiceDurationMs?: number;
   /**
    * True while the voice note is uploading / being transcribed.
-   * UI shows a WhatsApp-like spinner instead of a "0:00" audio control.
+   * UI keeps the waveform visible with a cancel+progress control (WhatsApp).
    */
   voicePending?: boolean;
+  /** True while an image/file attachment is still uploading. */
+  mediaPending?: boolean;
+  /** 0..1 upload/transcribe progress for pending media. */
+  uploadProgress?: number;
   attachments?: ChatAttachment[];
   /** Shared GPS pin (customer delivery or business location). */
   location?: {

@@ -68,6 +68,7 @@ import {
   toggleChatReaction,
 } from '../v/[id]/_components/chat/ChatBubbleInteractionShell';
 import { ChatCategoryCarousel } from '../v/[id]/_components/chat/ChatCategoryCarousel';
+import { ChatMediaPendingOverlay } from '../v/[id]/_components/chat/ChatMediaPendingOverlay';
 import { ChatVoiceNote } from '../v/[id]/_components/chat/ChatVoiceNote';
 import { buildReplyContextLine } from '../v/[id]/_components/chat/chat-gestures';
 import type {
@@ -125,6 +126,10 @@ type ThreadMessage = {
   voiceUrl?: string | null;
   voiceDurationMs?: number;
   voicePending?: boolean;
+  voiceBytes?: number;
+  mediaPending?: boolean;
+  uploadProgress?: number;
+  deliveryStatus?: 'pending' | 'sent' | 'read';
   imageUrl?: string | null;
   imageName?: string | null;
   replyTo?: ChatReplyRef | null;
@@ -1226,23 +1231,40 @@ export function DiscoveryAssistantView({
       unlockChatSounds();
       playChatSound('messageSent');
       let transcript = (payload.transcript || '').trim();
-      // Bubble = audio player only (like restaurant chatbot). Transcript feeds the agent.
+      const needsStt = !transcript;
+      const msgId = newId('u');
+      // Bubble appears immediately with WA pending (waveform + X + clock).
       setMessages((prev) => [
         ...prev,
         {
-          id: newId('u'),
+          id: msgId,
           role: 'user',
           text: '',
           voiceUrl: payload.url,
           voiceDurationMs: payload.durationMs,
+          voicePending: needsStt,
+          voiceBytes: payload.blob.size,
+          uploadProgress: needsStt ? 0.15 : undefined,
+          deliveryStatus: needsStt ? 'pending' : 'sent',
           createdAt: Date.now(),
         },
       ]);
-      if (!transcript) {
-        // Browser had no speech recognition → transcribe on the server.
+      if (needsStt) {
         setBusy(true);
         const media = await postDiscoveryMedia(payload.blob, 'voz.webm');
         if (media && media.ok && media.kind === 'audio') transcript = media.transcript.trim();
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msgId
+              ? {
+                  ...m,
+                  voicePending: false,
+                  uploadProgress: undefined,
+                  deliveryStatus: 'sent',
+                }
+              : m,
+          ),
+        );
         if (!transcript) {
           await sleep(humanTypingMinMs(60));
           pushAssistant({
@@ -1264,20 +1286,36 @@ export function DiscoveryAssistantView({
       unlockChatSounds();
       playChatSound('messageSent');
       const isImage = payload.kind === 'image';
+      const msgId = newId('u');
       setMessages((prev) => [
         ...prev,
         {
-          id: newId('u'),
+          id: msgId,
           role: 'user',
           text: isImage ? '' : `📎 ${payload.file.name || 'Archivo'}`,
           imageUrl: isImage ? payload.url : null,
           imageName: payload.file.name || 'Imagen',
+          mediaPending: isImage,
+          uploadProgress: isImage ? 0.15 : undefined,
+          deliveryStatus: isImage ? 'pending' : 'sent',
           createdAt: Date.now(),
         },
       ]);
       setBusy(true);
       if (isImage) {
         const media = await postDiscoveryMedia(payload.file, payload.file.name || 'foto.jpg');
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msgId
+              ? {
+                  ...m,
+                  mediaPending: false,
+                  uploadProgress: undefined,
+                  deliveryStatus: 'sent',
+                }
+              : m,
+          ),
+        );
         const analysis = media && media.ok && media.kind === 'image' ? media.analysis : null;
         const term = analysis?.busqueda?.trim();
         if (analysis && term) {
@@ -1479,10 +1517,14 @@ export function DiscoveryAssistantView({
                   Boolean(prev) && !dayChanged && prev.role === m.role && m.role !== 'system';
                 const radius = chatBubbleRadius(isUser, groupedWithPrev);
                 const timeLabel = formatChatClock(m.createdAt);
-                const ticks = isUser ? 'read' : null;
+                const ticks = isUser
+                  ? m.deliveryStatus === 'pending'
+                    ? 'pending'
+                    : m.deliveryStatus || 'sent'
+                  : null;
                 const hasVoice = Boolean(m.voiceUrl);
                 const hasImage = Boolean(m.imageUrl);
-                const hasText = Boolean((m.text || '').trim());
+                const hasText = Boolean((m.text || '').trim()) && !m.voicePending;
                 const hasBubble = hasText || hasVoice || hasImage;
                 const hasProducts = Boolean(m.products && m.products.length > 0);
                 const hasCards = Boolean(m.restaurants && m.restaurants.length > 0);
@@ -1565,6 +1607,16 @@ export function DiscoveryAssistantView({
                               src={m.voiceUrl}
                               durationMs={m.voiceDurationMs}
                               pending={m.voicePending}
+                              uploadProgress={m.uploadProgress}
+                              byteSize={m.voiceBytes}
+                              onCancel={
+                                m.voicePending
+                                  ? () =>
+                                      setMessages((prev) =>
+                                        prev.filter((row) => row.id !== m.id),
+                                      )
+                                  : undefined
+                              }
                               incoming={!isUser}
                               avatarUrl={isUser ? undefined : BRAND_AVATAR}
                               avatarLetter={isUser ? undefined : BRAND_NAME}
@@ -1572,13 +1624,30 @@ export function DiscoveryAssistantView({
                           </div>
                         ) : null}
                         {hasImage && m.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={m.imageUrl}
-                            alt={m.imageName || 'Imagen'}
-                            className="mb-1 max-h-48 w-full rounded-lg object-cover"
+                          <div
+                            className="relative mb-1 w-full overflow-hidden rounded-lg"
                             data-chat-media-image="1"
-                          />
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={m.imageUrl}
+                              alt={m.imageName || 'Imagen'}
+                              className={[
+                                'max-h-48 w-full object-cover',
+                                m.mediaPending ? 'brightness-[0.85]' : '',
+                              ].join(' ')}
+                            />
+                            {m.mediaPending ? (
+                              <ChatMediaPendingOverlay
+                                progress={m.uploadProgress}
+                                onCancel={() =>
+                                  setMessages((prev) =>
+                                    prev.filter((row) => row.id !== m.id),
+                                  )
+                                }
+                              />
+                            ) : null}
+                          </div>
                         ) : null}
                         {hasText ? (
                           <ChatBubbleTextWithMeta

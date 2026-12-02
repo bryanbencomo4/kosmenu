@@ -1,6 +1,6 @@
 'use client';
 
-import { Mic, Pause, Play, User } from 'lucide-react';
+import { Mic, Pause, Play, User, X } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -10,12 +10,20 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
+import { formatChatByteSize } from './ChatMediaPendingOverlay';
+
 type ChatVoiceNoteProps = {
   src?: string | null | undefined;
   /** Browser TTS script when there is no recorded audio file. */
   ttsText?: string | null;
   durationMs?: number;
   pending?: boolean;
+  /** 0..1 while uploading / transcribing. */
+  uploadProgress?: number;
+  /** Blob/file size for the pending size label (WhatsApp "11 kB"). */
+  byteSize?: number;
+  /** Cancel in-flight upload / transcription. */
+  onCancel?: () => void;
   /** Incoming = left bubble; outgoing = right (sent) bubble. */
   incoming?: boolean;
   avatarUrl?: string | null;
@@ -73,6 +81,9 @@ export function ChatVoiceNote({
   ttsText = null,
   durationMs = 0,
   pending = false,
+  uploadProgress = 0.4,
+  byteSize = 0,
+  onCancel,
   incoming = false,
   avatarUrl = null,
   avatarLetter: _avatarLetter = '?',
@@ -335,32 +346,6 @@ export function ChatVoiceNote({
     ? 'color-mix(in srgb, var(--chat-text-muted) 90%, transparent)'
     : 'color-mix(in srgb, #E9EDEF 32%, #005C4B)';
 
-  if (pending) {
-    return (
-      <div
-        className="flex min-h-10 w-full min-w-[14rem] max-w-[18.5rem] items-center gap-2.5"
-        data-chat-voice="1"
-        data-chat-voice-pending="1"
-        role="status"
-        aria-live="polite"
-        aria-label="Procesando nota de voz"
-      >
-        <span
-          className="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[var(--chat-text-muted)] border-t-[var(--chat-send)]"
-          aria-hidden
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium leading-tight text-[var(--chat-text)]">
-            Nota de voz
-          </p>
-          <p className="truncate text-[11px] leading-tight text-[var(--chat-text-muted)]">
-            Procesando…
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const avatar = (
     <div
       className="relative h-11 w-11 shrink-0"
@@ -419,7 +404,51 @@ export function ChatVoiceNote({
     </button>
   );
 
-  const sideSlot = showSpeed ? speedChip : avatar;
+  const sideSlot = pending ? avatar : showSpeed ? speedChip : avatar;
+  const pendingPct = Math.max(0.08, Math.min(0.96, uploadProgress || 0.35));
+  const ringR = 13;
+  const ringC = 2 * Math.PI * ringR;
+  const sizeLabel = formatChatByteSize(byteSize);
+
+  const cancelControl = (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onCancel?.();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)]"
+      aria-label="Cancelar envío de nota de voz"
+      data-chat-voice-cancel="1"
+    >
+      <svg
+        className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+        viewBox="0 0 32 32"
+        aria-hidden
+      >
+        <circle
+          cx="16"
+          cy="16"
+          r={ringR}
+          fill="none"
+          stroke="color-mix(in srgb, var(--chat-text-muted) 55%, transparent)"
+          strokeWidth="2.25"
+        />
+        <circle
+          cx="16"
+          cy="16"
+          r={ringR}
+          fill="none"
+          stroke="color-mix(in srgb, #E9EDEF 70%, #005C4B)"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+          strokeDasharray={`${ringC * pendingPct} ${ringC}`}
+        />
+      </svg>
+      <X className="relative h-[14px] w-[14px]" strokeWidth={2.5} />
+    </button>
+  );
 
   return (
     <div
@@ -428,46 +457,57 @@ export function ChatVoiceNote({
       data-chat-voice-incoming={incoming ? '1' : '0'}
       data-chat-voice-tts={ttsText && !src ? '1' : '0'}
       data-chat-voice-playing={playing ? '1' : '0'}
-      data-chat-voice-speed-active={showSpeed ? '1' : '0'}
+      data-chat-voice-pending={pending ? '1' : '0'}
+      data-chat-voice-speed-active={!pending && showSpeed ? '1' : '0'}
+      role={pending ? 'status' : undefined}
+      aria-live={pending ? 'polite' : undefined}
+      aria-label={pending ? 'Enviando nota de voz' : undefined}
     >
-      {src ? (
+      {src && !pending ? (
         <audio ref={audioRef} src={src} preload="metadata" className="hidden" />
       ) : null}
 
       {/* Outgoing WA Desktop: avatar/speed on the left of play */}
       {!incoming ? sideSlot : null}
 
-      <button
-        type="button"
-        onClick={toggle}
-        onPointerDown={(e) => e.stopPropagation()}
-        disabled={!canPlay}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition enabled:hover:bg-[color-mix(in_srgb,var(--chat-text)_10%,transparent)] disabled:opacity-40"
-        aria-label={playing ? 'Pausar nota de voz' : 'Reproducir nota de voz'}
-        data-chat-voice-play="1"
-      >
-        {playing ? (
-          <Pause className="h-[18px] w-[18px] fill-current" strokeWidth={0} />
-        ) : (
-          <Play className="h-[18px] w-[18px] fill-current" strokeWidth={0} />
-        )}
-      </button>
+      {pending ? (
+        cancelControl
+      ) : (
+        <button
+          type="button"
+          onClick={toggle}
+          onPointerDown={(e) => e.stopPropagation()}
+          disabled={!canPlay}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition enabled:hover:bg-[color-mix(in_srgb,var(--chat-text)_10%,transparent)] disabled:opacity-40"
+          aria-label={playing ? 'Pausar nota de voz' : 'Reproducir nota de voz'}
+          data-chat-voice-play="1"
+        >
+          {playing ? (
+            <Pause className="h-[18px] w-[18px] fill-current" strokeWidth={0} />
+          ) : (
+            <Play className="h-[18px] w-[18px] fill-current" strokeWidth={0} />
+          )}
+        </button>
+      )}
 
       <div className="min-w-0 flex-1 py-0.5">
         <div
           ref={waveRef}
-          className="relative flex h-8 cursor-pointer items-end gap-[1.5px] touch-none"
+          className={[
+            'relative flex h-8 items-end gap-[1.5px]',
+            pending ? 'cursor-default opacity-80' : 'cursor-pointer touch-none',
+          ].join(' ')}
           data-chat-voice-wave="1"
-          role="slider"
+          role={pending ? 'img' : 'slider'}
           aria-label="Forma de onda de audio"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(totalMs / 1000)}
-          aria-valuenow={Math.round(currentMs / 1000)}
-          onPointerDown={onWavePointerDown}
-          onPointerMove={onWavePointerMove}
+          aria-valuemin={pending ? undefined : 0}
+          aria-valuemax={pending ? undefined : Math.round(totalMs / 1000)}
+          aria-valuenow={pending ? undefined : Math.round(currentMs / 1000)}
+          onPointerDown={pending ? undefined : onWavePointerDown}
+          onPointerMove={pending ? undefined : onWavePointerMove}
         >
           {bars.map((h, i) => {
-            const filled = i / bars.length <= progress;
+            const filled = !pending && i / bars.length <= progress;
             return (
               <span
                 key={i}
@@ -479,18 +519,20 @@ export function ChatVoiceNote({
               />
             );
           })}
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full shadow-sm"
-            style={{
-              left: `calc(${progress * 100}% - 6px)`,
-              backgroundColor: '#53BDEB',
-            }}
-            data-chat-voice-scrubber="1"
-          />
+          {!pending ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full shadow-sm"
+              style={{
+                left: `calc(${progress * 100}% - 6px)`,
+                backgroundColor: '#53BDEB',
+              }}
+              data-chat-voice-scrubber="1"
+            />
+          ) : null}
         </div>
         <p className="mt-1 text-[11px] tabular-nums leading-none text-[var(--chat-text-muted)]">
-          {formatDuration(displayMs)}
+          {pending ? sizeLabel || formatDuration(totalMs || durationMs) : formatDuration(displayMs)}
         </p>
       </div>
 

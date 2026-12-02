@@ -4,6 +4,7 @@ import { FileText, MapPin, Mic } from 'lucide-react';
 import { useState } from 'react';
 
 import { ChatBubbleInteractionShell } from './ChatBubbleInteractionShell';
+import { ChatMediaPendingOverlay } from './ChatMediaPendingOverlay';
 import { ChatCartActionCard } from './ChatCartActionCard';
 import { ChatCategoryCarousel } from './ChatCategoryCarousel';
 import { ChatCloseSaleCard } from './ChatCloseSaleCard';
@@ -65,6 +66,8 @@ type ChatMessageBubbleProps = {
   onCloseSaleReadyToPay?: (messageId: string) => void;
   /** Full-screen image viewer (product / attachment / avatar). */
   onOpenImage?: (src: string, alt: string) => void;
+  /** Cancel an in-flight media upload / voice transcription. */
+  onCancelUpload?: (message: ChatMessage) => void;
   /** Avatar for incoming WhatsApp-like voice notes. */
   voiceAvatarUrl?: string | null;
   voiceAvatarLetter?: string;
@@ -200,6 +203,7 @@ export function ChatMessageBubble({
   onCloseSaleWantMore,
   onCloseSaleReadyToPay,
   onOpenImage,
+  onCancelUpload,
   voiceAvatarUrl = null,
   voiceAvatarLetter = '?',
 }: ChatMessageBubbleProps) {
@@ -260,7 +264,8 @@ export function ChatMessageBubble({
   const hasCartActions = Boolean(message.cartActions?.length);
   const hasVoice = Boolean(message.voiceUrl || message.voiceTtsText);
   const hasLocation = Boolean(message.location);
-  const hasText = Boolean(message.text.trim());
+  // While a voice note is still uploading, keep the bubble to audio+clock (no stub text).
+  const hasText = Boolean(message.text.trim()) && !message.voicePending;
 
   const radius = chatBubbleRadius(isUser, groupedWithPrev);
   const ticks = isUser ? message.deliveryStatus || 'sent' : null;
@@ -337,6 +342,15 @@ export function ChatMessageBubble({
                 ttsText={message.voiceTtsText}
                 durationMs={message.voiceDurationMs}
                 pending={message.voicePending}
+                uploadProgress={message.uploadProgress}
+                byteSize={
+                  message.attachments?.find((a) => a.kind === 'audio')?.size || 0
+                }
+                onCancel={
+                  message.voicePending && onCancelUpload
+                    ? () => onCancelUpload(message)
+                    : undefined
+                }
                 incoming={!isUser}
                 avatarUrl={voiceAvatarUrl}
                 avatarLetter={voiceAvatarLetter}
@@ -346,21 +360,39 @@ export function ChatMessageBubble({
           {mediaAttachments.map((att) =>
             att.kind === 'image' ? (
               att.url ? (
-                <button
+                <div
                   key={att.id}
-                  type="button"
-                  className="mb-1 block w-full overflow-hidden rounded-lg text-left"
+                  className="relative mb-1 w-full overflow-hidden rounded-lg"
                   data-chat-media-image="1"
-                  onClick={() => onOpenImage?.(att.url, att.name)}
-                  aria-label={`Ver ${att.name}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={att.url}
-                    alt={att.name}
-                    className="max-h-48 w-full object-cover"
-                  />
-                </button>
+                  <button
+                    type="button"
+                    className="block w-full text-left"
+                    onClick={() => {
+                      if (message.mediaPending) return;
+                      onOpenImage?.(att.url, att.name);
+                    }}
+                    aria-label={`Ver ${att.name}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={att.url}
+                      alt={att.name}
+                      className={[
+                        'max-h-48 w-full object-cover',
+                        message.mediaPending ? 'brightness-[0.85]' : '',
+                      ].join(' ')}
+                    />
+                  </button>
+                  {message.mediaPending ? (
+                    <ChatMediaPendingOverlay
+                      progress={message.uploadProgress}
+                      onCancel={
+                        onCancelUpload ? () => onCancelUpload(message) : undefined
+                      }
+                    />
+                  ) : null}
+                </div>
               ) : (
                 <div
                   key={att.id}
@@ -371,16 +403,28 @@ export function ChatMessageBubble({
                 </div>
               )
             ) : att.url ? (
-              <a
-                key={att.id}
-                href={att.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mb-1 flex items-center gap-2 rounded-lg bg-[color-mix(in_srgb,var(--chat-text)_6%,transparent)] px-2.5 py-2 text-[13px] underline-offset-2 hover:underline"
-                data-chat-media-file="1"
-              >
-                📎 {att.name}
-              </a>
+              <div key={att.id} className="relative mb-1">
+                <a
+                  href={message.mediaPending ? undefined : att.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 rounded-lg bg-[color-mix(in_srgb,var(--chat-text)_6%,transparent)] px-2.5 py-2 text-[13px] underline-offset-2 hover:underline"
+                  data-chat-media-file="1"
+                  onClick={(e) => {
+                    if (message.mediaPending) e.preventDefault();
+                  }}
+                >
+                  📎 {att.name}
+                </a>
+                {message.mediaPending ? (
+                  <ChatMediaPendingOverlay
+                    progress={message.uploadProgress}
+                    onCancel={
+                      onCancelUpload ? () => onCancelUpload(message) : undefined
+                    }
+                  />
+                ) : null}
+              </div>
             ) : (
               <div
                 key={att.id}
