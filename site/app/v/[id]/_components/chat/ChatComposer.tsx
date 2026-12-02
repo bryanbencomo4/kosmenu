@@ -251,6 +251,17 @@ export function ChatComposer({
     onRecordingChangeRef.current?.(recording);
   }, [recording]);
 
+  /** Desktop (md+) uses WhatsApp Desktop pill layout; mobile keeps Android green mic. */
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const apply = () => setIsDesktop(mq.matches);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+
   /**
    * Browser STT keeps delivering results briefly after the recorder stops, so the
    * payload built in `onstop` can be stale. Always re-read `transcriptRef` right
@@ -968,12 +979,12 @@ export function ChatComposer({
 
   return (
     <form
-      className="relative z-20 shrink-0 px-2 pt-1.5 sm:px-3 sm:pt-2"
+      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pt-1.5 sm:px-3 sm:pt-2 md:bg-[var(--chat-bg)] md:px-4 md:pt-2.5"
       style={{
-        backgroundColor: 'var(--chat-composer)',
         paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
       }}
       data-chat-composer="1"
+      data-chat-composer-layout="wa-desktop"
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSend) return;
@@ -983,6 +994,18 @@ export function ChatComposer({
         keepComposerFocused();
       }}
     >
+      {/* Desktop: doodle wash under the floating pill (WhatsApp Desktop). */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-0 hidden opacity-[0.06] md:block"
+        style={{
+          backgroundImage: "url('/chat/doodle-pattern.png')",
+          backgroundRepeat: 'repeat',
+          backgroundPosition: 'top center',
+          backgroundSize: '420px auto',
+        }}
+        data-chat-composer-doodle="1"
+      />
       <input
         ref={imageInputRef}
         type="file"
@@ -1176,226 +1199,280 @@ export function ChatComposer({
         </div>
       ) : null}
 
-      <div className="relative flex w-full items-end gap-1.5">
+      <div className="relative z-10 flex w-full items-end gap-1.5 md:gap-2">
         {lockedRecording ? (
-          // Locked (hands-free), like WhatsApp: trash → discard, live waveform + timer,
-          // pause → preview, send → send now.
+          // Desktop WA: one charcoal pill (trash · timer · wave · pause) + green send.
+          // Mobile keeps the same controls with a tighter Android-like row.
           <>
-            <button
-              type="button"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-rose-500/10 hover:text-rose-600"
-              aria-label="Cancelar grabación"
-              onClick={() => cancelRecording()}
-              data-chat-voice-cancel="1"
-            >
-              <Trash2 className="h-5 w-5" aria-hidden />
-            </button>
             <div
-              className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-[24px] px-3.5 text-[14px] shadow-sm"
-              style={{ backgroundColor: 'var(--chat-input)' }}
+              className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[24px] bg-[var(--chat-input)] px-2.5 text-[14px] shadow-sm md:min-h-[52px] md:gap-3 md:rounded-[28px] md:bg-[var(--chat-composer)] md:px-3 md:pl-4"
               data-chat-voice-recording="1"
               data-chat-voice-mode="locked"
               role="status"
             >
+              <button
+                type="button"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] hover:text-rose-500 md:h-11 md:w-11"
+                aria-label="Cancelar grabación"
+                onClick={() => cancelRecording()}
+                data-chat-voice-cancel="1"
+              >
+                <Trash2 className="h-5 w-5" aria-hidden />
+              </button>
+              <span className="hidden min-w-0 flex-1 md:block" aria-hidden />
               <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-600"
+                className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F15C6D]"
                 style={{ animation: 'wa-voice-dot 1s ease-in-out infinite' }}
               />
-              <span className="shrink-0 tabular-nums text-[var(--chat-text)]">
+              <span className="shrink-0 tabular-nums text-[var(--chat-text)] md:text-[15px]">
                 <span className="sr-only">Grabando </span>
                 {formatDuration(recordMs)}
               </span>
               <div
-                className="flex h-6 min-w-0 flex-1 items-center justify-end gap-[2px] overflow-hidden"
+                className="flex h-7 min-w-0 flex-[1.4] items-center justify-end gap-[2px] overflow-hidden md:max-w-[42%] md:flex-none md:flex-1"
                 data-chat-voice-live-wave="1"
                 aria-hidden
               >
                 {resampleVoiceLevels(levels.slice(-40), 40).map((level, i) => (
                   <span
                     key={i}
-                    className="w-[3px] shrink-0 rounded-full"
+                    className="w-[2.5px] shrink-0 rounded-full md:w-[3px]"
                     style={{
-                      height: `${Math.round(14 + level * 86)}%`,
-                      backgroundColor: 'color-mix(in srgb, var(--chat-text-muted) 85%, transparent)',
+                      height: `${Math.round(12 + level * 88)}%`,
+                      backgroundColor:
+                        i < 28
+                          ? 'color-mix(in srgb, var(--chat-text) 78%, transparent)'
+                          : 'color-mix(in srgb, var(--chat-text-muted) 55%, transparent)',
                     }}
                   />
                 ))}
               </div>
+              <button
+                type="button"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#F15C6D] hover:bg-[color-mix(in_srgb,#F15C6D_12%,transparent)] md:h-11 md:w-11"
+                aria-label="Pausar grabación y revisar"
+                onClick={() => stopRecording()}
+                data-chat-voice-stop="1"
+              >
+                <Pause className="h-4 w-4 fill-current" strokeWidth={0} aria-hidden />
+              </button>
             </div>
             <button
               type="button"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rose-600 text-rose-600 hover:bg-rose-500/10"
-              aria-label="Pausar grabación y revisar"
-              onClick={() => stopRecording()}
-              data-chat-voice-stop="1"
-            >
-              <Pause className="h-4 w-4 fill-current" strokeWidth={0} aria-hidden />
-            </button>
-            <button
-              type="button"
               disabled={disabled}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm disabled:opacity-40"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm disabled:opacity-40 md:h-[52px] md:w-[52px]"
               style={{ backgroundColor: 'var(--chat-send)' }}
               aria-label="Detener y enviar nota de voz"
               onClick={() => stopRecording({ sendNow: true })}
               data-chat-voice-send-locked="1"
             >
-              <WaSendIcon className="h-5 w-5" />
+              <WaSendIcon className="h-5 w-5 md:h-[22px] md:w-[22px]" />
             </button>
           </>
         ) : (
           <>
-            {holdRecording ? (
-              <div
-                key="pane-recording"
-                className="flex min-h-[44px] min-w-0 flex-1 select-none items-center gap-2 overflow-hidden rounded-[24px] px-3 text-[14px] text-rose-600 shadow-sm"
-                style={{
-                  backgroundColor: `color-mix(in srgb, rgb(244 63 94) ${cancelTint}%, var(--chat-input))`,
-                }}
-                data-chat-voice-recording="1"
-                data-chat-voice-mode="hold"
-                data-chat-voice-cancel-progress={slide.cancelProgress.toFixed(2)}
-                role="status"
-              >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-600"
-                  style={{ animation: 'wa-voice-dot 1s ease-in-out infinite' }}
-                />
-                <span className="shrink-0 tabular-nums text-[var(--chat-text)]">
-                  <span className="sr-only">Grabando </span>
-                  {formatDuration(recordMs)}
-                </span>
-                {/* "‹ Desliza para cancelar" follows the finger and fades as you near the trash. */}
-                <span
-                  className="flex min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap text-[14px]"
-                  style={{
-                    transform: `translateX(${Math.round(micOffsetX * 0.6)}px)`,
-                    opacity: 1 - slide.cancelProgress * 0.85,
-                    color: 'var(--chat-text-muted)',
-                  }}
-                  data-chat-voice-hints="1"
-                >
-                  <ChevronLeft
-                    className="h-4 w-4 shrink-0"
-                    aria-hidden
-                    style={{ animation: 'wa-voice-shimmer 1.4s ease-in-out infinite' }}
-                  />
-                  <span className="truncate">Desliza para cancelar</span>
-                </span>
-              </div>
-            ) : trashing ? (
-              <div
-                key="pane-trash"
-                className="flex min-h-[44px] min-w-0 flex-1 select-none items-center gap-3 rounded-[24px] px-3 shadow-sm"
-                style={{ backgroundColor: 'var(--chat-input)' }}
-                data-chat-voice-trash="1"
-                aria-hidden
-              >
-                <span className="relative grid h-7 w-7 place-items-center text-rose-600">
-                  <Mic
-                    className="absolute h-5 w-5"
-                    style={{ animation: 'wa-voice-mic-drop 0.7s ease-in forwards' }}
-                  />
-                  <Trash2
-                    className="h-6 w-6"
-                    style={{ animation: 'wa-voice-trash-open 0.7s ease-in-out' }}
-                  />
-                </span>
-                <span className="tabular-nums text-[14px] text-[var(--chat-text-muted)]">0:00</span>
-              </div>
-            ) : (
+            {/*
+              One stable pill wrapper so the desktop mic never unmounts mid-gesture
+              when the hold/trash panes replace the text field.
+            */}
             <div
-              key="pane-input"
-              className="flex min-h-[44px] flex-1 items-end rounded-[22px] border-0 py-1 pl-0.5 pr-1 outline-none ring-0 focus-within:outline-none focus-within:ring-0"
-              style={{ backgroundColor: 'var(--chat-input)' }}
-              data-chat-composer-input-shell="1"
+              className={[
+                'flex min-h-[44px] min-w-0 flex-1 items-end rounded-[22px] border-0 py-1 pl-0.5 pr-1 outline-none ring-0 md:min-h-[52px] md:items-center md:rounded-[28px] md:py-1.5 md:pl-1.5 md:pr-1.5',
+                holdRecording || trashing ? 'select-none' : '',
+              ].join(' ')}
+              style={{
+                backgroundColor: holdRecording
+                  ? `color-mix(in srgb, rgb(244 63 94) ${cancelTint}%, ${isDesktop ? 'var(--chat-composer)' : 'var(--chat-input)'})`
+                  : isDesktop
+                    ? 'var(--chat-composer)'
+                    : 'var(--chat-input)',
+              }}
+              data-chat-composer-input-shell={holdRecording || trashing ? undefined : '1'}
+              data-chat-voice-recording={holdRecording ? '1' : undefined}
+              data-chat-voice-mode={holdRecording ? 'hold' : undefined}
+              data-chat-voice-trash={trashing ? '1' : undefined}
+              data-chat-voice-cancel-progress={
+                holdRecording ? slide.cancelProgress.toFixed(2) : undefined
+              }
+              role={holdRecording ? 'status' : undefined}
             >
-              <button
-                type="button"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)]"
-                aria-label="Emojis"
-                aria-expanded={emojiOpen}
-                aria-controls={emojiPanelId}
-                disabled={Boolean(voiceDraft)}
-                onClick={() => {
-                  setAttachOpen(false);
-                  setEmojiOpen((v) => !v);
-                }}
-                data-chat-emoji-toggle="1"
-              >
-                <Smile className="h-[20px] w-[20px]" strokeWidth={1.85} aria-hidden />
-              </button>
-              <label className="sr-only" htmlFor="chatbot-composer-input">
-                Escribe un mensaje
-              </label>
-              <textarea
-                id="chatbot-composer-input"
-                data-testid={inputTestId}
-                ref={textareaRef}
-                rows={1}
-                value={value}
-                // Like WhatsApp, typing stays possible while the reply is on its way;
-                // only sending waits (`canSend`). readOnly keeps focus for voice drafts.
-                readOnly={Boolean(voiceDraft)}
-                aria-disabled={Boolean(voiceDraft)}
-                onChange={(event) => {
-                  onChange(event.target.value);
-                  if (event.target.value.trim()) onTypingActivity?.();
-                }}
-                onKeyDown={handleKeyDown}
-                onFocus={() => {
-                  setEmojiOpen(false);
-                  setAttachOpen(false);
-                  onComposerFocus?.();
-                }}
-                placeholder={placeholder}
-                className="max-h-[7.5rem] min-h-[36px] w-full resize-none bg-transparent py-1.5 text-[16px] leading-5 text-[var(--chat-text)] caret-[var(--chat-send)] outline-none ring-0 placeholder:text-[var(--chat-text-muted)] read-only:opacity-60 focus:outline-none focus:ring-0 focus-visible:outline-none"
-                style={{ outline: 'none', boxShadow: 'none', WebkitTapHighlightColor: 'transparent' }}
-                enterKeyHint="send"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck
-              />
-              {/* Attach sits on the right inside the pill, like WhatsApp. */}
-              {hideAttach ? null : (
-                <button
-                  type="button"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)]"
-                  aria-label="Adjuntar"
-                  aria-expanded={attachOpen}
-                  disabled={disabled || Boolean(voiceDraft)}
-                  onClick={() => {
-                    setEmojiOpen(false);
-                    setAttachOpen((v) => !v);
-                  }}
-                  data-chat-attach-toggle="1"
-                >
-                  <Paperclip className="h-[18px] w-[18px]" strokeWidth={1.85} aria-hidden />
-                </button>
+              {holdRecording ? (
+                <>
+                  <span
+                    className="ml-2 h-2.5 w-2.5 shrink-0 rounded-full bg-[#F15C6D]"
+                    style={{ animation: 'wa-voice-dot 1s ease-in-out infinite' }}
+                  />
+                  <span className="shrink-0 tabular-nums text-[14px] text-[var(--chat-text)]">
+                    <span className="sr-only">Grabando </span>
+                    {formatDuration(recordMs)}
+                  </span>
+                  <span
+                    className="flex min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap text-[14px]"
+                    style={{
+                      transform: `translateX(${Math.round(micOffsetX * 0.6)}px)`,
+                      opacity: 1 - slide.cancelProgress * 0.85,
+                      color: 'var(--chat-text-muted)',
+                    }}
+                    data-chat-voice-hints="1"
+                  >
+                    <ChevronLeft
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden
+                      style={{ animation: 'wa-voice-shimmer 1.4s ease-in-out infinite' }}
+                    />
+                    <span className="truncate">Desliza para cancelar</span>
+                  </span>
+                </>
+              ) : trashing ? (
+                <>
+                  <span className="relative ml-2 grid h-7 w-7 place-items-center text-rose-600">
+                    <Mic
+                      className="absolute h-5 w-5"
+                      style={{ animation: 'wa-voice-mic-drop 0.7s ease-in forwards' }}
+                    />
+                    <Trash2
+                      className="h-6 w-6"
+                      style={{ animation: 'wa-voice-trash-open 0.7s ease-in-out' }}
+                    />
+                  </span>
+                  <span className="tabular-nums text-[14px] text-[var(--chat-text-muted)]">0:00</span>
+                  <span className="min-w-0 flex-1" aria-hidden />
+                </>
+              ) : (
+                <>
+                  {hideAttach ? null : (
+                    <button
+                      type="button"
+                      className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] md:inline-flex"
+                      aria-label="Adjuntar"
+                      aria-expanded={attachOpen}
+                      disabled={disabled || Boolean(voiceDraft)}
+                      onClick={() => {
+                        setEmojiOpen(false);
+                        setAttachOpen((v) => !v);
+                      }}
+                      data-chat-attach-toggle="1"
+                      data-chat-attach-desktop="1"
+                    >
+                      <Paperclip className="h-[20px] w-[20px]" strokeWidth={1.85} aria-hidden />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] md:h-10 md:w-10"
+                    aria-label="Emojis"
+                    aria-expanded={emojiOpen}
+                    aria-controls={emojiPanelId}
+                    disabled={Boolean(voiceDraft)}
+                    onClick={() => {
+                      setAttachOpen(false);
+                      setEmojiOpen((v) => !v);
+                    }}
+                    data-chat-emoji-toggle="1"
+                  >
+                    <Smile className="h-[20px] w-[20px] md:h-[22px] md:w-[22px]" strokeWidth={1.85} aria-hidden />
+                  </button>
+                  <label className="sr-only" htmlFor="chatbot-composer-input">
+                    Escribe un mensaje
+                  </label>
+                  <textarea
+                    id="chatbot-composer-input"
+                    data-testid={inputTestId}
+                    ref={textareaRef}
+                    rows={1}
+                    value={value}
+                    readOnly={Boolean(voiceDraft)}
+                    aria-disabled={Boolean(voiceDraft)}
+                    onChange={(event) => {
+                      onChange(event.target.value);
+                      if (event.target.value.trim()) onTypingActivity?.();
+                    }}
+                    onKeyDown={handleKeyDown}
+                    onFocus={() => {
+                      setEmojiOpen(false);
+                      setAttachOpen(false);
+                      onComposerFocus?.();
+                    }}
+                    placeholder={placeholder}
+                    className="max-h-[7.5rem] min-h-[36px] w-full resize-none bg-transparent py-1.5 text-[16px] leading-5 text-[var(--chat-text)] caret-[var(--chat-send)] outline-none ring-0 placeholder:text-[var(--chat-text-muted)] read-only:opacity-60 focus:outline-none focus:ring-0 focus-visible:outline-none md:min-h-[40px] md:px-1.5 md:text-[15px] md:leading-[1.4]"
+                    style={{ outline: 'none', boxShadow: 'none', WebkitTapHighlightColor: 'transparent' }}
+                    enterKeyHint="send"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck
+                  />
+                  {hideAttach ? null : (
+                    <button
+                      type="button"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] md:hidden"
+                      aria-label="Adjuntar"
+                      aria-expanded={attachOpen}
+                      disabled={disabled || Boolean(voiceDraft)}
+                      onClick={() => {
+                        setEmojiOpen(false);
+                        setAttachOpen((v) => !v);
+                      }}
+                      data-chat-attach-toggle="1"
+                      data-chat-attach-mobile="1"
+                    >
+                      <Paperclip className="h-[18px] w-[18px]" strokeWidth={1.85} aria-hidden />
+                    </button>
+                  )}
+                  {hideAttach || !onSendFile || value.trim() ? null : (
+                    <button
+                      type="button"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] md:hidden"
+                      aria-label="Cámara"
+                      disabled={disabled || Boolean(voiceDraft)}
+                      onClick={() => {
+                        setEmojiOpen(false);
+                        setAttachOpen(false);
+                        cameraInputRef.current?.click();
+                      }}
+                      data-chat-composer-camera="1"
+                    >
+                      <Camera className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden />
+                    </button>
+                  )}
+                </>
               )}
-              {hideAttach || !onSendFile || value.trim() ? null : (
+              {/* Desktop mic stays mounted inside the pill (idle + hold gesture). */}
+              {showMic && isDesktop ? (
                 <button
+                  key="mic-desktop"
+                  ref={micButtonRef}
                   type="button"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)]"
-                  aria-label="Cámara"
-                  disabled={disabled || Boolean(voiceDraft)}
-                  onClick={() => {
-                    setEmojiOpen(false);
-                    setAttachOpen(false);
-                    cameraInputRef.current?.click();
+                  disabled={disabled}
+                  className={[
+                    'relative z-10 inline-flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] enabled:hover:text-[var(--chat-text)] disabled:opacity-40',
+                    'touch-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]',
+                    holdRecording || trashing ? 'opacity-0' : '',
+                  ].join(' ')}
+                  style={{
+                    transform: holdRecording
+                      ? `translate(${micOffsetX}px, ${micOffsetY}px) scale(1.15)`
+                      : undefined,
+                    color: holdRecording ? 'var(--chat-send)' : undefined,
                   }}
-                  data-chat-composer-camera="1"
+                  aria-label={holdRecording ? 'Grabando nota de voz' : 'Grabar nota de voz'}
+                  aria-describedby={`${emojiPanelId}-mic-hint`}
+                  onPointerDown={handleMicPointerDown}
+                  onPointerMove={handleMicPointerMove}
+                  onPointerUp={handleMicPointerEnd}
+                  onPointerCancel={handleMicPointerEnd}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={handleMicClick}
+                  data-chat-voice-start="1"
+                  data-chat-voice-desktop="1"
                 >
-                  <Camera className="h-[19px] w-[19px]" strokeWidth={1.85} aria-hidden />
+                  <WaMicIcon className="relative h-[22px] w-[22px]" />
                 </button>
-              )}
+              ) : null}
             </div>
-            )}
 
-            {showMic ? (
+            {showMic && !isDesktop ? (
               <>
                 {holdRecording ? (
-                  // Lock target: the mic slides up into this chip while holding.
                   <span
                     aria-hidden
                     className="pointer-events-none absolute bottom-full right-0 mb-5 flex h-[4.25rem] w-11 flex-col items-center justify-start gap-1 rounded-full pt-2.5 shadow-md"
@@ -1426,17 +1503,15 @@ export function ChatComposer({
                   </div>
                 ) : null}
                 <button
-                  key="mic"
+                  key="mic-mobile"
                   ref={micButtonRef}
                   type="button"
                   disabled={disabled}
                   className={[
                     'relative z-10 inline-flex h-11 w-11 shrink-0 select-none items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition-transform enabled:hover:brightness-110 disabled:opacity-40',
-                    // Only the mic opts out of browser panning, so chat scroll stays native elsewhere.
                     'touch-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]',
                   ].join(' ')}
                   style={{
-                    // Like WhatsApp: the mic keeps its colour, grows and pulses while held.
                     backgroundColor: 'var(--chat-send)',
                     transform: holdRecording
                       ? `translate(${micOffsetX}px, ${micOffsetY}px) scale(1.5)`
@@ -1451,6 +1526,7 @@ export function ChatComposer({
                   onContextMenu={(e) => e.preventDefault()}
                   onClick={handleMicClick}
                   data-chat-voice-start="1"
+                  data-chat-voice-mobile="1"
                 >
                   {holdRecording ? (
                     <span
@@ -1470,13 +1546,23 @@ export function ChatComposer({
                   y usa los botones Cancelar, Pausar o Enviar.
                 </span>
               </>
-            ) : (
+            ) : null}
+
+            {showMic && isDesktop ? (
+              <span id={`${emojiPanelId}-mic-hint`} className="sr-only">
+                Mantén presionado para grabar y suelta para enviar. Desliza a la izquierda
+                para cancelar o hacia arriba para bloquear. Con teclado, actívalo para grabar
+                y usa los botones Cancelar, Pausar o Enviar.
+              </span>
+            ) : null}
+
+            {!showMic ? (
               <button
                 key="send"
                 type="submit"
                 disabled={!canSend}
                 data-testid={sendTestId}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)] md:h-[52px] md:w-[52px]"
                 style={{ backgroundColor: 'var(--chat-send)' }}
                 aria-label="Enviar mensaje"
               >
@@ -1486,10 +1572,10 @@ export function ChatComposer({
                     aria-hidden
                   />
                 ) : (
-                  <WaSendIcon className="h-5 w-5" />
+                  <WaSendIcon className="h-5 w-5 md:h-[22px] md:w-[22px]" />
                 )}
               </button>
-            )}
+            ) : null}
           </>
         )}
       </div>

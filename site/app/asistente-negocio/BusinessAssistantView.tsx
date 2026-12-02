@@ -1637,8 +1637,7 @@ export function BusinessAssistantView(props: {
         </div>
 
         <div
-          className="relative z-20 shrink-0"
-          style={{ backgroundColor: 'var(--chat-composer)' }}
+          className="relative z-20 shrink-0 bg-[var(--chat-composer)] md:bg-transparent"
           data-business-composer-shell="1"
         >
           <ChatSuggestedReplies

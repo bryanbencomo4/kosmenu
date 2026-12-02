@@ -963,8 +963,7 @@ export function WaControlClient() {
             </div>
 
             <footer
-              className="relative z-10 shrink-0"
-              style={{ backgroundColor: 'var(--chat-composer)' }}
+              className="relative z-10 shrink-0 bg-[var(--chat-composer)] md:bg-transparent"
             >
               {canCompose ? (
                 <ChatComposer

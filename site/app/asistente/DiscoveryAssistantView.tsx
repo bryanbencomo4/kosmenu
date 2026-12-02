@@ -1644,8 +1644,7 @@ export function DiscoveryAssistantView({
 
         {showSuggestions ? (
           <div
-            className="relative z-20 shrink-0 pt-1"
-            style={{ backgroundColor: 'var(--chat-composer)' }}
+            className="relative z-20 shrink-0 bg-[var(--chat-composer)] pt-1 md:bg-transparent"
             data-testid="discovery-chips"
             data-chat-suggested-replies="1"
           >
@@ -1670,8 +1669,7 @@ export function DiscoveryAssistantView({
         ) : null}
 
         <div
-          className="relative z-20 shrink-0"
-          style={{ backgroundColor: 'var(--chat-composer)' }}
+          className="relative z-20 shrink-0 bg-[var(--chat-composer)] md:bg-transparent"
           data-discovery-composer-shell="1"
         >
           <div className="w-full">

@@ -897,15 +897,19 @@ class _ChatComposerBarState extends State<ChatComposerBar> {
   Widget build(BuildContext context) {
     final p = widget.palette;
     final canSend = !widget.busy && widget.controller.text.trim().isNotEmpty;
+    final wide = MediaQuery.sizeOf(context).width >= 768;
+    // Desktop: pill floats on chat bg (WhatsApp Desktop). Mobile: solid composer strip.
+    final stripColor = wide ? p.bg : p.composer;
+    final pillColor = wide ? p.composer : p.input;
     return ColoredBox(
-      color: p.composer,
+      color: stripColor,
       child: SafeArea(
         top: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: kChatMaxWidth),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+              padding: EdgeInsets.fromLTRB(wide ? 14 : 6, wide ? 8 : 4, wide ? 14 : 6, wide ? 10 : 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -940,12 +944,19 @@ class _ChatComposerBarState extends State<ChatComposerBar> {
                       Expanded(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: p.input,
-                            borderRadius: BorderRadius.circular(24),
+                            color: pillColor,
+                            borderRadius: BorderRadius.circular(wide ? 28 : 24),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
+                              if (wide)
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: 'Adjuntar',
+                                  onPressed: null,
+                                  icon: Icon(Icons.attach_file, color: p.textMuted, size: 22),
+                                ),
                               IconButton(
                                 visualDensity: VisualDensity.compact,
                                 tooltip: 'Emojis',
@@ -996,41 +1007,49 @@ class _ChatComposerBarState extends State<ChatComposerBar> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              if (wide && !canSend)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: Icon(Icons.mic, color: p.textMuted, size: 22),
+                                )
+                              else
+                                const SizedBox(width: 8),
                             ],
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Opacity(
-                        opacity: canSend || widget.busy ? 1 : 0.4,
-                        child: Material(
-                          color: p.send,
-                          shape: const CircleBorder(),
-                          elevation: 1,
-                          shadowColor: const Color(0x33000000),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: canSend ? widget.onSend : null,
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Center(
-                                child: widget.busy
-                                    ? SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: p.sendFg,
-                                        ),
-                                      )
-                                    : Icon(Icons.send_rounded, size: 20, color: p.sendFg),
+                      if (canSend || !wide) ...[
+                        const SizedBox(width: 6),
+                        Opacity(
+                          opacity: canSend || widget.busy ? 1 : 0.4,
+                          child: Material(
+                            color: p.send,
+                            shape: const CircleBorder(),
+                            elevation: 1,
+                            shadowColor: const Color(0x33000000),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: canSend ? widget.onSend : null,
+                              child: SizedBox(
+                                width: wide ? 52 : 44,
+                                height: wide ? 52 : 44,
+                                child: Center(
+                                  child: widget.busy
+                                      ? SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: p.sendFg,
+                                          ),
+                                        )
+                                      : Icon(Icons.send_rounded, size: wide ? 22 : 20, color: p.sendFg),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ],
