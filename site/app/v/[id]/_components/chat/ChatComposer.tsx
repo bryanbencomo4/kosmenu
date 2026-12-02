@@ -1438,35 +1438,58 @@ export function ChatComposer({
               )}
               {/* Desktop mic stays mounted inside the pill (idle + hold gesture). */}
               {showMic && isDesktop ? (
-                <button
-                  key="mic-desktop"
-                  ref={micButtonRef}
-                  type="button"
-                  disabled={disabled}
+                <div
                   className={[
-                    'relative z-10 inline-flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] enabled:hover:text-[var(--chat-text)] disabled:opacity-40',
-                    'touch-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]',
+                    'group/mic relative shrink-0',
                     holdRecording || trashing ? 'opacity-0' : '',
                   ].join(' ')}
-                  style={{
-                    transform: holdRecording
-                      ? `translate(${micOffsetX}px, ${micOffsetY}px) scale(1.15)`
-                      : undefined,
-                    color: holdRecording ? 'var(--chat-send)' : undefined,
-                  }}
-                  aria-label={holdRecording ? 'Grabando nota de voz' : 'Grabar nota de voz'}
-                  aria-describedby={`${emojiPanelId}-mic-hint`}
-                  onPointerDown={handleMicPointerDown}
-                  onPointerMove={handleMicPointerMove}
-                  onPointerUp={handleMicPointerEnd}
-                  onPointerCancel={handleMicPointerEnd}
-                  onContextMenu={(e) => e.preventDefault()}
-                  onClick={handleMicClick}
-                  data-chat-voice-start="1"
-                  data-chat-voice-desktop="1"
                 >
-                  <WaMicIcon className="relative h-[22px] w-[22px]" />
-                </button>
+                  <button
+                    key="mic-desktop"
+                    ref={micButtonRef}
+                    type="button"
+                    disabled={disabled}
+                    className={[
+                      'relative z-10 inline-flex h-10 w-10 select-none items-center justify-center rounded-full text-[var(--chat-text-muted)] transition-colors disabled:opacity-40',
+                      'touch-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]',
+                      // WhatsApp Desktop hover: solid teal circle + dark mic glyph.
+                      'hover:bg-[#00A884] hover:text-[#111B21] focus-visible:bg-[#00A884] focus-visible:text-[#111B21]',
+                    ].join(' ')}
+                    style={{
+                      transform: holdRecording
+                        ? `translate(${micOffsetX}px, ${micOffsetY}px) scale(1.15)`
+                        : undefined,
+                      backgroundColor: holdRecording ? '#00A884' : undefined,
+                      color: holdRecording ? '#111B21' : undefined,
+                    }}
+                    aria-label={holdRecording ? 'Grabando nota de voz' : 'Grabar nota de voz'}
+                    aria-describedby={`${emojiPanelId}-mic-hint`}
+                    onPointerDown={handleMicPointerDown}
+                    onPointerMove={handleMicPointerMove}
+                    onPointerUp={handleMicPointerEnd}
+                    onPointerCancel={handleMicPointerEnd}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onClick={handleMicClick}
+                    data-chat-voice-start="1"
+                    data-chat-voice-desktop="1"
+                  >
+                    <WaMicIcon className="relative h-[22px] w-[22px]" />
+                  </button>
+                  {/* Custom WA Desktop tooltip (not native title). */}
+                  {!holdRecording && !trashing ? (
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 z-30 hidden -translate-x-1/2 whitespace-nowrap rounded-[5px] bg-[#E9EDEF] px-2.5 py-1 text-[12.5px] font-normal leading-none text-[#111B21] shadow-sm group-hover/mic:block group-focus-within/mic:block"
+                      data-chat-voice-tooltip="1"
+                    >
+                      Nota de voz
+                      <span
+                        aria-hidden
+                        className="absolute left-1/2 top-full -mt-px -translate-x-1/2 border-[5px] border-transparent border-t-[#E9EDEF]"
+                      />
+                    </span>
+                  ) : null}
+                </div>
               ) : null}
             </div>
 

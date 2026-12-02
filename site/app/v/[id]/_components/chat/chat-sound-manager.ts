@@ -20,7 +20,12 @@ type ChatSoundSampleEvent = Exclude<ChatSoundEvent, 'cartAdd'>;
 const SOUND_URLS: Record<ChatSoundSampleEvent, string> = {
   messageSent: '/sounds/chat/message-sent.mp3',
   messageReceived: '/sounds/chat/message-received.mp3',
-  recordingStart: '/sounds/chat/recording-start.mp3',
+  /**
+   * Distinct PTT arm cue (WAV). The previous recording-start.mp3 was a
+   * byte-identical copy of message-sent.mp3 — that made record-start sound
+   * like "message sent".
+   */
+  recordingStart: '/sounds/chat/recording-start.wav',
   recordingStop: '/sounds/chat/recording-stop.mp3',
   voiceSent: '/sounds/chat/voice-sent.mp3',
   recordingCancel: '/sounds/chat/recording-cancel.mp3',
@@ -33,7 +38,8 @@ const SYNTH_CUES: Record<
 > = {
   messageSent: { freqs: [880, 1175], durationsMs: [45, 55], type: 'sine' },
   messageReceived: { freqs: [660, 880], durationsMs: [55, 70], type: 'triangle' },
-  recordingStart: { freqs: [520], durationsMs: [70], type: 'sine' },
+  /** Soft ascending PTT arm (distinct from send). */
+  recordingStart: { freqs: [620, 780], durationsMs: [42, 55], type: 'sine' },
   recordingStop: { freqs: [420], durationsMs: [55], type: 'square' },
   voiceSent: { freqs: [740, 990, 1180], durationsMs: [40, 45, 60], type: 'sine' },
   recordingCancel: { freqs: [300, 220], durationsMs: [70, 90], type: 'triangle' },
