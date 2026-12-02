@@ -72,6 +72,18 @@ describe('chat UX wiring (source assertions)', () => {
     expect(view).toMatch(/buildContextualQuickReplies/);
   });
 
+  it('business and discovery assistants share ChatSuggestedReplies above the composer', () => {
+    const business = read('app/asistente-negocio/BusinessAssistantView.tsx');
+    const discovery = read('app/asistente/DiscoveryAssistantView.tsx');
+    expect(business.indexOf('<ChatSuggestedReplies')).toBeLessThan(
+      business.indexOf('<ChatComposer'),
+    );
+    expect(discovery).toMatch(/<ChatSuggestedReplies/);
+    expect(discovery.indexOf('<ChatSuggestedReplies')).toBeLessThan(
+      discovery.indexOf('<DiscoveryComposer'),
+    );
+  });
+
   it('thread scroll container keeps a WhatsApp-like scrollbar class', () => {
     expect(chat('ChatMessageList.tsx')).toMatch(/chat-scrollbar/);
   });

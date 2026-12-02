@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:kosmenu_app/services/chat_supervision_service.dart';
 import 'package:kosmenu_app/services/merchant_deep_link.dart';
 import 'package:kosmenu_app/widgets/whatsapp_chat_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+const _kChatThemePref = 'elmenuxfa:chat-theme-v1';
 
 String _chatStatusLabel(String status) {
   switch (status) {
@@ -48,10 +51,42 @@ class _ChatConversationsScreenState extends State<ChatConversationsScreen> {
   RealtimeChannel? _inboxChannel;
   RealtimeChannel? _hintChannel;
   Timer? _recoveryTimer;
+  bool? _darkOverride;
+
+  ChatPalette _palette(BuildContext context) {
+    final dark = _darkOverride ??
+        (MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+    return ChatPalette.of(dark: dark);
+  }
+
+  Future<void> _loadTheme() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getString(_kChatThemePref);
+      if (!mounted) return;
+      if (v == 'dark' || v == 'light') {
+        setState(() => _darkOverride = v == 'dark');
+      }
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  Future<void> _toggleTheme() async {
+    final nextDark = !_palette(context).dark;
+    setState(() => _darkOverride = nextDark);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kChatThemePref, nextDark ? 'dark' : 'light');
+    } catch (_) {
+      /* ignore */
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    unawaited(_loadTheme());
     _future = ChatSupervisionService.listConversations(widget.comercioId);
     _bindInboxRealtime();
     _recoveryTimer = Timer.periodic(const Duration(seconds: 20), (_) {
@@ -169,128 +204,225 @@ class _ChatConversationsScreenState extends State<ChatConversationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = _palette(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Conversaciones'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualizar',
-            onPressed: () => unawaited(_reload()),
-            icon: const Icon(Icons.refresh_rounded),
+      backgroundColor: p.bg,
+      body: Column(
+        children: [
+          ChatHeaderBar(
+            palette: p,
+            title: 'Conversaciones',
+            subtitle: 'Clientes del asistente',
+            onBack: () => Navigator.of(context).maybePop(),
+            onToggleTheme: () => unawaited(_toggleTheme()),
+          ),
+          Expanded(
+            child: ColoredBox(
+              color: p.header,
+              child: FutureBuilder<List<ChatConversationSummary>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Center(
+                      child: CircularProgressIndicator(color: p.send),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    final err = snapshot.error.toString();
+                    final disabled = err.contains('supervision_disabled');
+                    final needsLogin = err.contains('Sesión requerida') ||
+                        err.contains('unauthorized') ||
+                        err.contains('forbidden') ||
+                        Supabase.instance.client.auth.currentSession == null;
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              disabled
+                                  ? 'La supervisión no está activa para este comercio.'
+                                  : needsLogin
+                                      ? 'Inicia sesión para ver y unirte a las conversaciones con tus clientes.'
+                                      : _friendlyInboxError(err),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: p.text, fontSize: 14),
+                            ),
+                            const SizedBox(height: 12),
+                            if (needsLogin && !disabled)
+                              ChatCardButton(
+                                palette: p,
+                                label: 'Iniciar sesión',
+                                onPressed: () {
+                                  MerchantDeepLink.rememberNext(
+                                    '/panel/conversaciones',
+                                  );
+                                  Navigator.of(context).pushNamedAndRemoveUntil(
+                                    '/',
+                                    (_) => false,
+                                  );
+                                },
+                              )
+                            else if (!disabled)
+                              ChatCardButton(
+                                palette: p,
+                                label: 'Reintentar',
+                                onPressed: () => unawaited(_reload()),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  final rows = _prioritizeInbox(
+                    snapshot.data ?? const <ChatConversationSummary>[],
+                  );
+                  if (rows.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'No hay conversaciones todavía.\n'
+                          'Cuando un cliente escriba al asistente aparecerán aquí.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: p.textMuted, fontSize: 14),
+                        ),
+                      ),
+                    );
+                  }
+                  return RefreshIndicator(
+                    color: p.send,
+                    onRefresh: _reload,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, __) =>
+                          Divider(height: 1, color: p.headerBorder),
+                      itemBuilder: (context, index) {
+                        final row = rows[index];
+                        final title =
+                            row.consumerLabel?.trim().isNotEmpty == true
+                                ? row.consumerLabel!.trim()
+                                : 'Cliente anónimo';
+                        final preview =
+                            row.lastMessagePreview?.trim().isNotEmpty == true
+                                ? row.lastMessagePreview!.trim()
+                                : 'Sin mensajes';
+                        return Material(
+                          color: p.header,
+                          child: InkWell(
+                            onTap: () => unawaited(_openConversation(row.id)),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 22,
+                                    backgroundColor: p.input,
+                                    child: Text(
+                                      title.isEmpty
+                                          ? '?'
+                                          : title[0].toUpperCase(),
+                                      style: TextStyle(
+                                        color: p.text,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: p.text,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          preview,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: p.textMuted,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        _chatStatusLabel(row.status),
+                                        style: TextStyle(
+                                          color: p.textMuted,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      if ((row.assignedUserId ?? '')
+                                          .isNotEmpty)
+                                        Text(
+                                          _chatAssigneeLabel(
+                                            row.assignedUserId,
+                                          ),
+                                          style: TextStyle(
+                                            color: p.textMuted,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      if (row.unreadMerchantCount > 0)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 4),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 7,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: p.send,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Text(
+                                              '${row.unreadMerchantCount}',
+                                              style: TextStyle(
+                                                color: p.sendFg,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ],
-      ),
-      body: FutureBuilder<List<ChatConversationSummary>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            final err = snapshot.error.toString();
-            final disabled = err.contains('supervision_disabled');
-            final needsLogin = err.contains('Sesión requerida') ||
-                err.contains('unauthorized') ||
-                err.contains('forbidden') ||
-                Supabase.instance.client.auth.currentSession == null;
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      disabled
-                          ? 'La supervisión no está activa para este comercio.'
-                          : needsLogin
-                              ? 'Inicia sesión para ver y unirte a las conversaciones con tus clientes.'
-                              : _friendlyInboxError(err),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    if (needsLogin && !disabled)
-                      FilledButton(
-                        onPressed: () {
-                          MerchantDeepLink.rememberNext('/panel/conversaciones');
-                          Navigator.of(context)
-                              .pushNamedAndRemoveUntil('/', (_) => false);
-                        },
-                        child: const Text('Iniciar sesión'),
-                      )
-                    else if (!disabled)
-                      FilledButton(
-                        onPressed: () => unawaited(_reload()),
-                        child: const Text('Reintentar'),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          }
-          final rows = _prioritizeInbox(
-            snapshot.data ?? const <ChatConversationSummary>[],
-          );
-          if (rows.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No hay conversaciones todavía.\n'
-                  'Cuando un cliente escriba al asistente aparecerán aquí.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: rows.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final row = rows[index];
-                return ListTile(
-                  title: Text(row.consumerLabel?.trim().isNotEmpty == true
-                      ? row.consumerLabel!.trim()
-                      : 'Cliente anónimo'),
-                  subtitle: Text(
-                    row.lastMessagePreview?.trim().isNotEmpty == true
-                        ? row.lastMessagePreview!.trim()
-                        : 'Sin mensajes',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        _chatStatusLabel(row.status),
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                      if ((row.assignedUserId ?? '').isNotEmpty)
-                        Text(
-                          _chatAssigneeLabel(row.assignedUserId),
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      if (row.unreadMerchantCount > 0)
-                        Text(
-                          '${row.unreadMerchantCount} nuevo(s)',
-                          style: const TextStyle(
-                            color: Color(0xFFC45C26),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
-                        ),
-                    ],
-                  ),
-                  onTap: () => unawaited(_openConversation(row.id)),
-                );
-              },
-            ),
-          );
-        },
       ),
     );
   }
@@ -329,6 +461,7 @@ class _ChatConversationDetailScreenState
   String? _error;
   bool _needsLogin = false;
   bool _busy = false;
+  bool? _darkOverride;
   final _draft = TextEditingController();
   final _scroll = ScrollController();
   RealtimeChannel? _channel;
@@ -336,9 +469,40 @@ class _ChatConversationDetailScreenState
   Timer? _recoveryTimer;
   int _lastSeq = 0;
 
+  ChatPalette _palette(BuildContext context) {
+    final dark = _darkOverride ??
+        (MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+    return ChatPalette.of(dark: dark);
+  }
+
+  Future<void> _loadTheme() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getString(_kChatThemePref);
+      if (!mounted) return;
+      if (v == 'dark' || v == 'light') {
+        setState(() => _darkOverride = v == 'dark');
+      }
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  Future<void> _toggleTheme() async {
+    final nextDark = !_palette(context).dark;
+    setState(() => _darkOverride = nextDark);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kChatThemePref, nextDark ? 'dark' : 'light');
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    unawaited(_loadTheme());
     _draft.addListener(() {
       if (mounted) setState(() {});
     });
@@ -540,9 +704,7 @@ class _ChatConversationDetailScreenState
 
   @override
   Widget build(BuildContext context) {
-    final p = ChatPalette.of(
-      dark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-    );
+    final p = _palette(context);
     final status = _detail?.conversation.status ?? '…';
     // Fail closed: missing flags payload must not unlock takeover controls.
     final humanTakeover = _detail?.flags.humanTakeover ?? false;
@@ -564,41 +726,44 @@ class _ChatConversationDetailScreenState
             title: title,
             subtitle: subtitle,
             onBack: () => Navigator.of(context).maybePop(),
-            onToggleTheme: () {},
+            onToggleTheme: () => unawaited(_toggleTheme()),
           ),
           if (_needsLogin)
             Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: ChatCard(
-                    palette: p,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          '🔐 Entrar para unirte al chat',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                            color: p.text,
+              child: ChatWallpaper(
+                palette: p,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: ChatCard(
+                      palette: p,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            '🔐 Entrar para unirte al chat',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: p.text,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _error ??
-                              'Inicia sesión con la cuenta de tu negocio '
-                              '(correo o Google) para hablar con el cliente.',
-                          style: TextStyle(fontSize: 13, color: p.textMuted),
-                        ),
-                        const SizedBox(height: 12),
-                        ChatCardButton(
-                          palette: p,
-                          label: 'Iniciar sesión',
-                          onPressed: _openLogin,
-                        ),
-                      ],
+                          const SizedBox(height: 6),
+                          Text(
+                            _error ??
+                                'Inicia sesión con la cuenta de tu negocio '
+                                '(correo o Google) para hablar con el cliente.',
+                            style: TextStyle(fontSize: 13, color: p.textMuted),
+                          ),
+                          const SizedBox(height: 12),
+                          ChatCardButton(
+                            palette: p,
+                            label: 'Iniciar sesión',
+                            onPressed: _openLogin,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -621,72 +786,97 @@ class _ChatConversationDetailScreenState
                       ),
                       TextButton(
                         onPressed: _busy ? null : () => unawaited(_act('take')),
-                        child: const Text('Tomar'),
+                        child: Text(
+                          'Tomar',
+                          style: TextStyle(color: p.send),
+                        ),
                       ),
                       TextButton(
                         onPressed:
                             _busy ? null : () => unawaited(_act('return')),
-                        child: const Text('Devolver'),
+                        child: Text(
+                          'Devolver',
+                          style: TextStyle(color: p.send),
+                        ),
                       ),
                       TextButton(
                         onPressed:
                             _busy ? null : () => unawaited(_act('close')),
-                        child: const Text('Cerrar'),
+                        child: Text(
+                          'Cerrar',
+                          style: TextStyle(color: p.textMuted),
+                        ),
                       ),
                     ],
                   ),
                 ),
               )
             else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text(
-                  'Intervención humana desactivada. Puedes ver el historial; '
-                  'el asistente sigue atendiendo.',
-                  style: TextStyle(fontSize: 12, color: p.textMuted),
+              Material(
+                color: p.header,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Text(
+                    'Intervención humana desactivada. Puedes ver el historial; '
+                    'el asistente sigue atendiendo.',
+                    style: TextStyle(fontSize: 12, color: p.textMuted),
+                  ),
                 ),
               ),
             if (_error != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: p.textMuted, fontSize: 12.5),
+              Material(
+                color: p.header,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(color: p.textMuted, fontSize: 12.5),
+                  ),
                 ),
               ),
             Expanded(
-              child: _detail == null
-                  ? Center(
-                      child: CircularProgressIndicator(color: p.send),
-                    )
-                  : ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-                      itemCount: messages.length + (_busy ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        if (_busy && index == messages.length) {
-                          return ChatTypingBubble(palette: p);
-                        }
-                        final m = messages[index];
-                        // Staff = outgoing (right); consumer = incoming (left).
-                        final mine = m.role == 'staff';
-                        final groupedWithPrev = index > 0 &&
-                            messages[index - 1].role == m.role;
-                        final body = m.productProposalLabels.isEmpty
-                            ? m.body
-                            : '${m.body}\n\n_Propuestas: ${m.productProposalLabels.join(' · ')}_';
-                        final labeled = m.role == 'assistant' || m.role == 'system'
-                            ? '*${_roleLabel(m.role)}*\n$body'
-                            : body;
-                        return ChatBubble(
-                          palette: p,
-                          text: labeled,
-                          mine: mine,
-                          time: DateTime.tryParse(m.createdAt) ?? DateTime.now(),
-                          groupedWithPrev: groupedWithPrev,
-                        );
-                      },
-                    ),
+              child: ChatWallpaper(
+                palette: p,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: kChatMaxWidth),
+                    child: _detail == null
+                        ? Center(
+                            child: CircularProgressIndicator(color: p.send),
+                          )
+                        : ListView.builder(
+                            controller: _scroll,
+                            padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
+                            itemCount: messages.length + (_busy ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              if (_busy && index == messages.length) {
+                                return ChatTypingBubble(palette: p);
+                              }
+                              final m = messages[index];
+                              // Staff = outgoing (right); consumer = incoming (left).
+                              final mine = m.role == 'staff';
+                              final groupedWithPrev = index > 0 &&
+                                  messages[index - 1].role == m.role;
+                              final body = m.productProposalLabels.isEmpty
+                                  ? m.body
+                                  : '${m.body}\n\n_Propuestas: ${m.productProposalLabels.join(' · ')}_';
+                              final labeled =
+                                  m.role == 'assistant' || m.role == 'system'
+                                      ? '*${_roleLabel(m.role)}*\n$body'
+                                      : body;
+                              return ChatBubble(
+                                palette: p,
+                                text: labeled,
+                                mine: mine,
+                                time: DateTime.tryParse(m.createdAt) ??
+                                    DateTime.now(),
+                                groupedWithPrev: groupedWithPrev,
+                              );
+                            },
+                          ),
+                  ),
+                ),
+              ),
             ),
             if (humanTakeover)
               ChatComposerBar(

@@ -4,7 +4,13 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import { commerceChatChannelName } from '../../_lib/chat-supervision-realtime';
 import { getBrowserSupabase } from '../../_lib/supabase-browser';
-import { chatThemeVars } from '../../v/[id]/_components/chat/chat-theme';
+import {
+  chatThemeVars,
+  loadStoredChatTheme,
+  resolvePreferredChatTheme,
+  saveChatTheme,
+  type ChatThemeMode,
+} from '../../v/[id]/_components/chat/chat-theme';
 import {
   isInboxListRelevantConversationChange,
   shouldReloadInboxFromBroadcast,
@@ -27,8 +33,6 @@ type ComercioOption = {
   role: string;
   supervision_enabled: boolean;
 };
-
-const THEME_VARS = chatThemeVars('dark');
 
 function statusLabel(status: string) {
   switch (status) {
@@ -98,6 +102,11 @@ function ConversationsInboxInner({
   searchParamsPromise?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { token, email, userId, ready, signOut } = usePanelSession();
+  const [theme, setTheme] = useState<ChatThemeMode>('dark');
+
+  useEffect(() => {
+    setTheme(resolvePreferredChatTheme(loadStoredChatTheme(), true));
+  }, []);
 
   function assigneeLabel(assignedUserId: string | null) {
     if (!assignedUserId) return null;
@@ -336,7 +345,10 @@ function ConversationsInboxInner({
     return (
       <p
         className="p-4 text-sm"
-        style={{ ...THEME_VARS, color: 'var(--chat-text-muted)' }}
+        style={{
+          ...chatThemeVars(theme),
+          color: 'var(--chat-text-muted)',
+        }}
       >
         Comprobando sesión…
       </p>
@@ -344,17 +356,18 @@ function ConversationsInboxInner({
   }
 
   const selected = comercios.find((c) => c.id === comercioId);
+  const themeVars = chatThemeVars(theme);
 
   return (
     <div
       className="mx-auto flex min-h-[100dvh] max-w-lg flex-col overflow-hidden md:min-h-[70vh] md:rounded-xl md:border"
       style={{
-        ...THEME_VARS,
+        ...themeVars,
         backgroundColor: 'var(--chat-sidebar)',
         color: 'var(--chat-text)',
         borderColor: 'var(--chat-header-border)',
       }}
-      data-chat-theme="dark"
+      data-chat-theme={theme}
     >
       <div
         className="flex items-center justify-between gap-3 px-4 py-3"
@@ -375,6 +388,23 @@ function ConversationsInboxInner({
           ) : null}
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+            }}
+            onClick={() => {
+              setTheme((prev) => {
+                const next = prev === 'dark' ? 'light' : 'dark';
+                saveChatTheme(next);
+                return next;
+              });
+            }}
+          >
+            {theme === 'dark' ? 'Claro' : 'Oscuro'}
+          </button>
           <a
             href="https://app.elmenuxfa.com"
             className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"

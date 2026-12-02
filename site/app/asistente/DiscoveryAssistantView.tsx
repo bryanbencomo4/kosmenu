@@ -39,7 +39,6 @@ import {
 } from '../v/[id]/_components/chat/chat-theme';
 import type { ChatSharedLocation } from '../v/[id]/_components/chat/chat-types';
 import { ChatHeader } from '../v/[id]/_components/chat/ChatHeader';
-import { ChatHorizontalScroller } from '../v/[id]/_components/chat/ChatHorizontalScroller';
 import {
   ChatBubbleMetaRow,
   ChatBubbleTail,
@@ -49,6 +48,10 @@ import {
   chatBubbleRadius,
   formatChatClock,
 } from '../v/[id]/_components/chat/chat-bubble-parts';
+import {
+  ChatSuggestedReplies,
+  type ChatSuggestedChip,
+} from '../v/[id]/_components/chat/ChatSuggestedReplies';
 import {
   playChatSound,
   prefetchChatSounds,
@@ -1428,24 +1431,18 @@ export function DiscoveryAssistantView({
     !busy &&
     !recording;
   // Categories live in the portrait carousel; chips stay as utility shortcuts only.
-  const suggestionRows: Array<{ chip: ChipAction; testId: string; label: string }> = [
-    ...QUICK_CHIPS.filter((chip) => chip.kind === 'near' || chip.kind === 'focus').map(
-      (chip) => ({
-        chip,
-        testId: `discovery-chip-${chip.label.toLowerCase().replace(/\s+/g, '-')}`,
-        label: chip.label,
-      }),
-    ),
+  // Same ChatSuggestedReplies shell as /asistente-negocio and ?chatbot=1.
+  const suggestionChipActions: ChipAction[] = [
+    ...QUICK_CHIPS.filter((chip) => chip.kind === 'near' || chip.kind === 'focus'),
     ...(hasWelcomeCategories
       ? []
-      : QUICK_CHIPS.filter((chip) => chip.kind === 'category' || chip.kind === 'query').map(
-          (chip) => ({
-            chip,
-            testId: `discovery-chip-${chip.label.toLowerCase().replace(/\s+/g, '-')}`,
-            label: chip.label,
-          }),
-        )),
+      : QUICK_CHIPS.filter((chip) => chip.kind === 'category' || chip.kind === 'query')),
   ];
+  const suggestionChips: ChatSuggestedChip[] = suggestionChipActions.map((chip) => ({
+    id: `discovery-chip-${chip.label.toLowerCase().replace(/\s+/g, '-')}`,
+    label: chip.label,
+    action: { type: 'text', text: chip.label },
+  }));
 
   if (!mounted) {
     return (
@@ -1827,38 +1824,24 @@ export function DiscoveryAssistantView({
           {showJump ? <ChatJumpToLatest onClick={scrollThreadToEnd} /> : null}
         </div>
 
-        {showSuggestions ? (
-          <div
-            className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-3 pb-2 pt-2 md:bg-transparent md:px-4 md:pb-2.5 md:pt-2.5"
-            data-testid="discovery-chips"
-            data-chat-suggested-replies="1"
-          >
-            <ChatHorizontalScroller
-              ariaLabel="Respuestas sugeridas"
-              snap={false}
-              trackClassName="!gap-2 !px-0 !pb-0 after:!w-3"
-            >
-              {suggestionRows.map((row) => (
-                <button
-                  key={row.testId}
-                  type="button"
-                  disabled={busy}
-                  data-testid={row.testId}
-                  data-chat-suggested-chip={row.testId}
-                  onClick={() => void onChip(row.chip)}
-                  className="shrink-0 whitespace-nowrap rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--chat-text)] shadow-sm transition active:scale-[0.97] active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-send)]"
-                >
-                  {row.label}
-                </button>
-              ))}
-            </ChatHorizontalScroller>
-          </div>
-        ) : null}
-
         <div
           className="relative z-20 shrink-0 bg-[var(--chat-composer)] md:bg-transparent"
           data-discovery-composer-shell="1"
+          data-testid="discovery-chips"
         >
+          <ChatSuggestedReplies
+            chips={suggestionChips}
+            hidden={!showSuggestions}
+            onPick={(chip) => {
+              if (busy) return;
+              const action = suggestionChipActions.find(
+                (c) =>
+                  `discovery-chip-${c.label.toLowerCase().replace(/\s+/g, '-')}` ===
+                  chip.id,
+              );
+              if (action) void onChip(action);
+            }}
+          />
           <div className="w-full">
             <DiscoveryComposer
               value={draft}
