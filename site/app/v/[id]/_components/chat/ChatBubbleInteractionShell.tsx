@@ -132,7 +132,7 @@ export function ChatBubbleInteractionShell({
         data-chat-msg-row="1"
       >
         <div
-          className="flex w-fit max-w-full items-center"
+          className="relative flex w-fit max-w-full items-center"
           data-chat-bubble-cluster="1"
         >
           {replyEnabled ? (

@@ -415,7 +415,7 @@ export function ChatMessageList({
       ) : null}
       <div
         ref={scrollRef}
-        className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2"
+        className="chat-scrollbar relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2"
         // We restore scroll manually when prepending history; native anchoring would double-apply.
         style={{ overflowAnchor: 'none' }}
         role="log"
@@ -431,7 +431,7 @@ export function ChatMessageList({
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
       >
-        <div ref={contentRef} className="flex w-full flex-col pb-1 md:px-6">
+        <div ref={contentRef} className="flex w-full flex-col px-3 pb-1 md:px-4">
           {visible.map((message, index) => {
             const globalIndex = offset + index;
             const prev = messages[globalIndex - 1];

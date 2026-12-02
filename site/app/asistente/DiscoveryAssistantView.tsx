@@ -1526,7 +1526,7 @@ export function DiscoveryAssistantView({
           <div
             ref={scrollRef}
             id="discovery-thread"
-            className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2"
+            className="chat-scrollbar relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2"
             role="log"
             aria-live="polite"
             aria-relevant="additions"
@@ -1538,7 +1538,7 @@ export function DiscoveryAssistantView({
               setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 160);
             }}
           >
-            <div className="flex w-full flex-col pb-1 md:px-6">
+            <div className="flex w-full flex-col px-3 pb-1 md:px-4">
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
                 const isUser = m.role === 'user';
@@ -1568,7 +1568,7 @@ export function DiscoveryAssistantView({
                   <div key={m.id} className="flex w-full flex-col">
                     {dayChanged ? <ChatDayChip label={chatDayLabel(at)} /> : null}
                   <div
-                    className={`flex w-full flex-col px-3 ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
+                    className={`flex w-full flex-col ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
                     data-chat-role={m.role}
                   >
                     {hasBubble ? (
@@ -1810,7 +1810,7 @@ export function DiscoveryAssistantView({
 
               {busy ? (
                 <div
-                  className="mt-1.5 flex justify-start px-3"
+                  className="mt-1.5 flex justify-start"
                   aria-label="El asistente está escribiendo"
                   data-testid="discovery-typing"
                   data-chat-typing="1"
@@ -1829,27 +1829,29 @@ export function DiscoveryAssistantView({
 
         {showSuggestions ? (
           <div
-            className="relative z-20 shrink-0 bg-[var(--chat-composer)] pt-1 md:bg-transparent"
+            className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pb-2 pt-2 md:bg-transparent md:px-3 md:pb-2.5 md:pt-2.5"
             data-testid="discovery-chips"
             data-chat-suggested-replies="1"
           >
-            <div className="w-full">
-              <ChatHorizontalScroller ariaLabel="Respuestas sugeridas" snap={false}>
-                {suggestionRows.map((row) => (
-                  <button
-                    key={row.testId}
-                    type="button"
-                    disabled={busy}
-                    data-testid={row.testId}
-                    data-chat-suggested-chip={row.testId}
-                    onClick={() => void onChip(row.chip)}
-                    className="shrink-0 whitespace-nowrap rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--chat-text)] shadow-sm transition active:scale-[0.97] active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-send)]"
-                  >
-                    {row.label}
-                  </button>
-                ))}
-              </ChatHorizontalScroller>
-            </div>
+            <ChatHorizontalScroller
+              ariaLabel="Respuestas sugeridas"
+              snap={false}
+              trackClassName="!px-1 gap-2 md:!px-1"
+            >
+              {suggestionRows.map((row) => (
+                <button
+                  key={row.testId}
+                  type="button"
+                  disabled={busy}
+                  data-testid={row.testId}
+                  data-chat-suggested-chip={row.testId}
+                  onClick={() => void onChip(row.chip)}
+                  className="shrink-0 whitespace-nowrap rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--chat-text)] shadow-sm transition active:scale-[0.97] active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-send)]"
+                >
+                  {row.label}
+                </button>
+              ))}
+            </ChatHorizontalScroller>
           </div>
         ) : null}
 

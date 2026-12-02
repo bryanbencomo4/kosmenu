@@ -161,25 +161,26 @@ export function ChatSuggestedReplies({
   if (hidden || chips.length === 0) return null;
   return (
     <div
-      className="relative z-20 shrink-0 pt-1"
-      style={{ backgroundColor: 'var(--chat-composer)' }}
+      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pb-2 pt-2 md:bg-transparent md:px-3 md:pb-2.5 md:pt-2.5"
       data-chat-suggested-replies="1"
     >
-      <div className="w-full">
-        <ChatHorizontalScroller ariaLabel="Respuestas sugeridas" snap={false}>
-          {chips.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              data-chat-suggested-chip={chip.id}
-              onClick={() => onPick(chip)}
-              className="shrink-0 cursor-inherit whitespace-nowrap rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--chat-text)] shadow-sm transition active:scale-[0.97] active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-send)]"
-            >
-              {chip.label}
-            </button>
-          ))}
-        </ChatHorizontalScroller>
-      </div>
+      <ChatHorizontalScroller
+        ariaLabel="Respuestas sugeridas"
+        snap={false}
+        trackClassName="!px-1 gap-2 md:!px-1"
+      >
+        {chips.map((chip) => (
+          <button
+            key={chip.id}
+            type="button"
+            data-chat-suggested-chip={chip.id}
+            onClick={() => onPick(chip)}
+            className="shrink-0 cursor-inherit whitespace-nowrap rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--chat-text)] shadow-sm transition active:scale-[0.97] active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-send)]"
+          >
+            {chip.label}
+          </button>
+        ))}
+      </ChatHorizontalScroller>
     </div>
   );
 }

@@ -1525,12 +1525,13 @@ export function BusinessAssistantView(props: {
               stickRef.current = near;
               setShowJump(!near);
             }}
-            className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2 [touch-action:pan-y]"
+            className="chat-scrollbar relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2 [touch-action:pan-y]"
             role="log"
             aria-live="polite"
             data-testid="business-thread"
+            data-chat-scroll="1"
           >
-            <div ref={contentRef} className="flex w-full flex-col pb-1 md:px-6">
+            <div ref={contentRef} className="flex w-full flex-col px-3 pb-1 md:px-4">
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
                 const isUser = m.role === 'user';
@@ -1548,7 +1549,7 @@ export function BusinessAssistantView(props: {
                   <div key={m.id} className="flex w-full flex-col">
                     {dayChanged ? <ChatDayChip label={chatDayLabel(m.createdAt)} /> : null}
                   <div
-                    className={`flex w-full flex-col px-3 ${
+                    className={`flex w-full flex-col ${
                       groupedWithPrev ? 'mt-0.5' : 'mt-1.5'
                     }`}
                   >
@@ -1817,7 +1818,7 @@ export function BusinessAssistantView(props: {
               })}
 
               {busy || mediaBusy ? (
-                <div className="mt-1.5 flex justify-start px-3" data-chat-typing="1">
+                <div className="mt-1.5 flex justify-start" data-chat-typing="1">
                   <ChatTypingBubble
                     groupedWithPrev={messages[messages.length - 1]?.role === 'assistant'}
                   />
