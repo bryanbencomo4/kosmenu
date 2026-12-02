@@ -11,6 +11,7 @@ import {
   Play,
   Reply,
   Search,
+  Smile,
   Sun,
   X,
 } from 'lucide-react';
@@ -29,6 +30,8 @@ import {
   type ChatFilePayload,
   type ChatVoicePayload,
 } from '../../v/[id]/_components/chat/ChatComposer';
+import { ChatReactionPicker } from '../../v/[id]/_components/chat/ChatReactionPicker';
+import { ChatVoiceNote } from '../../v/[id]/_components/chat/ChatVoiceNote';
 import { formatChatText } from '../../v/[id]/_components/chat/chat-format';
 import {
   REPLY_LONG_PRESS_MS,
@@ -109,7 +112,6 @@ const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'closed', label: 'Cerradas' },
 ];
 
-const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 /** Same doodle asset + treatment as restaurant / discovery chatbot. */
 const CHAT_DOODLE_URL = '/chat/doodle-pattern.png';
 const INBOX_THEME_KEY = 'elmenuxfa:wa-inbox-theme-v1';
@@ -1170,45 +1172,44 @@ function MessageBubble({
         </span>
       ) : null}
 
-      <button
-        type="button"
-        aria-label="Responder"
+      <div
         className={[
-          'pointer-events-none absolute top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100',
+          'pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100',
           mine ? 'right-full mr-1' : 'left-full ml-1',
         ].join(' ')}
         style={{ color: 'var(--chat-text-muted)' }}
-        onClick={onReply}
+        data-chat-hover-actions="1"
       >
-        <Reply className="h-4 w-4" />
-      </button>
+        <button
+          type="button"
+          aria-label="Reaccionar"
+          className="grid h-8 w-8 place-items-center rounded-full hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)]"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleReaction();
+          }}
+          data-chat-react-button="1"
+        >
+          <Smile className="h-4 w-4" strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          aria-label="Responder"
+          className="grid h-8 w-8 place-items-center rounded-full hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)]"
+          onClick={onReply}
+          data-chat-reply-button="1"
+        >
+          <Reply className="h-4 w-4" />
+        </button>
+      </div>
 
       <div className="relative max-w-[85%] sm:max-w-[65%]">
         {reactionOpen ? (
-          <div
-            className={[
-              'absolute z-20 -top-11 flex items-center gap-0.5 rounded-full border px-1.5 py-1 shadow-lg',
-              mine ? 'right-0' : 'left-0',
-            ].join(' ')}
-            style={{
-              backgroundColor: 'var(--chat-card)',
-              borderColor: 'var(--chat-card-border)',
-            }}
-            role="dialog"
-            aria-label="Reaccionar"
-          >
-            {QUICK_REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                className="grid h-9 w-9 place-items-center rounded-full text-[20px]"
-                onClick={() => onReact(emoji)}
-                aria-label={`Reaccionar con ${emoji}`}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
+          <ChatReactionPicker
+            align={mine ? 'end' : 'start'}
+            onPick={(emoji) => onReact(emoji)}
+            onClose={onToggleReaction}
+          />
         ) : null}
 
         <div
@@ -1255,7 +1256,13 @@ function MessageBubble({
           ) : null}
 
           {m.mediaKind === 'audio' && m.mediaUrl ? (
-            <audio controls src={m.mediaUrl} className="mb-1 max-w-full" preload="metadata" />
+            <div className="mb-1">
+              <ChatVoiceNote
+                src={m.mediaUrl}
+                incoming={!mine}
+                avatarLetter={mine ? 'T' : 'C'}
+              />
+            </div>
           ) : null}
 
           {m.mediaKind === 'file' ? (
@@ -1295,7 +1302,21 @@ function MessageBubble({
           ) : null}
 
           {m.text ? (
-            <div className="whitespace-pre-wrap break-words leading-[1.35]">
+            <div
+              className={[
+                'whitespace-pre-wrap break-words leading-[1.35]',
+                m.mediaKind === 'audio'
+                  ? 'text-[12.5px] italic'
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={
+                m.mediaKind === 'audio'
+                  ? { color: 'var(--chat-text-muted)' }
+                  : undefined
+              }
+            >
               {formatChatText(m.text)}
             </div>
           ) : null}

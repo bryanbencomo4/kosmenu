@@ -36,8 +36,17 @@ import {
   ChatComposer,
   type ChatVoicePayload,
 } from '../v/[id]/_components/chat/ChatComposer';
+import {
+  ChatBubbleInteractionShell,
+  toggleChatReaction,
+} from '../v/[id]/_components/chat/ChatBubbleInteractionShell';
 import { ChatVoiceNote } from '../v/[id]/_components/chat/ChatVoiceNote';
 import { ChatHeader } from '../v/[id]/_components/chat/ChatHeader';
+import { buildReplyContextLine } from '../v/[id]/_components/chat/chat-gestures';
+import type {
+  ChatReaction,
+  ChatReplyRef,
+} from '../v/[id]/_components/chat/chat-types';
 import {
   ChatBubbleMetaRow,
   ChatBubbleTail,
@@ -125,6 +134,8 @@ type Msg = {
   voiceUrl?: string | null;
   voiceDurationMs?: number;
   imageUrl?: string | null;
+  replyTo?: ChatReplyRef | null;
+  reactions?: ChatReaction[];
 };
 
 type MediaAnalysis = {
@@ -289,6 +300,9 @@ export function BusinessAssistantView(props: {
   const [theme, setTheme] = useState<ChatThemeMode>('light');
   const [soundsEnabled, setSoundsEnabled] = useState(true);
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
+  const replyToRef = useRef<ChatReplyRef | null>(null);
+  replyToRef.current = replyTo;
   const [code, setCode] = useState<string | null>(props.initialHandoffCode);
   const initialThreadIdRef = useRef<string | null>(
     normalizeThreadId(props.initialThreadId) ?? null,
@@ -971,6 +985,8 @@ export function BusinessAssistantView(props: {
       }
 
       unlockAudio();
+      const quoted = replyToRef.current;
+      setReplyTo(null);
       const userMsg: Msg = {
         id: newId('u'),
         role: 'user',
@@ -979,6 +995,7 @@ export function BusinessAssistantView(props: {
         voiceUrl: opts?.voice?.url ?? null,
         voiceDurationMs: opts?.voice?.durationMs,
         imageUrl: opts?.imageUrl || opts?.previewImageUrl || null,
+        ...(quoted ? { replyTo: quoted } : {}),
       };
       const nextMsgs = [...messages, userMsg];
       setMessages(nextMsgs);
@@ -986,13 +1003,21 @@ export function BusinessAssistantView(props: {
       setBusy(true);
       await consumeOnce();
       try {
+        const apiMessages = nextMsgs
+          .filter((m) => m.text.trim())
+          .slice(-30)
+          .map((m, idx, arr) => {
+            const isLast = idx === arr.length - 1;
+            const body =
+              isLast && quoted
+                ? `${buildReplyContextLine(quoted, messages)}\n${m.text}`.slice(0, 1900)
+                : m.text.slice(0, 1900);
+            return { role: m.role, text: body };
+          });
         const { json } = await apiPost({
           // Only the latest turns travel to the server (it keeps at most 40): a long saved thread
           // must never make the request fail.
-          messages: nextMsgs
-            .filter((m) => m.text.trim())
-            .slice(-30)
-            .map((m) => ({ role: m.role, text: m.text.slice(0, 1900) })),
+          messages: apiMessages,
           handoffCode: code || undefined,
           handoffAction: 'peek',
           comercioId: selectedComercioIdRef.current || undefined,
@@ -1434,17 +1459,67 @@ export function BusinessAssistantView(props: {
                       isUser ? 'items-end' : 'items-start'
                     } ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
                   >
-                    <div
+                    <ChatBubbleInteractionShell
+                      isUser={isUser}
                       className={[
-                        'relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
+                        'max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
                         radius,
                         isUser
                           ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
                           : 'bg-[var(--chat-bubble-in)] text-[var(--chat-text)]',
                       ].join(' ')}
-                      data-chat-bubble="1"
+                      onReply={() =>
+                        setReplyTo({
+                          messageId: m.id,
+                          role: m.role,
+                          preview: m.voiceUrl
+                            ? 'Nota de voz'
+                            : m.imageUrl
+                              ? 'Foto'
+                              : (m.text || 'Mensaje').slice(0, 120),
+                          kind: m.voiceUrl
+                            ? 'audio'
+                            : m.imageUrl
+                              ? 'image'
+                              : 'text',
+                          ...(m.imageUrl ? { thumbUrl: m.imageUrl } : {}),
+                          authorLabel: isUser ? 'Tú' : 'Asistente',
+                        })
+                      }
+                      onReact={(emoji) =>
+                        setMessages((prev) =>
+                          prev.map((row) =>
+                            row.id === m.id
+                              ? {
+                                  ...row,
+                                  reactions: toggleChatReaction(
+                                    row.reactions,
+                                    emoji,
+                                    'consumer',
+                                  ),
+                                }
+                              : row,
+                          ),
+                        )
+                      }
+                      reactions={m.reactions}
                     >
                       {groupedWithPrev ? null : <ChatBubbleTail isUser={isUser} />}
+                      {m.replyTo ? (
+                        <div
+                          className="mb-1 flex max-w-full items-stretch gap-2 overflow-hidden rounded-md border-l-[3px] border-[var(--chat-send)] bg-[color-mix(in_srgb,var(--chat-text)_7%,transparent)] py-1 pl-2 pr-1"
+                          data-chat-reply-quote="1"
+                        >
+                          <div className="min-w-0 flex-1 py-0.5">
+                            <p className="text-[11.5px] font-semibold leading-tight text-[var(--chat-send)]">
+                              {m.replyTo.authorLabel || 'Mensaje'}
+                            </p>
+                            <p className="mt-0.5 truncate text-[12.5px] text-[var(--chat-text-muted)]">
+                              {m.replyTo.preview}
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
                       {m.voiceUrl ? (
                         <div className="mb-1">
                           <ChatVoiceNote
@@ -1478,7 +1553,7 @@ export function BusinessAssistantView(props: {
                       ) : (
                         <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
                       )}
-                    </div>
+                    </ChatBubbleInteractionShell>
 
                     {m.menuView && m.menuView.categories.length > 0 ? (
                       <BusinessMenuView
@@ -1670,6 +1745,8 @@ export function BusinessAssistantView(props: {
               if (payload.kind !== 'image') return;
               void onSendImage(payload.file, payload.url);
             }}
+            replyTo={replyTo}
+            onClearReply={() => setReplyTo(null)}
             placeholder="Mensaje"
             inputTestId="business-composer-input"
             sendTestId="business-composer-send"

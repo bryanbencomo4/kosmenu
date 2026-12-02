@@ -5,7 +5,10 @@ import {
   type ChatFilePayload,
   type ChatVoicePayload,
 } from '../v/[id]/_components/chat/ChatComposer';
-import type { ChatSharedLocation } from '../v/[id]/_components/chat/chat-types';
+import type {
+  ChatReplyRef,
+  ChatSharedLocation,
+} from '../v/[id]/_components/chat/chat-types';
 
 type DiscoveryComposerProps = {
   value: string;
@@ -17,6 +20,8 @@ type DiscoveryComposerProps = {
   onShareLocation?: (location: ChatSharedLocation) => void;
   onComposerFocus?: () => void;
   onRecordingChange?: (recording: boolean) => void;
+  replyTo?: ChatReplyRef | null;
+  onClearReply?: () => void;
   placeholder?: string;
   inputTestId?: string;
   sendTestId?: string;
@@ -33,6 +38,8 @@ export function DiscoveryComposer({
   onShareLocation,
   onComposerFocus,
   onRecordingChange,
+  replyTo = null,
+  onClearReply,
   placeholder = 'Mensaje',
   inputTestId = 'discovery-composer-input',
   sendTestId = 'discovery-composer-send',
@@ -49,6 +56,8 @@ export function DiscoveryComposer({
         onShareLocation={onShareLocation}
         onComposerFocus={onComposerFocus}
         onRecordingChange={onRecordingChange}
+        replyTo={replyTo}
+        onClearReply={onClearReply}
         placeholder={placeholder}
         inputTestId={inputTestId}
         sendTestId={sendTestId}

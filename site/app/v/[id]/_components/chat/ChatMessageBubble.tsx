@@ -1,15 +1,9 @@
 'use client';
 
-import { FileText, MapPin, Mic, Reply } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
+import { FileText, MapPin, Mic } from 'lucide-react';
+import { useState } from 'react';
 
+import { ChatBubbleInteractionShell } from './ChatBubbleInteractionShell';
 import { ChatCartActionCard } from './ChatCartActionCard';
 import { ChatCategoryCarousel } from './ChatCategoryCarousel';
 import { ChatCloseSaleCard } from './ChatCloseSaleCard';
@@ -28,172 +22,7 @@ import {
 } from './chat-bubble-parts';
 import { formatChatText } from './chat-format';
 import { staticMapPreviewUrl } from './chat-location';
-import {
-  REPLY_LONG_PRESS_MS,
-  REPLY_SWIPE_SLOP_PX,
-  REPLY_SWIPE_THRESHOLD_PX,
-  classifyReplySwipe,
-  isReplyGestureBlockedTarget,
-  isReplySwipeArmed,
-  replySwipeOffset,
-} from './chat-gestures';
 import type { ChatCartActionData, ChatMessage } from './chat-types';
-
-type ReplyGestureState = {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  phase: 'pending' | 'swipe' | 'dead';
-  dx: number;
-};
-
-/**
- * Swipe-right (and touch long-press) to reply on a bubble.
- * - `touch-action: pan-y` (set by the caller) keeps vertical chat scroll native;
- *   if the browser starts scrolling it sends pointercancel and we bail out.
- * - Pointer capture is taken ONLY once the gesture is a confirmed horizontal swipe.
- * - Gestures starting on controls / `[data-chat-h-scroll]` are ignored.
- * Handlers are React props, so nothing leaks past unmount; the long-press timer is
- * cleared in an effect cleanup.
- */
-function useReplyGesture(
-  enabled: boolean,
-  onSwipeReply: () => void,
-  onLongPress?: () => void,
-) {
-  const [offset, setOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const stateRef = useRef<ReplyGestureState | null>(null);
-  const longPressRef = useRef<number | null>(null);
-  const longPressFiredRef = useRef(false);
-  const swipeRef = useRef(onSwipeReply);
-  swipeRef.current = onSwipeReply;
-  const longPressCbRef = useRef(onLongPress);
-  longPressCbRef.current = onLongPress;
-
-  const clearLongPress = useCallback(() => {
-    if (longPressRef.current !== null) {
-      window.clearTimeout(longPressRef.current);
-      longPressRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => clearLongPress, [clearLongPress]);
-
-  const reset = useCallback(() => {
-    clearLongPress();
-    stateRef.current = null;
-    setDragging(false);
-    setOffset(0);
-  }, [clearLongPress]);
-
-  const onPointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
-      if (!enabled) return;
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      if (isReplyGestureBlockedTarget(event.target as Element | null)) return;
-      longPressFiredRef.current = false;
-      stateRef.current = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        phase: 'pending',
-        dx: 0,
-      };
-      clearLongPress();
-      // Long-press is touch/pen only (a mouse "hold" is just text selection).
-      if (event.pointerType !== 'mouse') {
-        longPressRef.current = window.setTimeout(() => {
-          longPressRef.current = null;
-          const st = stateRef.current;
-          if (!st || st.phase !== 'pending') return;
-          longPressFiredRef.current = true;
-          st.phase = 'dead';
-          try {
-            window.getSelection()?.removeAllRanges();
-          } catch {
-            /* ignore */
-          }
-          try {
-            navigator.vibrate?.(8);
-          } catch {
-            /* ignore */
-          }
-          // Long-press opens reactions when available; otherwise reply (desktop fallback).
-          (longPressCbRef.current || swipeRef.current)();
-        }, REPLY_LONG_PRESS_MS);
-      }
-    },
-    [enabled, clearLongPress],
-  );
-
-  const onPointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
-      const st = stateRef.current;
-      if (!st || st.pointerId !== event.pointerId || st.phase === 'dead') return;
-      const dx = event.clientX - st.startX;
-      const dy = event.clientY - st.startY;
-      if (st.phase === 'pending') {
-        const verdict = classifyReplySwipe(dx, dy);
-        if (verdict === 'pending') return;
-        // Any real movement cancels the long-press (it's a scroll or swipe).
-        if (Math.abs(dx) > REPLY_SWIPE_SLOP_PX || Math.abs(dy) > REPLY_SWIPE_SLOP_PX) {
-          clearLongPress();
-        }
-        if (verdict === 'ignore') {
-          st.phase = 'dead';
-          return;
-        }
-        st.phase = 'swipe';
-        setDragging(true);
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          /* ignore */
-        }
-      }
-      st.dx = dx;
-      setOffset(replySwipeOffset(dx));
-    },
-    [clearLongPress],
-  );
-
-  const end = useCallback(
-    (event: ReactPointerEvent<HTMLElement>, cancelled: boolean) => {
-      const st = stateRef.current;
-      if (!st || st.pointerId !== event.pointerId) return;
-      const fire = !cancelled && st.phase === 'swipe' && isReplySwipeArmed(st.dx);
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        /* ignore */
-      }
-      reset();
-      if (fire) swipeRef.current();
-    },
-    [reset],
-  );
-
-  const onPointerUp = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => end(event, false),
-    [end],
-  );
-  const onPointerCancel = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => end(event, true),
-    [end],
-  );
-  const onContextMenu = useCallback((event: ReactMouseEvent<HTMLElement>) => {
-    // Suppress the native touch callout right after our long-press fired.
-    if (longPressFiredRef.current) event.preventDefault();
-  }, []);
-
-  return {
-    offset,
-    dragging,
-    armed: dragging && offset >= REPLY_SWIPE_THRESHOLD_PX,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onContextMenu },
-  };
-}
 
 function replyAuthorLabel(
   reply: NonNullable<ChatMessage['replyTo']>,
@@ -204,8 +33,6 @@ function replyAuthorLabel(
   if (reply.role === 'system') return 'Sistema';
   return 'Asistente';
 }
-
-const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 
 type ChatMessageBubbleProps = {
   message: ChatMessage;
@@ -381,18 +208,9 @@ export function ChatMessageBubble({
   const timeLabel = formatChatClock(message.createdAt);
   const replyEnabled = Boolean(onReply) && !isSystem;
   const reactEnabled = Boolean(onReact) && !isSystem;
-  const [reactionOpen, setReactionOpen] = useState(false);
   const paymentMethods = message.paymentMethods || [];
   const hoursSchedule = message.hoursSchedule || null;
   const contactCard = message.contactCard || null;
-  // Hooks must run before the system-message early return below.
-  const replyGesture = useReplyGesture(
-    replyEnabled || reactEnabled,
-    () => onReply?.(message),
-    reactEnabled
-      ? () => setReactionOpen(true)
-      : undefined,
-  );
 
   if (isSystem) {
     const cards = message.productCards || [];
@@ -453,99 +271,20 @@ export function ChatMessageBubble({
       data-chat-role={message.role}
     >
       {hasText || hasVoice || hasLocation || mediaAttachments.length > 0 ? (
-        <div
+        <ChatBubbleInteractionShell
+          isUser={isUser}
           className={[
-            'group relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
+            'max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
             radius,
             isUser
               ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
               : 'bg-[var(--chat-bubble-in)] text-[var(--chat-text)]',
-            replyEnabled ? 'touch-pan-y' : '',
-            replyGesture.dragging ? 'select-none' : '',
-            replyGesture.dragging ? '' : 'transition-transform duration-150 ease-out',
           ].join(' ')}
-          style={
-            replyGesture.offset > 0
-              ? { transform: `translateX(${replyGesture.offset}px)` }
-              : undefined
-          }
-          data-chat-bubble="1"
-          data-chat-reply-armed={replyGesture.armed ? '1' : undefined}
-          {...(replyEnabled ? replyGesture.handlers : {})}
+          onReply={replyEnabled ? () => onReply?.(message) : undefined}
+          onReact={reactEnabled ? (emoji) => onReact?.(message, emoji) : undefined}
+          reactions={message.reactions}
         >
           {groupedWithPrev ? null : <ChatBubbleTail isUser={isUser} />}
-          {replyEnabled ? (
-            <>
-              {/* Swipe affordance, revealed to the left of the bubble while dragging. */}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute right-full top-1/2 mr-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)]"
-                style={{
-                  opacity: Math.min(1, replyGesture.offset / REPLY_SWIPE_THRESHOLD_PX),
-                  transform: `translateY(-50%) scale(${replyGesture.armed ? 1.15 : 0.7 + 0.3 * Math.min(1, replyGesture.offset / REPLY_SWIPE_THRESHOLD_PX)})`,
-                  backgroundColor: replyGesture.armed
-                    ? 'color-mix(in srgb, var(--chat-send) 22%, transparent)'
-                    : 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
-                  color: replyGesture.armed ? 'var(--chat-send)' : undefined,
-                }}
-                data-chat-reply-icon="1"
-              >
-                <Reply className="h-4 w-4" strokeWidth={2.1} />
-              </span>
-              {/* Non-gesture path: keyboard / screen reader / desktop hover. */}
-              <button
-                type="button"
-                aria-label="Responder a este mensaje"
-                className={[
-                  // Invisible + click-through until hover/focus so it never eats stray touches.
-                  'pointer-events-none absolute top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)] opacity-0 transition-opacity hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--chat-send)] group-hover:pointer-events-auto group-hover:opacity-100',
-                  isUser ? 'right-full' : 'left-full',
-                ].join(' ')}
-                onClick={() => onReply?.(message)}
-                data-chat-reply-button="1"
-              >
-                <Reply className="h-4 w-4" strokeWidth={2.1} aria-hidden />
-              </button>
-            </>
-          ) : null}
-          {reactionOpen ? (
-            <div
-              className={[
-                'absolute z-20 -top-11 flex items-center gap-0.5 rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-1.5 py-1 shadow-lg',
-                isUser ? 'right-0' : 'left-0',
-              ].join(' ')}
-              data-chat-reaction-picker="1"
-              role="dialog"
-              aria-label="Reaccionar"
-            >
-              {QUICK_REACTIONS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  className="grid h-9 w-9 place-items-center rounded-full text-[20px] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] active:scale-95"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setReactionOpen(false);
-                    onReact?.(message, emoji);
-                  }}
-                  aria-label={`Reaccionar con ${emoji}`}
-                >
-                  {emoji}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="ml-0.5 grid h-8 w-8 place-items-center rounded-full text-[12px] text-[var(--chat-text-muted)]"
-                aria-label="Cerrar reacciones"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setReactionOpen(false);
-                }}
-              >
-                ✕
-              </button>
-            </div>
-          ) : null}
           {!isUser && message.senderLabel ? (
             <p
               className="mb-0.5 text-[12.5px] font-semibold leading-tight"
@@ -656,35 +395,21 @@ export function ChatMessageBubble({
             <ChatLocationCard location={message.location} />
           ) : null}
           {hasText ? (
-            <ChatBubbleTextWithMeta time={timeLabel} ticks={ticks}>
+            <ChatBubbleTextWithMeta
+              time={timeLabel}
+              ticks={ticks}
+              className={
+                hasVoice
+                  ? 'text-[12.5px] italic text-[var(--chat-text-muted)]'
+                  : undefined
+              }
+            >
               {formatChatText(message.text)}
             </ChatBubbleTextWithMeta>
           ) : (
             <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
           )}
-        </div>
-      ) : null}
-
-      {message.reactions && message.reactions.length > 0 ? (
-        <div
-          className={[
-            '-mt-1.5 flex flex-wrap gap-1 px-1',
-            isUser ? 'justify-end' : 'justify-start',
-          ].join(' ')}
-          data-chat-reactions="1"
-        >
-          {message.reactions.map((r) => (
-            <button
-              key={`${r.party}-${r.emoji}`}
-              type="button"
-              className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] px-1.5 text-[13px] shadow-sm"
-              aria-label={`Reacción ${r.emoji}`}
-              onClick={() => onReact?.(message, r.emoji)}
-            >
-              {r.emoji}
-            </button>
-          ))}
-        </div>
+        </ChatBubbleInteractionShell>
       ) : null}
 
       {message.sticker ? (

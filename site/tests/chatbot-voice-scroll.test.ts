@@ -16,11 +16,44 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
     expect(voice).toMatch(/data-chat-voice-speed/);
     expect(voice).toMatch(/playbackRate/);
     expect(voice).toMatch(/1\.5/);
+    expect(voice).toMatch(/1x/);
+    expect(voice).toMatch(/rounded-full px-2\.5/);
     expect(voice).not.toMatch(/controls/);
 
     const bubble = read('app/v/[id]/_components/chat/ChatMessageBubble.tsx');
     expect(bubble).toMatch(/ChatVoiceNote/);
+    expect(bubble).toMatch(/ChatBubbleInteractionShell/);
     expect(bubble).not.toMatch(/<audio[\s\S]*controls/);
+
+    const shell = read('app/v/[id]/_components/chat/ChatBubbleInteractionShell.tsx');
+    expect(shell).toMatch(/data-chat-react-button/);
+    expect(shell).toMatch(/Smile/);
+    expect(shell).toMatch(/ChatReactionPicker/);
+
+    const picker = read('app/v/[id]/_components/chat/ChatReactionPicker.tsx');
+    expect(picker).toMatch(/data-chat-reaction-more/);
+    expect(picker).toMatch(/👍/);
+    expect(picker).toMatch(/🙏/);
+
+    for (const view of [
+      'app/asistente/DiscoveryAssistantView.tsx',
+      'app/asistente-negocio/BusinessAssistantView.tsx',
+      'app/admin/wa-control/WaControlClient.tsx',
+    ]) {
+      const src = read(view);
+      expect(src).toMatch(/ChatVoiceNote/);
+      expect(src).not.toMatch(/<audio[\s\S]*controls/);
+    }
+
+    expect(read('app/asistente/DiscoveryAssistantView.tsx')).toMatch(
+      /ChatBubbleInteractionShell/,
+    );
+    expect(read('app/asistente-negocio/BusinessAssistantView.tsx')).toMatch(
+      /ChatBubbleInteractionShell/,
+    );
+    expect(read('app/admin/wa-control/WaControlClient.tsx')).toMatch(
+      /ChatReactionPicker/,
+    );
   });
 
   it('shows a floating jump-to-latest control when scrolled up', () => {

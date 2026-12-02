@@ -34,8 +34,9 @@ function formatDuration(ms: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+/** WhatsApp Desktop uses a plain "x", not the multiplication sign. */
 function formatSpeed(speed: PlaybackSpeed) {
-  return speed === 1 ? '1×' : speed === 1.5 ? '1.5×' : '2×';
+  return speed === 1 ? '1x' : speed === 1.5 ? '1.5x' : '2x';
 }
 
 /** Deterministic fake waveform heights (0.18–1) from a seed. */
@@ -46,7 +47,6 @@ function waveformBars(seed: string, count: number): number[] {
   for (let i = 0; i < count; i++) {
     h = (h * 1664525 + 1013904223) >>> 0;
     const n = (h % 1000) / 1000;
-    // Slight envelope so ends are shorter like WhatsApp waveforms.
     const edge = Math.min(1, Math.min(i, count - 1 - i) / 4);
     out.push((0.18 + n * 0.82) * (0.55 + 0.45 * edge));
   }
@@ -80,13 +80,17 @@ export function ChatVoiceNote({
   void _avatarLetter;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const waveRef = useRef<HTMLDivElement | null>(null);
+  const speedRef = useRef<PlaybackSpeed>(1);
   const [playing, setPlaying] = useState(false);
   const [currentMs, setCurrentMs] = useState(0);
   const [knownDurationMs, setKnownDurationMs] = useState(durationMs);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const ttsTimerRef = useRef<number | null>(null);
-  const ttsStartedAtRef = useRef(0);
+  const ttsAnchorWallRef = useRef(0);
+  const ttsAnchorPosRef = useRef(0);
   const canPlay = Boolean(src) || Boolean((ttsText || '').trim());
+
+  speedRef.current = speed;
 
   const bars = useMemo(
     () => waveformBars(src || ttsText || String(durationMs), BAR_COUNT),
@@ -100,7 +104,7 @@ export function ChatVoiceNote({
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !src) return;
-    audio.playbackRate = speed;
+    audio.playbackRate = speedRef.current;
     const onTime = () => setCurrentMs(audio.currentTime * 1000);
     const onMeta = () => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -112,23 +116,32 @@ export function ChatVoiceNote({
       setCurrentMs(0);
       audio.currentTime = 0;
       setSpeed(1);
+      speedRef.current = 1;
       audio.playbackRate = 1;
     };
     const onPause = () => setPlaying(false);
     const onPlay = () => setPlaying(true);
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('loadedmetadata', onMeta);
+    audio.addEventListener('durationchange', onMeta);
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('play', onPlay);
     return () => {
       audio.removeEventListener('timeupdate', onTime);
       audio.removeEventListener('loadedmetadata', onMeta);
+      audio.removeEventListener('durationchange', onMeta);
       audio.removeEventListener('ended', onEnded);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('play', onPlay);
     };
-  }, [src, speed]);
+  }, [src]);
+
+  /** Keep HTMLAudioElement rate in sync whenever the chip cycles. */
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) audio.playbackRate = speed;
+  }, [speed]);
 
   useEffect(() => {
     return () => {
@@ -139,55 +152,93 @@ export function ChatVoiceNote({
     };
   }, []);
 
-  const stopTts = useCallback(() => {
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
+  const clearTtsTimer = useCallback(() => {
     if (ttsTimerRef.current) {
       window.clearInterval(ttsTimerRef.current);
       ttsTimerRef.current = null;
     }
-    setPlaying(false);
-    setCurrentMs(0);
   }, []);
 
-  const playTts = useCallback(() => {
-    const text = (ttsText || '').trim();
-    if (!text || typeof window === 'undefined' || !window.speechSynthesis) {
-      return;
+  const readTtsPositionMs = useCallback(() => {
+    const rate = Math.max(0.1, speedRef.current);
+    return ttsAnchorPosRef.current + (Date.now() - ttsAnchorWallRef.current) * rate;
+  }, []);
+
+  const stopTts = useCallback(() => {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'es-VE';
-    utter.rate = 1.02 * speed;
-    const voice = pickSpanishVoice();
-    if (voice) utter.voice = voice;
-    const total = durationMs > 0 ? durationMs : Math.max(3000, text.length * 55);
-    setKnownDurationMs(total);
-    ttsStartedAtRef.current = Date.now();
+    clearTtsTimer();
+    setPlaying(false);
     setCurrentMs(0);
-    setPlaying(true);
-    if (ttsTimerRef.current) window.clearInterval(ttsTimerRef.current);
-    ttsTimerRef.current = window.setInterval(() => {
-      const elapsed = (Date.now() - ttsStartedAtRef.current) * speed;
-      setCurrentMs(Math.min(total, elapsed));
-    }, 80);
-    utter.onend = () => {
-      if (ttsTimerRef.current) window.clearInterval(ttsTimerRef.current);
-      ttsTimerRef.current = null;
-      setPlaying(false);
-      setCurrentMs(0);
-      setSpeed(1);
-    };
-    utter.onerror = () => stopTts();
-    window.speechSynthesis.speak(utter);
-  }, [ttsText, durationMs, stopTts, speed]);
+    ttsAnchorPosRef.current = 0;
+    ttsAnchorWallRef.current = Date.now();
+  }, [clearTtsTimer]);
+
+  const startTtsProgress = useCallback(
+    (fromMs: number, totalMs: number) => {
+      ttsAnchorPosRef.current = Math.max(0, fromMs);
+      ttsAnchorWallRef.current = Date.now();
+      setCurrentMs(Math.min(totalMs, fromMs));
+      clearTtsTimer();
+      ttsTimerRef.current = window.setInterval(() => {
+        const pos = readTtsPositionMs();
+        if (pos >= totalMs) {
+          clearTtsTimer();
+          setPlaying(false);
+          setCurrentMs(0);
+          setSpeed(1);
+          speedRef.current = 1;
+          ttsAnchorPosRef.current = 0;
+          return;
+        }
+        setCurrentMs(pos);
+      }, 50);
+    },
+    [clearTtsTimer, readTtsPositionMs],
+  );
+
+  const playTts = useCallback(
+    (fromMs = 0, rate: PlaybackSpeed = speedRef.current) => {
+      const text = (ttsText || '').trim();
+      if (!text || typeof window === 'undefined' || !window.speechSynthesis) {
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const total = durationMs > 0 ? durationMs : Math.max(3000, text.length * 55);
+      setKnownDurationMs(total);
+      const startAt = Math.max(0, Math.min(fromMs, total * 0.95));
+      // Approximate resume: skip a proportional prefix of the script.
+      const speakText =
+        startAt <= 0
+          ? text
+          : text.slice(Math.min(text.length - 1, Math.floor((startAt / total) * text.length)));
+      const utter = new SpeechSynthesisUtterance(speakText || text);
+      utter.lang = 'es-VE';
+      utter.rate = Math.max(0.5, Math.min(2, rate));
+      const voice = pickSpanishVoice();
+      if (voice) utter.voice = voice;
+      setPlaying(true);
+      startTtsProgress(startAt, total);
+      utter.onend = () => {
+        clearTtsTimer();
+        setPlaying(false);
+        setCurrentMs(0);
+        setSpeed(1);
+        speedRef.current = 1;
+        ttsAnchorPosRef.current = 0;
+      };
+      utter.onerror = () => stopTts();
+      window.speechSynthesis.speak(utter);
+    },
+    [ttsText, durationMs, startTtsProgress, clearTtsTimer, stopTts],
+  );
 
   const toggle = useCallback(() => {
     if (src) {
       const audio = audioRef.current;
       if (!audio) return;
-      audio.playbackRate = speed;
+      audio.playbackRate = speedRef.current;
       if (audio.paused) {
         void audio.play().catch(() => setPlaying(false));
       } else {
@@ -199,18 +250,40 @@ export function ChatVoiceNote({
     if (playing) {
       stopTts();
     } else {
-      playTts();
+      playTts(0, speedRef.current);
     }
-  }, [src, ttsText, playing, playTts, stopTts, speed]);
+  }, [src, ttsText, playing, playTts, stopTts]);
 
-  const cycleSpeed = useCallback(() => {
-    setSpeed((prev) => {
-      const next = nextSpeed(prev);
+  const cycleSpeed = useCallback(
+    (event?: { stopPropagation?: () => void; preventDefault?: () => void }) => {
+      event?.stopPropagation?.();
+      event?.preventDefault?.();
+      const next = nextSpeed(speedRef.current);
+      speedRef.current = next;
+      setSpeed(next);
+
       const audio = audioRef.current;
-      if (audio) audio.playbackRate = next;
-      return next;
-    });
-  }, []);
+      if (audio && src) {
+        try {
+          audio.playbackRate = next;
+        } catch {
+          /* some codecs reject exotic rates; 1/1.5/2 are safe in Chromium */
+        }
+        return;
+      }
+
+      // SpeechSynthesis rate is fixed per utterance — restart from current spot.
+      if (ttsText && playing) {
+        const pos = readTtsPositionMs();
+        if (typeof window !== 'undefined' && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+        clearTtsTimer();
+        playTts(pos, next);
+      }
+    },
+    [src, ttsText, playing, playTts, clearTtsTimer, readTtsPositionMs],
+  );
 
   const seekFromClientX = useCallback(
     (clientX: number) => {
@@ -224,14 +297,18 @@ export function ChatVoiceNote({
       const audio = audioRef.current;
       if (audio && src) {
         audio.currentTime = ms / 1000;
+      } else if (ttsText) {
+        ttsAnchorPosRef.current = ms;
+        ttsAnchorWallRef.current = Date.now();
       }
     },
-    [knownDurationMs, durationMs, src],
+    [knownDurationMs, durationMs, src, ttsText],
   );
 
   const onWavePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (!canPlay || pending) return;
+      event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
       seekFromClientX(event.clientX);
     },
@@ -251,13 +328,12 @@ export function ChatVoiceNote({
   const displayMs = playing || currentMs > 0 ? currentMs : totalMs;
   const showSpeed = playing || currentMs > 0;
 
-  /** Played bars: teal on outgoing, cyan-tint on incoming; unplayed muted. */
   const playedColor = incoming
-    ? 'color-mix(in srgb, var(--chat-link) 72%, #8696A0)'
-    : 'color-mix(in srgb, #E9EDEF 55%, #005C4B)';
+    ? 'color-mix(in srgb, var(--chat-link) 78%, #8696A0)'
+    : 'color-mix(in srgb, #D1F4FC 70%, #005C4B)';
   const unplayedColor = incoming
-    ? 'color-mix(in srgb, var(--chat-text-muted) 85%, transparent)'
-    : 'color-mix(in srgb, #E9EDEF 28%, #005C4B)';
+    ? 'color-mix(in srgb, var(--chat-text-muted) 90%, transparent)'
+    : 'color-mix(in srgb, #E9EDEF 32%, #005C4B)';
 
   if (pending) {
     return (
@@ -323,12 +399,18 @@ export function ChatVoiceNote({
     </div>
   );
 
+  /** WA Desktop: dark capsule, white label (1x / 1.5x / 2x). */
   const speedChip = (
     <button
       type="button"
       onClick={cycleSpeed}
-      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[13px] font-semibold tabular-nums text-[#111B21] transition hover:brightness-110"
-      style={{ backgroundColor: '#00A884' }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="inline-flex h-7 min-w-[2.35rem] shrink-0 items-center justify-center rounded-full px-2.5 text-[12.5px] font-semibold tabular-nums tracking-tight text-[#E9EDEF] transition hover:brightness-125 active:scale-95"
+      style={{
+        backgroundColor: incoming
+          ? 'color-mix(in srgb, #000 45%, #202C33)'
+          : 'color-mix(in srgb, #000 55%, #0B141A)',
+      }}
       aria-label={`Velocidad de reproducción ${formatSpeed(speed)}. Cambia a la siguiente.`}
       data-chat-voice-speed="1"
       data-chat-voice-speed-value={String(speed)}
@@ -346,17 +428,19 @@ export function ChatVoiceNote({
       data-chat-voice-incoming={incoming ? '1' : '0'}
       data-chat-voice-tts={ttsText && !src ? '1' : '0'}
       data-chat-voice-playing={playing ? '1' : '0'}
+      data-chat-voice-speed-active={showSpeed ? '1' : '0'}
     >
       {src ? (
         <audio ref={audioRef} src={src} preload="metadata" className="hidden" />
       ) : null}
 
-      {/* Outgoing WA Desktop: avatar/speed on the left */}
+      {/* Outgoing WA Desktop: avatar/speed on the left of play */}
       {!incoming ? sideSlot : null}
 
       <button
         type="button"
         onClick={toggle}
+        onPointerDown={(e) => e.stopPropagation()}
         disabled={!canPlay}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)] transition enabled:hover:bg-[color-mix(in_srgb,var(--chat-text)_10%,transparent)] disabled:opacity-40"
         aria-label={playing ? 'Pausar nota de voz' : 'Reproducir nota de voz'}

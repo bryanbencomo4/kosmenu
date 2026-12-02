@@ -63,9 +63,18 @@ import type {
   ChatFilePayload,
   ChatVoicePayload,
 } from '../v/[id]/_components/chat/ChatComposer';
+import {
+  ChatBubbleInteractionShell,
+  toggleChatReaction,
+} from '../v/[id]/_components/chat/ChatBubbleInteractionShell';
 import { ChatCategoryCarousel } from '../v/[id]/_components/chat/ChatCategoryCarousel';
 import { ChatVoiceNote } from '../v/[id]/_components/chat/ChatVoiceNote';
-import type { ChatCatalogCategory } from '../v/[id]/_components/chat/chat-types';
+import { buildReplyContextLine } from '../v/[id]/_components/chat/chat-gestures';
+import type {
+  ChatCatalogCategory,
+  ChatReaction,
+  ChatReplyRef,
+} from '../v/[id]/_components/chat/chat-types';
 import { DiscoveryComposer } from './DiscoveryComposer';
 import { buildFairDiscoveryProducts } from './discovery-products';
 import { DiscoveryProductCarousel } from './DiscoveryProductCarousel';
@@ -118,6 +127,8 @@ type ThreadMessage = {
   voicePending?: boolean;
   imageUrl?: string | null;
   imageName?: string | null;
+  replyTo?: ChatReplyRef | null;
+  reactions?: ChatReaction[];
 };
 
 /** Local fallbacks when a category has no live product photo yet. */
@@ -511,6 +522,7 @@ export function DiscoveryAssistantView({
   const [busy, setBusy] = useState(false);
   const [composerFocusTick, setComposerFocusTick] = useState(0);
   const [recording, setRecording] = useState(false);
+  const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [onboardingTick, setOnboardingTick] = useState(0);
   const [categoryPool, setCategoryPool] = useState<DirectoryCategoryStat[]>([]);
@@ -1169,9 +1181,17 @@ export function DiscoveryAssistantView({
     unlockChatSounds();
     playChatSound('messageSent');
     setDraft('');
+    const quoted = replyTo;
+    setReplyTo(null);
     setMessages((prev) => [
       ...prev,
-      { id: newId('u'), role: 'user', text, createdAt: Date.now() },
+      {
+        id: newId('u'),
+        role: 'user',
+        text,
+        createdAt: Date.now(),
+        ...(quoted ? { replyTo: quoted } : {}),
+      },
     ]);
 
     // Consume one-time handoff only on intentional user send (not page boot / previews).
@@ -1194,8 +1214,11 @@ export function DiscoveryAssistantView({
       if (matchedRegion) setRegionHint(matchedRegion);
     }
 
-    await runAgent(text);
-  }, [busy, draft, runAgent]);
+    const agentText = quoted
+      ? `${buildReplyContextLine(quoted, messages)}\n${text}`
+      : text;
+    await runAgent(agentText);
+  }, [busy, draft, runAgent, replyTo, messages]);
 
   const onSendVoice = useCallback(
     async (payload: ChatVoicePayload) => {
@@ -1475,17 +1498,67 @@ export function DiscoveryAssistantView({
                     data-chat-role={m.role}
                   >
                     {hasBubble ? (
-                      <div
+                      <ChatBubbleInteractionShell
+                        isUser={isUser}
                         className={[
-                          'relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
+                          'max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
                           radius,
                           isUser
                             ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
                             : 'bg-[var(--chat-bubble-in)] text-[var(--chat-text)]',
                         ].join(' ')}
-                        data-chat-bubble="1"
+                        onReply={() =>
+                          setReplyTo({
+                            messageId: m.id,
+                            role: m.role,
+                            preview: m.voiceUrl
+                              ? 'Nota de voz'
+                              : m.imageUrl
+                                ? 'Foto'
+                                : (m.text || 'Mensaje').slice(0, 120),
+                            kind: m.voiceUrl
+                              ? 'audio'
+                              : m.imageUrl
+                                ? 'image'
+                                : 'text',
+                            ...(m.imageUrl ? { thumbUrl: m.imageUrl } : {}),
+                            authorLabel: isUser ? 'Tú' : BRAND_NAME,
+                          })
+                        }
+                        onReact={(emoji) =>
+                          setMessages((prev) =>
+                            prev.map((row) =>
+                              row.id === m.id
+                                ? {
+                                    ...row,
+                                    reactions: toggleChatReaction(
+                                      row.reactions,
+                                      emoji,
+                                      'consumer',
+                                    ),
+                                  }
+                                : row,
+                            ),
+                          )
+                        }
+                        reactions={m.reactions}
                       >
                         {groupedWithPrev ? null : <ChatBubbleTail isUser={isUser} />}
+                        {m.replyTo ? (
+                          <div
+                            className="mb-1 flex max-w-full items-stretch gap-2 overflow-hidden rounded-md border-l-[3px] border-[var(--chat-send)] bg-[color-mix(in_srgb,var(--chat-text)_7%,transparent)] py-1 pl-2 pr-1"
+                            data-chat-reply-quote="1"
+                          >
+                            <div className="min-w-0 flex-1 py-0.5">
+                              <p className="text-[11.5px] font-semibold leading-tight text-[var(--chat-send)]">
+                                {m.replyTo.authorLabel || 'Mensaje'}
+                              </p>
+                              <p className="mt-0.5 truncate text-[12.5px] text-[var(--chat-text-muted)]">
+                                {m.replyTo.preview}
+                              </p>
+                            </div>
+                          </div>
+                        ) : null}
                         {hasVoice ? (
                           <div className="mb-1">
                             <ChatVoiceNote
@@ -1511,14 +1584,18 @@ export function DiscoveryAssistantView({
                           <ChatBubbleTextWithMeta
                             time={timeLabel}
                             ticks={ticks}
-                            className="whitespace-pre-wrap"
+                            className={`whitespace-pre-wrap${
+                              hasVoice
+                                ? ' text-[12.5px] italic text-[var(--chat-text-muted)]'
+                                : ''
+                            }`}
                           >
                             {formatChatText(toWhatsAppText(m.text))}
                           </ChatBubbleTextWithMeta>
                         ) : (
                           <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
                         )}
-                      </div>
+                      </ChatBubbleInteractionShell>
                     ) : null}
 
                     {hasCategories ? (
@@ -1685,6 +1762,8 @@ export function DiscoveryAssistantView({
               onShareLocation={onShareLocation}
               onRecordingChange={setRecording}
               onComposerFocus={() => setComposerFocusTick((t) => t + 1)}
+              replyTo={replyTo}
+              onClearReply={() => setReplyTo(null)}
               placeholder="Mensaje"
             />
           </div>
