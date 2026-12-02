@@ -163,7 +163,7 @@ export function ChatSuggestedReplies({
     <div
       // Same horizontal inset as ChatComposer so chips never kiss the sidebar /
       // scrollbar edges. Transparent over the doodle on desktop (WA Desktop).
-      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-4 pb-2.5 pt-2.5 md:bg-transparent md:px-6 md:pb-3 md:pt-3 lg:px-8"
+      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-3 pb-2 pt-2 md:bg-transparent md:px-4 md:pb-2.5 md:pt-2.5"
       data-chat-suggested-replies="1"
     >
       <ChatHorizontalScroller

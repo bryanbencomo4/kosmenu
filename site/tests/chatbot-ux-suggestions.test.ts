@@ -65,18 +65,15 @@ describe('buildSuggestedReplies', () => {
 describe('chat UX wiring (source assertions)', () => {
   it('suggested replies sit above the composer with the data attribute', () => {
     expect(chat('ChatSuggestedReplies.tsx')).toMatch(/data-chat-suggested-replies="1"/);
-    expect(chat('ChatSuggestedReplies.tsx')).toMatch(/md:px-6/);
+    expect(chat('ChatSuggestedReplies.tsx')).toMatch(/md:px-4/);
     const view = chat('ChatAssistantView.tsx');
     expect(view.indexOf('<ChatSuggestedReplies')).toBeLessThan(view.indexOf('<ChatComposer'));
     expect(view).toMatch(/hidden=\{isTyping \|\| recording \|\| supervisionClosed\}/);
     expect(view).toMatch(/buildContextualQuickReplies/);
   });
 
-  it('thread content pins short chats to the bottom like WhatsApp', () => {
-    const list = chat('ChatMessageList.tsx');
-    expect(list).toMatch(/min-h-full/);
-    expect(list).toMatch(/justify-end/);
-    expect(list).toMatch(/chat-scrollbar/);
+  it('thread scroll container keeps a WhatsApp-like scrollbar class', () => {
+    expect(chat('ChatMessageList.tsx')).toMatch(/chat-scrollbar/);
   });
 
   it('both carousels receive onSeeAll whenever onSeeAllCatalog exists', () => {
