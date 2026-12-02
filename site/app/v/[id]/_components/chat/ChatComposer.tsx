@@ -1008,7 +1008,7 @@ export function ChatComposer({
 
   return (
     <form
-      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pt-1.5 sm:px-3 sm:pt-2 md:bg-[var(--chat-bg)] md:px-4 md:pt-2.5"
+      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-4 pt-1.5 sm:pt-2 md:bg-[var(--chat-bg)] md:px-6 md:pt-2.5 lg:px-8"
       style={{
         paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
       }}

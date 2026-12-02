@@ -1534,7 +1534,7 @@ export function BusinessAssistantView(props: {
             {/* min-h-full + justify-end = WA: short threads sit on the bottom, not floating mid-wallpaper. */}
             <div
               ref={contentRef}
-              className="flex min-h-full w-full flex-col justify-end px-3 pb-2 md:px-4"
+              className="flex min-h-full w-full flex-col justify-end px-4 pb-3 md:px-6 lg:px-8"
             >
               {messages.map((m, index) => {
                 const prev = messages[index - 1];

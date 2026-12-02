@@ -433,7 +433,7 @@ export function ChatMessageList({
       >
         <div
           ref={contentRef}
-          className="flex min-h-full w-full flex-col justify-end px-3 pb-2 md:px-4"
+          className="flex min-h-full w-full flex-col justify-end px-4 pb-3 md:px-6 lg:px-8"
         >
           {visible.map((message, index) => {
             const globalIndex = offset + index;
