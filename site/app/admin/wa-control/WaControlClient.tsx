@@ -555,6 +555,12 @@ export function WaControlClient() {
     setError(null);
     try {
       const prepared = await voiceBlobForWasender(payload.blob);
+      // Never forward browser "[inaudible]" markers as caption — audio alone is enough.
+      const caption = (() => {
+        const t = (payload.transcript || '').trim();
+        if (!t || /^[[(]?\s*inaudible\s*[\])]?[.!]?\s*$/i.test(t)) return undefined;
+        return t;
+      })();
       const json = await postAction({
         action: 'send_media',
         fromDigits: selected,
@@ -562,7 +568,7 @@ export function WaControlClient() {
         mediaBase64: prepared.dataUrl,
         mediaMime: prepared.mime,
         mediaName: prepared.name,
-        text: payload.transcript || undefined,
+        text: caption,
         ...(replyTo ? { replyToMessageId: replyTo.messageId } : {}),
       });
       setReplyTo(null);

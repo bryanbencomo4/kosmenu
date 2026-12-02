@@ -175,6 +175,7 @@ import type {
   ChatReplyRef,
   ChatSharedLocation,
 } from './chat-types';
+import { isUnusableTranscript } from './chat-voice-transcript';
 
 /** User declined extras / the recommendation ("no gracias", "ahora no", "no quiero"). */
 const DECLINE_RE = /\b(no[, ]?gracias|ahora no|no quiero)\b/i;
@@ -390,14 +391,6 @@ const FALLBACK =
 
 const VOICE_NOT_UNDERSTOOD =
   'No pude entender la nota de voz. ¿Puedes escribirlo o intentar de nuevo?';
-
-/** STT returned nothing useful (empty / "[inaudible]" / punctuation only). */
-function isUnusableTranscript(value: string | null | undefined): boolean {
-  const t = (value ?? '').trim();
-  if (!t) return true;
-  if (/^[[(]?\s*inaudible\s*[\])]?[.!]?$/i.test(t)) return true;
-  return !/[\p{L}\p{N}]/u.test(t);
-}
 
 /** Maps media-route failures to a clear, user-facing note. */
 function describeVoiceMediaFailure(

@@ -40,6 +40,7 @@ import {
   prefetchChatSounds,
   unlockChatSounds,
 } from './chat-sound-manager';
+import { sanitizeBrowserTranscript } from './chat-voice-transcript';
 
 const EMOJI_SET = [
   '😀', '😃', '😄', '😁', '😅', '😂', '🙂', '😉', '😍', '🥰',
@@ -265,12 +266,14 @@ export function ChatComposer({
    * Browser STT keeps delivering results briefly after the recorder stops, so the
    * payload built in `onstop` can be stale. Always re-read `transcriptRef` right
    * before handing the payload to the parent (draft confirm AND locked "Send").
+   * Unusable browser markers ([inaudible], punctuation-only) are stripped so
+   * parents always fall through to server STT.
    */
   function withLatestTranscript(payload: ChatVoicePayload): ChatVoicePayload {
     const latest = transcriptRef.current.trim();
     const prior = payload.transcript?.trim() || '';
     const best = latest.length >= prior.length ? latest : prior;
-    return { ...payload, transcript: best || undefined };
+    return { ...payload, transcript: sanitizeBrowserTranscript(best) };
   }
 
   useEffect(() => {
@@ -569,7 +572,10 @@ export function ChatComposer({
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       recorder.onstop = () => {
-        const durationMs = Math.max(400, Date.now() - startedAtRef.current);
+        if (mediaRef.current === recorder) mediaRef.current = null;
+        // Prefer real elapsed recording time; floor at 400ms only for UI when we
+        // actually captured bytes (avoids a fake "00:00" on a usable note).
+        const elapsed = Math.max(0, Date.now() - startedAtRef.current);
         const blob = new Blob(chunksRef.current, {
           type: recorder.mimeType || mime || 'audio/webm',
         });
@@ -585,12 +591,13 @@ export function ChatComposer({
           setVoiceError('No se capturó audio. Inténtalo de nuevo.');
           return;
         }
+        const durationMs = Math.max(400, elapsed);
         const url = URL.createObjectURL(blob);
         const payload: ChatVoicePayload = {
           blob,
           url,
           durationMs,
-          transcript: transcriptRef.current || undefined,
+          transcript: sanitizeBrowserTranscript(transcriptRef.current),
         };
         // Locked-mode "Enviar": skip the preview and send straight away.
         // Uses refs because this callback outlives the render that created it.
@@ -742,9 +749,24 @@ export function ChatComposer({
     gestureRef.current = null;
     sendAfterStopRef.current = Boolean(opts?.sendNow);
     if (recorder && recorder.state !== 'inactive') {
-      recorder.stop();
+      // Flush the current timeslice before stop — some browsers otherwise hand
+      // back an empty blob when the hold ends between dataavailable ticks.
+      // Keep mediaRef until onstop so a cancel in that window can still abort.
+      try {
+        recorder.requestData();
+      } catch {
+        /* ignore */
+      }
+      window.setTimeout(() => {
+        try {
+          if (recorder.state !== 'inactive') recorder.stop();
+        } catch {
+          /* ignore */
+        }
+      }, 40);
+    } else {
+      mediaRef.current = null;
     }
-    mediaRef.current = null;
     // After stop so the cue is not inside the recorded blob. Skipped when sending
     // right away so it doesn't overlap the "voiceSent" cue.
     if (!opts?.sendNow) playChatSound('recordingStop');
@@ -907,8 +929,10 @@ export function ChatComposer({
     gestureRef.current = null;
     // WhatsApp: letting go SENDS the note. Too short on touch → "hold to record" hint;
     // a quick mouse click toggles hands-free mode (WhatsApp Web).
+    // Use finger-hold duration (press start), not recorder start: getUserMedia /
+    // the PTT beat can eat most of a real hold and would otherwise discard valid notes.
     const action = resolveVoiceRelease({
-      recordedMs: Date.now() - startedAtRef.current,
+      recordedMs: Date.now() - g.startedAt,
       movedPx: g.maxMovePx,
       pointerType: g.pointerType,
     });

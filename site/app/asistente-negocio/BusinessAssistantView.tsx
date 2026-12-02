@@ -48,6 +48,7 @@ import type {
   ChatReaction,
   ChatReplyRef,
 } from '../v/[id]/_components/chat/chat-types';
+import { isUnusableTranscript } from '../v/[id]/_components/chat/chat-voice-transcript';
 import {
   ChatBubbleMetaRow,
   ChatBubbleTail,
@@ -316,6 +317,9 @@ export function BusinessAssistantView(props: {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
+  const busyRef = useRef(false);
+  const mediaBusyRef = useRef(false);
+  const voiceQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [needsAuth, setNeedsAuth] = useState(false);
   const [showAuthCard, setShowAuthCard] = useState(false);
   const [authModeHint, setAuthModeHint] = useState<'login' | 'register' | null>(null);
@@ -374,6 +378,14 @@ export function BusinessAssistantView(props: {
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
+
+  useEffect(() => {
+    mediaBusyRef.current = mediaBusy;
+  }, [mediaBusy]);
 
   useEffect(() => {
     selectedComercioIdRef.current = selectedComercioId;
@@ -929,7 +941,8 @@ export function BusinessAssistantView(props: {
       },
     ) => {
       const trimmed = text.trim();
-      if ((!trimmed && !opts?.imageUrl) || busy) return;
+      const hasVoice = Boolean(opts?.voice?.url);
+      if ((!trimmed && !opts?.imageUrl && !hasVoice) || busyRef.current) return;
       if (opts?.comercioId) applySelectedShop(opts.comercioId);
       // A photo is waiting for its product: the next answer ("Agua 1L", a chip) completes it.
       const carriedImage =
@@ -996,6 +1009,7 @@ export function BusinessAssistantView(props: {
       const quoted = replyToRef.current;
       setReplyTo(null);
       const replaceId = opts?.replaceMessageId || null;
+      const base = messagesRef.current;
       const userMsg: Msg = {
         id: replaceId || newId('u'),
         role: 'user',
@@ -1011,11 +1025,16 @@ export function BusinessAssistantView(props: {
         imageUrl: opts?.imageUrl || opts?.previewImageUrl || null,
         ...(quoted ? { replyTo: quoted } : {}),
       };
-      const nextMsgs = replaceId
-        ? messages.map((m) => (m.id === replaceId ? { ...m, ...userMsg, id: replaceId } : m))
-        : [...messages, userMsg];
+      // Always read the live thread (messagesRef). The React state closure is often
+      // stale right after an optimistic voice bubble — replace would miss and wipe it.
+      const nextMsgs =
+        replaceId && base.some((m) => m.id === replaceId)
+          ? base.map((m) => (m.id === replaceId ? { ...m, ...userMsg, id: replaceId } : m))
+          : [...base, userMsg];
+      messagesRef.current = nextMsgs;
       setMessages(nextMsgs);
       if (!replaceId) playChatSound('messageSent');
+      busyRef.current = true;
       setBusy(true);
       await consumeOnce();
       try {
@@ -1026,7 +1045,7 @@ export function BusinessAssistantView(props: {
             const isLast = idx === arr.length - 1;
             const body =
               isLast && quoted
-                ? `${buildReplyContextLine(quoted, messages)}\n${m.text}`.slice(0, 1900)
+                ? `${buildReplyContextLine(quoted, base)}\n${m.text}`.slice(0, 1900)
                 : m.text.slice(0, 1900);
             return { role: m.role, text: body };
           });
@@ -1052,10 +1071,11 @@ export function BusinessAssistantView(props: {
           },
         ]);
       } finally {
+        busyRef.current = false;
         setBusy(false);
       }
     },
-    [apiPost, applySelectedShop, busy, code, consumeOnce, messages, needsAuth, pushAssistant, unlockAudio],
+    [apiPost, applySelectedShop, code, consumeOnce, needsAuth, pushAssistant, unlockAudio],
   );
 
   const pushOnboardingMessage = useCallback((msg: Omit<Msg, 'id' | 'role' | 'createdAt'>) => {
@@ -1200,67 +1220,90 @@ export function BusinessAssistantView(props: {
   }, []);
 
   const onSendVoice = useCallback(
-    async (payload: ChatVoicePayload) => {
-      if (busy || mediaBusy) return;
-      unlockAudio();
-      playChatSound('messageSent');
-      const msgId = newId('u');
-      let transcript = (payload.transcript || '').trim();
-      const needsStt = !transcript;
-      // Optimistic WA bubble: waveform + cancel + clock while STT runs.
-      setMessages((m) => [
-        ...m,
-        {
-          id: msgId,
-          role: 'user',
-          text: '',
-          createdAt: Date.now(),
-          voiceUrl: payload.url,
-          voiceDurationMs: payload.durationMs,
-          voicePending: needsStt,
-          voiceBytes: payload.blob.size,
-          uploadProgress: needsStt ? 0.15 : undefined,
-          deliveryStatus: needsStt ? 'pending' : 'sent',
-        },
-      ]);
-      setMediaBusy(true);
-      try {
-        if (needsStt) {
-          const media = await postMedia(payload.blob, 'voz.webm');
-          if (media && media.ok && media.kind === 'audio') transcript = media.transcript.trim();
-          setMessages((prev) =>
-            prev.map((row) =>
+    (payload: ChatVoicePayload) => {
+      // Never silently drop a note while another turn/media is in flight — queue it.
+      voiceQueueRef.current = voiceQueueRef.current
+        .then(async () => {
+          // Wait for the agent turn to finish so sendText is not busy-rejected.
+          for (let i = 0; i < 200 && busyRef.current; i += 1) {
+            await new Promise((r) => window.setTimeout(r, 50));
+          }
+          if (busyRef.current) return;
+
+          unlockAudio();
+          playChatSound('messageSent');
+          const msgId = newId('u');
+          const browserTranscript = isUnusableTranscript(payload.transcript)
+            ? ''
+            : (payload.transcript || '').trim();
+          // Always run server STT — browser SpeechRecognition often returns
+          // "[inaudible]" or short junk that used to skip the upload entirely.
+          const optimistic: Msg = {
+            id: msgId,
+            role: 'user',
+            text: '',
+            createdAt: Date.now(),
+            voiceUrl: payload.url,
+            voiceDurationMs: payload.durationMs,
+            voicePending: true,
+            voiceBytes: payload.blob.size,
+            uploadProgress: 0.15,
+            deliveryStatus: 'pending',
+          };
+          messagesRef.current = [...messagesRef.current, optimistic];
+          setMessages(messagesRef.current);
+          mediaBusyRef.current = true;
+          setMediaBusy(true);
+          try {
+            let transcript = browserTranscript;
+            const media = await postMedia(payload.blob, 'voz.webm');
+            if (media && media.ok && media.kind === 'audio') {
+              const server = (media.transcript || '').trim();
+              if (!isUnusableTranscript(server)) {
+                transcript =
+                  server.length >= browserTranscript.length
+                    ? server
+                    : browserTranscript || server;
+              }
+            }
+            const cleared = messagesRef.current.map((row) =>
               row.id === msgId
                 ? {
                     ...row,
                     voicePending: false,
                     uploadProgress: undefined,
-                    deliveryStatus: 'sent',
+                    deliveryStatus: 'sent' as const,
                   }
                 : row,
-            ),
-          );
-        }
-        if (!transcript) {
-          pushLocalAssistant(
-            'No alcancé a entender tu audio 🎧 ¿Me lo repites un poquito más cerca del micrófono o me lo escribes?',
-          );
-          return;
-        }
-        setMediaBusy(false);
-        await sendText(transcript, {
-          voice: {
-            url: payload.url,
-            durationMs: payload.durationMs,
-            bytes: payload.blob.size,
-          },
-          replaceMessageId: msgId,
+            );
+            messagesRef.current = cleared;
+            setMessages(cleared);
+            if (isUnusableTranscript(transcript)) {
+              pushLocalAssistant(
+                'No alcancé a entender tu audio 🎧 ¿Me lo repites un poquito más cerca del micrófono o me lo escribes?',
+              );
+              return;
+            }
+            mediaBusyRef.current = false;
+            setMediaBusy(false);
+            await sendText(transcript, {
+              voice: {
+                url: payload.url,
+                durationMs: payload.durationMs,
+                bytes: payload.blob.size,
+              },
+              replaceMessageId: msgId,
+            });
+          } finally {
+            mediaBusyRef.current = false;
+            setMediaBusy(false);
+          }
+        })
+        .catch(() => {
+          /* keep the queue alive */
         });
-      } finally {
-        setMediaBusy(false);
-      }
     },
-    [busy, mediaBusy, postMedia, pushLocalAssistant, sendText, unlockAudio],
+    [postMedia, pushLocalAssistant, sendText, unlockAudio],
   );
 
   const onSendImage = useCallback(

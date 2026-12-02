@@ -76,6 +76,7 @@ import type {
   ChatReaction,
   ChatReplyRef,
 } from '../v/[id]/_components/chat/chat-types';
+import { isUnusableTranscript } from '../v/[id]/_components/chat/chat-voice-transcript';
 import { DiscoveryComposer } from './DiscoveryComposer';
 import { buildFairDiscoveryProducts } from './discovery-products';
 import { DiscoveryProductCarousel } from './DiscoveryProductCarousel';
@@ -525,6 +526,8 @@ export function DiscoveryAssistantView({
   const [theme, setTheme] = useState<ChatThemeMode>('light');
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const voiceQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [composerFocusTick, setComposerFocusTick] = useState(0);
   const [recording, setRecording] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
@@ -576,6 +579,10 @@ export function DiscoveryAssistantView({
       }
     }
   }, [shareRef]);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
   // WA handoff / seed: peek only on boot (previews must not consume). Consume on first send.
   useEffect(() => {
@@ -1226,58 +1233,79 @@ export function DiscoveryAssistantView({
   }, [busy, draft, runAgent, replyTo, messages]);
 
   const onSendVoice = useCallback(
-    async (payload: ChatVoicePayload) => {
-      if (busy) return;
-      unlockChatSounds();
-      playChatSound('messageSent');
-      let transcript = (payload.transcript || '').trim();
-      const needsStt = !transcript;
-      const msgId = newId('u');
-      // Bubble appears immediately with WA pending (waveform + X + clock).
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: msgId,
-          role: 'user',
-          text: '',
-          voiceUrl: payload.url,
-          voiceDurationMs: payload.durationMs,
-          voicePending: needsStt,
-          voiceBytes: payload.blob.size,
-          uploadProgress: needsStt ? 0.15 : undefined,
-          deliveryStatus: needsStt ? 'pending' : 'sent',
-          createdAt: Date.now(),
-        },
-      ]);
-      if (needsStt) {
-        setBusy(true);
-        const media = await postDiscoveryMedia(payload.blob, 'voz.webm');
-        if (media && media.ok && media.kind === 'audio') transcript = media.transcript.trim();
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === msgId
-              ? {
-                  ...m,
-                  voicePending: false,
-                  uploadProgress: undefined,
-                  deliveryStatus: 'sent',
-                }
-              : m,
-          ),
-        );
-        if (!transcript) {
-          await sleep(humanTypingMinMs(60));
-          pushAssistant({
-            text: 'No alcancé a escucharte bien 🎧 ¿Me repites la nota de voz o me escribes qué se te antoja? 🔍',
-          });
-          setBusy(false);
-          return;
-        }
-        setBusy(false);
-      }
-      await runAgent(transcript);
+    (payload: ChatVoicePayload) => {
+      voiceQueueRef.current = voiceQueueRef.current
+        .then(async () => {
+          for (let i = 0; i < 200 && busyRef.current; i += 1) {
+            await new Promise((r) => window.setTimeout(r, 50));
+          }
+          if (busyRef.current) return;
+
+          unlockChatSounds();
+          playChatSound('messageSent');
+          const browserTranscript = isUnusableTranscript(payload.transcript)
+            ? ''
+            : (payload.transcript || '').trim();
+          const msgId = newId('u');
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: msgId,
+              role: 'user',
+              text: '',
+              voiceUrl: payload.url,
+              voiceDurationMs: payload.durationMs,
+              voicePending: true,
+              voiceBytes: payload.blob.size,
+              uploadProgress: 0.15,
+              deliveryStatus: 'pending',
+              createdAt: Date.now(),
+            },
+          ]);
+          busyRef.current = true;
+          setBusy(true);
+          let transcript = browserTranscript;
+          try {
+            const media = await postDiscoveryMedia(payload.blob, 'voz.webm');
+            if (media && media.ok && media.kind === 'audio') {
+              const server = (media.transcript || '').trim();
+              if (!isUnusableTranscript(server)) {
+                transcript =
+                  server.length >= browserTranscript.length
+                    ? server
+                    : browserTranscript || server;
+              }
+            }
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === msgId
+                  ? {
+                      ...m,
+                      voicePending: false,
+                      uploadProgress: undefined,
+                      deliveryStatus: 'sent',
+                    }
+                  : m,
+              ),
+            );
+            if (isUnusableTranscript(transcript)) {
+              await sleep(humanTypingMinMs(60));
+              pushAssistant({
+                text: 'No alcancé a escucharte bien 🎧 ¿Me repites la nota de voz o me escribes qué se te antoja? 🔍',
+              });
+              return;
+            }
+          } finally {
+            busyRef.current = false;
+            setBusy(false);
+          }
+          await runAgent(transcript);
+        })
+        .catch(() => {
+          /* keep the queue alive */
+        });
     },
-    [busy, pushAssistant, runAgent],
+    [pushAssistant, runAgent],
   );
 
   const onSendFile = useCallback(
