@@ -431,7 +431,10 @@ export function ChatMessageList({
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
       >
-        <div ref={contentRef} className="flex w-full flex-col px-3 pb-1 md:px-4">
+        <div
+          ref={contentRef}
+          className="flex min-h-full w-full flex-col justify-end px-3 pb-2 md:px-4"
+        >
           {visible.map((message, index) => {
             const globalIndex = offset + index;
             const prev = messages[globalIndex - 1];

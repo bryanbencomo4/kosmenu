@@ -161,13 +161,16 @@ export function ChatSuggestedReplies({
   if (hidden || chips.length === 0) return null;
   return (
     <div
-      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pb-2 pt-2 md:bg-transparent md:px-3 md:pb-2.5 md:pt-2.5"
+      // Same horizontal inset as ChatComposer so chips never kiss the sidebar /
+      // scrollbar edges. Transparent over the doodle on desktop (WA Desktop).
+      className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pb-2 pt-2 sm:px-3 md:bg-transparent md:px-4 md:pb-2.5 md:pt-3"
       data-chat-suggested-replies="1"
     >
       <ChatHorizontalScroller
         ariaLabel="Respuestas sugeridas"
         snap={false}
-        trackClassName="!px-1 gap-2 md:!px-1"
+        // Parent already insets; keep the track flush to that padding lane.
+        trackClassName="!gap-2 !px-0 !pb-0 after:!w-3"
       >
         {chips.map((chip) => (
           <button

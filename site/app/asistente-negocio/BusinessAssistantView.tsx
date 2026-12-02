@@ -1531,7 +1531,11 @@ export function BusinessAssistantView(props: {
             data-testid="business-thread"
             data-chat-scroll="1"
           >
-            <div ref={contentRef} className="flex w-full flex-col px-3 pb-1 md:px-4">
+            {/* min-h-full + justify-end = WA: short threads sit on the bottom, not floating mid-wallpaper. */}
+            <div
+              ref={contentRef}
+              className="flex min-h-full w-full flex-col justify-end px-3 pb-2 md:px-4"
+            >
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
                 const isUser = m.role === 'user';

@@ -1538,7 +1538,7 @@ export function DiscoveryAssistantView({
               setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight > 160);
             }}
           >
-            <div className="flex w-full flex-col px-3 pb-1 md:px-4">
+            <div className="flex min-h-full w-full flex-col justify-end px-3 pb-2 md:px-4">
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
                 const isUser = m.role === 'user';
@@ -1829,14 +1829,14 @@ export function DiscoveryAssistantView({
 
         {showSuggestions ? (
           <div
-            className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pb-2 pt-2 md:bg-transparent md:px-3 md:pb-2.5 md:pt-2.5"
+            className="relative z-20 shrink-0 bg-[var(--chat-composer)] px-2 pb-2 pt-2 sm:px-3 md:bg-transparent md:px-4 md:pb-2.5 md:pt-3"
             data-testid="discovery-chips"
             data-chat-suggested-replies="1"
           >
             <ChatHorizontalScroller
               ariaLabel="Respuestas sugeridas"
               snap={false}
-              trackClassName="!px-1 gap-2 md:!px-1"
+              trackClassName="!gap-2 !px-0 !pb-0 after:!w-3"
             >
               {suggestionRows.map((row) => (
                 <button
