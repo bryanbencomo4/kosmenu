@@ -982,12 +982,27 @@ async function restaurantFlow(c: Ctx, topic: CentralTopic, name: string | null):
     );
   }
   if (topic === 'restaurant_assistant') {
+    // Only open ?chatbot=1 when discovery already exposed a chatUrl (assistant active).
+    if (!card.chatUrl) {
+      return reply(
+        c,
+        topic,
+        [
+          P(
+            `*${card.nombre}* no tiene el asistente virtual activo por ahora.`,
+            `Aquí está su menú, donde también ves el contacto que publicaron: ${url}`,
+          ),
+        ],
+        { memoryPatch: patch },
+      );
+    }
     const issued = await issueMasterHandoff({
       store: c.handoffStore,
       config: c.config,
       destination: 'commerce_chatbot',
       fromDigits: c.fromDigits,
       nowMs: c.nowMs,
+      openChatbot: true,
       payload: buildHandoffContextFromMemory({
         memory: c.memory,
         identity: c.identity,
@@ -2382,12 +2397,14 @@ async function orderRedirectFlow(c: Ctx, topic: CentralTopic): Promise<BrainResu
     );
   }
   if (!ref) return null;
+  const openChatbot = Boolean(ref.chatUrl);
   const issued = await issueMasterHandoff({
     store: c.handoffStore,
     config: c.config,
     destination: 'commerce_chatbot',
     fromDigits: c.fromDigits,
     nowMs: c.nowMs,
+    openChatbot,
     payload: buildHandoffContextFromMemory({
       memory: c.memory,
       identity: c.identity,
@@ -2400,13 +2417,15 @@ async function orderRedirectFlow(c: Ctx, topic: CentralTopic): Promise<BrainResu
     }),
   });
   if (issued?.url) c.tools.push('handoff_commerce_chatbot');
-  const link = issued?.url || ref.chatUrl || absMenu(ref, c.config);
+  const link = issued?.url || (openChatbot ? ref.chatUrl : null) || absMenu(ref, c.config);
   return reply(
     c,
     topic,
     [
       P(
-        `Para pedir en *${ref.nombre}* lo haces desde su menú: eliges tus productos y confirmas ahí (delivery o retiro). Yo por aquí no tomo el pedido, pero ya te llevo con lo que hablamos:`,
+        openChatbot
+          ? `Para pedir en *${ref.nombre}* lo haces desde su menú: eliges tus productos y confirmas ahí (delivery o retiro). Yo por aquí no tomo el pedido, pero ya te llevo con lo que hablamos:`
+          : `Para pedir en *${ref.nombre}* lo haces desde su menú: eliges tus productos y confirmas ahí (delivery o retiro). Yo por aquí no tomo el pedido; aquí tienes su menú:`,
         link,
       ),
     ],
@@ -3102,14 +3121,16 @@ function orderMentions(
     });
 }
 
-/** "Quiero pedir" while talking about one restaurant: take them to ITS assistant with the context. */
+/** "Quiero pedir" while talking about one restaurant: take them to its menu/assistant with context. */
 async function orderAtRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<BrainResult> {
+  const openChatbot = Boolean(ref.chatUrl);
   const issued = await issueMasterHandoff({
     store: c.handoffStore,
     config: c.config,
     destination: 'commerce_chatbot',
     fromDigits: c.fromDigits,
     nowMs: c.nowMs,
+    openChatbot,
     payload: buildHandoffContextFromMemory({
       memory: c.memory,
       identity: c.identity,
@@ -3125,13 +3146,15 @@ async function orderAtRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Br
     }),
   });
   if (issued?.url) c.tools.push('handoff_commerce_chatbot');
-  const link = issued?.url || ref.chatUrl || ref.menuUrl;
+  const link = issued?.url || (openChatbot ? ref.chatUrl : null) || ref.menuUrl;
   return reply(
     c,
     'order_howto',
     [
       P(
-        `🛍️ Listo, seguimos con *${ref.nombre}*. Ahí eliges, confirmas y pagas, y ya lleva lo que hablamos 👇`,
+        openChatbot
+          ? `🛍️ Listo, seguimos con *${ref.nombre}*. Ahí eliges, confirmas y pagas, y ya lleva lo que hablamos 👇`
+          : `🛍️ Listo, seguimos con *${ref.nombre}*. En su menú eliges, confirmas y pagas 👇`,
         link,
       ),
     ],
@@ -3175,12 +3198,14 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
   const wanted = snap.online ? orderMentions(c, snap) : [];
   if (wanted.length) {
     const delivery = /\b(delivery|domicilio|envio|a domicilio)\b/.test(c.t);
+    const openChatbot = Boolean(ref.chatUrl);
     const issued = await issueMasterHandoff({
       store: c.handoffStore,
       config: c.config,
       destination: 'commerce_chatbot',
       fromDigits: c.fromDigits,
       nowMs: c.nowMs,
+      openChatbot,
       payload: buildHandoffContextFromMemory({
         memory: c.memory,
         identity: c.identity,
@@ -3197,9 +3222,10 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
       }),
     });
     if (issued?.url) c.tools.push('handoff_commerce_chatbot');
-    const link = issued?.url || ref.chatUrl || ref.menuUrl;
+    const link = issued?.url || (openChatbot ? ref.chatUrl : null) || ref.menuUrl;
+    const where = openChatbot ? 'su asistente' : 'su menú';
     const summary = wanted
-      .map((w) => (w.category ? `${w.qty} ${w.name} (cuál exactamente lo eliges en su asistente)` : `${w.qty} ${w.name}`))
+      .map((w) => (w.category ? `${w.qty} ${w.name} (cuál exactamente lo eliges en ${where})` : `${w.qty} ${w.name}`))
       .join(', ');
     return reply(
       c,
@@ -3207,7 +3233,9 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
       [
         P(
           `🛍️ Perfecto, *${snap.nombre}*. Tengo anotado: ${summary}.`,
-          'El pedido se confirma y se paga en su asistente (yo por aquí no tomo pedidos). Ya lleva lo que hablamos 👇',
+          openChatbot
+            ? 'El pedido se confirma y se paga en su asistente (yo por aquí no tomo pedidos). Ya lleva lo que hablamos 👇'
+            : 'El pedido se confirma y se paga en su menú (yo por aquí no tomo pedidos). Ya dejé lo que pediste listo 👇',
           link,
         ),
       ],

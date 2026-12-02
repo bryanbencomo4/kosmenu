@@ -40,7 +40,8 @@ async function consumer(texts: string[]) {
     replies.push(r.replies.join('\n'));
   }
   const last = replies[replies.length - 1]!;
-  const code = /chatbot=1&h=([A-Za-z0-9_-]+)/.exec(last)?.[1];
+  // Menu-only restaurants omit chatbot=1; assistant-active ones keep it. Always extract h=.
+  const code = /[?&]h=([A-Za-z0-9_-]+)/.exec(last)?.[1];
   return { replies, last, record: code ? await store.peek(code) : null };
 }
 
@@ -52,7 +53,8 @@ describe('FX-1 · router apagado: el consumidor conserva restaurante y productos
   it('"quiero 2 hamburguesas de <restaurante>" lleva al asistente del comercio con restaurante, ítems y texto literal', async () => {
     const r = await consumer([search, 'quiero 2 hamburguesas de QA Burger Maracaibo']);
     rec.check('responde sobre el restaurante nombrado', /QA Burger Maracaibo/.test(r.last), r.last.slice(0, 120).replace(/\n/g, ' '));
-    rec.check('entrega el enlace al asistente de ESE comercio con código de contexto', r.record?.destination === 'commerce_chatbot' && r.record.payload.slug === 'qa-burger-maracaibo', JSON.stringify(r.record?.payload.slug));
+    rec.check('entrega el enlace de ESE comercio con código de contexto', r.record?.destination === 'commerce_chatbot' && r.record.payload.slug === 'qa-burger-maracaibo', JSON.stringify(r.record?.payload.slug));
+    rec.check('sin ?chatbot=1 (QA Burger no tiene asistente activo)', /\/v\/qa-burger-maracaibo\?h=/.test(r.last) && !/chatbot=1/.test(r.last), r.last.slice(0, 160).replace(/\n/g, ' '));
     rec.check('el contexto conserva los productos con su cantidad', r.record?.payload.items?.some((i) => /hamburguesa/i.test(i.name) && i.qty === 2) === true, JSON.stringify(r.record?.payload.items));
     rec.check('el contexto conserva lo que dijo la persona, literal', /2 hamburguesas de QA Burger Maracaibo/.test(r.record?.payload.conversationHint ?? ''), r.record?.payload.conversationHint ?? '');
   });

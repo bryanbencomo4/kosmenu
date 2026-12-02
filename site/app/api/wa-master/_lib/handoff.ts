@@ -23,6 +23,12 @@ export async function issueMasterHandoff(params: {
   payload: WaHandoffPayload;
   fromDigits: string;
   nowMs?: number;
+  /**
+   * Commerce only: whether the issued URL should open ?chatbot=1.
+   * Pass false when the restaurant assistant is not active — the public menu
+   * still receives `h=` so the cart can be prefilled. Default true.
+   */
+  openChatbot?: boolean;
 }): Promise<{ url: string; code: string; expiresAtMs: number } | null> {
   // Merchant specialist handoffs must work whenever Master is on.
   // Other destinations still require receptionist mode (pilot safety).
@@ -61,6 +67,7 @@ export async function issueMasterHandoff(params: {
       businessAssistantBaseUrl: params.config.businessAssistantUrl,
       publicSiteBaseUrl: params.config.publicSiteUrl,
       slug: params.payload.slug,
+      openChatbot: params.openChatbot,
     });
     return { url, code: record.code, expiresAtMs: record.expiresAtMs };
   } catch {

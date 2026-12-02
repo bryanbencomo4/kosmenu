@@ -143,14 +143,17 @@ describe('the restaurant on the table stays on the table', () => {
 
   it('an order of a whole category asks which product instead of noting "1 HAMBURGUESAS"', async () => {
     const { replies } = await conversation(['necesito comida rapida cerca de altamira caracas', 'mejor busco pizza', 'el de QA Burger Altamira, quiero 2 hamburguesas']);
-    expect(replies[2]).toMatch(/2 HAMBURGUESAS \(cuál exactamente lo eliges en su asistente\)/);
-    expect(replies[2]).toMatch(/chatbot=1&h=/);
+    // QA shops have no assistant active → menu handoff with cart seed (?h=), not ?chatbot=1.
+    expect(replies[2]).toMatch(/2 HAMBURGUESAS \(cuál exactamente lo eliges en su menú\)/);
+    expect(replies[2]).toMatch(/\/v\/qa-burger-altamira\?h=/);
+    expect(replies[2]).not.toMatch(/chatbot=1/);
   });
 
-  it('"quiero pedir 2" hands off to the active restaurant assistant', async () => {
+  it('"quiero pedir 2" hands off to the active restaurant menu with context', async () => {
     const { replies } = await conversation(['buenas, tienen pizza?', 'en chacao', 'la primera', 'que pizzas tiene', 'quiero pedir 2']);
     expect(replies[4]).toMatch(/seguimos con \*QA Pizza Chacao\*/);
-    expect(replies[4]).toMatch(/\/v\/qa-pizza-chacao\?chatbot=1&h=/);
+    expect(replies[4]).toMatch(/\/v\/qa-pizza-chacao\?h=/);
+    expect(replies[4]).not.toMatch(/chatbot=1/);
     expect(replies[4]).not.toMatch(/Dime qué restaurante/);
   });
 

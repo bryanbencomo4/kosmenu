@@ -99,9 +99,16 @@ export function buildWaHandoffUrl(params: {
   code: string;
   consumerBaseUrl: string;
   businessAssistantBaseUrl: string;
-  /** Public site origin for /v/{slug}?chatbot=1 (commerce handoff). */
+  /** Public site origin for /v/{slug} commerce handoff. */
   publicSiteBaseUrl?: string;
   slug?: string | null;
+  /**
+   * When destination is commerce_chatbot: open the restaurant assistant UI.
+   * Default true (inbox → chat, allowlisted restaurants). Set false when the
+   * restaurant chatbot is inactive — URL stays /v/{slug}?h= so the traditional
+   * menu can seed the cart from the handoff without pretending the assistant is on.
+   */
+  openChatbot?: boolean;
 }): string {
   const code = encodeURIComponent(params.code);
   if (params.destination === 'consumer_discovery') {
@@ -117,11 +124,13 @@ export function buildWaHandoffUrl(params: {
       '',
     );
     const slug = (params.slug || '').trim().replace(/^\/+|\/+$/g, '');
+    const openChatbot = params.openChatbot !== false;
+    const mode = openChatbot ? 'chatbot=1&' : '';
     if (!slug) {
       // Fail soft: still return a code-bearing URL on public root (redeem will fail closed without comercio).
-      return `${site}/?chatbot=1&h=${code}`;
+      return `${site}/?${mode}h=${code}`;
     }
-    return `${site}/v/${encodeURIComponent(slug)}?chatbot=1&h=${code}`;
+    return `${site}/v/${encodeURIComponent(slug)}?${mode}h=${code}`;
   }
   // Flutter PathUrlStrategy strips URL fragments on boot — use query for merchant app.
   const base = params.businessAssistantBaseUrl.replace(/\/$/, '');

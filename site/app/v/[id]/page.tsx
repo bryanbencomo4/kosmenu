@@ -167,6 +167,13 @@ import {
   resolveCheckoutAttempt,
   type CheckoutAttempt,
 } from './_lib/checkout-idempotency';
+import { buildMenuCartFromHandoff } from '../../_lib/menu-handoff-cart';
+import {
+  peekOrConsumeHandoff,
+  readHandoffCodeFromLocation,
+  saveCommerceHandoffContext,
+  scrubHandoffCodeFromUrl,
+} from '../../_lib/conversation-handoff-client';
 import { prepareComprobanteFile } from '../../_lib/prepare-comprobante-file';
 import {
   readCachedCheckoutCustomer,
@@ -2496,7 +2503,6 @@ export default function PublicMenuPage() {
 
   useEffect(() => {
     if (cartHydratedRef.current || productById.size === 0) return;
-    cartHydratedRef.current = true;
 
     const applyCartItems = (
       items: Array<{ productId: string; quantity: number; selection?: CartLineSelection }>,
@@ -2505,7 +2511,19 @@ export default function PublicMenuPage() {
       const nextCart: Record<string, number> = {};
       for (const item of items) {
         if (!productById.has(item.productId)) continue;
-        const key = buildCartLineKey(item.productId, item.selection ?? {});
+        const product = productById.get(item.productId);
+        if (!product) continue;
+        const selection = item.selection ?? {};
+        if (menuLineInvalid(product, selection, productById)) continue;
+        const unitPrice = menuLinePrice(
+          product,
+          categoryByProductId.get(item.productId) ?? null,
+          selection,
+          productById,
+          categoryByProductId,
+        );
+        if (unitPrice <= 0) continue;
+        const key = buildCartLineKey(item.productId, selection);
         nextCart[key] = (nextCart[key] ?? 0) + item.quantity;
       }
       if (Object.keys(nextCart).length === 0) return false;
@@ -2523,40 +2541,136 @@ export default function PublicMenuPage() {
       return true;
     };
 
-    if (!repeatOrderConsumedRef.current) {
-      repeatOrderConsumedRef.current = true;
-      const payload = consumeRepeatOrder(commerceIdentifier);
-      if (payload && applyCartItems(payload.items, payload.fulfillment ?? null)) {
-        setCartCacheReady(true);
+    let cancelled = false;
+
+    const finishLocalHydrate = () => {
+      if (cancelled || cartHydratedRef.current) return;
+      cartHydratedRef.current = true;
+
+      if (!repeatOrderConsumedRef.current) {
+        repeatOrderConsumedRef.current = true;
+        const payload = consumeRepeatOrder(commerceIdentifier);
+        if (payload && applyCartItems(payload.items, payload.fulfillment ?? null)) {
+          setCartCacheReady(true);
+          return;
+        }
+      }
+
+      const cachedCart = readCachedCheckoutCart(commerceIdentifier);
+      if (cachedCart) {
+        const hasValidItems = cachedCart.items.some((item) => {
+          if (!productById.has(item.productId)) return false;
+          const product = productById.get(item.productId);
+          if (!product) return false;
+          const selection = item.selection ?? {};
+          if (menuLineInvalid(product, selection, productById)) return false;
+          const unitPrice = menuLinePrice(
+            product,
+            categoryByProductId.get(item.productId) ?? null,
+            selection,
+            productById,
+            categoryByProductId,
+          );
+          return unitPrice > 0;
+        });
+        if (hasValidItems) {
+          setAbandonedCartPrompt(cachedCart);
+        } else {
+          clearCachedCheckoutCart(commerceIdentifier);
+        }
+      }
+      setCartCacheReady(true);
+    };
+
+    /**
+     * Traditional menu + WA handoff (`?h=` without chatbot): seed cart from
+     * the opaque code so the customer only confirms and pays. Chatbot mode
+     * keeps its own continuity path in ChatAssistantView.
+     */
+    const tryWaHandoffCart = async () => {
+      if (isChatbotMode || typeof window === 'undefined') {
+        finishLocalHydrate();
         return;
       }
-    }
-
-    const cachedCart = readCachedCheckoutCart(commerceIdentifier);
-    if (cachedCart) {
-      const hasValidItems = cachedCart.items.some((item) => {
-        if (!productById.has(item.productId)) return false;
-        const product = productById.get(item.productId);
-        if (!product) return false;
-        const selection = item.selection ?? {};
-        if (menuLineInvalid(product, selection, productById)) return false;
-        const unitPrice = menuLinePrice(
-          product,
-          categoryByProductId.get(item.productId) ?? null,
-          selection,
-          productById,
-          categoryByProductId,
-        );
-        return unitPrice > 0;
-      });
-      if (hasValidItems) {
-        setAbandonedCartPrompt(cachedCart);
-      } else {
-        clearCachedCheckoutCart(commerceIdentifier);
+      const comercioId = String(menuData?.comercio?.id || '').trim();
+      if (!comercioId) {
+        finishLocalHydrate();
+        return;
       }
-    }
-    setCartCacheReady(true);
-  }, [categoryByProductId, commerceIdentifier, productById]);
+      const code = readHandoffCodeFromLocation(window.location.search, window.location.hash);
+      if (!code) {
+        finishLocalHydrate();
+        return;
+      }
+
+      const peeked = await peekOrConsumeHandoff({
+        code,
+        destination: 'commerce_chatbot',
+        action: 'peek',
+      });
+      if (cancelled) return;
+
+      if (!peeked.ok) {
+        // Dead / foreign code: drop it so we don't loop, then normal hydrate.
+        scrubHandoffCodeFromUrl();
+        finishLocalHydrate();
+        return;
+      }
+
+      const boundId = peeked.payload.comercioId || peeked.payload.candidateComercioId;
+      if (boundId && boundId !== comercioId) {
+        scrubHandoffCodeFromUrl();
+        finishLocalHydrate();
+        return;
+      }
+
+      const seeded = buildMenuCartFromHandoff({
+        comercioId,
+        products: menuData?.productos ?? [],
+        categories: menuData?.categorias ?? [],
+        ctx: peeked.payload,
+      });
+
+      if (!seeded.lines.length || !applyCartItems(seeded.lines, seeded.fulfillment)) {
+        // Keep h= only if Strict Mode remounts mid-flight; scrub when items can't map.
+        scrubHandoffCodeFromUrl();
+        finishLocalHydrate();
+        return;
+      }
+
+      if (cancelled) return;
+
+      cartHydratedRef.current = true;
+      saveCommerceHandoffContext(comercioId, {
+        ...peeked.payload,
+        profile: 'commerce',
+        comercioId,
+      });
+      scrubHandoffCodeFromUrl();
+      void peekOrConsumeHandoff({
+        code,
+        destination: 'commerce_chatbot',
+        action: 'consume',
+      });
+      setAbandonedCartPrompt(null);
+      setCartCacheReady(true);
+      setCheckoutStep(0);
+      setIsConfirmOpen(true);
+    };
+
+    void tryWaHandoffCart();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    categoryByProductId,
+    commerceIdentifier,
+    isChatbotMode,
+    menuData?.categorias,
+    menuData?.comercio?.id,
+    menuData?.productos,
+    productById,
+  ]);
 
   const cartItems = useMemo(() => {
     return Object.entries(cart)

@@ -50,7 +50,7 @@ async function runJourney(texts: string[]) {
     replies.push(r.replies.join('\n'));
   }
   const last = replies[replies.length - 1]!;
-  const code = /chatbot=1&h=([A-Za-z0-9_-]+)/.exec(replies.join('\n'))?.[1];
+  const code = /[?&]h=([A-Za-z0-9_-]+)/.exec(replies.join('\n'))?.[1];
   const record = code ? await store.peek(code) : null;
   return { replies, last, memory: m, record, all: replies.join('\n\n') };
 }

@@ -116,7 +116,8 @@ async function consumerJourney(texts: string[]) {
     replies.push(r.replies.join('\n'));
   }
   const all = replies.join('\n\n');
-  const code = /chatbot=1&h=([A-Za-z0-9_-]+)/.exec(all)?.[1] ?? null;
+  // Menu-only shops omit chatbot=1; always extract the opaque h= code.
+  const code = /[?&]h=([A-Za-z0-9_-]+)/.exec(all)?.[1] ?? null;
   const record = code ? await store.peek(code) : null;
   return { replies, all, memory: m, code, record };
 }
@@ -147,14 +148,17 @@ describe('G-HANDOFF-E2E · Discovery → h= → canje → commerce_chatbot', () 
     rec.check('payload.transcriptExcerpt conserva turns de la conversación', /busco hamburguesas|QA Burger|2 hamburguesas/i.test(j.record?.payload.transcriptExcerpt ?? ''), (j.record?.payload.transcriptExcerpt ?? '').slice(0, 160).replace(/\n/g, ' '));
     rec.check('no filtra teléfono del consumidor en payload', !JSON.stringify(j.record?.payload).includes(CONSUMER), 'sin dígitos', { security: true });
 
-    const url = buildWaHandoffUrl({
+    // Master omits chatbot=1 when the shop has no assistant; builder default still supports assistant URLs.
+    const menuOnly = buildWaHandoffUrl({
       destination: 'commerce_chatbot',
       code: j.code!,
       consumerBaseUrl: 'https://elmenuxfa.com/asistente',
       businessAssistantBaseUrl: 'https://app.elmenuxfa.com/asistente',
       slug: j.record!.payload.slug,
+      openChatbot: false,
     });
-    rec.check('URL apunta /v/{slug}?chatbot=1&h=', url.includes('/v/qa-burger-maracaibo') && url.includes('chatbot=1') && url.includes(`h=${j.code}`), url.replace(j.code!, '<h>'));
+    rec.check('URL menú-only apunta /v/{slug}?h= (sin chatbot)', menuOnly.includes('/v/qa-burger-maracaibo') && menuOnly.includes(`h=${j.code}`) && !menuOnly.includes('chatbot=1'), menuOnly.replace(j.code!, '<h>'));
+    rec.check('Master envió menú-only (QA sin asistente)', /\/v\/qa-burger-maracaibo\?h=/.test(j.all) && !/chatbot=1/.test(j.all), j.all.slice(0, 200).replace(/\n/g, ' '));
 
     // Peek (preview-safe) then consume — misma API que el cliente web.
     const peeked = await redeemApi({ code: j.code!, destination: 'commerce_chatbot', action: 'peek' });

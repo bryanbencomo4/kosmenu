@@ -202,9 +202,11 @@ describe('restaurant list and restaurant actions', () => {
     expect(t[4]!.body).toMatch(/1️⃣/);
   });
 
-  it('"hacer mi pedido" hands off to the restaurant assistant with the context', async () => {
+  it('"hacer mi pedido" hands off to the restaurant menu with the context', async () => {
     const t = await conversation([search, '1', '3']);
-    expect(t[2]!.body).toMatch(/chatbot=1&h=/);
+    // QA shops: no assistant → /v/{slug}?h= (cart seed on traditional menu).
+    expect(t[2]!.body).toMatch(/\/v\/[^?\s]+\?h=/);
+    expect(t[2]!.body).not.toMatch(/chatbot=1/);
     expect(t[2]!.body.length).toBeLessThan(500);
   });
 

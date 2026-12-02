@@ -123,7 +123,7 @@ describeHandoff('G-HANDOFF-GEMINI · canje real + continuidad commerce', () => {
       replies.push(r.replies.join('\n'));
     }
     const all = replies.join('\n');
-    const code = /chatbot=1&h=([A-Za-z0-9_-]+)/.exec(all)?.[1];
+    const code = /[?&]h=([A-Za-z0-9_-]+)/.exec(all)?.[1];
     if (!code) throw new Error('no_handoff_code');
     const { POST } = await import('../../app/api/wa-handoff/redeem/route');
     const res = await POST(
@@ -285,7 +285,7 @@ describeHandoff('G-HANDOFF-GEMINI · canje real + continuidad commerce', () => {
       replies.push(r.replies.join('\n'));
     }
     const peekCodes = replies.join('\n\n');
-    const code = /chatbot=1&h=([A-Za-z0-9_-]+)/.exec(peekCodes)?.[1];
+    const code = /[?&]h=([A-Za-z0-9_-]+)/.exec(peekCodes)?.[1];
     push('typos/informal aún generan h=', Boolean(code), peekCodes.slice(0, 200).replace(/\n/g, ' '));
     if (code) {
       const { POST } = await import('../../app/api/wa-handoff/redeem/route');
