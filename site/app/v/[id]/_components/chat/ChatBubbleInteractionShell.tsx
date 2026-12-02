@@ -21,9 +21,76 @@ type ChatBubbleInteractionShellProps = {
   disabled?: boolean;
 };
 
+function HoverActions({
+  isUser,
+  reactEnabled,
+  replyEnabled,
+  onReply,
+  onToggleReact,
+}: {
+  isUser: boolean;
+  reactEnabled: boolean;
+  replyEnabled: boolean;
+  onReply?: () => void;
+  onToggleReact: () => void;
+}) {
+  if (!reactEnabled && !replyEnabled) return null;
+  return (
+    <div
+      className={[
+        'pointer-events-none absolute top-1/2 z-20 flex -translate-y-1/2 items-center gap-0.5',
+        'opacity-0 transition-opacity duration-100',
+        'group-hover/msg:pointer-events-auto group-hover/msg:opacity-100',
+        'focus-within:pointer-events-auto focus-within:opacity-100',
+        // Rail is on the bubble edge; offset a hair outward.
+        isUser ? 'right-0.5' : 'left-0.5',
+      ].join(' ')}
+      data-chat-hover-actions="1"
+    >
+      {reactEnabled ? (
+        <button
+          type="button"
+          aria-label="Reaccionar a este mensaje"
+          title="Reaccionar"
+          className="grid h-8 w-8 place-items-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_12%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--chat-send)]"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--chat-bg) 55%, transparent)',
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleReact();
+          }}
+          data-chat-react-button="1"
+        >
+          <Smile className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden />
+        </button>
+      ) : null}
+      {replyEnabled ? (
+        <button
+          type="button"
+          aria-label="Responder a este mensaje"
+          title="Responder"
+          className="grid h-8 w-8 place-items-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_12%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--chat-send)]"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--chat-bg) 55%, transparent)',
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onReply?.();
+          }}
+          data-chat-reply-button="1"
+        >
+          <Reply className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * WhatsApp bubble chrome: full-row hover hit target (smile/reply stay clickable),
- * swipe-to-reply, long-press reactions, picker, and reaction chips.
+ * WhatsApp bubble chrome: full-row hover hit target, smile + reply glued to the
+ * bubble via zero-width edge rails (absolute `left-full` on a fit-content box
+ * incorrectly inflated the cluster and parked icons at the far edge).
  */
 export function ChatBubbleInteractionShell({
   isUser,
@@ -45,9 +112,18 @@ export function ChatBubbleInteractionShell({
     reactEnabled ? () => setReactionOpen(true) : undefined,
   );
 
+  const hoverActions = (
+    <HoverActions
+      isUser={isUser}
+      reactEnabled={reactEnabled}
+      replyEnabled={replyEnabled}
+      onReply={onReply}
+      onToggleReact={() => setReactionOpen((open) => !open)}
+    />
+  );
+
   return (
     <>
-      {/* Full message row = hover target (WA Desktop), not just the bubble box. */}
       <div
         className={[
           'group/msg relative flex w-full',
@@ -55,99 +131,88 @@ export function ChatBubbleInteractionShell({
         ].join(' ')}
         data-chat-msg-row="1"
       >
-        {replyEnabled ? (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 z-[1] mr-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)]"
-            style={{
-              [isUser ? 'right' : 'left']: '100%',
-              marginLeft: isUser ? undefined : '0.5rem',
-              marginRight: isUser ? '0.5rem' : undefined,
-              opacity: Math.min(1, gesture.offset / REPLY_SWIPE_THRESHOLD_PX),
-              transform: `translateY(-50%) scale(${
-                gesture.armed
-                  ? 1.15
-                  : 0.7 + 0.3 * Math.min(1, gesture.offset / REPLY_SWIPE_THRESHOLD_PX)
-              })`,
-              backgroundColor: gesture.armed
-                ? 'color-mix(in srgb, var(--chat-send) 22%, transparent)'
-                : 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
-              color: gesture.armed ? 'var(--chat-send)' : undefined,
-            }}
-            data-chat-reply-icon="1"
-          >
-            <Reply className="h-4 w-4" strokeWidth={2.1} />
-          </span>
-        ) : null}
+        <div
+          className="flex w-fit max-w-full items-center"
+          data-chat-bubble-cluster="1"
+        >
+          {replyEnabled ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 z-[1] grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)]"
+              style={{
+                [isUser ? 'right' : 'left']: '100%',
+                marginLeft: isUser ? undefined : '0.35rem',
+                marginRight: isUser ? '0.35rem' : undefined,
+                opacity: Math.min(1, gesture.offset / REPLY_SWIPE_THRESHOLD_PX),
+                transform: `translateY(-50%) scale(${
+                  gesture.armed
+                    ? 1.15
+                    : 0.7 + 0.3 * Math.min(1, gesture.offset / REPLY_SWIPE_THRESHOLD_PX)
+                })`,
+                backgroundColor: gesture.armed
+                  ? 'color-mix(in srgb, var(--chat-send) 22%, transparent)'
+                  : 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+                color: gesture.armed ? 'var(--chat-send)' : undefined,
+              }}
+              data-chat-reply-icon="1"
+            >
+              <Reply className="h-4 w-4" strokeWidth={2.1} />
+            </span>
+          ) : null}
 
-        {reactEnabled || replyEnabled ? (
+          {/* Outgoing: rail before the bubble (icons to the left). */}
+          {isUser ? (
+            <div
+              className="relative w-0 shrink-0 self-center"
+              data-chat-hover-rail="before"
+              aria-hidden={!reactEnabled && !replyEnabled}
+            >
+              {hoverActions}
+            </div>
+          ) : null}
+
           <div
             className={[
-              'pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity',
-              'group-hover/msg:pointer-events-auto group-hover/msg:opacity-100',
-              'focus-within:pointer-events-auto focus-within:opacity-100',
-              isUser ? 'right-full mr-1' : 'left-full ml-1',
-            ].join(' ')}
-            data-chat-hover-actions="1"
+              'relative',
+              replyEnabled ? 'touch-pan-y' : '',
+              gesture.dragging ? 'select-none' : '',
+              gesture.dragging ? '' : 'transition-transform duration-150 ease-out',
+              className,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={{
+              ...style,
+              ...(gesture.offset > 0
+                ? { transform: `translateX(${gesture.offset}px)` }
+                : undefined),
+            }}
+            data-chat-bubble="1"
+            {...(replyEnabled || reactEnabled ? gesture.handlers : {})}
           >
-            {reactEnabled ? (
-              <button
-                type="button"
-                aria-label="Reaccionar a este mensaje"
-                className="grid h-8 w-8 place-items-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--chat-send)]"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setReactionOpen((open) => !open);
+            {reactionOpen && reactEnabled ? (
+              <ChatReactionPicker
+                align={isUser ? 'end' : 'start'}
+                onPick={(emoji) => {
+                  setReactionOpen(false);
+                  onReact?.(emoji);
                 }}
-                data-chat-react-button="1"
-              >
-                <Smile className="h-4 w-4" strokeWidth={2} aria-hidden />
-              </button>
+                onClose={() => setReactionOpen(false)}
+              />
             ) : null}
-            {replyEnabled ? (
-              <button
-                type="button"
-                aria-label="Responder a este mensaje"
-                className="grid h-8 w-8 place-items-center rounded-full text-[var(--chat-text-muted)] hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--chat-send)]"
-                onClick={() => onReply?.()}
-                data-chat-reply-button="1"
-              >
-                <Reply className="h-4 w-4" strokeWidth={2.1} aria-hidden />
-              </button>
-            ) : null}
+            {children}
           </div>
-        ) : null}
 
-        <div
-          className={[
-            'relative',
-            replyEnabled ? 'touch-pan-y' : '',
-            gesture.dragging ? 'select-none' : '',
-            gesture.dragging ? '' : 'transition-transform duration-150 ease-out',
-            className,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          style={{
-            ...style,
-            ...(gesture.offset > 0
-              ? { transform: `translateX(${gesture.offset}px)` }
-              : undefined),
-          }}
-          data-chat-bubble="1"
-          {...(replyEnabled || reactEnabled ? gesture.handlers : {})}
-        >
-          {reactionOpen && reactEnabled ? (
-            <ChatReactionPicker
-              align={isUser ? 'end' : 'start'}
-              onPick={(emoji) => {
-                setReactionOpen(false);
-                onReact?.(emoji);
-              }}
-              onClose={() => setReactionOpen(false)}
-            />
+          {/* Incoming: rail after the bubble (icons to the right). */}
+          {!isUser ? (
+            <div
+              className="relative w-0 shrink-0 self-center"
+              data-chat-hover-rail="after"
+              aria-hidden={!reactEnabled && !replyEnabled}
+            >
+              {hoverActions}
+            </div>
           ) : null}
-          {children}
         </div>
       </div>
 

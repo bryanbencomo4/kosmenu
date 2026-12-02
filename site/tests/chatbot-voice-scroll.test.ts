@@ -34,10 +34,18 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
 
     const shell = read('app/v/[id]/_components/chat/ChatBubbleInteractionShell.tsx');
     expect(shell).toMatch(/data-chat-react-button/);
+    expect(shell).toMatch(/data-chat-reply-button/);
+    expect(shell).toMatch(/data-chat-hover-actions/);
+    expect(shell).toMatch(/data-chat-bubble-cluster/);
     expect(shell).toMatch(/Smile/);
     expect(shell).toMatch(/ChatReactionPicker/);
     expect(shell).toMatch(/group\/msg/);
     expect(shell).toMatch(/data-chat-msg-row/);
+    // Zero-width rails pin hover actions to the bubble edge (not the row edge).
+    expect(shell).toMatch(/data-chat-bubble-cluster="1"/);
+    expect(shell).toMatch(/data-chat-hover-rail/);
+    expect(shell).toMatch(/data-chat-hover-actions="1"/);
+    expect(shell).toMatch(/w-0 shrink-0 self-center/);
 
     const picker = read('app/v/[id]/_components/chat/ChatReactionPicker.tsx');
     expect(picker).toMatch(/data-chat-reaction-more/);
