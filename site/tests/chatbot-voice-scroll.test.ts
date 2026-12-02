@@ -30,6 +30,8 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
     expect(shell).toMatch(/data-chat-react-button/);
     expect(shell).toMatch(/Smile/);
     expect(shell).toMatch(/ChatReactionPicker/);
+    expect(shell).toMatch(/group\/msg/);
+    expect(shell).toMatch(/data-chat-msg-row/);
 
     const picker = read('app/v/[id]/_components/chat/ChatReactionPicker.tsx');
     expect(picker).toMatch(/data-chat-reaction-more/);

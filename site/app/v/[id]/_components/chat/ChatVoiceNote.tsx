@@ -114,7 +114,7 @@ export function ChatVoiceNote({
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !src) return;
+    if (!audio || !src || pending) return;
     audio.playbackRate = speedRef.current;
     const onTime = () => setCurrentMs(audio.currentTime * 1000);
     const onMeta = () => {
@@ -138,6 +138,10 @@ export function ChatVoiceNote({
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('play', onPlay);
+    // Metadata may already be ready when remounting after pending → ready.
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      setKnownDurationMs(audio.duration * 1000);
+    }
     return () => {
       audio.removeEventListener('timeupdate', onTime);
       audio.removeEventListener('loadedmetadata', onMeta);
@@ -146,7 +150,25 @@ export function ChatVoiceNote({
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('play', onPlay);
     };
-  }, [src]);
+  }, [src, pending]);
+
+  /** Keep the cancel ring moving even if parent progress ticks are sparse. */
+  const [localProgress, setLocalProgress] = useState(0.12);
+  useEffect(() => {
+    if (!pending) {
+      setLocalProgress(0.12);
+      return;
+    }
+    setLocalProgress(Math.max(0.12, uploadProgress || 0.12));
+    const id = window.setInterval(() => {
+      setLocalProgress((p) => {
+        const target = Math.max(p, uploadProgress || 0);
+        if (target >= 0.92) return Math.min(0.95, target);
+        return Math.min(0.92, target + 0.028);
+      });
+    }, 120);
+    return () => window.clearInterval(id);
+  }, [pending, uploadProgress]);
 
   /** Keep HTMLAudioElement rate in sync whenever the chip cycles. */
   useEffect(() => {
@@ -246,13 +268,16 @@ export function ChatVoiceNote({
   );
 
   const toggle = useCallback(() => {
+    if (pending) return;
     if (src) {
       const audio = audioRef.current;
       if (!audio) return;
       audio.playbackRate = speedRef.current;
       if (audio.paused) {
+        setPlaying(true);
         void audio.play().catch(() => setPlaying(false));
       } else {
+        setPlaying(false);
         audio.pause();
       }
       return;
@@ -263,7 +288,7 @@ export function ChatVoiceNote({
     } else {
       playTts(0, speedRef.current);
     }
-  }, [src, ttsText, playing, playTts, stopTts]);
+  }, [src, ttsText, playing, playTts, stopTts, pending]);
 
   const cycleSpeed = useCallback(
     (event?: { stopPropagation?: () => void; preventDefault?: () => void }) => {
@@ -405,7 +430,7 @@ export function ChatVoiceNote({
   );
 
   const sideSlot = pending ? avatar : showSpeed ? speedChip : avatar;
-  const pendingPct = Math.max(0.08, Math.min(0.96, uploadProgress || 0.35));
+  const pendingPct = Math.max(0.1, Math.min(0.95, localProgress));
   const ringR = 13;
   const ringC = 2 * Math.PI * ringR;
   const sizeLabel = formatChatByteSize(byteSize);
@@ -421,11 +446,13 @@ export function ChatVoiceNote({
       className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--chat-text)]"
       aria-label="Cancelar envío de nota de voz"
       data-chat-voice-cancel="1"
+      data-chat-voice-progress={pendingPct.toFixed(2)}
     >
       <svg
-        className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+        className="pointer-events-none absolute inset-0 h-full w-full animate-[spin_1.15s_linear_infinite]"
         viewBox="0 0 32 32"
         aria-hidden
+        style={{ transformOrigin: 'center' }}
       >
         <circle
           cx="16"
@@ -440,10 +467,11 @@ export function ChatVoiceNote({
           cy="16"
           r={ringR}
           fill="none"
-          stroke="color-mix(in srgb, #E9EDEF 70%, #005C4B)"
-          strokeWidth="2.25"
+          stroke="color-mix(in srgb, #E9EDEF 78%, #00A884)"
+          strokeWidth="2.4"
           strokeLinecap="round"
           strokeDasharray={`${ringC * pendingPct} ${ringC}`}
+          transform="rotate(-90 16 16)"
         />
       </svg>
       <X className="relative h-[14px] w-[14px]" strokeWidth={2.5} />
@@ -463,7 +491,7 @@ export function ChatVoiceNote({
       aria-live={pending ? 'polite' : undefined}
       aria-label={pending ? 'Enviando nota de voz' : undefined}
     >
-      {src && !pending ? (
+      {src ? (
         <audio ref={audioRef} src={src} preload="metadata" className="hidden" />
       ) : null}
 

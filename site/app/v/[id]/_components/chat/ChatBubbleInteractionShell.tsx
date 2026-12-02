@@ -22,8 +22,8 @@ type ChatBubbleInteractionShellProps = {
 };
 
 /**
- * WhatsApp bubble chrome: swipe-to-reply, long-press reactions, hover smile/reply,
- * floating reaction picker, and reaction chips under the bubble.
+ * WhatsApp bubble chrome: full-row hover hit target (smile/reply stay clickable),
+ * swipe-to-reply, long-press reactions, picker, and reaction chips.
  */
 export function ChatBubbleInteractionShell({
   isUser,
@@ -47,30 +47,22 @@ export function ChatBubbleInteractionShell({
 
   return (
     <>
+      {/* Full message row = hover target (WA Desktop), not just the bubble box. */}
       <div
         className={[
-          'group relative',
-          replyEnabled ? 'touch-pan-y' : '',
-          gesture.dragging ? 'select-none' : '',
-          gesture.dragging ? '' : 'transition-transform duration-150 ease-out',
-          className,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        style={{
-          ...style,
-          ...(gesture.offset > 0
-            ? { transform: `translateX(${gesture.offset}px)` }
-            : undefined),
-        }}
-        data-chat-bubble="1"
-        {...(replyEnabled || reactEnabled ? gesture.handlers : {})}
+          'group/msg relative flex w-full',
+          isUser ? 'justify-end' : 'justify-start',
+        ].join(' ')}
+        data-chat-msg-row="1"
       >
         {replyEnabled ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute right-full top-1/2 mr-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)]"
+            className="pointer-events-none absolute top-1/2 z-[1] mr-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)]"
             style={{
+              [isUser ? 'right' : 'left']: '100%',
+              marginLeft: isUser ? undefined : '0.5rem',
+              marginRight: isUser ? '0.5rem' : undefined,
               opacity: Math.min(1, gesture.offset / REPLY_SWIPE_THRESHOLD_PX),
               transform: `translateY(-50%) scale(${
                 gesture.armed
@@ -91,7 +83,9 @@ export function ChatBubbleInteractionShell({
         {reactEnabled || replyEnabled ? (
           <div
             className={[
-              'pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
+              'pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity',
+              'group-hover/msg:pointer-events-auto group-hover/msg:opacity-100',
+              'focus-within:pointer-events-auto focus-within:opacity-100',
               isUser ? 'right-full mr-1' : 'left-full ml-1',
             ].join(' ')}
             data-chat-hover-actions="1"
@@ -124,18 +118,37 @@ export function ChatBubbleInteractionShell({
           </div>
         ) : null}
 
-        {reactionOpen && reactEnabled ? (
-          <ChatReactionPicker
-            align={isUser ? 'end' : 'start'}
-            onPick={(emoji) => {
-              setReactionOpen(false);
-              onReact?.(emoji);
-            }}
-            onClose={() => setReactionOpen(false)}
-          />
-        ) : null}
-
-        {children}
+        <div
+          className={[
+            'relative',
+            replyEnabled ? 'touch-pan-y' : '',
+            gesture.dragging ? 'select-none' : '',
+            gesture.dragging ? '' : 'transition-transform duration-150 ease-out',
+            className,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          style={{
+            ...style,
+            ...(gesture.offset > 0
+              ? { transform: `translateX(${gesture.offset}px)` }
+              : undefined),
+          }}
+          data-chat-bubble="1"
+          {...(replyEnabled || reactEnabled ? gesture.handlers : {})}
+        >
+          {reactionOpen && reactEnabled ? (
+            <ChatReactionPicker
+              align={isUser ? 'end' : 'start'}
+              onPick={(emoji) => {
+                setReactionOpen(false);
+                onReact?.(emoji);
+              }}
+              onClose={() => setReactionOpen(false)}
+            />
+          ) : null}
+          {children}
+        </div>
       </div>
 
       {reactions && reactions.length > 0 ? (

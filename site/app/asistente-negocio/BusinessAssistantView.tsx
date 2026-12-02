@@ -1502,8 +1502,8 @@ export function BusinessAssistantView(props: {
                     {dayChanged ? <ChatDayChip label={chatDayLabel(m.createdAt)} /> : null}
                   <div
                     className={`flex w-full flex-col px-3 ${
-                      isUser ? 'items-end' : 'items-start'
-                    } ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
+                      groupedWithPrev ? 'mt-0.5' : 'mt-1.5'
+                    }`}
                   >
                     <ChatBubbleInteractionShell
                       isUser={isUser}

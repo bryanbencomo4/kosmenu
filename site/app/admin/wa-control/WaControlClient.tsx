@@ -1098,7 +1098,7 @@ function MessageBubble({
 
   return (
     <div
-      className={`group relative flex ${mine ? 'justify-end' : 'justify-start'}`}
+      className={`group/msg relative flex w-full ${mine ? 'justify-end' : 'justify-start'}`}
       data-testid={`wa-msg-${m.role}`}
       style={{ transform: offset ? `translateX(${offset}px)` : undefined }}
       onPointerDown={(e) => {
@@ -1174,7 +1174,7 @@ function MessageBubble({
 
       <div
         className={[
-          'pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100',
+          'pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
           mine ? 'right-full mr-1' : 'left-full ml-1',
         ].join(' ')}
         style={{ color: 'var(--chat-text-muted)' }}

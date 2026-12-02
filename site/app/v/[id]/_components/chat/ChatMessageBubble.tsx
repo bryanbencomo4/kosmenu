@@ -272,7 +272,7 @@ export function ChatMessageBubble({
 
   return (
     <div
-      className={`flex w-full flex-col px-3 ${isUser ? 'items-end' : 'items-start'} ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
+      className={`flex w-full flex-col px-3 ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
       data-chat-role={message.role}
     >
       {hasText || hasVoice || hasLocation || mediaAttachments.length > 0 ? (

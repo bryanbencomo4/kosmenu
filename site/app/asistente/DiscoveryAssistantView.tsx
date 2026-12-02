@@ -1536,7 +1536,7 @@ export function DiscoveryAssistantView({
                   <div key={m.id} className="flex w-full flex-col">
                     {dayChanged ? <ChatDayChip label={chatDayLabel(at)} /> : null}
                   <div
-                    className={`flex w-full flex-col px-3 ${isUser ? 'items-end' : 'items-start'} ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
+                    className={`flex w-full flex-col px-3 ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
                     data-chat-role={m.role}
                   >
                     {hasBubble ? (

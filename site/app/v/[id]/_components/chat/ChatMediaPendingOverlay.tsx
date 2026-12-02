@@ -44,7 +44,7 @@ export function ChatMediaPendingOverlay({
         data-chat-media-cancel="1"
       >
         <svg
-          className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+          className="pointer-events-none absolute inset-0 h-full w-full animate-[spin_1.15s_linear_infinite]"
           viewBox="0 0 48 48"
           aria-hidden
         >
@@ -65,6 +65,7 @@ export function ChatMediaPendingOverlay({
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeDasharray={`${dash} ${circumference}`}
+            transform="rotate(-90 24 24)"
           />
         </svg>
         <X className="relative h-5 w-5 text-white" strokeWidth={2.5} />

@@ -37,7 +37,6 @@ import {
 import type { ChatReplyRef, ChatSharedLocation } from './chat-types';
 import {
   playChatSound,
-  playChatSoundAsync,
   prefetchChatSounds,
   unlockChatSounds,
 } from './chat-sound-manager';
@@ -483,6 +482,19 @@ export function ChatComposer({
     }
     const token = ++startTokenRef.current;
     unlockChatSounds();
+    // Instant WA feedback: arm UI + PTT cue on the same gesture (never await cue).
+    setRecording(true);
+    setVoiceHint(false);
+    setEmojiOpen(false);
+    setAttachOpen(false);
+    setRecordMs(0);
+    playChatSound('recordingStart');
+    prefetchChatSounds([
+      'recordingStart',
+      'recordingStop',
+      'recordingCancel',
+      'voiceSent',
+    ]);
     // Request mic first (same user-gesture turn) so the browser can show the prompt.
     let stream: MediaStream;
     const gumStartedAt = Date.now();
@@ -496,6 +508,7 @@ export function ChatComposer({
     } catch (err) {
       if (token === startTokenRef.current) {
         gestureRef.current = null;
+        setRecording(false);
         setVoiceError(micErrorMessage(err));
       }
       return false;
@@ -503,6 +516,7 @@ export function ChatComposer({
     if (token !== startTokenRef.current) {
       // Cancelled (slide-left / unmount / newer start) while awaiting permission.
       stream.getTracks().forEach((t) => t.stop());
+      setRecording(false);
       return false;
     }
     // A touch press that ended before we were even ready (mic already allowed, so no
@@ -522,33 +536,25 @@ export function ChatComposer({
     if (wasQuickTouchTap()) {
       stream.getTracks().forEach((t) => t.stop());
       gestureRef.current = null;
+      setRecording(false);
       showVoiceHint();
       return false;
     }
     streamRef.current = stream;
-    prefetchChatSounds([
-      'recordingStart',
-      'recordingStop',
-      'recordingCancel',
-      'voiceSent',
-    ]);
     try {
-      // Play start cue fully BEFORE MediaRecorder so it is not captured and the
-      // user can start speaking as soon as recording UI appears.
-      const cueMs = await playChatSoundAsync('recordingStart');
-      await new Promise((r) =>
-        window.setTimeout(r, Math.max(80, Math.min(cueMs + 40, 280))),
-      );
+      // Brief beat so the PTT cue is not captured into the note; keep this tiny.
+      await new Promise((r) => window.setTimeout(r, 55));
       if (token !== startTokenRef.current || !streamRef.current) {
-        // Cancelled during the start cue: release the mic and bail quietly.
         stream.getTracks().forEach((t) => t.stop());
         if (streamRef.current === stream) streamRef.current = null;
+        setRecording(false);
         return false;
       }
       if (wasQuickTouchTap()) {
         stream.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
         gestureRef.current = null;
+        setRecording(false);
         showVoiceHint();
         return false;
       }
@@ -687,10 +693,8 @@ export function ChatComposer({
         setSlide({ cancelProgress: 0, lockProgress: 0, dx: 0, dy: 0 });
         if (g) g.done = true;
       }
+      // Recording UI already armed at the start of this call for instant feedback.
       setRecording(true);
-      setVoiceHint(false);
-      setEmojiOpen(false);
-      setAttachOpen(false);
       vibrate(14);
       startLevelMeter(stream);
       timerRef.current = window.setInterval(() => {
@@ -701,6 +705,7 @@ export function ChatComposer({
       stream.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
       gestureRef.current = null;
+      setRecording(false);
       setVoiceError(micErrorMessage(err));
       return false;
     }
