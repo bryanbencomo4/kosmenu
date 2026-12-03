@@ -9,6 +9,7 @@ import {
   getProductOptionsSummary,
   parseProductMenuOptions,
   productRequiresConfiguration,
+  resolveCartLineUnitPrice,
 } from '../../../_lib/menu-product-options';
 import {
   buildProductCard,
@@ -353,6 +354,30 @@ function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
   const max = getProductMaximumPrice(p);
   const options = parseProductMenuOptions(p.opciones_menu);
   const base = Number(p.precio);
+  const currency = resolveMenuCurrency(menu);
+  const sizeGroup = (options?.grupos || []).find((g) =>
+    /tamano|tamaño|size/i.test(g.nombre || ''),
+  );
+  const size_price_labels: string[] = [];
+  if (sizeGroup?.opciones?.length) {
+    for (const o of sizeGroup.opciones.slice(0, 8)) {
+      const unit = resolveCartLineUnitPrice(
+        p,
+        null,
+        { grupos: { [sizeGroup.id]: [o.id] } },
+      );
+      size_price_labels.push(`${o.nombre}: ${formatChatMoney(unit, currency)}`);
+    }
+  } else if (options?.tamanos?.length) {
+    for (const t of options.tamanos.slice(0, 8)) {
+      const unit = resolveCartLineUnitPrice(
+        p,
+        null,
+        { tamanoId: t.id, tamanoLabel: t.label },
+      );
+      size_price_labels.push(`${t.label}: ${formatChatMoney(unit, currency)}`);
+    }
+  }
   return {
     id: p.id,
     name: p.nombre ?? '',
@@ -365,12 +390,13 @@ function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
     price_min: min,
     /** Priciest typical configuration with sizes/extras */
     price_max: max,
-    currency: resolveMenuCurrency(menu),
-    price_min_label: formatChatMoney(min, resolveMenuCurrency(menu)),
+    currency,
+    price_min_label: formatChatMoney(min, currency),
+    price_max_label: formatChatMoney(max, currency),
     price_base_label:
-      Number.isFinite(base) && base > 0
-        ? formatChatMoney(base, resolveMenuCurrency(menu))
-        : null,
+      Number.isFinite(base) && base > 0 ? formatChatMoney(base, currency) : null,
+    /** Explicit size → price lines so the model never quotes “desde” as Grande. */
+    size_price_labels,
     requires_configuration: productRequiresConfiguration(p),
     options_summary: getProductOptionsSummary(p) || null,
     has_option_groups: Boolean(options?.grupos?.length),

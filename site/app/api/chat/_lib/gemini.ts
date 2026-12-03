@@ -22,6 +22,7 @@ import {
   recordLiveBudgetGeminiHttpCall,
   recordLiveBudgetUsage,
 } from './live-budget';
+import { sanitizeFoodSafetyClaims } from './food-safety';
 import { buildChatSystemPrompt } from './prompt';
 import { buildThinkingConfigForModel } from './thinking';
 import {
@@ -268,6 +269,8 @@ export async function runChatWithGemini(params: {
   const { config, toolCtx, messages, requestId } = params;
   ensureLiveBudgetBootstrapped();
   beginRequestCallLedger(requestId);
+  const lastUserText =
+    [...messages].reverse().find((m) => m.role === 'user')?.text || '';
 
   if (!config.geminiApiKey) {
     endRequestCallLedger();
@@ -439,10 +442,11 @@ export async function runChatWithGemini(params: {
 
       const calls = extractFunctionCalls(json);
       if (calls.length === 0) {
-        const text = extractModelText(json);
-        if (!text) {
+        const rawText = extractModelText(json);
+        if (!rawText) {
           fail(new GeminiChatError('Empty Gemini response', 502, 'gemini_empty'));
         }
+        const text = sanitizeFoodSafetyClaims(rawText, lastUserText);
         const ledger = endRequestCallLedger();
         return {
           text,
@@ -587,9 +591,11 @@ export function runDeterministicCartSummary(params: {
   const text =
     lines.length === 0
       ? 'Tu carrito está vacío. Puedes pedir recomendaciones o abrir el menú.'
-      : `Llevas ${snap.item_count} ítem(s). Subtotal ${snap.subtotal_label}.\n${lines
+      : `Llevas ${snap.item_count} ítem(s).\n*Subtotal de productos:* ${snap.subtotal_label}\n${lines
           .map((l) => `• ${l.label}`)
-          .join('\n')}\n¿Quieres agregar algo más o continuar con el pago?`;
+          .join(
+            '\n',
+          )}\nEl envío y cualquier recargo (si eliges delivery) se suman en «Tu pedido»; ahí verás el total final.\n¿Quieres agregar algo más o continuar con el pago?`;
   const ledger = endRequestCallLedger();
   return {
     text,
@@ -638,20 +644,36 @@ export function runDeterministicDeliveryInfo(params: {
     text =
       'Por ahora no tenemos delivery habilitado en el menú. Puedes elegir para llevar o comer aquí.';
   } else if (d.exact_fee_label) {
-    text = `Sí, tenemos delivery. Tarifa verificada: ${d.exact_fee_label}. ${d.note || ''}`.trim();
+    text = [
+      `Sí, tenemos delivery. Tarifa verificada: ${d.exact_fee_label}.`,
+      d.menu_currency &&
+      d.tariff_currency &&
+      d.menu_currency !== d.tariff_currency
+        ? `Menú en ${d.menu_currency}; delivery en ${d.tariff_currency} (no se suman sin la tasa del checkout).`
+        : d.tariff_currency
+          ? `Tarifa en ${d.tariff_currency}.`
+          : null,
+      d.note || null,
+    ]
+      .filter(Boolean)
+      .join(' ');
   } else {
     const overview = (d.fee_overview || []).slice(0, 5).join('; ');
     text = [
       'Sí, tenemos delivery.',
-      overview ? `Referencia de tarifas (${d.tariff_currency}): ${overview}.` : null,
+      overview
+        ? `Referencia de tarifas (${d.tariff_currency || 'moneda de tarifa'}): ${overview}.`
+        : null,
       d.requires_customer_address
         ? 'El cargo exacto depende de tu dirección/zona y se confirma en el checkout.'
         : null,
       d.menu_currency &&
       d.tariff_currency &&
       d.menu_currency !== d.tariff_currency
-        ? `Menú en ${d.menu_currency}; delivery en ${d.tariff_currency} (no se suman directamente).`
-        : null,
+        ? `Menú en ${d.menu_currency}; delivery en ${d.tariff_currency} (no se suman directamente; el checkout aplica la tasa si hace falta).`
+        : d.tariff_currency
+          ? `Las tarifas están en ${d.tariff_currency}.`
+          : null,
     ]
       .filter(Boolean)
       .join(' ');

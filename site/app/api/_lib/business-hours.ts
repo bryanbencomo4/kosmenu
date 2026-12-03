@@ -62,14 +62,26 @@ function formatHour(hm: string) {
   return minute === 0 ? `${hour12}:00 ${suffix}` : `${hour12}:${pad(minute)} ${suffix}`;
 }
 
-function caracasParts(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Caracas',
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
+function scheduleParts(now = new Date(), timeZone = 'America/Caracas') {
+  const tz = (timeZone || '').trim() || 'America/Caracas';
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+  } catch {
+    parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Caracas',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+  }
   const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   const weekdayMap: Record<string, (typeof DAY_KEYS)[number]> = {
     Mon: 'monday',
@@ -85,6 +97,11 @@ function caracasParts(now = new Date()) {
     hour: Number(map.hour ?? 0),
     minute: Number(map.minute ?? 0),
   };
+}
+
+/** @deprecated Prefer scheduleParts — kept for any external callers. */
+function caracasParts(now = new Date()) {
+  return scheduleParts(now, 'America/Caracas');
 }
 
 function parseDay(raw: unknown): BusinessDaySchedule {
@@ -131,13 +148,13 @@ export type BusinessScheduleDayRow = {
   hoursLabel: string;
 };
 
-/** Weekly rows for public hours sheets (Caracas weekday + 12h labels). */
+/** Weekly rows for public hours sheets (schedule timezone + 12h labels). */
 export function listBusinessScheduleDayRows(
   raw: unknown,
   now = new Date(),
 ): BusinessScheduleDayRow[] {
   const schedule = parseBusinessSchedule(raw);
-  const todayKey = caracasParts(now).key;
+  const todayKey = scheduleParts(now, schedule.timezone).key;
   return DAY_KEYS.map((key) => {
     const day = schedule.days[key];
     const rawLabel = DAY_LABELS[key];
@@ -164,7 +181,7 @@ export function listBusinessScheduleDayRows(
 }
 
 function nextOpenLabel(schedule: BusinessSchedule, now = new Date()): string | null {
-  const current = caracasParts(now);
+  const current = scheduleParts(now, schedule.timezone);
   const startIndex = DAY_KEYS.indexOf(current.key);
   for (let offset = 0; offset < 7; offset += 1) {
     const key = DAY_KEYS[(startIndex + offset) % 7];
@@ -197,7 +214,7 @@ export function resolveBusinessScheduleStatus(
       caption: 'Horario no configurado',
     };
   }
-  const current = caracasParts(now);
+  const current = scheduleParts(now, schedule.timezone);
   const today = schedule.days[current.key];
   const minutes = current.hour * 60 + current.minute;
   if (today?.open) {

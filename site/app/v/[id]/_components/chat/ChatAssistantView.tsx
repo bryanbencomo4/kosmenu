@@ -1487,23 +1487,7 @@ export function ChatAssistantView({
       await sleep(480 + Math.floor(Math.random() * 220));
       if (cancelled) return;
 
-      if (needsIdentityCapture(existing)) {
-        setIsTyping(true);
-        await sleep(humanTypingMinMs(52));
-        if (cancelled) return;
-        const ask = createMessage('assistant', buildIdentityAskText(), {
-          isIdentityAsk: true,
-        });
-        identityAwaitingRef.current = true;
-        writeChatConsumerIdentity(comercioId, {
-          askedAt: new Date().toISOString(),
-        });
-        appendAssistantLocal(ask);
-        setIsTyping(false);
-
-        await sleep(520 + Math.floor(Math.random() * 240));
-        if (cancelled) return;
-      }
+      // Identity (name / WhatsApp) is deferred until cart confirm / checkout — not on first open.
 
       setIsTyping(true);
       await sleep(humanTypingMinMs(70));
@@ -1835,7 +1819,17 @@ export function ChatAssistantView({
         return true;
       }
       const caption = businessHours.status.caption.replace(/^[🟢🔴]\s*/, '');
-      const reply = createMessage('assistant', caption, {
+      const folded = text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      const wantsEta = /\b(tarda|tardaria|demora|tiempo de (retiro|preparacion|espera)|retiro)\b/.test(
+        folded,
+      );
+      const etaNote = wantsEta
+        ? ' El tiempo exacto de preparación/retiro lo confirma el local al recibir el pedido.'
+        : '';
+      const reply = createMessage('assistant', `${caption}${etaNote}`.trim(), {
         hoursSchedule: businessHours,
       });
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
@@ -2123,13 +2117,18 @@ export function ChatAssistantView({
             setConfirmedProposalIds((prev) => new Set(prev).add(action.proposal_id));
           }
           onOpenCheckout?.();
-          setMessages((prev) => [
-            ...prev,
-            createMessage(
-              'system',
-              'Abriendo el checkout para revisar y pagar tu pedido.',
-            ),
-          ]);
+          setMessages((prev) => {
+            const withAck = [
+              ...prev,
+              createMessage(
+                'system',
+                'Abriendo el checkout para revisar y pagar tu pedido.',
+              ),
+            ];
+            const { next, ask } = ensureIdentityAskInThread(withAck);
+            if (ask) void playAssistantReceivedOnce(ask);
+            return next;
+          });
           return;
         }
         const ok = onApplyCartAction?.(action);
@@ -2163,10 +2162,23 @@ export function ChatAssistantView({
             /* animation is best-effort */
           }
         }
-        setMessages((prev) => [
-          ...prev,
-          createMessage('system', `Listo: ${action.label}`),
-        ]);
+        setMessages((prev) => {
+          const withAck = [
+            ...prev,
+            createMessage('system', `Listo: ${action.label}`),
+          ];
+          if (
+            action.type === 'propose_add' ||
+            action.type === 'open_checkout'
+          ) {
+            const { next, ask } = ensureIdentityAskInThread(withAck);
+            if (ask) {
+              queue playAssistantReceivedOnce(ask);
+            }
+            return next;
+          }
+          return withAck;
+        });
 
         if (action.type === 'propose_add') {
           setPendingConfiguration(null);
@@ -2181,6 +2193,8 @@ export function ChatAssistantView({
       onOpenCheckout,
       confirmedProposalIds,
       offerCloseSaleAfterAdd,
+      ensureIdentityAskInThread,
+      playAssistantReceivedOnce,
     ],
   );
 
@@ -2576,25 +2590,9 @@ export function ChatAssistantView({
         deliveryStatus: 'sent',
         replyTo: reply,
       });
-      // Ensure the soft identity ask is in the thread before any Gemini reply.
-      const withUser = [...messages, userMsg];
-      const { next: seededThread, ask: seededAsk } =
-        ensureIdentityAskInThread(withUser);
-      setMessages(seededThread);
-      if (seededAsk) {
-        playAssistantReceivedOnce(seededAsk);
-        void syncLocalSupervisionTurn({
-          comercioId,
-          businessName,
-          refs: {
-            feedTokenRef: supervisionFeedTokenRef,
-            conversationIdRef: supervisionConversationIdRef,
-          },
-          assistant: seededAsk,
-          onWatch: () => setSupervisionWatchActive(true),
-        });
-      }
-      const nextMessages = seededThread;
+      // Do not inject identity ask on every turn — only after cart confirm / checkout.
+      const nextMessages = [...messages, userMsg];
+      setMessages(nextMessages);
 
       // Soft identity capture (name / WhatsApp) — non-blocking if they also order.
       const priorIdentity = readChatConsumerIdentity(comercioId);
@@ -2756,7 +2754,6 @@ export function ChatAssistantView({
       playAssistantReceivedOnce,
       mirrorLocalTurn,
       syncConsumerLabelToServer,
-      ensureIdentityAskInThread,
       runAssistantTurn,
       sendMenuPrompt,
       answerCatalogIntent,

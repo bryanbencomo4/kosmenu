@@ -228,6 +228,24 @@ function findOptionIdByLabel(
   return null;
 }
 
+/** Legacy `tamanos` sizes (id + label + precio) — used when groups do not list the size. */
+function findTamanoByLabel(
+  product: ProductRow,
+  optionLabel: string,
+): { tamanoId: string; tamanoLabel: string; precio: number } | null {
+  const options = parseProductMenuOptions(product.opciones_menu);
+  const tamanos = options?.tamanos || [];
+  if (!tamanos.length) return null;
+  const want = norm(optionLabel);
+  const hit = tamanos.find((t) => optionLabelMatches(t.label || '', want));
+  if (!hit) return null;
+  return {
+    tamanoId: hit.id,
+    tamanoLabel: hit.label,
+    precio: Number(hit.precio) || 0,
+  };
+}
+
 function findExclusionId(product: ProductRow, ingredientLabel: string): string | null {
   const options = parseProductMenuOptions(product.opciones_menu);
   const list = options?.personalizacion?.exclusiones?.ingredientes || [];
@@ -435,15 +453,22 @@ export function prepareCartLineProposal(
 
   for (const choice of choices) {
     const hit = findOptionIdByLabel(product, choice.group || null, choice.option);
-    if (!hit) {
-      return {
-        status: 'invalid_options',
-        message: `La opción «${choice.option}» no existe para ${product.nombre}.`,
-        product_card: buildProductCard(menu, product),
-      };
+    if (hit) {
+      selection.grupos = selection.grupos || {};
+      selection.grupos[hit.groupId] = [hit.optionId];
+      continue;
     }
-    selection.grupos = selection.grupos || {};
-    selection.grupos[hit.groupId] = [hit.optionId];
+    const tamano = findTamanoByLabel(product, choice.option);
+    if (tamano) {
+      selection.tamanoId = tamano.tamanoId;
+      selection.tamanoLabel = tamano.tamanoLabel;
+      continue;
+    }
+    return {
+      status: 'invalid_options',
+      message: `La opción «${choice.option}» no existe para ${product.nombre}.`,
+      product_card: buildProductCard(menu, product),
+    };
   }
 
   for (const ing of input.exclude_ingredients || []) {
@@ -468,6 +493,18 @@ export function prepareCartLineProposal(
       required: true,
       choices: (g.opciones || []).map((o) => o.nombre),
     }));
+  if (
+    !selection.tamanoId &&
+    (optionsParsed?.tamanos?.length || 0) > 0 &&
+    !(optionsParsed?.grupos || []).some((g) => /tamano|tamaño|size/i.test(g.nombre || ''))
+  ) {
+    missing_groups.push({
+      id: '__tamanos__',
+      name: 'Tamaño',
+      required: true,
+      choices: (optionsParsed?.tamanos || []).map((t) => t.label),
+    });
+  }
   if (missing_groups.length > 0) {
     const sizeGroup = missing_groups.find((g) =>
       /tamano|tamaño|size/i.test(g.name),

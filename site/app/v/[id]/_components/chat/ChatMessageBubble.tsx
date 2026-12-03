@@ -1,7 +1,6 @@
 'use client';
 
-import { FileText, MapPin, Mic } from 'lucide-react';
-import { useState } from 'react';
+import { FileText, Mic } from 'lucide-react';
 
 import { ChatBubbleInteractionShell } from './ChatBubbleInteractionShell';
 import { ChatMediaPendingOverlay } from './ChatMediaPendingOverlay';
@@ -26,7 +25,7 @@ import {
   formatChatClock,
 } from './chat-bubble-parts';
 import { formatChatText } from './chat-format';
-import { staticMapPreviewUrl } from './chat-location';
+import { mapEmbedUrl } from './chat-location';
 import type { ChatCartActionData, ChatMessage } from './chat-types';
 
 function replyAuthorLabel(
@@ -82,7 +81,6 @@ function ChatLocationCard({
 }: {
   location: NonNullable<ChatMessage['location']>;
 }) {
-  const [mapFailed, setMapFailed] = useState(false);
   const mapsHref =
     location.mapsUrl ||
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -103,60 +101,19 @@ function ChatLocationCard({
       data-chat-location="1"
       data-chat-location-kind={location.kind || 'customer'}
     >
-      <a
-        href={mapsHref}
-        target="_blank"
-        rel="noreferrer"
-        className="relative block h-[120px] w-full overflow-hidden"
+      <div
+        className="relative h-[120px] w-full overflow-hidden"
         data-chat-location-map="1"
-        aria-label={title}
       >
-        {!mapFailed ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={staticMapPreviewUrl(location.lat, location.lng)}
-            alt=""
-            className="h-full w-full object-cover"
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setMapFailed(true)}
-          />
-        ) : (
-          <div
-            className="flex h-full w-full flex-col items-center justify-center gap-1.5"
-            style={{
-              background:
-                'linear-gradient(160deg, color-mix(in srgb, var(--chat-send) 18%, #dce8df) 0%, color-mix(in srgb, var(--chat-input) 80%, #b8c9bc) 100%)',
-            }}
-            aria-hidden
-          >
-            <span
-              className="grid h-11 w-11 place-items-center rounded-full shadow-sm"
-              style={{
-                backgroundColor: 'var(--chat-send)',
-                color: 'var(--chat-send-fg)',
-              }}
-            >
-              <MapPin className="h-5 w-5" strokeWidth={2.4} />
-            </span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--chat-text-muted)]">
-              Ver en el mapa
-            </span>
-          </div>
-        )}
-        {!mapFailed ? (
-          <span
-            className="pointer-events-none absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-[70%] place-items-center rounded-full shadow-md"
-            style={{
-              backgroundColor: 'var(--chat-send)',
-              color: 'var(--chat-send-fg)',
-            }}
-            aria-hidden
-          >
-            <MapPin className="h-4 w-4" strokeWidth={2.5} />
-          </span>
-        ) : null}
-      </a>
+        <iframe
+          title={title}
+          src={mapEmbedUrl(location.lat, location.lng)}
+          className="h-full w-full border-0"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+        />
+      </div>
       <div className="px-2.5 py-2 text-[13px]">
         <p className="font-semibold leading-snug text-[var(--chat-text)]">
           {title}

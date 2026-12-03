@@ -75,12 +75,18 @@ export function latLngToTile(
 }
 
 /**
- * Lightweight map preview via a single OSM raster tile (no Google billing).
+ * Lightweight map preview via a single OSM raster tile (fallback only).
  * Prefer this over staticmap.openstreetmap.de which often fails in browsers.
  */
 export function staticMapPreviewUrl(lat: number, lng: number, zoom = 16): string {
   const { x, y, z } = latLngToTile(lat, lng, zoom);
   return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+}
+
+/** Same Google embed the public menu info sheet uses (reliable in browsers). */
+export function mapEmbedUrl(lat: number, lng: number, zoom = 16): string {
+  const q = `${lat},${lng}`;
+  return `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=${zoom}&output=embed`;
 }
 
 /** Best-effort reverse geocode for a friendlier delivery label. */

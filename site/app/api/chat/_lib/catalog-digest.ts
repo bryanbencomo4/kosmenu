@@ -50,12 +50,12 @@ export function buildCatalogDigest(menu: LoadedPublicMenu): string {
   });
 
   const cheapLines = cheapest.map((p) => {
-    const range =
-      p.price_max > p.price_min
-        ? `${p.price_min}–${p.price_max}`
-        : String(p.price_min);
     const cat = p.category ? ` [${p.category}]` : '';
-    return `- ${p.name}${cat}: desde ${formatChatMoney(p.price_min, currency)} (base ${formatChatMoney(p.base_price, currency)})`;
+    const rangeNote =
+      p.price_max > p.price_min
+        ? `; rango ${formatChatMoney(p.price_min, currency)}–${formatChatMoney(p.price_max, currency)} según tamaño/extras`
+        : '';
+    return `- ${p.name}${cat}: desde ${formatChatMoney(p.price_min, currency)} (base ${formatChatMoney(p.base_price, currency)}${rangeNote})`;
   });
 
   const text = [
@@ -63,9 +63,10 @@ export function buildCatalogDigest(menu: LoadedPublicMenu): string {
     `Productos disponibles: ${available.length} de ${products.length}.`,
     'Categorías:',
     ...catLines,
-    'Más económicos (precio mínimo configurado, incl. opciones obligatorias):',
+    'Más económicos (precio mínimo = configuración más barata; NO uses “desde” como precio de Grande):',
     ...cheapLines,
     'Para “más económico” usa SIEMPRE la herramienta find_cheapest_products (no compares de memoria).',
+    'Para cotizar un tamaño concreto usa search_products / prepare_cart_line_proposal y size_price_labels.',
   ].join('\n');
 
   return text.length > DIGEST_MAX_CHARS

@@ -63,6 +63,11 @@ describe('chat hours + contact + platform intelligence', () => {
   it('matches hours / contact / platform / fulfillment intents', () => {
     expect(matchHoursIntent('cuál es el horario')).toBe(true);
     expect(matchHoursIntent('están abiertos')).toBe(true);
+    expect(
+      matchHoursIntent(
+        'están abiertos ahora y cuánto tardaría el retiro',
+      ),
+    ).toBe(true);
     expect(matchHoursIntent('quiero una pizza')).toBe(false);
 
     expect(matchContactIntent('pásame el whatsapp')).toBe(true);
