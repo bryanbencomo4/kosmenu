@@ -2810,27 +2810,13 @@ export function ChatAssistantView({
             return;
           }
         } else if (matchGreetingOnly(text)) {
-          // "Hola" must not go to Gemini while we still need name/WhatsApp.
-          if (seededAsk) {
-            setMessages((prev) => markLatestUserMessage(prev, 'read'));
-            mirrorLocalTurn({
-              consumerText: text,
-              consumerMessageId: userMsg.id,
-              assistant: seededAsk,
-            });
-            return;
-          }
+          // Identity is deferred until cart/checkout — greetings stay light.
           setIsTyping(true);
           await sleep(humanLocalReplyMs());
-          const hasAsk = nextMessages.some((m) => m.isIdentityAsk);
           const nudge = createMessage(
             'assistant',
-            hasAsk
-              ? 'Cuando puedas, con tu nombre y WhatsApp te atienden mejor. Si prefieres, también puedes decir qué te provoca del menú.'
-              : buildSoftIdentityAskText(),
-            hasAsk ? undefined : { isIdentityAsk: true },
+            '¡Hola! ¿Qué te provoca del menú?',
           );
-          identityAwaitingRef.current = true;
           setMessages((prev) => [...markLatestUserMessage(prev, 'read'), nudge]);
           playAssistantReceivedOnce(nudge);
           mirrorLocalTurn({
