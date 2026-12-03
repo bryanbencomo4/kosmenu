@@ -469,6 +469,13 @@ export function parseMenuAsk(text: string, snap: MenuSnapshot, view: WaMasterMen
       const byName = products.filter((p) => known.every((w) => tokens(p.nombre).map(stem).includes(stem(w))));
       products = byName.length === products.length ? byName : [];
     }
+    // Price-of-product ask: keep the best catalog hit instead of falling through to a category dump.
+    if (price && !list && !cheapest && !priciest && !products.length && hits.length) {
+      const best = snap.products.find((p) => p.id === hits[0]!.product.id);
+      if (best && (result.hits[0]?.score ?? 0) >= 40) products = [best];
+    } else if (price && !list && !cheapest && !priciest && products.length > 1) {
+      products = products.slice(0, 1);
+    }
   }
 
   const ordinals = view ? ordinalsIn(t) : [];
@@ -639,6 +646,10 @@ export function selectProducts(snap: MenuSnapshot, ask: MenuAsk, view: WaMasterM
         category,
         pool,
       };
+    }
+    // Bare "precio de X" must not dump up to 8 category items when no product was resolved.
+    if (ask.price && !ask.list && !ask.cheapest && !ask.priciest && !catQty) {
+      return { lines: [], source: 'none', ties: [], category, pool };
     }
     const sorted = [...pool].sort(byPriceAsc).slice(0, 8);
     return { lines: mkLines(sorted), source: 'category', ties: [], category, pool };

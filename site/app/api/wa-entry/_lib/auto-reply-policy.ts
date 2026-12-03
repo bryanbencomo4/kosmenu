@@ -6,6 +6,8 @@
  * Orders / supervision notifications are out of scope (different send sources).
  */
 
+import { phonesMatchDigits } from '../../wa-master/_lib/phone';
+
 export const PLATFORM_WA_OFFICIAL_EMITTER_DIGITS = '584220451906';
 
 function parseDigitsList(raw: string): string[] {
@@ -39,7 +41,8 @@ export function isPlatformWaAutoReplyAllowed(
   }
   const list = loadPlatformWaAutoReplyAllowlist(env);
   if (list.length === 0) return false;
-  return list.includes(digits);
+  // VE mobiles: 58424… must match inbound 424… / 0424…
+  return list.some((d) => phonesMatchDigits(digits, d));
 }
 
 /** Human return-to-AI must never enable auto replies for non-allowlisted contacts. */

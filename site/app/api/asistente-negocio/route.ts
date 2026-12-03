@@ -34,6 +34,7 @@ import {
   parseBusinessIntent,
   inferFollowUpIntent,
   parseBusinessIntents,
+  splitMultiUtterance,
   wantsBusinessLogo,
   type BusinessIntent,
 } from './_lib/intents';
@@ -58,6 +59,7 @@ import {
   proposeProductImage,
   proposeProductOptions,
   proposePromo,
+  listPromoRules,
   proposeRevokeStaff,
   proposeTogglePromo,
   proposeSetTasa,
@@ -246,6 +248,8 @@ async function executeBusinessIntent(params: {
       );
     case 'create_promo':
       return proposePromo(userId, shop, intent.raw || userText);
+    case 'list_promos':
+      return listPromoRules(shop);
     case 'toggle_promo':
       return proposeTogglePromo(
         userId,
@@ -904,28 +908,34 @@ async function handlePost(req: Request) {
     });
   }
 
-  // Safe multi: reads first, at most one write (confirm). No new orchestrator.
+  // Safe multi: reads first, then up to two write proposals (confirm card = first write).
   let result: BusinessToolResult;
   if (multiIntents.length >= 2) {
-    const writes = multiIntents.filter(isWriteBusinessIntent);
-    const reads = multiIntents.filter((i) => !isWriteBusinessIntent(i));
-    const ordered = [...reads, ...writes.slice(0, 1)].slice(0, 2);
+    const chunks = splitMultiUtterance(lastUser!.text);
+    const paired = multiIntents.map((step, i) => ({
+      step,
+      text: chunks.length >= 2 ? chunks[Math.min(i, chunks.length - 1)]! : lastUser!.text,
+    }));
+    const reads = paired.filter((p) => !isWriteBusinessIntent(p.step));
+    const writes = paired.filter((p) => isWriteBusinessIntent(p.step));
+    const ordered = [...reads, ...writes.slice(0, 2)].slice(0, 3);
     const parts: BusinessToolResult[] = [];
-    for (const step of ordered) {
+    for (const item of ordered) {
       parts.push(
         await executeBusinessIntent({
-          intent: step,
+          intent: item.step,
           userId: user.id,
           shop,
-          userText: lastUser!.text,
+          userText: item.text,
           conversationHint: payload?.conversationHint,
           history: asChatHistory(body.messages),
         }),
       );
     }
+    const writeCount = ordered.filter((p) => isWriteBusinessIntent(p.step)).length;
     const extraWrite =
-      writes.length > 1
-        ? '\n\nLa segunda modificación la hacemos después de confirmar la primera ✅'
+      writeCount > 1
+        ? '\n\nConfirma la *primera* tarjeta; al confirmar te queda lista la segunda parte ✅'
         : '';
     result = {
       text: parts.map((p) => p.text).join('\n\n') + extraWrite,
@@ -938,7 +948,7 @@ async function handlePost(req: Request) {
       customersView: parts.find((p) => p.customersView)?.customersView,
       auditId: parts.find((p) => p.auditId)?.auditId,
     };
-    intent = ordered[ordered.length - 1] || intent;
+    intent = ordered.find((p) => isWriteBusinessIntent(p.step))?.step || ordered[ordered.length - 1]?.step || intent;
   } else {
     result = await executeBusinessIntent({
       intent,

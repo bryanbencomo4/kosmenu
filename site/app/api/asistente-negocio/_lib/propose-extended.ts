@@ -118,6 +118,41 @@ function extractQuotedOrName(text: string): string {
     .trim();
 }
 
+/** Topic words that must never become a promo's display name. */
+function isGenericPromoName(name: string): boolean {
+  const n = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+  return /^(promos?|promocion(es)?|ofertas?|descuento(s)?|cupon(es)?)$/.test(n);
+}
+
+export async function listPromoRules(shop: BusinessShop): Promise<BusinessToolResult> {
+  if (!canManageMarketing(shop)) return { text: denied('gestionar promociones', shop) };
+  const sb = getServiceSupabaseClient();
+  const { data } = await sb
+    .from('upsell_rules')
+    .select('id,name,enabled')
+    .eq('comercio_id', shop.comercioId)
+    .order('created_at', { ascending: false })
+    .limit(30);
+  const rows = data || [];
+  if (!rows.length) {
+    return {
+      text: `Todavía no tienes promociones en *${shop.nombre}* 🏷️\n\nPuedo crear una (ej. «crea promo 2x1 en pizzas»), pausar o eliminar cuando tengas.`,
+    };
+  }
+  const lines = rows.map(
+    (r) => `• *${String(r.name || 'Promo')}* — ${r.enabled ? 'activa' : 'pausada'}`,
+  );
+  return {
+    text: `Promos de *${shop.nombre}*:\n${lines.join(
+      '\n',
+    )}\n\n¿Qué hacemos? Crear una nueva, pausar o eliminar (dime el nombre).`,
+  };
+}
+
 export async function proposeCreateProduct(
   userId: string,
   shop: BusinessShop,
@@ -1162,7 +1197,10 @@ export async function proposePromo(
   if (!canManageMarketing(shop)) return { text: denied('gestionar promociones', shop) };
   const name =
     extractQuotedOrName(userText) ||
-    (/\b2\s*x\s*1|dos\s*por\s*uno\b/i.test(userText) ? '2x1' : 'Promoción');
+    (/\b2\s*x\s*1|dos\s*por\s*uno\b/i.test(userText) ? '2x1' : '');
+  if (!name || isGenericPromoName(name)) {
+    return listPromoRules(shop);
+  }
   const proposal = makeProposal(
     userId,
     shop,

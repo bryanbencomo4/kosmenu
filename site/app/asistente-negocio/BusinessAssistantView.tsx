@@ -234,7 +234,13 @@ function readHashHandoff(): string | null {
 
 function readBearer(): string | null {
   try {
-    return sessionStorage.getItem(TOKEN_KEY)?.trim() || null;
+    // Prefer sessionStorage (tab-scoped); fall back to localStorage so a refresh
+    // outside the Flutter embed does not look "logged out" for a beat.
+    return (
+      sessionStorage.getItem(TOKEN_KEY)?.trim() ||
+      localStorage.getItem(TOKEN_KEY)?.trim() ||
+      null
+    );
   } catch {
     return null;
   }
@@ -242,8 +248,13 @@ function readBearer(): string | null {
 
 function writeBearer(token: string | null) {
   try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.removeItem(TOKEN_KEY);
+    if (token) {
+      sessionStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+    }
   } catch {
     /* ignore */
   }
@@ -512,17 +523,22 @@ export function BusinessAssistantView(props: {
         }
         return;
       }
-      writeBearer(session?.access_token ?? null);
+      // Never wipe the bearer on TOKEN_REFRESHED / INITIAL_SESSION with a null session —
+      // that flicker made /asistente-negocio outside the Flutter embed feel logged out.
       if (event === 'SIGNED_OUT') {
+        writeBearer(null);
         setNeedsAuth(true);
         setShowAuthCard(true);
         return;
       }
-      if (event === 'SIGNED_IN' && session?.access_token) {
-        setNeedsAuth(false);
-        setShowAuthCard(false);
-        const onlyGreeting = messagesRef.current.length <= 1;
-        if (onlyGreeting) setBootKey((k) => k + 1);
+      if (session?.access_token) {
+        writeBearer(session.access_token);
+        if (event === 'SIGNED_IN') {
+          setNeedsAuth(false);
+          setShowAuthCard(false);
+          const onlyGreeting = messagesRef.current.length <= 1;
+          if (onlyGreeting) setBootKey((k) => k + 1);
+        }
       }
     }) ?? { data: { subscription: null } };
     return () => {

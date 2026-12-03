@@ -54,6 +54,7 @@ export type BusinessIntent =
       areaZones?: Array<Record<string, unknown>>;
     }
   | { kind: 'create_promo'; raw?: string }
+  | { kind: 'list_promos' }
   | { kind: 'toggle_promo'; raw?: string; enabled?: boolean }
   | { kind: 'delete_promo'; raw?: string }
   | { kind: 'set_order_status'; raw?: string }
@@ -135,6 +136,7 @@ const CONTROL_KINDS = new Set([
 const SHORT_READ_KINDS = new Set([
   'list_menu',
   'list_categories',
+  'list_promos',
   'recent_orders',
   'home_metrics',
   'customers',
@@ -155,6 +157,23 @@ export function isDeterministicBusinessIntent(
   if (CONTROL_KINDS.has(intent.kind)) return true;
   if (SHORT_READ_KINDS.has(intent.kind)) {
     return foldText(userText).split(/\s+/).filter(Boolean).length <= 4;
+  }
+  // "¿Cuál es el precio de la Campesina?" — catalog validators answer; Gemini must not remap to list_menu.
+  if (intent.kind === 'propose_price' && intent.newPrice == null) {
+    const t = foldText(userText);
+    const asksPrice = /\b(precio|cuesta|vale|cuanto|cuánto)\b/.test(t);
+    const mandatesChange =
+      /\b(cambi|actualiz|modific|sub[ei]|baj[ae]|pon(?:le|la|me)?|dej[ae]|aument)\w*\b/.test(t);
+    const namedBits = t
+      .split(/\s+/)
+      .filter(
+        (w) =>
+          w.length >= 4 &&
+          !/^(precio|cuesta|vale|cuanto|cual|cuale|producto|plato|menu|carta|quiero|saber)$/.test(
+            w,
+          ),
+      );
+    if (asksPrice && !mandatesChange && namedBits.length > 0) return true;
   }
   return false;
 }
@@ -189,13 +208,20 @@ function parsePrice(text: string): number | undefined {
  * Avoids splitting product names like "arepa y queso".
  */
 export function splitMultiUtterance(raw: string): string[] {
-  const parts = raw
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  const bySemi = trimmed
+    .split(/\s*;\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (bySemi.length >= 2) return bySemi.slice(0, 2);
+  const parts = trimmed
     .split(
-      /\s+y\s+(?=(?:dime|muestr|consult|revis|cambi|pon(?:le|me)?|activ|cerr|abr|desactiv|manda|public|sube|baja|agrega|añade))/i,
+      /\s+(?:y(?:\s+también)?|además)\s+(?=(?:dime|muestr|consult|revis|cambi|pon(?:le|me)?|activ|cerr|abr|desactiv|manda|public|sube|baja|agrega|añade|crea|elimina|borra|quita|actualiz))/i,
     )
     .map((s) => s.trim())
     .filter(Boolean);
-  return parts.length >= 2 ? parts.slice(0, 2) : [raw.trim()].filter(Boolean);
+  return parts.length >= 2 ? parts.slice(0, 2) : [trimmed];
 }
 
 /** Clean a product/category phrase captured by a rule ("la torta", "producto Pizza Margarita"). */
@@ -435,6 +461,14 @@ export function parseBusinessIntent(
         !/\b(nueva|nuevo)\b/.test(t)))
   ) {
     return { kind: 'toggle_promo', raw, enabled: true };
+  }
+  // Bare topic ("promos", "promociones") → list/clarify, never invent create named "promos".
+  if (
+    /^(promos?|promociones|promocion|promoción|ofertas?)$/.test(t) ||
+    (/^(ver|mostrar|lista(r)?|cuales|cuáles)\s+(las\s+)?(promos?|promociones|ofertas?)$/.test(t) &&
+      !/\b(crea|crear|nueva|nuevo|agrega|añade)\b/.test(t))
+  ) {
+    return { kind: 'list_promos' };
   }
   if (
     /\b(promocion|promoción|promo|2x1|dos por uno|descuento|cupon|cupón|oferta)\b/.test(t) &&

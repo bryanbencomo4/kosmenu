@@ -100,6 +100,7 @@ const ALLOWED = new Set([
   'read_delivery',
   'set_delivery',
   'create_promo',
+  'list_promos',
   'toggle_promo',
   'delete_promo',
   'set_order_status',
@@ -196,10 +197,33 @@ export function mapGeminiClassifyToTurn(
   }
 
   switch (kind) {
-    case 'list_menu':
+    case 'list_menu': {
+      // Price question about a named dish must not dump the full menu.
+      const t = fold(userText || '');
+      const asksPrice = /\b(precio|cuesta|vale|cuanto)\b/.test(t);
+      const mandatesChange =
+        /\b(cambi|actualiz|modific|sub[ei]|baj[ae]|pon(?:le|la|me)?|dej[ae]|aument)\w*\b/.test(t);
+      const namedBits = t
+        .split(/\s+/)
+        .filter(
+          (w) =>
+            w.length >= 4 &&
+            !/^(precio|cuesta|vale|cuanto|cual|cuale|producto|plato|menu|carta|quiero|saber|list_menu)$/.test(
+              w,
+            ),
+        );
+      if (asksPrice && !mandatesChange && namedBits.length > 0) {
+        return {
+          intent: { kind: 'propose_price', productHint: userText },
+          source: 'gemini',
+        };
+      }
       return { intent: { kind: 'list_menu' }, source: 'gemini' };
+    }
     case 'list_categories':
       return { intent: { kind: 'list_categories' }, source: 'gemini' };
+    case 'list_promos':
+      return { intent: { kind: 'list_promos' }, source: 'gemini' };
     case 'escalate_human':
       return {
         intent: {
@@ -424,7 +448,20 @@ export function mapGeminiClassifyToTurn(
     case 'delete_category':
     case 'upsert_payment':
     case 'delete_payment':
-    case 'create_promo':
+    case 'create_promo': {
+      const t = fold(userText || '');
+      if (
+        kind === 'create_promo' &&
+        (/^(promos?|promociones|promocion|ofertas?)$/.test(t) ||
+          !/\b(crea|crear|agrega|añade|nueva|nuevo|pon)\b/.test(t))
+      ) {
+        return { intent: { kind: 'list_promos' }, source: 'gemini' };
+      }
+      return {
+        intent: { kind, raw: userText || raw.productHint || raw.nameHint || '' } as BusinessIntent,
+        source: 'gemini',
+      };
+    }
     case 'delete_promo':
     case 'set_order_status':
     case 'invite_staff':
@@ -532,11 +569,11 @@ function buildSystemPrompt(
     shopContext ? `Contexto del negocio:\n${shopContext}` : '',
     'Devuelve SOLO un JSON compacto (sin markdown) con:',
     '{"intent":"...","productHint":"?","newPrice":?,"precioTachado":?,"descripcion":"?","categoria":"?","value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","reply":"?"}',
-    'intents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
+    'intents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, list_promos, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
     'Eres capaz de hacer en este chat TODO lo que el panel permite: precios, disponibilidad, horarios, abrir/cerrar, productos y categorías, métodos de pago, delivery, promos, equipo, pedidos, tasas de cambio y perfil. Siempre pide confirmación antes de escribir (eso lo hace el sistema, tú solo clasificas).',
     '- Tasa de cambio / "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado (5000, 3200.5) y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto.',
     '- Si el usuario responde corto ("5000", "en pesos", "sí") a una pregunta del asistente, usa el HISTORIAL para continuar esa tarea, no cambies de tema.',
-    '- delivery: set_delivery (enabled true/false, value=tarifa fija) o read_delivery; métodos de pago: list_payments / upsert_payment / delete_payment; promos: create_promo / toggle_promo (enabled) / delete_promo; equipo: list_staff / invite_staff / revoke_staff; categorías: list_categories / create_category / update_category / delete_category; renombrar producto → update_product; estado de un pedido: set_order_status; destacar producto: set_featured (enabled=false para quitar); variantes/opciones: set_product_options.',
+    '- delivery: set_delivery (enabled true/false, value=tarifa fija) o read_delivery; métodos de pago: list_payments / upsert_payment / delete_payment; promos: list_promos (solo "promos"/"promociones"/"ver promos") / create_promo (solo con verbo crear + nombre distinto de "promos") / toggle_promo (enabled) / delete_promo; equipo: list_staff / invite_staff / revoke_staff; categorías: list_categories / create_category / update_category / delete_category; renombrar producto → update_product; estado de un pedido: set_order_status; destacar producto: set_featured (enabled=false para quitar); variantes/opciones: set_product_options.',
     '- unsupported SOLO si de verdad no encaja en nada anterior (mode=promo|variations).',
     'Reglas CRÍTICAS:',
     '- Nunca inventes que ya aplicaste un cambio.',
@@ -556,7 +593,9 @@ function buildSystemPrompt(
     '- escalate_human SOLO si el usuario lo pide explícitamente O si no hay forma de resolver en el chat. Nunca al final de una respuesta ya resuelta.',
     '- CERRAR o ABRIR EL NEGOCIO (el local, la pizzería, el restaurante, la tienda: "cerrar por hoy", "abrir ya", "pausar los pedidos") → propose_en_linea con enLinea=false (cerrar) o true (abrir). propose_availability es SOLO para UN PRODUCTO (agotar/activar/ocultar un plato) y exige productHint; sin producto nunca uses propose_availability. Cerrar con horas concretas ("cierro a las 8") → propose_hours.',
     '- Si el usuario quiere escribir (precio/horario/abrir/cerrar/disponibilidad), usa el intent de propuesta correspondiente.',
+    '- Preguntar el precio actual de un producto ("¿cuál es el precio de la Campesina?", "cuánto cuesta la margarita") → propose_price con productHint del producto y SIN newPrice (el sistema lee el precio). NUNCA list_menu para eso.',
     '- Cambiar PRECIO (aunque haya typos: "presio", "preico", "arepa reyna") → propose_price con productHint + newPrice.',
+    '- Mensaje solo "promos" / "promociones" / "ofertas" → list_promos. NUNCA create_promo con nameHint="promos".',
     '- FICHA DEL PRODUCTO (igual que el panel) → update_product. Puede llevar varios campos a la vez: nameHint (nombre nuevo), descripcion (texto nuevo), categoria (nombre de la categoría destino), precioTachado (precio de comparación / "precio tachado"), available (true/false). productHint = el producto a editar. Ejemplos: "cambia la descripción de la torta a con chocolate belga" → update_product {productHint:"torta", descripcion:"con chocolate belga"}; "mueve la torta a la categoría Postres" → update_product {productHint:"torta", categoria:"Postres"}.',
     '- Si el usuario pide cambiar el precio Y otra cosa del mismo producto, usa update_product con esos campos y deja el precio fuera (o usa propose_price si es solo precio).',
     '- Usa los nombres EXACTOS de productos y categorías del contexto del negocio cuando se refiera a ellos (productHint / categoria). Si el nombre no aparece en el contexto, pon lo que dijo el usuario tal cual.',

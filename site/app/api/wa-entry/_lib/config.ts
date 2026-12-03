@@ -4,6 +4,7 @@
  * an explicit activation review. Local sim never needs real WaSender keys.
  */
 
+import { phonesMatchDigits } from '../../wa-master/_lib/phone';
 import type { WaInteractiveMode } from './interactive';
 
 export type WaEntryAdapterKind = 'sim' | 'preview_isolated' | 'wasender';
@@ -263,7 +264,8 @@ export function isAllowlisted(config: WaEntryConfig, fromDigits: string): boolea
   if (config.allowlistDigits.length === 0) return false;
   const digits = (fromDigits || '').replace(/\D/g, '');
   if (!digits) return false;
-  return config.allowlistDigits.includes(digits);
+  // VE mobiles: env 58424… must match inbound 424… / 0424…
+  return config.allowlistDigits.some((d) => phonesMatchDigits(digits, d));
 }
 
 /**
@@ -277,5 +279,5 @@ export function isMasterPilotAllowlisted(config: WaEntryConfig, fromDigits: stri
     return Boolean(config.masterPublic);
   }
   const digits = (fromDigits || '').replace(/\D/g, '');
-  return config.masterAllowlistDigits.includes(digits);
+  return config.masterAllowlistDigits.some((d) => phonesMatchDigits(digits, d));
 }
