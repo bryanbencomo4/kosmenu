@@ -145,18 +145,42 @@ export function BusinessAuthCard({ onAuthed, initialMode }: BusinessAuthCardProp
     }
     setGoogleBusy(true);
     try {
-      // Embedded in Flutter: land back on the app shell so one session covers both.
+      // Embedded in Flutter: land on the app shell so one session covers both.
+      // Google blocks OAuth pages inside iframes, so we break out to the top window.
       // Standalone Next: stay on the business assistant.
-      const redirectTo = isEmbedded()
+      const embedded = isEmbedded();
+      const redirectTo = embedded
         ? `${appSiteUrl.replace(/\/$/, '')}/asistente`
         : typeof window !== 'undefined'
           ? `${window.location.origin}/asistente-negocio`
           : `${appSiteUrl.replace(/\/$/, '')}/asistente`;
-      const { error: err } = await sb.auth.signInWithOAuth({
+      const { data, error: err } = await sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo },
+        options: {
+          redirectTo,
+          skipBrowserRedirect: embedded,
+        },
       });
-      if (err) setError(translateAuthError(err.message, err.code));
+      if (err) {
+        setError(translateAuthError(err.message, err.code));
+        return;
+      }
+      if (embedded) {
+        const url = data?.url;
+        if (!url) {
+          setError('No pude abrir Google 😅 Intenta de nuevo.');
+          return;
+        }
+        try {
+          if (window.top && window.top !== window.self) {
+            window.top.location.href = url;
+          } else {
+            window.location.href = url;
+          }
+        } catch {
+          window.location.href = url;
+        }
+      }
     } catch {
       setError('No pude abrir Google 😅 Intenta de nuevo.');
     } finally {

@@ -483,6 +483,8 @@ export function BusinessAssistantView(props: {
           }
           setNeedsAuth(true);
           setShowAuthCard(true);
+          // Flutter ignores need-auth when logged out (keeps the inline card).
+          // If the parent already has a session but postMessage lagged, it can fall back to native.
           postToParent({ type: 'elmenuxfa:need-auth' });
           setSessionReady(true);
         })();

@@ -1015,7 +1015,7 @@ async function restaurantFlow(c: Ctx, topic: CentralTopic, name: string | null):
       }),
     });
     const assistantLive = issued?.openChatbot === true;
-    const chat = issued?.url || (assistantLive ? card.chatUrl : null) || null;
+    const chat = issued?.url || null;
     if (issued?.url) c.tools.push('handoff_commerce_chatbot');
     if (!assistantLive) {
       return reply(
@@ -2159,7 +2159,10 @@ async function locationGate(
   label: string | null,
 ): Promise<BrainResult> {
   let geo = recentGeo(c);
-  if (!geo && looksLikeAddress(c.text)) geo = await geocodeAddress(c.text);
+  // Same guard as the zone-pending branch: do not geocode greetings / filler.
+  if (!geo && looksLikeAddress(c.text) && looksLikePlaceAnswer(c.text)) {
+    geo = await geocodeAddress(c.text);
+  }
   if (!geo) return askLocationOnce(c, topic, extra, label);
   return nearbyFlow(c, geo, { kind: 'zone', near: true, topic, atMs: c.nowMs, ...extra });
 }
@@ -2450,7 +2453,8 @@ async function orderRedirectFlow(c: Ctx, topic: CentralTopic): Promise<BrainResu
   });
   if (issued?.url) c.tools.push('handoff_commerce_chatbot');
   const openChatbot = issued?.openChatbot === true;
-  const link = issued?.url || (openChatbot ? ref.chatUrl : null) || absMenu(ref, c.config);
+  // Never fall back to directory chatUrl — it can still carry ?chatbot=1 when the shop is off.
+  const link = issued?.url || absMenu(ref, c.config);
   return reply(
     c,
     topic,
@@ -3180,7 +3184,7 @@ async function orderAtRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Br
   });
   if (issued?.url) c.tools.push('handoff_commerce_chatbot');
   const openChatbot = issued?.openChatbot === true;
-  const link = issued?.url || (openChatbot ? ref.chatUrl : null) || ref.menuUrl;
+  const link = issued?.url || ref.menuUrl;
   return reply(
     c,
     'order_howto',
@@ -3258,7 +3262,7 @@ async function selectRestaurant(c: Ctx, ref: WaMasterRestaurantRef): Promise<Bra
     });
     if (issued?.url) c.tools.push('handoff_commerce_chatbot');
     const openChatbot = issued?.openChatbot === true;
-    const link = issued?.url || (openChatbot ? ref.chatUrl : null) || ref.menuUrl;
+    const link = issued?.url || ref.menuUrl;
     const where = openChatbot ? 'su asistente' : 'su menú';
     const summary = wanted
       .map((w) => (w.category ? `${w.qty} ${w.name} (cuál exactamente lo eliges en ${where})` : `${w.qty} ${w.name}`))
