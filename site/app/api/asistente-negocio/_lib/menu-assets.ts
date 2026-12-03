@@ -167,3 +167,109 @@ export async function ensureMenuPrintKitPdfUrl(input: {
   );
   return { menuUrl, plainUrl, pdfUrl, imageUrl };
 }
+
+export type CartaProductLine = {
+  name: string;
+  priceLabel: string;
+  available: boolean;
+  category: string;
+};
+
+/** Printable product list (carta) — categories + prices, multi-page A4. */
+export async function ensureMenuCartaPdfUrl(input: {
+  comercioId: string;
+  slug: string;
+  businessName: string;
+  currency: string;
+  products: CartaProductLine[];
+}): Promise<{ menuUrl: string; plainUrl: string; pdfUrl: string }> {
+  const menuUrl = publicMenuQrUrl(input.slug);
+  const plainUrl = publicMenuPlainUrl(input.slug);
+  if (!menuUrl) throw new Error('slug_missing');
+
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const fontReg = await pdf.embedFont(StandardFonts.Helvetica);
+  const pageW = 595.28;
+  const pageH = 841.89;
+  const margin = 48;
+  const lineH = 14;
+  const maxName = 42;
+
+  const byCat = new Map<string, CartaProductLine[]>();
+  for (const p of input.products.slice(0, 250)) {
+    const cat = (p.category || 'Otros').trim() || 'Otros';
+    const list = byCat.get(cat) || [];
+    list.push(p);
+    byCat.set(cat, list);
+  }
+
+  let page = pdf.addPage([pageW, pageH]);
+  let y = pageH - margin;
+
+  const newPage = () => {
+    page = pdf.addPage([pageW, pageH]);
+    y = pageH - margin;
+  };
+
+  const draw = (text: string, size: number, bold = false, color = rgb(0.1, 0.1, 0.1)) => {
+    if (y < margin + 24) newPage();
+    page.drawText(text.slice(0, 95), {
+      x: margin,
+      y,
+      size,
+      font: bold ? font : fontReg,
+      color,
+    });
+    y -= lineH + (bold ? 4 : 0);
+  };
+
+  draw('Carta / menú · elmenuxfa', 12, false, rgb(0.4, 0.4, 0.4));
+  draw((input.businessName || 'Menú').slice(0, 60), 20, true);
+  draw(`Moneda: ${input.currency || '—'} · Precios “desde” (mín. válido)`, 10, false, rgb(0.35, 0.35, 0.35));
+  draw(plainUrl.slice(0, 90), 9, false, rgb(0.2, 0.2, 0.55));
+  y -= 8;
+
+  if (byCat.size === 0) {
+    draw('No hay productos disponibles para listar.', 11);
+  }
+
+  for (const [cat, items] of byCat) {
+    y -= 4;
+    draw(cat.toUpperCase().slice(0, 40), 12, true, rgb(0.15, 0.15, 0.15));
+    for (const item of items) {
+      const status = item.available ? '' : ' (agotado)';
+      const name = `${item.name.slice(0, maxName)}${status}`;
+      const price = item.priceLabel.slice(0, 18);
+      if (y < margin + 24) newPage();
+      page.drawText(name, {
+        x: margin,
+        y,
+        size: 10,
+        font: fontReg,
+        color: item.available ? rgb(0.12, 0.12, 0.12) : rgb(0.55, 0.55, 0.55),
+      });
+      page.drawText(price, {
+        x: pageW - margin - 90,
+        y,
+        size: 10,
+        font: font,
+        color: rgb(0.12, 0.12, 0.12),
+      });
+      y -= lineH;
+    }
+  }
+
+  y -= 10;
+  draw(`QR del menú: ${menuUrl}`.slice(0, 95), 8, false, rgb(0.4, 0.4, 0.4));
+  draw('Los precios pueden variar con tamaños/extras; el menú digital confirma.', 8, false, rgb(0.45, 0.45, 0.45));
+
+  const pdfBytes = Buffer.from(await pdf.save());
+  const pdfUrl = await uploadPublicBytes(
+    input.comercioId,
+    'menu_carta.pdf',
+    pdfBytes,
+    'application/pdf',
+  );
+  return { menuUrl, plainUrl, pdfUrl };
+}

@@ -22,7 +22,7 @@ import {
   recordLiveBudgetGeminiHttpCall,
   recordLiveBudgetUsage,
 } from './live-budget';
-import { sanitizeFoodSafetyClaims } from './food-safety';
+import { sanitizeAssistantHonesty } from './food-safety';
 import { buildChatSystemPrompt } from './prompt';
 import { buildThinkingConfigForModel } from './thinking';
 import {
@@ -446,7 +446,7 @@ export async function runChatWithGemini(params: {
         if (!rawText) {
           fail(new GeminiChatError('Empty Gemini response', 502, 'gemini_empty'));
         }
-        const text = sanitizeFoodSafetyClaims(rawText, lastUserText);
+        const text = sanitizeAssistantHonesty(rawText, lastUserText);
         const ledger = endRequestCallLedger();
         return {
           text,

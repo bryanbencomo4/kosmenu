@@ -913,6 +913,9 @@ export function summarizeCartSnapshot(
   item_count: number;
   subtotal: number;
   subtotal_label: string;
+  /** Force the model to say subtotal, not “total del pedido”. */
+  wording_hint: string;
+  note: string;
   lines: Array<{
     cart_key: string;
     product_id: string;
@@ -925,6 +928,10 @@ export function summarizeCartSnapshot(
   errors: string[];
 } {
   const currency = resolveMenuCurrency(menu);
+  const wording_hint =
+    'Di “subtotal de productos” (no “total del pedido”). Envío/recargos, si aplican, se suman en «Tu pedido».';
+  const note =
+    'Este monto es solo productos del carrito compartido; no incluye delivery ni cargos de checkout.';
   if (menu.resolvedComercioId !== commerceId) {
     return {
       ok: false,
@@ -932,6 +939,8 @@ export function summarizeCartSnapshot(
       item_count: 0,
       subtotal: 0,
       subtotal_label: moneyLabel(0, currency),
+      wording_hint,
+      note,
       lines: [],
       errors: ['Tenant mismatch'],
     };
@@ -1019,6 +1028,8 @@ export function summarizeCartSnapshot(
     item_count: out.reduce((s, l) => s + l.quantity, 0),
     subtotal,
     subtotal_label: moneyLabel(subtotal, currency),
+    wording_hint,
+    note,
     lines: out,
     errors,
   };

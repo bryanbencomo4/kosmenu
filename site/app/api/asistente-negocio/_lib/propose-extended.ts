@@ -1846,16 +1846,43 @@ export async function readAiCredits(shop: BusinessShop): Promise<BusinessToolRes
     const balLabel = Number.isFinite(balance) ? Math.floor(balance) : '—';
     const usedLabel = Number.isFinite(used) ? Math.floor(used) : '—';
     const cfg = getBusinessAssistantRuntimeConfig();
+
+    let recentLines: string[] = [];
+    try {
+      const { data: tx } = await sb
+        .from('ai_credits_transactions')
+        .select('amount,type,reason,created_at')
+        .eq('commerce_id', shop.comercioId)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      recentLines = (tx || []).map((row) => {
+        const amt = Number(row.amount);
+        const signed = Number.isFinite(amt)
+          ? `${amt > 0 ? '+' : ''}${Math.trunc(amt)}`
+          : '—';
+        const reason = String(row.reason || row.type || 'movimiento').slice(0, 40);
+        return `• ${signed} · ${reason}`;
+      });
+    } catch {
+      recentLines = [];
+    }
+
     return {
       text: [
         `🤖 *Créditos IA · ${shop.nombre}*`,
         '',
         `• Saldo: *${balLabel}*`,
         `• Usados (histórico): *${usedLabel}*`,
+        recentLines.length ? '' : null,
+        recentLines.length ? '*Últimos movimientos:*' : null,
+        ...recentLines,
         '',
-        `La *recarga self-serve* aún no está activa (paquetes próximamente).`,
-        `Revisa saldo e historial en *Créditos IA* en la app: ${cfg.panelUrl}`,
-      ].join('\n'),
+        `⚠️ *No puedo vender ni recargar créditos desde el chat.*`,
+        `En la app tampoco hay botón de compra activo todavía (paquetes *próximamente*; cuando exista, será con el mismo Pago Móvil del plan).`,
+        `Consulta saldo e historial en *Créditos IA*: ${cfg.panelUrl}`,
+      ]
+        .filter((x) => x != null)
+        .join('\n'),
     };
   } catch {
     return { text: `No pude leer créditos de IA ahora. Revisa el panel en *Créditos IA*.` };
@@ -1925,36 +1952,85 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
   }
   try {
     const sb = getServiceSupabaseClient();
-    const { data } = await sb
-      .from('comercios')
-      .select('logo_url')
-      .eq('id', shop.comercioId)
-      .maybeSingle();
-    const { ensureMenuPrintKitPdfUrl } = await import('./menu-assets');
-    const kit = await ensureMenuPrintKitPdfUrl({
-      comercioId: shop.comercioId,
-      slug: shop.slug,
-      businessName: shop.nombre,
-      logoUrl: (data?.logo_url as string | null) || null,
+    const [{ data: comercio }, { data: categorias }, { data: productos }] =
+      await Promise.all([
+        sb
+          .from('comercios')
+          .select('logo_url,moneda')
+          .eq('id', shop.comercioId)
+          .maybeSingle(),
+        sb
+          .from('categorias')
+          .select('id,nombre,orden')
+          .eq('comercio_id', shop.comercioId)
+          .order('orden', { ascending: true }),
+        sb
+          .from('productos')
+          .select('id,nombre,precio,disponible,categoria_id,opciones_menu')
+          .eq('comercio_id', shop.comercioId)
+          .order('nombre', { ascending: true })
+          .limit(250),
+      ]);
+
+    const { getProductMinimumPrice } = await import('../../../_lib/menu-product-options');
+    const {
+      ensureMenuPrintKitPdfUrl,
+      ensureMenuCartaPdfUrl,
+    } = await import('./menu-assets');
+    const currency = String(comercio?.moneda || 'USD').toUpperCase();
+    const catName = new Map(
+      (categorias || []).map((c) => [c.id as string, String(c.nombre || 'Otros')]),
+    );
+    const lines = (productos || []).map((p) => {
+      const min = getProductMinimumPrice(p as never);
+      const priceLabel =
+        Number.isFinite(min) && min > 0
+          ? `${currency} ${Math.round(min * 100) / 100}`
+          : 'Consultar';
+      return {
+        name: String(p.nombre || 'Producto'),
+        priceLabel,
+        available: p.disponible !== false,
+        category: catName.get(String(p.categoria_id || '')) || 'Otros',
+      };
     });
+
+    const [kit, carta] = await Promise.all([
+      ensureMenuPrintKitPdfUrl({
+        comercioId: shop.comercioId,
+        slug: shop.slug,
+        businessName: shop.nombre,
+        logoUrl: (comercio?.logo_url as string | null) || null,
+      }),
+      ensureMenuCartaPdfUrl({
+        comercioId: shop.comercioId,
+        slug: shop.slug,
+        businessName: shop.nombre,
+        currency,
+        products: lines,
+      }),
+    ]);
+
     return {
       text: [
-        `📄 *Kit imprimible (carta) · ${shop.nombre}*`,
+        `📄 *PDFs del menú · ${shop.nombre}*`,
         '',
-        `Descarga el PDF: ${kit.pdfUrl}`,
+        `1) *Carta* (categorías + precios desde): ${carta.pdfUrl}`,
+        `2) *Kit QR* (póster A4): ${kit.pdfUrl}`,
         '',
-        `Menú: ${kit.plainUrl}`,
+        `Menú online: ${kit.plainUrl}`,
         `QR: ${kit.menuUrl}`,
         '',
-        'Abajo va la vista previa del QR. El PDF es el póster A4 (nombre + QR + enlace).',
+        `Productos listados: *${lines.length}* (máx. 250).`,
+        'Abajo: vista previa del QR.',
       ].join('\n'),
       imageUrl: kit.imageUrl,
     };
   } catch {
     return {
       text: [
-        `No pude generar el PDF ahora 😅`,
-        `En la app: *Compartir / QR* → imprime en tamaño carta.`,
+        `No pude generar los PDF ahora 😅`,
+        `En la app: *Compartir / QR* → imprime póster o revisa el menú.`,
         `Panel: ${cfg.panelUrl}`,
         shop.slug
           ? `Menú: https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`

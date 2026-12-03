@@ -4,10 +4,10 @@
  */
 
 const ALLERGY_CONTEXT_RE =
-  /alerg|al[eé]rgic|intoleran|celiac|cel[ií]ac|gluten|anchoas?|mani\b|man[ií]|nueces?|lactosa|contaminaci[oó]n\s+cruzada/i;
+  /alerg|al[eé]rgic|intoleran|celiac|cel[ií]ac|gluten|anchoas?|mani\b|man[ií]|nueces?|lactosa|contaminaci[oó]n\s+cruzada|sin\s+trigo|sin\s+huevo|sin\s+l[aá]cteos?/i;
 
 const UNSAFE_GUARANTEE_RE =
-  /\b(con\s+total\s+tranquilidad|sin\s+riesgo|100\s*%\s*seguro|garantizamos\s+que\s+no|sin\s+contaminaci[oó]n\s+cruzada|no\s+habr[aá]\s+contaminaci[oó]n|puedes\s+pedir\s+tranqui(?:lo|la)?)\b/i;
+  /\b(con\s+total\s+tranquilidad|sin\s+riesgo|100\s*%\s*seguro|garantizamos\s+que\s+no|sin\s+contaminaci[oó]n\s+cruzada|no\s+habr[aá]\s+contaminaci[oó]n|puedes\s+pedir\s+tranqui(?:lo|la)?|no\s+te\s+preocupes[^.!?]{0,40}(seguro|apto|safe)|est[aá]\s+100\s*%\s*libre|cero\s+riesgo|totalmente\s+seguro|puedes\s+estar\s+tranquil[oa])\b/i;
 
 const SAFE_CAUTION =
   'Ante una alergia no puedo garantizar que no haya contaminación cruzada en cocina. Confirma directamente con el local por WhatsApp antes de pedir.';
@@ -33,7 +33,48 @@ export function sanitizeFoodSafetyClaims(
   const kept = text
     .split(/\n+/)
     .map((l) => l.trim())
-    .filter((l) => l && !UNSAFE_GUARANTEE_RE.test(l) && !/tranquilidad|sin riesgo/i.test(l))
+    .filter(
+      (l) =>
+        l &&
+        !UNSAFE_GUARANTEE_RE.test(l) &&
+        !/tranquilidad|sin riesgo|totalmente seguro|cero riesgo|100\s*%\s*(seguro|libre)/i.test(
+          l,
+        ),
+    )
     .slice(0, 2);
   return [...kept, SAFE_CAUTION].filter(Boolean).join('\n');
+}
+
+/**
+ * Prefer “subtotal de productos” over “total del pedido/carrito” in freeform replies.
+ * Does not rewrite checkout / payment phrasing.
+ */
+export function sanitizeCartTotalWording(
+  reply: string,
+  userText?: string | null,
+): string {
+  const text = String(reply || '');
+  if (!text.trim()) return text;
+  const cartContext =
+    /\b(carrito|llevo|subtotal|qu[eé]\s+llevo|cu[aá]nto\s+gasto|cu[aá]nto\s+va)\b/i.test(
+      String(userText || ''),
+    ) ||
+    /\b(carrito|subtotal|llevas\s+\d|productos?\s+en\s+tu)\b/i.test(text);
+  if (!cartContext) return text;
+  return text
+    .replace(/\btotal del pedido\b/gi, 'subtotal de productos')
+    .replace(/\btotal del carrito\b/gi, 'subtotal de productos')
+    .replace(/\btotal a pagar\b/gi, 'subtotal de productos (sin envío)')
+    .replace(/\bel total (es|seria|sería)\b/gi, 'el subtotal de productos $1');
+}
+
+/** Apply all soft honesty rewrites on the final assistant text. */
+export function sanitizeAssistantHonesty(
+  reply: string,
+  userText?: string | null,
+): string {
+  return sanitizeCartTotalWording(
+    sanitizeFoodSafetyClaims(reply, userText),
+    userText,
+  );
 }

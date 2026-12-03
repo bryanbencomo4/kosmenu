@@ -58,4 +58,10 @@ describe('asistente round-2: menu assets + kiosk', () => {
     expect(json.comer_aqui).toBe(false);
     expect(json.para_llevar).toBe(true);
   });
+
+  it('PDF intents stay on read_menu_pdf (carta + kit)', () => {
+    expect(parseBusinessIntent('PDF del menú').kind).toBe('read_menu_pdf');
+    expect(parseBusinessIntent('exportar menú en pdf').kind).toBe('read_menu_pdf');
+    expect(parseBusinessIntent('descargar carta en pdf').kind).toBe('read_menu_pdf');
+  });
 });

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildChatSystemPrompt } from '../app/api/chat/_lib/prompt';
 import {
   looksLikeAllergyContext,
+  sanitizeAssistantHonesty,
+  sanitizeCartTotalWording,
   sanitizeFoodSafetyClaims,
 } from '../app/api/chat/_lib/food-safety';
 
@@ -24,7 +26,33 @@ describe('chat food-safety guardrails', () => {
     expect(fixed).not.toMatch(/total tranquilidad/i);
 
     expect(
+      sanitizeFoodSafetyClaims(
+        'No te preocupes, es totalmente seguro para tu hijo',
+        'alergia a maní',
+      ),
+    ).toMatch(/no puedo garantizar/i);
+
+    expect(
       sanitizeFoodSafetyClaims('La Hawaiana cuesta 11.232 COP', 'cuánto es la hawaiana'),
     ).toBe('La Hawaiana cuesta 11.232 COP');
+  });
+
+  it('rewrites cart “total del pedido” to subtotal wording', () => {
+    const fixed = sanitizeCartTotalWording(
+      'El total del pedido es US$20. El total del carrito quedó listo.',
+      'cuánto llevo en el carrito',
+    );
+    expect(fixed).toMatch(/subtotal de productos/i);
+    expect(fixed).not.toMatch(/total del pedido/i);
+    expect(fixed).not.toMatch(/total del carrito/i);
+  });
+
+  it('sanitizeAssistantHonesty stacks food + cart guards', () => {
+    const out = sanitizeAssistantHonesty(
+      'Puedes pedir con total tranquilidad. El total del pedido es 10.',
+      'alergia y cuánto llevo en el carrito',
+    );
+    expect(out).toMatch(/no puedo garantizar/i);
+    expect(out).not.toMatch(/total tranquilidad/i);
   });
 });

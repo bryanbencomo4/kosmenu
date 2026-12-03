@@ -658,7 +658,11 @@ export function parseBusinessIntent(
   ) {
     return { kind: 'read_notifications' };
   }
-  if (/\b(pdf del menu|pdf del menú|exportar menu|exportar menú|descargar menu en pdf)\b/.test(t)) {
+  if (
+    /\b(pdf del menu|pdf del menú|exportar menu|exportar menú|descargar menu en pdf|carta en pdf|pdf de la carta|imprimir carta|descargar carta)\b/.test(
+      t,
+    )
+  ) {
     return { kind: 'read_menu_pdf' };
   }
 
