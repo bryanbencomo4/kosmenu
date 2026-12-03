@@ -30,7 +30,8 @@ export type BusinessAllowedOp =
   | 'set_pre_checkout_upsell'
   | 'invite_staff'
   | 'revoke_staff'
-  | 'create_cash_sale';
+  | 'create_cash_sale'
+  | 'set_kiosk_home';
 
 export const BUSINESS_ALLOWED_OPS: readonly BusinessAllowedOp[] = [
   'set_price',
@@ -61,6 +62,7 @@ export const BUSINESS_ALLOWED_OPS: readonly BusinessAllowedOp[] = [
   'invite_staff',
   'revoke_staff',
   'create_cash_sale',
+  'set_kiosk_home',
 ] as const;
 
 export type BusinessAssistantRuntimeConfig = {

@@ -1853,7 +1853,8 @@ export async function readAiCredits(shop: BusinessShop): Promise<BusinessToolRes
         `• Saldo: *${balLabel}*`,
         `• Usados (histórico): *${usedLabel}*`,
         '',
-        `Para comprar más, abre *Créditos IA* en la app: ${cfg.panelUrl}`,
+        `La *recarga self-serve* aún no está activa (paquetes próximamente).`,
+        `Revisa saldo e historial en *Créditos IA* en la app: ${cfg.panelUrl}`,
       ].join('\n'),
     };
   } catch {
@@ -1886,7 +1887,8 @@ export async function readKioskSettings(shop: BusinessShop): Promise<BusinessToo
         `${on(kiosk.comerAqui)} Comer aquí · ${on(kiosk.paraLlevar)} Para llevar · ${on(kiosk.delivery)} Delivery`,
         `${on(kiosk.verMenu)} Ver menú · ${on(kiosk.catalogo)} Catálogo`,
         '',
-        `Para cambiar botones, usa *Configuración → Inicio del menú* en la app: ${cfg.panelUrl}`,
+        `Puedes cambiarlos aquí: *activa delivery en el kiosk*, *quita comer aquí del inicio*, etc.`,
+        `También en la app: *Configuración → Inicio del menú* · ${cfg.panelUrl}`,
       ].join('\n'),
     };
   } catch {
@@ -1912,16 +1914,117 @@ export async function readNotificationStatus(shop: BusinessShop): Promise<Busine
 
 export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
+  if (!shop.slug) {
+    return {
+      text: [
+        `📄 Aún no hay slug público para generar el PDF.`,
+        `Cuando el menú esté publicado, pide de nuevo *PDF del menú*.`,
+        `Panel: ${cfg.panelUrl}`,
+      ].join('\n'),
+    };
+  }
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data } = await sb
+      .from('comercios')
+      .select('logo_url')
+      .eq('id', shop.comercioId)
+      .maybeSingle();
+    const { ensureMenuPrintKitPdfUrl } = await import('./menu-assets');
+    const kit = await ensureMenuPrintKitPdfUrl({
+      comercioId: shop.comercioId,
+      slug: shop.slug,
+      businessName: shop.nombre,
+      logoUrl: (data?.logo_url as string | null) || null,
+    });
+    return {
+      text: [
+        `📄 *Kit imprimible (carta) · ${shop.nombre}*`,
+        '',
+        `Descarga el PDF: ${kit.pdfUrl}`,
+        '',
+        `Menú: ${kit.plainUrl}`,
+        `QR: ${kit.menuUrl}`,
+        '',
+        'Abajo va la vista previa del QR. El PDF es el póster A4 (nombre + QR + enlace).',
+      ].join('\n'),
+      imageUrl: kit.imageUrl,
+    };
+  } catch {
+    return {
+      text: [
+        `No pude generar el PDF ahora 😅`,
+        `En la app: *Compartir / QR* → imprime en tamaño carta.`,
+        `Panel: ${cfg.panelUrl}`,
+        shop.slug
+          ? `Menú: https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    };
+  }
+}
+
+export type KioskHomePatch = Partial<{
+  verMenu: boolean;
+  comerAqui: boolean;
+  paraLlevar: boolean;
+  delivery: boolean;
+  catalogo: boolean;
+  calificacion: boolean;
+  ubicacion: boolean;
+  redes: boolean;
+  verMetodosPago: boolean;
+}>;
+
+export async function proposeKioskHome(
+  userId: string,
+  shop: BusinessShop,
+  patch: KioskHomePatch,
+): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) {
+    return { text: denied('configurar inicio del menú / kiosk', shop) };
+  }
+  const keys = Object.keys(patch).filter(
+    (k) => (patch as Record<string, unknown>)[k] !== undefined,
+  );
+  if (!keys.length) {
+    return {
+      text: `Dime qué botón del kiosk quieres cambiar (ej. *activa delivery en el inicio*, *quita comer aquí*).`,
+    };
+  }
+  const labels: Record<string, string> = {
+    verMenu: 'Ver menú',
+    comerAqui: 'Comer aquí',
+    paraLlevar: 'Para llevar',
+    delivery: 'Delivery',
+    catalogo: 'Catálogo',
+    calificacion: 'Calificación',
+    ubicacion: 'Ubicación',
+    redes: 'Redes',
+    verMetodosPago: 'Métodos de pago',
+  };
+  const lines = keys.map((k) => {
+    const on = (patch as Record<string, boolean | undefined>)[k] === true;
+    return `• ${labels[k] || k}: ${on ? '✅ activar' : '— desactivar'}`;
+  });
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'set_kiosk_home',
+    patch as Record<string, unknown>,
+    'Actualizar pantalla de inicio (kiosk)',
+  );
   return {
     text: [
-      `📄 El PDF imprimible del menú (incluido QR) se genera en el panel — no desde el chat.`,
+      `¿Aplicamos estos botones de *inicio / kiosk* en *${shop.nombre}*?`,
       '',
-      `En la app: *Compartir / QR* → descarga o imprime en tamaño carta.`,
+      ...lines,
       '',
-      shop.slug
-        ? `Tu menú público: https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`
-        : `Panel: ${cfg.panelUrl}`,
+      'Confirma para guardar (mismo sitio que Configuración → Inicio del menú).',
     ].join('\n'),
+    proposal,
   };
 }
 

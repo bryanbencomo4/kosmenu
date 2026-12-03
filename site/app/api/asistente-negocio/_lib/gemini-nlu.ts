@@ -160,6 +160,7 @@ const ALLOWED = new Set([
   'propose_cash_sale',
   'read_ai_credits',
   'read_kiosk',
+  'set_kiosk_home',
   'read_notifications',
   'read_menu_pdf',
   'unsupported',
@@ -341,6 +342,44 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'read_ai_credits' }, source: 'gemini' };
     case 'read_kiosk':
       return { intent: { kind: 'read_kiosk' }, source: 'gemini' };
+    case 'set_kiosk_home': {
+      const patch: Extract<BusinessIntent, { kind: 'set_kiosk_home' }>['patch'] = {};
+      const boolFrom = (v: unknown): boolean | undefined =>
+        typeof v === 'boolean' ? v : undefined;
+      const src = (raw.patch && typeof raw.patch === 'object'
+        ? raw.patch
+        : raw) as Record<string, unknown>;
+      const map: Array<[keyof typeof patch, string[]]> = [
+        ['delivery', ['delivery']],
+        ['comerAqui', ['comerAqui', 'comer_aqui']],
+        ['paraLlevar', ['paraLlevar', 'para_llevar']],
+        ['verMenu', ['verMenu', 'ver_menu']],
+        ['catalogo', ['catalogo']],
+        ['calificacion', ['calificacion']],
+        ['ubicacion', ['ubicacion']],
+        ['redes', ['redes']],
+        ['verMetodosPago', ['verMetodosPago', 'ver_metodos_pago']],
+      ];
+      for (const [key, aliases] of map) {
+        for (const a of aliases) {
+          const b = boolFrom(src[a]);
+          if (b !== undefined) {
+            patch[key] = b;
+            break;
+          }
+        }
+      }
+      if (Object.keys(patch).length === 0 && typeof raw.enabled === 'boolean') {
+        const u = fold(userText || '');
+        if (/\bdelivery\b/.test(u)) patch.delivery = raw.enabled;
+        if (/\bcomer\b/.test(u)) patch.comerAqui = raw.enabled;
+        if (/\bllevar\b/.test(u)) patch.paraLlevar = raw.enabled;
+      }
+      if (Object.keys(patch).length === 0) {
+        return { intent: { kind: 'read_kiosk' }, source: 'gemini' };
+      }
+      return { intent: { kind: 'set_kiosk_home', patch }, source: 'gemini' };
+    }
     case 'read_notifications':
       return { intent: { kind: 'read_notifications' }, source: 'gemini' };
     case 'read_menu_pdf':
@@ -858,7 +897,7 @@ function buildSystemPrompt(
     shopContext ? `Contexto del negocio:\n${shopContext}` : '',
     'Devuelve SOLO un JSON compacto (sin markdown) con:',
     '{"intent":"...","productHint":"?","newPrice":?,"precioTachado":?,"descripcion":"?","categoria":"?","value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","reply":"?"}',
-    'intents válidos: list_menu, read_product, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, list_promos, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
+    'intents válidos: list_menu, read_product, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, list_promos, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, propose_cash_sale, read_ai_credits, read_kiosk, set_kiosk_home, read_notifications, read_menu_pdf, unsupported, select_comercio, escalate_human, chat, help',
     'Eres capaz de hacer en este chat TODO lo que el panel permite: precios, disponibilidad, horarios, abrir/cerrar, productos y categorías, métodos de pago, delivery, promos, equipo, pedidos, tasas de cambio y perfil. Siempre pide confirmación antes de escribir (eso lo hace el sistema, tú solo clasificas).',
     '- Tasa de cambio / chip "Tasa" / "tasa de cambio" / "ver tasa" → currency (sin value si solo consulta). NUNCA list_payments. "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto ni como métodos de pago.',
     '- Si el usuario responde corto ("5000", "en pesos", "sí") a una pregunta del asistente, usa el HISTORIAL para continuar esa tarea, no cambies de tema.',
@@ -877,7 +916,7 @@ function buildSystemPrompt(
     '- "últimos 7 días" / "compara con la semana anterior" / análisis de periodo / ticket promedio histórico → home_metrics focus=analytics|period_compare (periodDays=7). NUNCA recent_orders ni order_detail.',
     '- "horas pico" → home_metrics focus=peak_hours. "mejores productos" / "qué se vendió más" en un periodo → top_sellers.',
     '- Registrar venta manual / caja / "cobré X por…" / "anota venta" → propose_cash_sale (value=monto si está en el texto). NUNCA chat diciendo que ya quedó registrada sin confirmación.',
-    '- créditos IA / saldo IA → read_ai_credits. kiosk / pantalla de inicio → read_kiosk. notificaciones navegador → read_notifications. PDF del menú → read_menu_pdf.',
+    '- créditos IA / saldo IA → read_ai_credits (solo consulta; no inventes compra). Consultar kiosk → read_kiosk. Cambiar botones de inicio/kiosk (activa/quita delivery, comer aquí, etc.) → set_kiosk_home con enabled true/false y el botón en el texto. notificaciones navegador → read_notifications. PDF del menú / imprimir carta QR → read_menu_pdf.',
     '- "mándalo a camino" / "ponlo en camino" / "a camino" → set_order_status (en_camino).',
     '- "nombres de clientes / quiénes pidieron" → customers.',
     '- pedidos / pedidos pendientes / pedidos de hoy → recent_orders (filter: all|pending|today).',

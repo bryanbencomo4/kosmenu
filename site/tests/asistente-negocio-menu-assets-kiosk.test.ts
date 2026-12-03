@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  publicMenuPlainUrl,
+  publicMenuQrUrl,
+} from '../app/api/asistente-negocio/_lib/menu-asset-urls';
+import { parseBusinessIntent } from '../app/api/asistente-negocio/_lib/intents';
+import { BUSINESS_ALLOWED_OPS } from '../app/api/asistente-negocio/_lib/config';
+import {
+  kioskHomeConfigToJson,
+  parseKioskHomeConfig,
+} from '../app/_lib/kiosk-home-config';
+
+describe('asistente round-2: menu assets + kiosk', () => {
+  it('QR URL matches Flutter ?src=qr', () => {
+    expect(publicMenuQrUrl('pizzas-el-trueno')).toBe(
+      'https://elmenuxfa.com/v/pizzas-el-trueno?src=qr',
+    );
+    expect(publicMenuPlainUrl('pizzas-el-trueno')).toBe(
+      'https://elmenuxfa.com/v/pizzas-el-trueno',
+    );
+  });
+
+  it('set_kiosk_home is an allowed write op', () => {
+    expect(BUSINESS_ALLOWED_OPS).toContain('set_kiosk_home');
+  });
+
+  it('parses kiosk toggle intents without treating consult as write', () => {
+    const write = parseBusinessIntent('activa delivery en el kiosk');
+    expect(write.kind).toBe('set_kiosk_home');
+    if (write.kind !== 'set_kiosk_home') return;
+    expect(write.patch.delivery).toBe(true);
+
+    const off = parseBusinessIntent('quita comer aquí de la pantalla de inicio');
+    expect(off.kind).toBe('set_kiosk_home');
+    if (off.kind !== 'set_kiosk_home') return;
+    expect(off.patch.comerAqui).toBe(false);
+
+    const read = parseBusinessIntent('cómo está el kiosk');
+    expect(read.kind).toBe('read_kiosk');
+  });
+
+  it('kiosk merge keeps unrelated branding keys shape', () => {
+    const prev = parseKioskHomeConfig({
+      ver_menu: false,
+      comer_aqui: true,
+      para_llevar: true,
+      delivery: false,
+      catalogo: false,
+      calificacion: true,
+      ubicacion: true,
+      redes: true,
+      ver_metodos_pago: false,
+    });
+    const next = { ...prev, delivery: true, comerAqui: false };
+    const json = kioskHomeConfigToJson(next);
+    expect(json.delivery).toBe(true);
+    expect(json.comer_aqui).toBe(false);
+    expect(json.para_llevar).toBe(true);
+  });
+});

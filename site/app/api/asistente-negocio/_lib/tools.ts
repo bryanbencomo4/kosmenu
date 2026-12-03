@@ -1335,26 +1335,48 @@ export async function applyConfirm(params: {
   }
 }
 
-/** Public menu link + optional QR preview (no server-side PNG generation). */
-export function buildShareMenuResult(shop: BusinessShop): BusinessToolResult {
+/** Public menu link + first-party QR PNG (Storage), Flutter-parity `?src=qr`. */
+export async function buildShareMenuResult(
+  shop: BusinessShop,
+): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
   if (!shop.slug) {
     return {
       text: `Aún no veo un *slug* público cargado para *${shop.nombre}* 🙈\n\nCuando esté listo te paso el enlace aquí mismo.`,
     };
   }
-  const url = `https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`;
-  const qrPreview = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(url)}`;
-  return {
-    text: [
-      `Aquí tienes el enlace público de *${shop.nombre}* 🔗`,
-      '',
-      url,
-      '',
-      `Para imprimir el QR en alta calidad, abre *Compartir / QR* en la app: ${cfg.panelUrl}`,
-      '',
-      'No incluye tokens ni datos privados.',
-    ].join('\n'),
-    imageUrl: qrPreview,
-  };
+  try {
+    const { ensureMenuQrPublicUrl } = await import('./menu-assets');
+    const assets = await ensureMenuQrPublicUrl(shop.comercioId, shop.slug);
+    return {
+      text: [
+        `Aquí tienes el enlace público de *${shop.nombre}* 🔗`,
+        '',
+        assets.plainUrl,
+        '',
+        `QR de mesa (tracking \`?src=qr\`):`,
+        assets.menuUrl,
+        '',
+        'Abajo va el PNG del QR listo para compartir o imprimir.',
+        `Si quieres el PDF carta: pide *PDF del menú*. Panel: ${cfg.panelUrl}`,
+        '',
+        'No incluye tokens ni datos privados.',
+      ].join('\n'),
+      imageUrl: assets.imageUrl,
+    };
+  } catch {
+    const plain = `https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`;
+    const qrUrl = `${plain}?src=qr`;
+    return {
+      text: [
+        `Aquí tienes el enlace público de *${shop.nombre}* 🔗`,
+        '',
+        plain,
+        '',
+        `QR: ${qrUrl}`,
+        '',
+        `No pude subir el PNG ahora; puedes abrir *Compartir / QR* en la app: ${cfg.panelUrl}`,
+      ].join('\n'),
+    };
+  }
 }

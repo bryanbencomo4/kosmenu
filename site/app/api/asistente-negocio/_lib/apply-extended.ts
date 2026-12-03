@@ -688,6 +688,66 @@ export async function applyExtendedOp(params: {
     };
   }
 
+  if (op === 'set_kiosk_home') {
+    const { parseKioskHomeConfig, kioskHomeConfigToJson } = await import(
+      '../../../_lib/kiosk-home-config'
+    );
+    const { data: row, error: readErr } = await sb
+      .from('comercios')
+      .select('branding_ia')
+      .eq('id', cid)
+      .maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    const branding =
+      row?.branding_ia && typeof row.branding_ia === 'object'
+        ? (JSON.parse(JSON.stringify(row.branding_ia)) as Record<string, unknown>)
+        : {};
+    const configNegocio =
+      branding.config_negocio && typeof branding.config_negocio === 'object'
+        ? ({ ...(branding.config_negocio as Record<string, unknown>) } as Record<
+            string,
+            unknown
+          >)
+        : {};
+    const prev = parseKioskHomeConfig(
+      configNegocio.inicio_menu ?? configNegocio,
+    );
+    const next = { ...prev };
+    const boolKeys = [
+      'verMenu',
+      'comerAqui',
+      'paraLlevar',
+      'delivery',
+      'catalogo',
+      'calificacion',
+      'ubicacion',
+      'redes',
+      'verMetodosPago',
+    ] as const;
+    for (const key of boolKeys) {
+      if (typeof data[key] === 'boolean') {
+        next[key] = data[key] as boolean;
+      }
+    }
+    configNegocio.inicio_menu = kioskHomeConfigToJson(next);
+    delete configNegocio.kiosk_home;
+    branding.config_negocio = configNegocio;
+    const { error } = await sb
+      .from('comercios')
+      .update({ branding_ia: branding })
+      .eq('id', cid);
+    if (error) throw new Error(error.message);
+    const on = (v: boolean) => (v ? '✅' : '—');
+    return {
+      text: [
+        `Pantalla de inicio actualizada 🖥️`,
+        `${on(next.comerAqui)} Comer aquí · ${on(next.paraLlevar)} Para llevar · ${on(next.delivery)} Delivery`,
+        `${on(next.verMenu)} Ver menú · ${on(next.catalogo)} Catálogo`,
+      ].join('\n'),
+      data: { ...next },
+    };
+  }
+
   if (op === 'set_product_options') {
     const productId = String(data.productId || '');
     if (!productId) throw new Error('product_id_missing');

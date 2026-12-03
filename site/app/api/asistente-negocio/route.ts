@@ -75,6 +75,7 @@ import {
   proposeUpsertPayment,
   readDeliveryConfig,
   proposeCashSale,
+  proposeKioskHome,
   readAiCredits,
   readKioskSettings,
   readNotificationStatus,
@@ -196,6 +197,8 @@ async function executeBusinessIntent(params: {
       return readAiCredits(shop);
     case 'read_kiosk':
       return readKioskSettings(shop);
+    case 'set_kiosk_home':
+      return proposeKioskHome(userId, shop, intent.patch || {});
     case 'read_notifications':
       return readNotificationStatus(shop);
     case 'read_menu_pdf':

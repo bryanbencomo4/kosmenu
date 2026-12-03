@@ -41,6 +41,20 @@ export type BusinessIntent =
   | { kind: 'propose_cash_sale'; amount?: number; productHint?: string; raw?: string }
   | { kind: 'read_ai_credits' }
   | { kind: 'read_kiosk' }
+  | {
+      kind: 'set_kiosk_home';
+      patch: Partial<{
+        verMenu: boolean;
+        comerAqui: boolean;
+        paraLlevar: boolean;
+        delivery: boolean;
+        catalogo: boolean;
+        calificacion: boolean;
+        ubicacion: boolean;
+        redes: boolean;
+        verMetodosPago: boolean;
+      }>;
+    }
   | { kind: 'read_notifications' }
   | { kind: 'read_menu_pdf' }
   | { kind: 'customers' }
@@ -147,6 +161,7 @@ const WRITE_KINDS = new Set([
   'update_profile',
   'currency',
   'propose_cash_sale',
+  'set_kiosk_home',
 ]);
 
 /** True when rules already matched a concrete admin action (skip Gemini). */
@@ -599,8 +614,42 @@ export function parseBusinessIntent(
   if (/\b(creditos ia|créditos ia|creditos de ia|saldo ia|cuantos creditos|cuántos créditos)\b/.test(t)) {
     return { kind: 'read_ai_credits' };
   }
-  if (/\b(kiosk|quiosco|pantalla de inicio|inicio del menu público)\b/.test(t)) {
-    return { kind: 'read_kiosk' };
+  {
+    const kioskCtx =
+      /\b(kiosk|quiosco|pantalla de inicio|inicio del menu|inicio del menú|botones? de inicio)\b/.test(
+        t,
+      );
+    const wantsToggle =
+      /\b(activa|activar|desactiva|desactivar|apaga|apagar|quita|quitar|esconde|esconder|muestra|mostrar|pon|poner|habilita|habilitar)\b/.test(
+        t,
+      );
+    if (kioskCtx && wantsToggle) {
+      const on =
+        /\b(activa|activar|muestra|mostrar|pon|poner|habilita|habilitar)\b/.test(t) &&
+        !/\b(desactiva|desactivar|apaga|apagar|quita|quitar|esconde|esconder)\b/.test(t);
+      const patch: Extract<BusinessIntent, { kind: 'set_kiosk_home' }>['patch'] = {};
+      if (/\b(delivery|domicilio|envio|envío)\b/.test(t)) patch.delivery = on;
+      if (/\b(comer aqui|comer aquí|dine.?in|mesa)\b/.test(t)) patch.comerAqui = on;
+      if (/\b(para llevar|llevar|pickup|takeaway)\b/.test(t)) patch.paraLlevar = on;
+      if (/\b(ver menu|ver menú)\b/.test(t)) patch.verMenu = on;
+      if (/\b(catalogo|catálogo)\b/.test(t)) patch.catalogo = on;
+      if (/\b(calificacion|calificación|reseñas|resenas)\b/.test(t)) {
+        patch.calificacion = on;
+      }
+      if (/\b(ubicacion|ubicación|mapa|direccion|dirección)\b/.test(t)) {
+        patch.ubicacion = on;
+      }
+      if (/\b(redes|instagram|facebook|social)\b/.test(t)) patch.redes = on;
+      if (/\b(metodos? de pago|métodos? de pago|formas? de pago)\b/.test(t)) {
+        patch.verMetodosPago = on;
+      }
+      if (Object.keys(patch).length > 0) {
+        return { kind: 'set_kiosk_home', patch };
+      }
+    }
+    if (/\b(kiosk|quiosco|pantalla de inicio|inicio del menu público)\b/.test(t)) {
+      return { kind: 'read_kiosk' };
+    }
   }
   if (
     /\b(notificaciones?|notificación|notificacions?|avisos del navegador|alertas de pedidos|wasender)\b/.test(
