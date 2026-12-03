@@ -24,10 +24,12 @@ import {
   buildMetricsView,
   buildOrdersView,
   formatHoursForChat,
+  type BusinessAnalyticsView,
   type BusinessCustomersView,
   type BusinessMetricsView,
   type BusinessOrdersView,
 } from './orders-view';
+import { readBusinessAnalytics, type AnalyticsReadOpts } from './analytics';
 import { applyExtendedOp } from './apply-extended';
 import { BUSINESS_LOGO_TARGET, wantsBusinessLogo, type ListMenuFilter } from './intents';
 import { canManageSettings, denied } from './permissions';
@@ -41,6 +43,7 @@ import {
 
 export type { BusinessMenuView, BusinessMenuCategory, BusinessMenuProduct } from './menu-view';
 export type {
+  BusinessAnalyticsView,
   BusinessCustomersView,
   BusinessMetricsView,
   BusinessOrderRow,
@@ -77,6 +80,10 @@ export type BusinessToolResult = {
   ordersView?: BusinessOrdersView;
   /** Today's KPI snapshot card. */
   metricsView?: BusinessMetricsView;
+  /** Period analytics (aggregates only — no PII). */
+  analyticsView?: BusinessAnalyticsView;
+  /** Optional QR preview for menu link. */
+  imageUrl?: string;
   /** Customer names from recent / today orders. */
   customersView?: BusinessCustomersView;
   auditId?: string;
@@ -923,13 +930,31 @@ async function readBusinessPanorama(
 export async function readHomeMetrics(
   shop: BusinessShop,
   focus: BusinessMetricsView['focus'] = 'all',
+  opts?: { periodDays?: number },
 ): Promise<BusinessToolResult> {
+  if (focus === 'analytics' || focus === 'period_compare' || focus === 'peak_hours') {
+    const analyticsOpts: AnalyticsReadOpts = {
+      periodDays: opts?.periodDays,
+      comparePrevious: focus !== 'peak_hours',
+      subFocus:
+        focus === 'peak_hours' ? 'peak_hours' : focus === 'period_compare' ? 'compare' : 'full',
+    };
+    const r = await readBusinessAnalytics(shop, analyticsOpts);
+    return { text: r.text, analyticsView: r.analyticsView };
+  }
+  if (focus === 'top_sellers') {
+    const r = await readBusinessAnalytics(shop, {
+      periodDays: opts?.periodDays ?? 7,
+      comparePrevious: false,
+      subFocus: 'top_sellers',
+    });
+    return { text: r.text, analyticsView: r.analyticsView };
+  }
   if (
     focus === 'panorama' ||
     focus === 'week' ||
     focus === 'month' ||
-    focus === 'compare' ||
-    focus === 'top_sellers'
+    focus === 'compare'
   ) {
     return readBusinessPanorama(shop, focus);
   }
@@ -1308,4 +1333,28 @@ export async function applyConfirm(params: {
       text: `Uy, no pude aplicar eso 😅 (${message})\n\nIntenta de nuevo aquí mismo.`,
     };
   }
+}
+
+/** Public menu link + optional QR preview (no server-side PNG generation). */
+export function buildShareMenuResult(shop: BusinessShop): BusinessToolResult {
+  const cfg = getBusinessAssistantRuntimeConfig();
+  if (!shop.slug) {
+    return {
+      text: `Aún no veo un *slug* público cargado para *${shop.nombre}* 🙈\n\nCuando esté listo te paso el enlace aquí mismo.`,
+    };
+  }
+  const url = `https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`;
+  const qrPreview = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(url)}`;
+  return {
+    text: [
+      `Aquí tienes el enlace público de *${shop.nombre}* 🔗`,
+      '',
+      url,
+      '',
+      `Para imprimir el QR en alta calidad, abre *Compartir / QR* en la app: ${cfg.panelUrl}`,
+      '',
+      'No incluye tokens ni datos privados.',
+    ].join('\n'),
+    imageUrl: qrPreview,
+  };
 }

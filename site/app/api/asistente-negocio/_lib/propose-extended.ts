@@ -1762,4 +1762,167 @@ export async function proposeUpdateProfile(
   };
 }
 
+export async function proposeCashSale(
+  userId: string,
+  shop: BusinessShop,
+  opts: { amount?: number; productHint?: string; raw?: string },
+): Promise<BusinessToolResult> {
+  if (!canManageOrders(shop)) return { text: denied('registrar ventas de caja', shop) };
+  const qa = qaIsolationDeniedText(shop);
+  if (qa) return { text: qa };
+
+  let amount = opts.amount;
+  if (amount == null && opts.raw) amount = extractFxValue(opts.raw) ?? undefined;
+  if (amount == null || !Number.isFinite(amount) || amount <= 0) {
+    return {
+      text: `¿Cuánto fue la venta de caja? 💵\n\nEjemplo: “registra venta de 20$” o “cobré 15 por una hawaiana”.`,
+    };
+  }
+
+  let productId: string | null = null;
+  let productName: string | null = null;
+  const hint = opts.productHint || opts.raw || '';
+  const t = foldText(hint);
+  if (/\b(por|una|un)\b/.test(t) && productNameWords(hint).length > 0) {
+    const products = await loadProductsForMatch(shop.comercioId);
+    const match = resolveProductMatch(products, hint);
+    if (match.status === 'exact') {
+      productId = String(match.product.id);
+      productName = String(match.product.nombre || '');
+    }
+  }
+
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'create_cash_sale',
+    {
+      amount: Math.round(amount * 100) / 100,
+      productId,
+      productName,
+    },
+    `Venta de caja ${amount}`,
+  );
+  const detail = productName ? ` por *${productName}*` : '';
+  return {
+    text: [
+      `¿Registro una venta de caja por *${amount}*${detail}? 📒`,
+      '',
+      'Se creará un pedido *entregado* en el sistema. Nada se guarda hasta que confirmes.',
+    ].join('\n'),
+    proposal,
+  };
+}
+
+async function loadProductsForMatch(comercioId: string): Promise<ProductRow[]> {
+  const sb = getServiceSupabaseClient();
+  const { data } = await sb
+    .from('productos')
+    .select('id,nombre,descripcion,precio,disponible')
+    .eq('comercio_id', comercioId)
+    .limit(200);
+  return (data || []) as ProductRow[];
+}
+
+export async function readAiCredits(shop: BusinessShop): Promise<BusinessToolResult> {
+  try {
+    const sb = getServiceSupabaseClient();
+    await sb.rpc('ensure_ai_credits_wallet', {
+      p_commerce_id: shop.comercioId,
+      p_initial_credits: 30,
+    });
+    const { data, error } = await sb
+      .from('ai_credits_wallet')
+      .select('credits_balance,credits_used,updated_at')
+      .eq('commerce_id', shop.comercioId)
+      .maybeSingle();
+    if (error) {
+      return {
+        text: `No pude leer tus créditos de IA ahora 😅\n\nIntenta de nuevo o revisa *Créditos IA* en el panel.`,
+      };
+    }
+    const balance = Number(data?.credits_balance);
+    const used = Number(data?.credits_used);
+    const balLabel = Number.isFinite(balance) ? Math.floor(balance) : '—';
+    const usedLabel = Number.isFinite(used) ? Math.floor(used) : '—';
+    const cfg = getBusinessAssistantRuntimeConfig();
+    return {
+      text: [
+        `🤖 *Créditos IA · ${shop.nombre}*`,
+        '',
+        `• Saldo: *${balLabel}*`,
+        `• Usados (histórico): *${usedLabel}*`,
+        '',
+        `Para comprar más, abre *Créditos IA* en la app: ${cfg.panelUrl}`,
+      ].join('\n'),
+    };
+  } catch {
+    return { text: `No pude leer créditos de IA ahora. Revisa el panel en *Créditos IA*.` };
+  }
+}
+
+export async function readKioskSettings(shop: BusinessShop): Promise<BusinessToolResult> {
+  const cfg = getBusinessAssistantRuntimeConfig();
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data, error } = await sb
+      .from('comercios')
+      .select('branding_ia')
+      .eq('id', shop.comercioId)
+      .maybeSingle();
+    if (error) throw error;
+    const { parseKioskHomeConfig } = await import('../../../_lib/kiosk-home-config');
+    const branding = data?.branding_ia ?? null;
+    const configRecord =
+      branding && typeof branding === 'object'
+        ? ((branding as Record<string, unknown>).config_negocio as Record<string, unknown> | undefined)
+        : undefined;
+    const kiosk = parseKioskHomeConfig(configRecord?.inicio_menu ?? configRecord);
+    const on = (v: boolean) => (v ? '✅' : '—');
+    return {
+      text: [
+        `🖥️ *Pantalla de inicio (kiosk) · ${shop.nombre}*`,
+        '',
+        `${on(kiosk.comerAqui)} Comer aquí · ${on(kiosk.paraLlevar)} Para llevar · ${on(kiosk.delivery)} Delivery`,
+        `${on(kiosk.verMenu)} Ver menú · ${on(kiosk.catalogo)} Catálogo`,
+        '',
+        `Para cambiar botones, usa *Configuración → Inicio del menú* en la app: ${cfg.panelUrl}`,
+      ].join('\n'),
+    };
+  } catch {
+    return {
+      text: `La configuración del kiosk está en el panel 📱\n\n${cfg.panelUrl} → ajustes de inicio del menú público.`,
+    };
+  }
+}
+
+export async function readNotificationStatus(shop: BusinessShop): Promise<BusinessToolResult> {
+  const cfg = getBusinessAssistantRuntimeConfig();
+  return {
+    text: [
+      `🔔 *Notificaciones · ${shop.nombre}*`,
+      '',
+      'Las alertas de *nuevos pedidos* en el navegador se activan desde el panel de la app (permiso del navegador).',
+      'Las notificaciones vía WhatsApp (Wasender) se configuran en la supervisión de chats, no desde este asistente.',
+      '',
+      `Abre la app: ${cfg.panelUrl} y concede permiso cuando te lo pida al entrar al panel.`,
+    ].join('\n'),
+  };
+}
+
+export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolResult> {
+  const cfg = getBusinessAssistantRuntimeConfig();
+  return {
+    text: [
+      `📄 El PDF imprimible del menú (incluido QR) se genera en el panel — no desde el chat.`,
+      '',
+      `En la app: *Compartir / QR* → descarga o imprime en tamaño carta.`,
+      '',
+      shop.slug
+        ? `Tu menú público: https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`
+        : `Panel: ${cfg.panelUrl}`,
+    ].join('\n'),
+  };
+}
+
 export type { CanonicalOrderStatus };

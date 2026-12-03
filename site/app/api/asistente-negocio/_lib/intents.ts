@@ -32,8 +32,17 @@ export type BusinessIntent =
         | 'week'
         | 'month'
         | 'compare'
-        | 'top_sellers';
+        | 'top_sellers'
+        | 'analytics'
+        | 'peak_hours'
+        | 'period_compare';
+      periodDays?: number;
     }
+  | { kind: 'propose_cash_sale'; amount?: number; productHint?: string; raw?: string }
+  | { kind: 'read_ai_credits' }
+  | { kind: 'read_kiosk' }
+  | { kind: 'read_notifications' }
+  | { kind: 'read_menu_pdf' }
   | { kind: 'customers' }
   | { kind: 'order_detail'; hint: string }
   | { kind: 'currency'; setValue?: number; currency?: string }
@@ -137,6 +146,7 @@ const WRITE_KINDS = new Set([
   'set_product_image',
   'update_profile',
   'currency',
+  'propose_cash_sale',
 ]);
 
 /** True when rules already matched a concrete admin action (skip Gemini). */
@@ -178,6 +188,10 @@ const SHORT_READ_KINDS = new Set([
   'list_staff',
   'membership',
   'share_menu',
+  'read_ai_credits',
+  'read_kiosk',
+  'read_notifications',
+  'read_menu_pdf',
 ]);
 
 export function isDeterministicBusinessIntent(
@@ -227,7 +241,7 @@ export function isDeterministicBusinessIntent(
   ) {
     return true;
   }
-  if (intent.kind === 'unsupported' && intent.topic === 'cash_sale') return true;
+  if (intent.kind === 'propose_cash_sale') return true;
   return false;
 }
 
@@ -264,12 +278,55 @@ export function looksLikeManualCashSale(text: string): boolean {
 }
 
 export const manualCashSaleHonestText = [
-  'Todavía no puedo registrar ventas manuales ni entradas de caja desde el chat 📒',
+  'Puedo registrar una venta de caja como *pedido confirmado* (con confirmación) 📒',
   '',
-  'Solo cuento ventas que entran como *pedidos reales* en el sistema. Para anotar ventas manuales usa *Pedidos* en el panel o el flujo donde creas el pedido.',
+  'Dime el monto y, si quieres, el producto — por ejemplo: “registra venta de 20$” o “cobré 15 por una hawaiana”.',
   '',
-  '¿Te muestro el resumen *real* de hoy (ventas, pedidos y pendientes)?',
+  'Sin confirmar no se guarda nada en la base de datos.',
 ].join('\n');
+
+/** Financial / period questions must not route to recent_orders (PII). */
+export function looksLikeFinancialAnalytics(text: string): boolean {
+  const t = foldText(text);
+  if (/\b(ultimos|últimos)\s+\d+\s+d[ií]as?\b/.test(t)) return true;
+  if (/\b(ultimos|últimos)\s+7\s+d[ií]as\b/.test(t)) return true;
+  if (/\b7\s+d[ií]as\b/.test(t) && /\b(vs|versus|compar|anterior|semana anterior|periodo)\b/.test(t)) {
+    return true;
+  }
+  if (/\b(compara|comparar)\b/.test(t) && /\b(semana anterior|periodo anterior|7\s+d[ií]as|mes anterior)\b/.test(t)) {
+    return true;
+  }
+  if (/\b(horas?\s+pico|hora\s+pico)\b/.test(t)) return true;
+  if (/\b(analisis|análisis|estadisticas|estadísticas)\b/.test(t) && /\b(ventas?|negocio|periodo|numeros|números)\b/.test(t)) {
+    return true;
+  }
+  if (
+    /\b(semana anterior|periodo anterior)\b/.test(t) &&
+    /\b(ventas?|vend|numeros|números|compar)\b/.test(t)
+  ) {
+    return true;
+  }
+  if (/\bvs\b/.test(t) && /\b7\s+d[ií]as|semana\b/.test(t) && /\b(ventas?|vend|analisis|análisis)\b/.test(t)) {
+    return true;
+  }
+  return false;
+}
+
+export function parseAnalyticsPeriodDays(text: string): number {
+  const t = foldText(text);
+  const m = t.match(/\b(?:ultimos|últimos)\s+(\d+)\s+d[ií]as?\b/);
+  if (m) return Math.min(30, Math.max(1, parseInt(m[1], 10)));
+  if (/\b(14|quince)\s+d[ií]as\b/.test(t) || /\bdos semanas\b/.test(t)) return 14;
+  if (/\b30\s+d[ií]as\b/.test(t)) return 30;
+  return 7;
+}
+
+function parseCashSaleAmount(text: string): number | undefined {
+  const m = text.match(/\$?\s*(\d+(?:[.,]\d{1,2})?)/);
+  if (!m) return undefined;
+  const n = parseLocaleNumber(m[1]);
+  return n != null && n > 0 ? n : undefined;
+}
 
 export const FAKE_SALE_REGISTERED_REPLY =
   /qued[oó]\s+registrad|ya\s+(lo\s+)?registr[eé]|(?:listo|perfecto|hecho)[^.!?\n]{0,40}(?:registr|apunt)/i;
@@ -518,7 +575,13 @@ export function parseBusinessIntent(
   }
 
   if (looksLikeManualCashSale(raw)) {
-    return { kind: 'unsupported', topic: 'cash_sale' };
+    const amount = parseCashSaleAmount(raw);
+    return {
+      kind: 'propose_cash_sale',
+      amount,
+      productHint: raw.trim().slice(0, 120),
+      raw: raw.trim().slice(0, 200),
+    };
   }
 
   // "otro menú / otro negocio" must NOT fall into list_menu.
@@ -531,6 +594,23 @@ export function parseBusinessIntent(
       /\b(negocio|local|comercio|tienda|cuenta|cafeteria|pasteleria)\b/.test(t))
   ) {
     return { kind: 'register' };
+  }
+
+  if (/\b(creditos ia|créditos ia|creditos de ia|saldo ia|cuantos creditos|cuántos créditos)\b/.test(t)) {
+    return { kind: 'read_ai_credits' };
+  }
+  if (/\b(kiosk|quiosco|pantalla de inicio|inicio del menu público)\b/.test(t)) {
+    return { kind: 'read_kiosk' };
+  }
+  if (
+    /\b(notificaciones?|notificación|notificacions?|avisos del navegador|alertas de pedidos|wasender)\b/.test(
+      t,
+    )
+  ) {
+    return { kind: 'read_notifications' };
+  }
+  if (/\b(pdf del menu|pdf del menú|exportar menu|exportar menú|descargar menu en pdf)\b/.test(t)) {
+    return { kind: 'read_menu_pdf' };
   }
 
   if (
@@ -902,6 +982,30 @@ export function parseBusinessIntent(
     )
   ) {
     return { kind: 'customers' };
+  }
+
+  if (looksLikeFinancialAnalytics(raw)) {
+    const periodDays = parseAnalyticsPeriodDays(raw);
+    const tf = foldText(raw);
+    const wantsPeak = /\b(horas?\s+pico|hora\s+pico)\b/.test(tf);
+    const wantsTop = /\b(que se vendio|qué se vendió|mas vendido|más vendido|mejores productos)\b/.test(
+      tf,
+    );
+    const wantsCompare = /\b(compar|vs|versus|semana anterior|periodo anterior|anteriores)\b/.test(tf);
+    const wantsBroad =
+      /\b(ingresos|ticket|analisis|análisis|finanzas|panorama|resumen)\b/.test(tf) ||
+      [wantsPeak, wantsTop, wantsCompare].filter(Boolean).length >= 2;
+    // Multi-metric asks ("7d vs 7d + ticket + top + horas pico") → full analytics, never a single slice.
+    let focus: 'analytics' | 'peak_hours' | 'period_compare' | 'top_sellers' = 'analytics';
+    if (wantsBroad) focus = 'analytics';
+    else if (wantsCompare) focus = 'period_compare';
+    else if (wantsTop) focus = 'top_sellers';
+    else if (wantsPeak) focus = 'peak_hours';
+    return { kind: 'home_metrics', focus, periodDays };
+  }
+
+  if (/\b(horas?\s+pico|hora\s+pico)\b/.test(t) && /\b(ventas?|pedidos?|analisis|análisis)\b/.test(t)) {
+    return { kind: 'home_metrics', focus: 'peak_hours', periodDays: parseAnalyticsPeriodDays(raw) };
   }
 
   // Pending / today order lists before generic "cuántos pedidos" metrics.

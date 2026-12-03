@@ -34,8 +34,50 @@ export type BusinessMetricsView = {
     | 'week'
     | 'month'
     | 'compare'
-    | 'top_sellers';
+    | 'top_sellers'
+    | 'analytics'
+    | 'peak_hours'
+    | 'period_compare';
 };
+
+export type BusinessAnalyticsView = {
+  title: string;
+  currency: string;
+  periodDays: number;
+  current: { orders: number; sales: number; avgTicket: number | null };
+  previous: { orders: number; sales: number; avgTicket: number | null } | null;
+  pctSales: number | null;
+  pctOrders: number | null;
+  topProducts: Array<{ name: string; quantity: number }>;
+  peakHours: Array<{ hour: number; orders: number }>;
+  hasProductBreakdown: boolean;
+};
+
+export function buildAnalyticsView(params: {
+  shopName: string;
+  currency: string | null;
+  periodDays: number;
+  current: { orders: number; sales: number; avgTicket: number | null };
+  previous: { orders: number; sales: number; avgTicket: number | null } | null;
+  pctSales: number | null;
+  pctOrders: number | null;
+  topProducts: Array<{ name: string; quantity: number }>;
+  peakHours: Array<{ hour: number; orders: number }>;
+  hasProductBreakdown: boolean;
+}): BusinessAnalyticsView {
+  return {
+    title: `Análisis · ${params.shopName}`,
+    currency: (params.currency || 'USD').toUpperCase(),
+    periodDays: params.periodDays,
+    current: params.current,
+    previous: params.previous,
+    pctSales: params.pctSales,
+    pctOrders: params.pctOrders,
+    topProducts: params.topProducts,
+    peakHours: params.peakHours,
+    hasProductBreakdown: params.hasProductBreakdown,
+  };
+}
 
 export type BusinessCustomersView = {
   title: string;

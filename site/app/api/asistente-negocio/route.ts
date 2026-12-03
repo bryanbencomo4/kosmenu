@@ -74,6 +74,11 @@ import {
   proposePaymentExamples,
   proposeUpsertPayment,
   readDeliveryConfig,
+  proposeCashSale,
+  readAiCredits,
+  readKioskSettings,
+  readNotificationStatus,
+  readMenuPdfHint,
 } from './_lib/propose-extended';
 import {
   applyConfirm,
@@ -92,6 +97,7 @@ import {
   readHours,
   readOrderDetail,
   recentOrders,
+  buildShareMenuResult,
   type BusinessToolResult,
 } from './_lib/tools';
 
@@ -141,7 +147,9 @@ async function executeBusinessIntent(params: {
     case 'recent_orders':
       return recentOrders(shop, { filter: intent.filter || 'all' });
     case 'home_metrics':
-      return readHomeMetrics(shop, intent.focus || 'all');
+      return readHomeMetrics(shop, intent.focus || 'all', {
+        periodDays: intent.periodDays,
+      });
     case 'customers':
       return listCustomers(shop);
     case 'order_detail':
@@ -176,23 +184,22 @@ async function executeBusinessIntent(params: {
         showAccountCard: 'menu',
       };
     }
-    case 'share_menu': {
-      if (shop.slug) {
-        const path = `/v/${encodeURIComponent(shop.slug)}`;
-        return {
-          text: [
-            `Aquí tienes el enlace público de *${shop.nombre}* 🔗`,
-            '',
-            `https://elmenuxfa.com${path}`,
-            '',
-            'Úsalo en WhatsApp, Instagram o para generar tu QR. No incluye tokens ni datos privados.',
-          ].join('\n'),
-        };
-      }
-      return {
-        text: `Aún no veo un *slug* público cargado para *${shop.nombre}* 🙈\n\nCuando esté listo te paso el enlace aquí mismo.`,
-      };
-    }
+    case 'share_menu':
+      return buildShareMenuResult(shop);
+    case 'propose_cash_sale':
+      return proposeCashSale(userId, shop, {
+        amount: intent.amount,
+        productHint: intent.productHint,
+        raw: intent.raw || userText,
+      });
+    case 'read_ai_credits':
+      return readAiCredits(shop);
+    case 'read_kiosk':
+      return readKioskSettings(shop);
+    case 'read_notifications':
+      return readNotificationStatus(shop);
+    case 'read_menu_pdf':
+      return readMenuPdfHint(shop);
     case 'refuse_sensitive':
       return {
         text: [
@@ -441,7 +448,9 @@ function withResult(
     showNewBusiness: result.showNewBusiness === true,
     ordersView: result.ordersView ?? null,
     metricsView: result.metricsView ?? null,
+    analyticsView: result.analyticsView ?? null,
     customersView: result.customersView ?? null,
+    imageUrl: result.imageUrl ?? null,
     auditId: result.auditId,
     awaitPhoto: result.awaitPhoto ?? null,
     pendingImageUrl: result.pendingImageUrl ?? null,
@@ -959,7 +968,9 @@ async function handlePost(req: Request) {
       showAccountCard: parts.find((p) => p.showAccountCard)?.showAccountCard,
       ordersView: parts.find((p) => p.ordersView)?.ordersView,
       metricsView: parts.find((p) => p.metricsView)?.metricsView,
+      analyticsView: parts.find((p) => p.analyticsView)?.analyticsView,
       customersView: parts.find((p) => p.customersView)?.customersView,
+      imageUrl: parts.find((p) => p.imageUrl)?.imageUrl,
       auditId: parts.find((p) => p.auditId)?.auditId,
     };
     intent = ordered.find((p) => isWriteBusinessIntent(p.step))?.step || ordered[ordered.length - 1]?.step || intent;

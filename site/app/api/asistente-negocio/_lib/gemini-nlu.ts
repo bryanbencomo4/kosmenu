@@ -2,8 +2,10 @@ import { CHATBOT_PRIMARY_MODEL } from '../../chat/_lib/models';
 import type { BusinessIntent, ListMenuFilter } from './intents';
 import {
   FAKE_SALE_REGISTERED_REPLY,
+  looksLikeFinancialAnalytics,
   looksLikeManualCashSale,
   manualCashSaleHonestText,
+  parseAnalyticsPeriodDays,
   wantsBusinessLogo,
   wantsHideFromMenu,
   wantsPermanentProductDelete,
@@ -155,6 +157,11 @@ const ALLOWED = new Set([
   'refuse_sensitive',
   'register',
   'add_product',
+  'propose_cash_sale',
+  'read_ai_credits',
+  'read_kiosk',
+  'read_notifications',
+  'read_menu_pdf',
   'unsupported',
   'select_comercio',
   'escalate_human',
@@ -222,18 +229,75 @@ export function enforceCashSaleHonestyOnTurn(
   userText?: string,
 ): BusinessGeminiTurn | null {
   if (!turn || !userText || !looksLikeManualCashSale(userText)) return turn;
-  if (turn.intent.kind === 'chat' || turn.intent.kind === 'help') {
+  if (
+    turn.intent.kind === 'chat' ||
+    turn.intent.kind === 'help' ||
+    turn.intent.kind === 'unsupported'
+  ) {
     const reply = turn.intent.kind === 'chat' ? turn.intent.reply : turn.reply;
-    if (!reply || FAKE_SALE_REGISTERED_REPLY.test(reply)) {
-      return { intent: { kind: 'unsupported', topic: 'cash_sale' }, source: turn.source };
+    if (
+      turn.intent.kind !== 'propose_cash_sale' &&
+      (!reply || FAKE_SALE_REGISTERED_REPLY.test(reply))
+    ) {
+      return {
+        intent: { kind: 'propose_cash_sale', raw: userText.slice(0, 200) },
+        source: turn.source,
+      };
     }
-    return {
-      intent: { kind: 'chat', reply: manualCashSaleHonestText },
-      reply: manualCashSaleHonestText,
-      source: turn.source,
-    };
+    if (turn.intent.kind === 'chat' && reply && FAKE_SALE_REGISTERED_REPLY.test(reply)) {
+      return {
+        intent: { kind: 'propose_cash_sale', raw: userText.slice(0, 200) },
+        source: turn.source,
+      };
+    }
   }
   return turn;
+}
+
+/** Financial period questions must never map to recent_orders / order_detail (PII). */
+export function enforceFinancialAnalyticsOnTurn(
+  turn: BusinessGeminiTurn | null,
+  userText?: string,
+): BusinessGeminiTurn | null {
+  if (!turn || !userText || !looksLikeFinancialAnalytics(userText)) return turn;
+  if (turn.intent.kind === 'recent_orders' || turn.intent.kind === 'order_detail') {
+    const periodDays = parseAnalyticsPeriodDays(userText);
+    const u = fold(userText);
+    const focus =
+      /\b(horas?\s+pico|hora\s+pico)\b/.test(u)
+        ? 'peak_hours'
+        : /\b(mas vendido|más vendido|mejores productos)\b/.test(u)
+          ? 'top_sellers'
+          : /\b(compar|vs|semana anterior)\b/.test(u)
+            ? 'period_compare'
+            : 'analytics';
+    return {
+      intent: { kind: 'home_metrics', focus, periodDays },
+      source: turn.source === 'gemini' ? 'gemini' : 'rules',
+    };
+  }
+  if (turn.intent.kind === 'home_metrics') {
+    const periodDays = parseAnalyticsPeriodDays(userText);
+    const f = turn.intent.focus;
+    if (f === 'all' || f === 'orders' || !f) {
+      return {
+        intent: {
+          kind: 'home_metrics',
+          focus: 'analytics',
+          periodDays,
+        },
+        source: turn.source,
+      };
+    }
+  }
+  return turn;
+}
+
+export function enforceBusinessNluValidators(
+  turn: BusinessGeminiTurn | null,
+  userText?: string,
+): BusinessGeminiTurn | null {
+  return enforceFinancialAnalyticsOnTurn(enforceCashSaleHonestyOnTurn(turn, userText), userText);
 }
 
 export function mapGeminiClassifyToTurn(
@@ -245,7 +309,7 @@ export function mapGeminiClassifyToTurn(
 
   if (kind === 'chat') {
     if (userText && looksLikeManualCashSale(userText)) {
-      return { intent: { kind: 'unsupported', topic: 'cash_sale' }, source: 'gemini' };
+      return { intent: { kind: 'propose_cash_sale', raw: userText.slice(0, 200) }, source: 'gemini' };
     }
     const reply = sanitizeReply(raw.reply, userText);
     if (reply) return { intent: { kind: 'chat', reply }, reply, source: 'gemini' };
@@ -255,7 +319,7 @@ export function mapGeminiClassifyToTurn(
   if (kind === 'help') {
     // Soft help in-chat — do NOT auto-escalate unless model chose escalate_human.
     if (userText && looksLikeManualCashSale(userText)) {
-      return { intent: { kind: 'unsupported', topic: 'cash_sale' }, source: 'gemini' };
+      return { intent: { kind: 'propose_cash_sale', raw: userText.slice(0, 200) }, source: 'gemini' };
     }
     const reply = sanitizeReply(raw.reply, userText);
     if (reply) return { intent: { kind: 'chat', reply }, reply, source: 'gemini' };
@@ -263,6 +327,33 @@ export function mapGeminiClassifyToTurn(
   }
 
   switch (kind) {
+    case 'propose_cash_sale': {
+      const amount =
+        typeof raw.value === 'number' && raw.value > 0
+          ? raw.value
+          : typeof raw.newPrice === 'number' && raw.newPrice > 0
+            ? raw.newPrice
+            : userText
+              ? parseLocaleNumber(userText) ?? undefined
+              : undefined;
+      return {
+        intent: {
+          kind: 'propose_cash_sale',
+          amount,
+          productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : undefined,
+          raw: userText?.slice(0, 200),
+        },
+        source: 'gemini',
+      };
+    }
+    case 'read_ai_credits':
+      return { intent: { kind: 'read_ai_credits' }, source: 'gemini' };
+    case 'read_kiosk':
+      return { intent: { kind: 'read_kiosk' }, source: 'gemini' };
+    case 'read_notifications':
+      return { intent: { kind: 'read_notifications' }, source: 'gemini' };
+    case 'read_menu_pdf':
+      return { intent: { kind: 'read_menu_pdf' }, source: 'gemini' };
     case 'list_menu': {
       // Price question about a named dish must not dump the full menu.
       const t = fold(userText || '');
@@ -403,6 +494,13 @@ export function mapGeminiClassifyToTurn(
         source: 'gemini',
       };
     case 'recent_orders': {
+      if (userText && looksLikeFinancialAnalytics(userText)) {
+        const periodDays = parseAnalyticsPeriodDays(userText);
+        return {
+          intent: { kind: 'home_metrics', focus: 'period_compare', periodDays },
+          source: 'gemini',
+        };
+      }
       const f = String(raw.filter || raw.mode || '').toLowerCase();
       const filter =
         f.includes('pend') ? 'pending' : f.includes('hoy') || f.includes('today') ? 'today' : 'all';
@@ -411,27 +509,43 @@ export function mapGeminiClassifyToTurn(
     case 'home_metrics': {
       const f = String(raw.focus || raw.mode || raw.productHint || userText || '').toLowerCase();
       const u = fold(userText || '');
-      const focus = f.includes('top') || /\b(mas vendido|más vendido)\b/.test(u)
-        ? 'top_sellers'
-        : f.includes('compar') || /\bayer\b/.test(u)
-          ? 'compare'
-          : f.includes('semana') || /\besta semana\b/.test(u)
-            ? 'week'
-            : f.includes('mes') || /\beste mes\b/.test(u)
-              ? 'month'
-              : f.includes('panorama') ||
-                  f.includes('finanza') ||
-                  f.includes('numero') ||
-                  /\b(finanzas|mis numeros|panorama)\b/.test(u)
-                ? 'panorama'
-                : f.includes('client') || f.includes('customer')
-                  ? 'customers'
-                  : f.includes('venta') || f.includes('sale')
-                    ? 'sales'
-                    : f.includes('pedido') || f.includes('order')
-                      ? 'orders'
-                      : 'all';
-      return { intent: { kind: 'home_metrics', focus }, source: 'gemini' };
+      const periodDays = userText ? parseAnalyticsPeriodDays(userText) : 7;
+      const focus = f.includes('pico') || /\b(horas?\s+pico)\b/.test(u)
+        ? 'peak_hours'
+        : f.includes('analytic') || /\b(ultimos|últimos)\s+\d+\s+d[ií]as\b/.test(u) || looksLikeFinancialAnalytics(userText || '')
+          ? 'analytics'
+          : f.includes('top') || /\b(mas vendido|más vendido)\b/.test(u)
+            ? 'top_sellers'
+            : f.includes('compar') && /\b(semana anterior|periodo|7\s+d[ií]as)\b/.test(u)
+              ? 'period_compare'
+              : f.includes('compar') || /\bayer\b/.test(u)
+                ? 'compare'
+                : f.includes('semana') || /\besta semana\b/.test(u)
+                  ? 'week'
+                  : f.includes('mes') || /\beste mes\b/.test(u)
+                    ? 'month'
+                    : f.includes('panorama') ||
+                        f.includes('finanza') ||
+                        f.includes('numero') ||
+                        /\b(finanzas|mis numeros|panorama)\b/.test(u)
+                      ? 'panorama'
+                      : f.includes('client') || f.includes('customer')
+                        ? 'customers'
+                        : f.includes('venta') || f.includes('sale')
+                          ? 'sales'
+                          : f.includes('pedido') || f.includes('order')
+                            ? 'orders'
+                            : 'all';
+      const needsPeriod =
+        focus === 'analytics' || focus === 'period_compare' || focus === 'peak_hours' || focus === 'top_sellers';
+      return {
+        intent: {
+          kind: 'home_metrics',
+          focus,
+          ...(needsPeriod ? { periodDays } : {}),
+        },
+        source: 'gemini',
+      };
     }
     case 'customers':
       return { intent: { kind: 'customers' }, source: 'gemini' };
@@ -768,8 +882,11 @@ function buildSystemPrompt(
     '- "ventas sugeridas" / sugerir extras antes de pagar / venta adicional / "completa tu pedido" → set_upsell (enabled=false para desactivar). NO es set_featured (destacar un producto) ni create_promo.',
     '- list_menu SOLO si pide VER/mostrar el menú o productos actuales. NUNCA si habla de crear otro menú, otro negocio, otra cuenta, o capacidades futuras.',
     '- "cuántos clientes / ventas de hoy / resumen de hoy / cuántos pedidos hoy" → home_metrics (focus: customers|sales|orders|all). NO uses recent_orders para eso.',
-    '- "finanzas" / "mis números" / "panorama" → home_metrics focus=panorama. "esta semana" / "el mes" → week|month. "compara con ayer" → compare. "qué se vendió más" → top_sellers.',
-    '- Registrar venta manual / caja / "cobré X por…" / "anota venta" → unsupported (mode=cash_sale). NUNCA chat diciendo que ya quedó registrada.',
+    '- "finanzas" / "mis números" / "panorama" → home_metrics focus=panorama. "esta semana" / "el mes" → week|month. "compara con ayer" → compare.',
+    '- "últimos 7 días" / "compara con la semana anterior" / análisis de periodo / ticket promedio histórico → home_metrics focus=analytics|period_compare (periodDays=7). NUNCA recent_orders ni order_detail.',
+    '- "horas pico" → home_metrics focus=peak_hours. "mejores productos" / "qué se vendió más" en un periodo → top_sellers.',
+    '- Registrar venta manual / caja / "cobré X por…" / "anota venta" → propose_cash_sale (value=monto si está en el texto). NUNCA chat diciendo que ya quedó registrada sin confirmación.',
+    '- créditos IA / saldo IA → read_ai_credits. kiosk / pantalla de inicio → read_kiosk. notificaciones navegador → read_notifications. PDF del menú → read_menu_pdf.',
     '- "mándalo a camino" / "ponlo en camino" / "a camino" → set_order_status (en_camino).',
     '- "nombres de clientes / quiénes pidieron" → customers.',
     '- pedidos / pedidos pendientes / pedidos de hoy → recent_orders (filter: all|pending|today).',
@@ -902,7 +1019,7 @@ export async function classifyBusinessTurnWithGemini(input: {
     if (!text) return null;
     const parsed = extractJsonObject(text);
     if (!parsed) return null;
-    return enforceCashSaleHonestyOnTurn(mapGeminiClassifyToTurn(parsed, input.userText), input.userText);
+    return enforceBusinessNluValidators(mapGeminiClassifyToTurn(parsed, input.userText), input.userText);
   } catch {
     return null;
   } finally {

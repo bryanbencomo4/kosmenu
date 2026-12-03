@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  enforceBusinessNluValidators,
   enforceCashSaleHonestyOnTurn,
+  enforceFinancialAnalyticsOnTurn,
   mapGeminiClassifyToTurn,
 } from '../app/api/asistente-negocio/_lib/gemini-nlu';
 import {
@@ -20,7 +22,7 @@ const catalog: ProductRow[] = [
 ];
 
 describe('asistente-negocio finance honesty', () => {
-  it('parseBusinessIntent routes manual cash sales to unsupported cash_sale', () => {
+  it('parseBusinessIntent routes manual cash sales to propose_cash_sale', () => {
     for (const q of [
       'registra una venta de 20$',
       'cobré 15 por una hawaiana',
@@ -29,19 +31,19 @@ describe('asistente-negocio finance honesty', () => {
     ]) {
       expect(looksLikeManualCashSale(q), q).toBe(true);
       const i = parseBusinessIntent(q);
-      expect(i.kind, q).toBe('unsupported');
-      if (i.kind === 'unsupported') expect(i.topic).toBe('cash_sale');
+      expect(i.kind, q).toBe('propose_cash_sale');
+      if (i.kind === 'propose_cash_sale' && q.includes('20')) expect(i.amount).toBe(20);
     }
     expect(looksLikeManualCashSale('cuánto entró hoy')).toBe(false);
   });
 
-  it('gemini chat claiming registration is remapped to honest unsupported', () => {
+  it('gemini chat claiming registration is remapped to propose_cash_sale (no fake success)', () => {
     const user = 'registra una venta de 20$';
     const turn = mapGeminiClassifyToTurn({
       intent: 'chat',
       reply: 'Listo, quedó registrada la venta de 20$ en caja',
     }, user);
-    expect(turn?.intent).toEqual({ kind: 'unsupported', topic: 'cash_sale' });
+    expect(turn?.intent.kind).toBe('propose_cash_sale');
 
     const sanitized = enforceCashSaleHonestyOnTurn(
       {
@@ -50,8 +52,18 @@ describe('asistente-negocio finance honesty', () => {
       },
       user,
     );
-    expect(sanitized?.intent).toEqual({ kind: 'unsupported', topic: 'cash_sale' });
-    expect(manualCashSaleHonestText).toMatch(/no puedo registrar ventas manuales/i);
+    expect(sanitized?.intent.kind).toBe('propose_cash_sale');
+    expect(manualCashSaleHonestText).toMatch(/confirmación/i);
+  });
+
+  it('enforceBusinessNluValidators chains financial + cash validators', () => {
+    const q = 'últimos 7 días ventas';
+    const turn = enforceBusinessNluValidators(
+      { intent: { kind: 'recent_orders', filter: 'all' }, source: 'gemini' },
+      q,
+    );
+    expect(turn?.intent).toMatchObject({ kind: 'home_metrics', focus: 'analytics' });
+    expect(enforceFinancialAnalyticsOnTurn(null, q)).toBeNull();
   });
 
   it('panorama / finanzas intents → home_metrics extended focus', () => {

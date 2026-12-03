@@ -84,6 +84,10 @@ import {
   type MetricsCardData,
 } from './BusinessMetricsCard';
 import {
+  BusinessAnalyticsCard,
+  type AnalyticsCardData,
+} from './BusinessAnalyticsCard';
+import {
   BusinessMenuView,
   type BusinessMenuViewData,
 } from './BusinessMenuView';
@@ -135,6 +139,7 @@ type Msg = {
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
   metricsView?: MetricsCardData | null;
+  analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
   awaitPhoto?: PhotoTarget | null;
   voiceUrl?: string | null;
@@ -177,6 +182,7 @@ type ApiJson = {
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
   metricsView?: MetricsCardData | null;
+  analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
   awaitPhoto?: PhotoTarget | null;
   pendingImageUrl?: string | null;
@@ -969,6 +975,7 @@ export function BusinessAssistantView(props: {
         menuView: json.menuView ?? null,
         ordersView: json.ordersView ?? null,
         metricsView: json.metricsView ?? null,
+        analyticsView: json.analyticsView ?? null,
         customersView: json.customersView ?? null,
       },
     ]);
@@ -1746,6 +1753,13 @@ export function BusinessAssistantView(props: {
                     {m.metricsView ? (
                       <BusinessMetricsCard
                         data={m.metricsView}
+                        onAction={(text) => void sendText(text)}
+                      />
+                    ) : null}
+
+                    {m.analyticsView ? (
+                      <BusinessAnalyticsCard
+                        data={m.analyticsView}
                         onAction={(text) => void sendText(text)}
                       />
                     ) : null}

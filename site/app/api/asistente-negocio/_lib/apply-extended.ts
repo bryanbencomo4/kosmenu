@@ -997,6 +997,48 @@ export async function applyExtendedOp(params: {
     };
   }
 
+  if (op === 'create_cash_sale') {
+    const amount = Number(data.amount);
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error('amount_invalid');
+    const productId = data.productId ? String(data.productId) : null;
+    const productName = data.productName ? String(data.productName) : null;
+    const itemName = productName || 'Venta manual (caja)';
+    const items = [
+      {
+        product_id: productId || `manual_${Date.now()}`,
+        nombre: itemName,
+        cantidad: 1,
+        precio: round2(amount),
+      },
+    ];
+    const detalles = {
+      items,
+      metodo_pago: 'efectivo',
+      order_source: 'caja_manual',
+      fuente: 'caja_manual',
+      subtotal: round2(amount),
+      total: round2(amount),
+      moneda_base: shop.moneda || 'USD',
+    };
+    const { data: inserted, error } = await sb
+      .from('pedidos')
+      .insert({
+        comercio_id: cid,
+        estado: 'entregado',
+        total: round2(amount),
+        nombre_cliente: 'Venta caja',
+        detalles,
+      })
+      .select('id,total,created_at')
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!inserted) throw new Error('insert_failed');
+    return {
+      text: `Venta de caja registrada ✅ *${round2(amount)}* — pedido guardado en el sistema.`,
+      data: { orderId: inserted.id, total: inserted.total },
+    };
+  }
+
   if (op === 'revoke_staff') {
     const memberId = data.memberId ? String(data.memberId) : null;
     const inviteId = data.inviteId ? String(data.inviteId) : null;
