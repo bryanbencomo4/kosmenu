@@ -25,7 +25,16 @@ export type BusinessMetricsView = {
   salesToday: number;
   customersToday: number;
   avgTicket: number | null;
-  focus: 'all' | 'sales' | 'customers' | 'orders';
+  focus:
+    | 'all'
+    | 'sales'
+    | 'customers'
+    | 'orders'
+    | 'panorama'
+    | 'week'
+    | 'month'
+    | 'compare'
+    | 'top_sellers';
 };
 
 export type BusinessCustomersView = {

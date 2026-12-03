@@ -127,8 +127,17 @@ function editDistance1(a: string, b: string): boolean {
   return true;
 }
 
+function productHaystackTokens(p: ProductRow): string[] {
+  const name = nameTokens(String(p.nombre || ''));
+  const desc = nameTokens(String(p.descripcion || ''));
+  return [...new Set([...name, ...desc])];
+}
+
 function fuzzyMatch(products: ProductRow[], raw: string): ProductMatchResult | null {
-  const base = nameTokens(raw.replace(NOISE, ' ')).filter((w) => !STOP.has(w));
+  const stripped = raw
+    .replace(NOISE, ' ')
+    .replace(/\b(esa|ese|esta|este|aquel|esa del|ese del|del|de la)\b/gi, ' ');
+  const base = nameTokens(stripped).filter((w) => !STOP.has(w) && !GENERIC_WORDS.has(w));
   if (!base.length) return null;
   const attempts = [base, base.filter((w) => !/^\d/.test(w))].filter(
     (a, i) => a.length > 0 && (i === 0 || a.length !== base.length),
@@ -136,7 +145,7 @@ function fuzzyMatch(products: ProductRow[], raw: string): ProductMatchResult | n
   for (const hint of attempts) {
     const scored: Array<{ p: ProductRow; score: number }> = [];
     for (const p of products) {
-      const nt = nameTokens(String(p.nombre || ''));
+      const nt = productHaystackTokens(p);
       if (!nt.length) continue;
       const ok = hint.every((h) =>
         nt.some(
@@ -175,7 +184,8 @@ export function resolveProductMatch(
   const scored: Array<{ p: ProductRow; score: number }> = [];
   for (const p of products) {
     const name = foldText(String(p.nombre || ''));
-    if (!name) continue;
+    const descFold = foldText(String(p.descripcion || ''));
+    if (!name && !descFold) continue;
     if (name === cleaned) {
       scored.push({ p, score: 100 });
       continue;
@@ -194,6 +204,21 @@ export function resolveProductMatch(
     const words = name.split(/\s+/).filter((w) => w.length >= 4);
     if (words.some((w) => w === cleaned)) {
       scored.push({ p, score: 60 });
+      continue;
+    }
+    // Nickname via description / stem ("esa del queso", "el ahumado ese").
+    const hintWords = cleaned.split(/\s+/).filter((w) => w.length >= 3);
+    if (hintWords.length > 0) {
+      const hay = `${name} ${descFold}`;
+      const hit = hintWords.filter(
+        (w) =>
+          hay.includes(w) ||
+          words.some((nw) => nw.startsWith(w) || w.startsWith(nw)) ||
+          descFold.split(/\s+/).some((dw) => dw.length >= 4 && (dw === w || dw.startsWith(w))),
+      );
+      if (hit.length >= 1 && hit.length >= Math.min(hintWords.length, 2)) {
+        scored.push({ p, score: 55 + hit.length * 5 });
+      }
     }
   }
 

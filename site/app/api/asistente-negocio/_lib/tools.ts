@@ -677,6 +677,36 @@ export type ShopHomeMetrics = {
   customersToday: number;
 };
 
+type SalesWindowTotals = { orders: number; sales: number };
+
+async function loadShopSalesWindow(
+  shop: BusinessShop,
+  startInclusive: Date,
+  endExclusive: Date,
+): Promise<SalesWindowTotals | null> {
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data, error } = await sb
+      .from('pedidos')
+      .select('id,estado,total,archived_at')
+      .eq('comercio_id', shop.comercioId)
+      .gte('created_at', startInclusive.toISOString())
+      .lt('created_at', endExclusive.toISOString())
+      .is('archived_at', null)
+      .limit(2000);
+    if (error) return null;
+    const rows = (data || []).filter((o) => String(o.estado || '').toLowerCase() !== 'cancelado');
+    let sales = 0;
+    for (const o of rows) {
+      const total = Number(o.total);
+      if (Number.isFinite(total)) sales += total;
+    }
+    return { orders: rows.length, sales };
+  } catch {
+    return null;
+  }
+}
+
 /** Caracas business-day KPIs — same window as the merchant home dashboard. */
 export async function loadShopHomeMetrics(
   shop: BusinessShop,
@@ -714,6 +744,35 @@ export async function loadShopHomeMetrics(
     };
   } catch {
     return null;
+  }
+}
+
+async function countPendingOrders(shop: BusinessShop): Promise<number | null> {
+  try {
+    const sb = getServiceSupabaseClient();
+    const { count, error } = await sb
+      .from('pedidos')
+      .select('id', { count: 'exact', head: true })
+      .eq('comercio_id', shop.comercioId)
+      .eq('estado', 'pendiente')
+      .is('archived_at', null);
+    if (error) return null;
+    return count ?? 0;
+  } catch {
+    return null;
+  }
+}
+
+async function listAgotados(shop: BusinessShop, limit = 8): Promise<string[]> {
+  try {
+    const rows = await loadProducts(shop.comercioId, 200);
+    return rows
+      .filter((p) => p.disponible === false)
+      .map((p) => String(p.nombre || '').trim())
+      .filter(Boolean)
+      .slice(0, limit);
+  } catch {
+    return [];
   }
 }
 
@@ -775,11 +834,105 @@ export async function recentOrders(
   return { text, ordersView };
 }
 
+/** Multi-block panorama from real pedidos/productos data — no invented numbers. */
+async function readBusinessPanorama(
+  shop: BusinessShop,
+  focus: BusinessMetricsView['focus'],
+): Promise<BusinessToolResult> {
+  const metrics = await loadShopHomeMetrics(shop);
+  if (!metrics) {
+    return {
+      text: `No pude cargar el panorama ahora 😅\n\nIntenta de nuevo en un momentito.`,
+    };
+  }
+  const pending = await countPendingOrders(shop);
+  const agotados = await listAgotados(shop);
+  const lines: string[] = [`📊 *Panorama · ${shop.nombre}*`, ''];
+
+  if (focus === 'top_sellers') {
+    lines.push(
+      'Aún no tengo el desglose por producto de lo más vendido en el chat 🧾',
+      '(necesitaría las líneas de cada pedido).',
+      '',
+    );
+  } else if (focus === 'compare') {
+    const { adminTodayBusinessWindow, adminBusinessDayEndExclusive } = await import(
+      '../../../admin/_lib/admin-business-day'
+    );
+    const { startInclusive, endExclusive } = adminTodayBusinessWindow();
+    const yesterdayStart = new Date(startInclusive.getTime() - 24 * 60 * 60 * 1000);
+    const yesterdayEnd = adminBusinessDayEndExclusive(yesterdayStart);
+    const y = await loadShopSalesWindow(shop, yesterdayStart, yesterdayEnd);
+    const t = await loadShopSalesWindow(shop, startInclusive, endExclusive);
+    if (y && t) {
+      lines.push(
+        `Hoy: *${formatMoneyShort(t.sales, shop.moneda)}* (${t.orders} pedidos)`,
+        `Ayer: *${formatMoneyShort(y.sales, shop.moneda)}* (${y.orders} pedidos)`,
+        '',
+      );
+    } else {
+      lines.push('No pude comparar con ayer ahora mismo.', '');
+    }
+  } else if (focus === 'week' || focus === 'month') {
+    const { adminTodayBusinessWindow, adminCaracasParts, adminCaracasWallToDate } =
+      await import('../../../admin/_lib/admin-business-day');
+    const { endExclusive } = adminTodayBusinessWindow();
+    const now = new Date();
+    const wall = adminCaracasParts(now);
+    let start: Date;
+    if (focus === 'week') {
+      start = new Date(endExclusive.getTime() - 7 * 24 * 60 * 60 * 1000);
+    } else {
+      start = adminCaracasWallToDate(wall.year, wall.month, 1, 0);
+    }
+    const agg = await loadShopSalesWindow(shop, start, endExclusive);
+    if (agg) {
+      const label = focus === 'week' ? 'Esta semana (7 días)' : 'Este mes';
+      lines.push(`${label}: *${formatMoneyShort(agg.sales, shop.moneda)}* (${agg.orders} pedidos)`, '');
+    }
+  }
+
+  lines.push(
+    `*Hoy:* ${metrics.ordersToday} pedido${metrics.ordersToday === 1 ? '' : 's'} · ${formatMoneyShort(metrics.salesToday, shop.moneda)} en ventas · ${metrics.customersToday} cliente${metrics.customersToday === 1 ? '' : 's'}`,
+  );
+  if (pending != null) {
+    lines.push(`*Pendientes:* ${pending}`);
+  }
+  if (shop.tasa) {
+    lines.push(`*Tasa:* ${shop.tasa} ${shop.moneda ?? ''}`.trim());
+  } else {
+    lines.push('*Tasa:* sin cargar — dime el valor si quieres actualizarla.');
+  }
+  if (agotados.length) {
+    lines.push(`*Agotados:* ${agotados.slice(0, 6).join(', ')}${agotados.length > 6 ? '…' : ''}`);
+  }
+  if (shop.slug) {
+    lines.push('', `🔗 Menú: https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`);
+  }
+
+  const metricsView = buildMetricsView({
+    shopName: shop.nombre,
+    currency: shop.moneda,
+    ...metrics,
+    focus: focus === 'panorama' ? 'panorama' : focus,
+  });
+  return { text: lines.join('\n'), metricsView };
+}
+
 /** Mid-chat KPI answer — same numbers as the home greeting. */
 export async function readHomeMetrics(
   shop: BusinessShop,
   focus: BusinessMetricsView['focus'] = 'all',
 ): Promise<BusinessToolResult> {
+  if (
+    focus === 'panorama' ||
+    focus === 'week' ||
+    focus === 'month' ||
+    focus === 'compare' ||
+    focus === 'top_sellers'
+  ) {
+    return readBusinessPanorama(shop, focus);
+  }
   const metrics = await loadShopHomeMetrics(shop);
   if (!metrics) {
     return {

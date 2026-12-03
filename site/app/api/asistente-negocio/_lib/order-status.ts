@@ -46,7 +46,7 @@ export function parseTargetOrderStatus(text: string): CanonicalOrderStatus | nul
     .toLowerCase();
   if (/\b(cancel|anul|rechaz)\w*/.test(t)) return 'cancelado';
   if (/\b(entregad|completad|finaliz)\w*/.test(t)) return 'entregado';
-  if (/\b(en\s*camino|despach\w*|envi[oó]|sali[oó])\b/.test(t)) return 'en_camino';
+  if (/\b(en\s*camino|a\s*camino|despach\w*|envi[oó]|sali[oó])\b/.test(t)) return 'en_camino';
   if (/\b(confirm|acept|prepar|listo)\w*/.test(t)) return 'confirmado';
   if (/\bpendiente\b/.test(t)) return 'pendiente';
   return null;

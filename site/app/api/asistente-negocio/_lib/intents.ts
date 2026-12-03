@@ -21,7 +21,19 @@ export type BusinessIntent =
   | { kind: 'propose_hours'; hoursText?: string }
   | { kind: 'propose_en_linea'; enLinea?: boolean }
   | { kind: 'recent_orders'; filter?: 'all' | 'pending' | 'today' }
-  | { kind: 'home_metrics'; focus?: 'all' | 'sales' | 'customers' | 'orders' }
+  | {
+      kind: 'home_metrics';
+      focus?:
+        | 'all'
+        | 'sales'
+        | 'customers'
+        | 'orders'
+        | 'panorama'
+        | 'week'
+        | 'month'
+        | 'compare'
+        | 'top_sellers';
+    }
   | { kind: 'customers' }
   | { kind: 'order_detail'; hint: string }
   | { kind: 'currency'; setValue?: number; currency?: string }
@@ -80,7 +92,15 @@ export type BusinessIntent =
   | { kind: 'update_profile'; nombre?: string; descripcionVisual?: string; whatsapp?: string }
   | {
       kind: 'unsupported';
-      topic: 'payments' | 'delivery' | 'promo' | 'staff' | 'category' | 'order_status' | 'variations';
+      topic:
+        | 'payments'
+        | 'delivery'
+        | 'promo'
+        | 'staff'
+        | 'category'
+        | 'order_status'
+        | 'variations'
+        | 'cash_sale';
     }
   | { kind: 'select_comercio'; nameHint: string }
   | { kind: 'escalate_human'; reason?: string }
@@ -207,6 +227,7 @@ export function isDeterministicBusinessIntent(
   ) {
     return true;
   }
+  if (intent.kind === 'unsupported' && intent.topic === 'cash_sale') return true;
   return false;
 }
 
@@ -220,6 +241,39 @@ export function wantsPermanentProductDelete(text: string): boolean {
 }
 
 /** Vendor phrase: remove from visible menu without deleting the row. */
+/** Merchant asks to log manual / cash-register sales — no DB write path in chat. */
+export function looksLikeManualCashSale(text: string): boolean {
+  const t = foldText(text);
+  if (/\b(cuanto|cuánto)\s+(entro|entr[oó]|entra|vend|vendi)\b/.test(t)) return false;
+  if (/\bventa(s)?\s+de\s+hoy\b/.test(t) || /\bresumen\s+de\s+hoy\b/.test(t)) return false;
+  const registerVerb =
+    /\b(registra(r|me)?|anota(r|me)?|apunta(r|me)?|apunta|apúnta|mete(r|me)?|agrega(r|me)?|asienta(r|me)?|anote)\b/.test(
+      t,
+    );
+  const cashNoun = /\b(venta|ventas|caja|entrada|ingreso)\b/.test(t);
+  const cobreSale =
+    /\b(cobr[eé]|cobre|cobro|cobrar)\b/.test(t) &&
+    (/\b(por|una|un)\b/.test(t) || /\$\s*\d/.test(text)) &&
+    !/\b(pedido|orden|cliente)\s+(numero|número|#)\b/.test(t);
+  return (
+    (registerVerb && cashNoun) ||
+    cobreSale ||
+    /\bventa\s+de\s+caja\b/.test(t) ||
+    (registerVerb && /\$\s*\d/.test(text))
+  );
+}
+
+export const manualCashSaleHonestText = [
+  'Todavía no puedo registrar ventas manuales ni entradas de caja desde el chat 📒',
+  '',
+  'Solo cuento ventas que entran como *pedidos reales* en el sistema. Para anotar ventas manuales usa *Pedidos* en el panel o el flujo donde creas el pedido.',
+  '',
+  '¿Te muestro el resumen *real* de hoy (ventas, pedidos y pendientes)?',
+].join('\n');
+
+export const FAKE_SALE_REGISTERED_REPLY =
+  /qued[oó]\s+registrad|ya\s+(lo\s+)?registr[eé]|(?:listo|perfecto|hecho)[^.!?\n]{0,40}(?:registr|apunt)/i;
+
 export function wantsHideFromMenu(text: string): boolean {
   const t = foldText(text);
   return (
@@ -463,6 +517,10 @@ export function parseBusinessIntent(
     return { kind: 'escalate_human', reason: raw.trim().slice(0, 240) };
   }
 
+  if (looksLikeManualCashSale(raw)) {
+    return { kind: 'unsupported', topic: 'cash_sale' };
+  }
+
   // "otro menú / otro negocio" must NOT fall into list_menu.
   if (
     /\b(otro negocio|nueva cuenta|nuevo negocio|segundo negocio|otro local|otra tienda|segunda sucursal|crear(me)? (un )?negocio|registrar(me)?|dos sucursales|cambiar de restaurante|negocios (que )?tengo)\b/.test(
@@ -669,14 +727,16 @@ export function parseBusinessIntent(
     return { kind: 'list_categories' };
   }
 
-  // Order status change
+  // Order status change (incl. VE: "mándalo a camino", "ponlo en camino", bare "a camino" + action verb)
   if (
     (/\b(pedido|orden)\b/.test(t) &&
       /\b(entregad\w*|en camino|despach\w*|confirm\w*|cancel\w*|anul\w*|marcar como|cambiar (el )?estado|listo|prepar\w*)\b/.test(
         t,
       )) ||
-    (/\b(marcalo|pasalo|ponlo|dejalo)\b/.test(t) &&
-      /\b(entregad\w*|confirm\w*|cancel\w*|en camino|despach\w*|pendiente)\b/.test(t))
+    (/\b(marcalo|mandalo|mándalo|pasalo|ponlo|dejalo)\b/.test(t) &&
+      /\b(entregad\w*|confirm\w*|cancel\w*|en camino|a camino|despach\w*|pendiente)\b/.test(t)) ||
+    /\b(ponlo|mandalo|mándalo|pasalo)\s+en\s+camino\b/.test(t) ||
+    /^a camino$/.test(t)
   ) {
     return { kind: 'set_order_status', raw };
   }
@@ -857,6 +917,33 @@ export function parseBusinessIntent(
     }
   }
 
+  if (/\b(que se vendio mas|qué se vendió más|mas vendido|más vendido|top ventas)\b/.test(t)) {
+    return { kind: 'home_metrics', focus: 'top_sellers' };
+  }
+  if (/\b(compara|comparar)\b/.test(t) && /\b(ayer|con ayer)\b/.test(t)) {
+    return { kind: 'home_metrics', focus: 'compare' };
+  }
+  if (
+    /\b(finanzas|mis numeros|mis números|panorama|estado del negocio|como van las ventas|cómo van las ventas)\b/.test(
+      t,
+    )
+  ) {
+    return { kind: 'home_metrics', focus: 'panorama' };
+  }
+  if (
+    /^(esta semana|semana actual|lo de la semana)[?.!]*$/.test(t) ||
+    (/\b(esta semana|semana actual|lo de la semana)\b/.test(t) &&
+      /\b(ventas|vend|resumen|numeros|números|finanzas|panorama)\b/.test(t))
+  ) {
+    return { kind: 'home_metrics', focus: 'week' };
+  }
+  if (
+    /^(este mes|el mes|lo del mes)[?.!]*$/.test(t) ||
+    (/\b(este mes|el mes|lo del mes)\b/.test(t) &&
+      /\b(ventas|vend|resumen|numeros|números|finanzas|panorama)\b/.test(t))
+  ) {
+    return { kind: 'home_metrics', focus: 'month' };
+  }
   if (
     /\b(resumen( de)? hoy|como va( el)? (dia|día|negocio)|cómo va( el)? (dia|día|negocio)|como vamos|cómo vamos|ventas( de)? hoy|cuanto(s)? (he )?vendido|cuánto(s)? (he )?vendido|cuanto vendimos|cuánto vendimos|ticket prom|promedio que gasta)\b/.test(
       t,
@@ -866,10 +953,21 @@ export function parseBusinessIntent(
       !/\b(pendiente|pendientes)\b/.test(t)) ||
     (/\bhoy\b/.test(t) && /\b(ventas|resumen|vendi|vendí|vendimos|vamos)\b/.test(t))
   ) {
-    let focus: 'all' | 'sales' | 'customers' | 'orders' = 'all';
+    let focus:
+      | 'all'
+      | 'sales'
+      | 'customers'
+      | 'orders'
+      | 'panorama'
+      | 'week'
+      | 'month'
+      | 'compare'
+      | 'top_sellers' = 'all';
     if (/\bclientes?\b/.test(t)) focus = 'customers';
     else if (/\bventas?\b|\bvendido\b|\bvendimos\b|\bvendi\b|\bvendí\b/.test(t)) focus = 'sales';
     else if (/\bpedidos?\b/.test(t)) focus = 'orders';
+    else if (/\b(semana)\b/.test(t)) focus = 'week';
+    else if (/\b(mes)\b/.test(t)) focus = 'month';
     return { kind: 'home_metrics', focus };
   }
 
@@ -979,6 +1077,19 @@ export function parseBusinessIntent(
     return { kind: 'select_comercio', nameHint: raw };
   }
 
+  // Product nicknames ("esa del queso", "el ahumado ese") — not order_detail without "pedido".
+  // Exclude time phrases ("esta semana", "este mes") that share "esta/este".
+  if (
+    !/\b(pedido|orden|cliente|semana|mes|hoy|ayer|finanzas|panorama|numeros|números)\b/.test(t) &&
+    (/\b(esa|ese)\b/.test(t) ||
+      /\b(ahumad\w*|del queso|de queso)\b/.test(t) ||
+      (/\b(esta|este)\b/.test(t) && /\b(del|de la|de el)\b/.test(t))) &&
+    productNameWords(raw).length > 0 &&
+    t.split(/\s+/).filter(Boolean).length <= 8
+  ) {
+    return { kind: 'read_product', productHint: raw.trim().slice(0, 120) };
+  }
+
   return { kind: 'help' };
 }
 
@@ -1035,6 +1146,40 @@ export function inferFollowUpIntent(
     const name = /\*([^*]{2,80})\*/.exec(lastAssistantText || '')?.[1]?.trim();
     const price = parsePrice(raw);
     if (name && price != null) return { kind: 'propose_price', productHint: name, newPrice: price };
+  }
+
+  // Bare "bájale" / "súbele" after a price thread — keep propose_price on the same product.
+  if (/^(bajale|subele|bajala|subela|bajalo|subelo)[!.?]*$/.test(t)) {
+    const priceThread =
+      askedPrice ||
+      /precio|a cuanto lo dejamos|nuevo precio|esta en|está en/.test(prev) ||
+      priorUserTexts.some((p) => {
+        const k = parseBusinessIntent(p).kind;
+        return k === 'propose_price' || k === 'read_product';
+      });
+    if (priceThread) {
+      for (const prior of [...priorUserTexts].reverse()) {
+        const pi = parseBusinessIntent(prior);
+        if (pi.kind === 'propose_price' && pi.productHint) {
+          return { kind: 'propose_price', productHint: pi.productHint, newPrice: pi.newPrice };
+        }
+        if (pi.kind === 'read_product' && pi.productHint) {
+          return { kind: 'propose_price', productHint: pi.productHint };
+        }
+        // Bare product name from prior turn ("campesina").
+        if (pi.kind === 'help' || pi.kind === 'chat') continue;
+        const words = productNameWords(prior);
+        if (words.length >= 1 && prior.trim().split(/\s+/).length <= 4) {
+          return { kind: 'propose_price', productHint: prior.trim() };
+        }
+      }
+      const starred = /\*([^*]{2,80})\*/.exec(lastAssistantText || '')?.[1]?.trim();
+      if (starred) return { kind: 'propose_price', productHint: starred };
+      const named = /(?:^|\n)\*?([A-Za-zÁÉÍÓÚáéíóúÑñ][A-Za-zÁÉÍÓÚáéíóúÑñ0-9 ]{1,40}?)\*?\s+est[aá]\s+en\b/i.exec(
+        lastAssistantText || '',
+      )?.[1]?.trim();
+      if (named) return { kind: 'propose_price', productHint: named };
+    }
   }
 
   // The assistant asked "which product?" → the answer is the product; replay the earlier request.

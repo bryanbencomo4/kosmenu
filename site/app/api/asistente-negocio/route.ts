@@ -29,8 +29,11 @@ import {
 import { suggestBusinessChips } from './_lib/chips';
 import { classifyBusinessTurnWithGemini } from './_lib/gemini-nlu';
 import {
+  FAKE_SALE_REGISTERED_REPLY,
   isDeterministicBusinessIntent,
   isWriteBusinessIntent,
+  looksLikeManualCashSale,
+  manualCashSaleHonestText,
   parseBusinessIntent,
   inferFollowUpIntent,
   parseBusinessIntents,
@@ -91,6 +94,13 @@ import {
   recentOrders,
   type BusinessToolResult,
 } from './_lib/tools';
+
+function sanitizeBusinessReplyText(userText: string, text: string): string {
+  if (looksLikeManualCashSale(userText) && FAKE_SALE_REGISTERED_REPLY.test(text)) {
+    return manualCashSaleHonestText;
+  }
+  return text;
+}
 
 async function executeBusinessIntent(params: {
   intent: BusinessIntent;
@@ -309,6 +319,7 @@ async function executeBusinessIntent(params: {
           'Indica el pedido y el estado (confirmado / en camino / entregado / cancelado).',
         variations:
           'Dime el producto y las opciones 🧩. Ej: “tamaños: Personal 8, Familiar 15 en Hamburguesa”.',
+        cash_sale: manualCashSaleHonestText,
       };
       return { text: copy[intent.topic] };
     }
@@ -321,16 +332,16 @@ async function executeBusinessIntent(params: {
         history,
       });
     case 'chat':
-      return { text: intent.reply };
+      return { text: sanitizeBusinessReplyText(userText, intent.reply) };
     case 'select_comercio':
       return {
         text: `Listo, seguimos con *${shop.nombre}* ✅\n\n¿Qué hacemos? Menú, precios, stock u horario.`,
       };
     case 'help':
-    default:
-      return {
-        text: geminiReply?.trim() || helpText(shop.nombre, shop.enLinea),
-      };
+    default: {
+      const raw = geminiReply?.trim() || helpText(shop.nombre, shop.enLinea);
+      return { text: sanitizeBusinessReplyText(userText, raw) };
+    }
   }
 }
 

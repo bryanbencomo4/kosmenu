@@ -1,6 +1,13 @@
 import { CHATBOT_PRIMARY_MODEL } from '../../chat/_lib/models';
 import type { BusinessIntent, ListMenuFilter } from './intents';
-import { wantsBusinessLogo, wantsHideFromMenu, wantsPermanentProductDelete } from './intents';
+import {
+  FAKE_SALE_REGISTERED_REPLY,
+  looksLikeManualCashSale,
+  manualCashSaleHonestText,
+  wantsBusinessLogo,
+  wantsHideFromMenu,
+  wantsPermanentProductDelete,
+} from './intents';
 import { parseLocaleNumber } from './fx';
 
 const fold = (s: string) =>
@@ -197,13 +204,36 @@ function extractJsonObject(raw: string): GeminiClassifyJson | null {
   }
 }
 
-function sanitizeReply(raw: string | undefined): string | undefined {
+function sanitizeReply(raw: string | undefined, userText?: string): string | undefined {
   if (!raw) return undefined;
   let t = String(raw).trim().slice(0, 900);
   // Never push merchants out of chat toward the panel.
   t = t.replace(/https?:\/\/\S+/gi, '').replace(/\s{2,}/g, ' ').trim();
   if (!t) return undefined;
+  if (userText && looksLikeManualCashSale(userText) && FAKE_SALE_REGISTERED_REPLY.test(t)) {
+    return manualCashSaleHonestText;
+  }
   return t;
+}
+
+/** Validator: manual cash sales must never return chat/help with fake “registered” replies. */
+export function enforceCashSaleHonestyOnTurn(
+  turn: BusinessGeminiTurn | null,
+  userText?: string,
+): BusinessGeminiTurn | null {
+  if (!turn || !userText || !looksLikeManualCashSale(userText)) return turn;
+  if (turn.intent.kind === 'chat' || turn.intent.kind === 'help') {
+    const reply = turn.intent.kind === 'chat' ? turn.intent.reply : turn.reply;
+    if (!reply || FAKE_SALE_REGISTERED_REPLY.test(reply)) {
+      return { intent: { kind: 'unsupported', topic: 'cash_sale' }, source: turn.source };
+    }
+    return {
+      intent: { kind: 'chat', reply: manualCashSaleHonestText },
+      reply: manualCashSaleHonestText,
+      source: turn.source,
+    };
+  }
+  return turn;
 }
 
 export function mapGeminiClassifyToTurn(
@@ -214,14 +244,20 @@ export function mapGeminiClassifyToTurn(
   if (!ALLOWED.has(kind)) return null;
 
   if (kind === 'chat') {
-    const reply = sanitizeReply(raw.reply);
+    if (userText && looksLikeManualCashSale(userText)) {
+      return { intent: { kind: 'unsupported', topic: 'cash_sale' }, source: 'gemini' };
+    }
+    const reply = sanitizeReply(raw.reply, userText);
     if (reply) return { intent: { kind: 'chat', reply }, reply, source: 'gemini' };
     // Empty chat → soft help in-chat, never auto-escalate.
     return { intent: { kind: 'help' }, source: 'gemini' };
   }
   if (kind === 'help') {
     // Soft help in-chat — do NOT auto-escalate unless model chose escalate_human.
-    const reply = sanitizeReply(raw.reply);
+    if (userText && looksLikeManualCashSale(userText)) {
+      return { intent: { kind: 'unsupported', topic: 'cash_sale' }, source: 'gemini' };
+    }
+    const reply = sanitizeReply(raw.reply, userText);
     if (reply) return { intent: { kind: 'chat', reply }, reply, source: 'gemini' };
     return { intent: { kind: 'help' }, source: 'gemini' };
   }
@@ -373,15 +409,28 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'recent_orders', filter }, source: 'gemini' };
     }
     case 'home_metrics': {
-      const f = String(raw.focus || raw.mode || raw.productHint || '').toLowerCase();
-      const focus =
-        f.includes('client') || f.includes('customer')
-          ? 'customers'
-          : f.includes('venta') || f.includes('sale')
-            ? 'sales'
-            : f.includes('pedido') || f.includes('order')
-              ? 'orders'
-              : 'all';
+      const f = String(raw.focus || raw.mode || raw.productHint || userText || '').toLowerCase();
+      const u = fold(userText || '');
+      const focus = f.includes('top') || /\b(mas vendido|más vendido)\b/.test(u)
+        ? 'top_sellers'
+        : f.includes('compar') || /\bayer\b/.test(u)
+          ? 'compare'
+          : f.includes('semana') || /\besta semana\b/.test(u)
+            ? 'week'
+            : f.includes('mes') || /\beste mes\b/.test(u)
+              ? 'month'
+              : f.includes('panorama') ||
+                  f.includes('finanza') ||
+                  f.includes('numero') ||
+                  /\b(finanzas|mis numeros|panorama)\b/.test(u)
+                ? 'panorama'
+                : f.includes('client') || f.includes('customer')
+                  ? 'customers'
+                  : f.includes('venta') || f.includes('sale')
+                    ? 'sales'
+                    : f.includes('pedido') || f.includes('order')
+                      ? 'orders'
+                      : 'all';
       return { intent: { kind: 'home_metrics', focus }, source: 'gemini' };
     }
     case 'customers':
@@ -654,19 +703,28 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'add_product' }, source: 'gemini' };
     case 'unsupported': {
       const topicRaw = String(raw.mode || raw.productHint || raw.reply || '').toLowerCase();
-      const topic = topicRaw.includes('pago') || topicRaw.includes('zelle')
-        ? 'payments'
-        : topicRaw.includes('delivery') || topicRaw.includes('domicilio') || topicRaw.includes('envio')
-          ? 'delivery'
-          : topicRaw.includes('promo') || topicRaw.includes('2x1') || topicRaw.includes('descuento')
-            ? 'promo'
-            : topicRaw.includes('empleado') || topicRaw.includes('staff') || topicRaw.includes('trabajador')
-              ? 'staff'
-              : topicRaw.includes('categor')
-                ? 'category'
-                : topicRaw.includes('pedido') || topicRaw.includes('estado')
-                  ? 'order_status'
-                  : 'promo';
+      const u = fold(userText || '');
+      const topic =
+        topicRaw.includes('caja') ||
+        topicRaw.includes('cash') ||
+        topicRaw.includes('venta manual') ||
+        looksLikeManualCashSale(userText || '')
+          ? 'cash_sale'
+          : topicRaw.includes('pago') || topicRaw.includes('zelle')
+            ? 'payments'
+            : topicRaw.includes('delivery') || topicRaw.includes('domicilio') || topicRaw.includes('envio')
+              ? 'delivery'
+              : topicRaw.includes('promo') || topicRaw.includes('2x1') || topicRaw.includes('descuento')
+                ? 'promo'
+                : topicRaw.includes('empleado') || topicRaw.includes('staff') || topicRaw.includes('trabajador')
+                  ? 'staff'
+                  : topicRaw.includes('categor')
+                    ? 'category'
+                    : topicRaw.includes('pedido') || topicRaw.includes('estado')
+                      ? 'order_status'
+                      : /\b(caja|venta manual)\b/.test(u)
+                        ? 'cash_sale'
+                        : 'variations';
       return { intent: { kind: 'unsupported', topic }, source: 'gemini' };
     }
     case 'select_comercio':
@@ -710,6 +768,9 @@ function buildSystemPrompt(
     '- "ventas sugeridas" / sugerir extras antes de pagar / venta adicional / "completa tu pedido" → set_upsell (enabled=false para desactivar). NO es set_featured (destacar un producto) ni create_promo.',
     '- list_menu SOLO si pide VER/mostrar el menú o productos actuales. NUNCA si habla de crear otro menú, otro negocio, otra cuenta, o capacidades futuras.',
     '- "cuántos clientes / ventas de hoy / resumen de hoy / cuántos pedidos hoy" → home_metrics (focus: customers|sales|orders|all). NO uses recent_orders para eso.',
+    '- "finanzas" / "mis números" / "panorama" → home_metrics focus=panorama. "esta semana" / "el mes" → week|month. "compara con ayer" → compare. "qué se vendió más" → top_sellers.',
+    '- Registrar venta manual / caja / "cobré X por…" / "anota venta" → unsupported (mode=cash_sale). NUNCA chat diciendo que ya quedó registrada.',
+    '- "mándalo a camino" / "ponlo en camino" / "a camino" → set_order_status (en_camino).',
     '- "nombres de clientes / quiénes pidieron" → customers.',
     '- pedidos / pedidos pendientes / pedidos de hoy → recent_orders (filter: all|pending|today).',
     '- detalle de un pedido → order_detail (hint con id o nombre).',
@@ -841,7 +902,7 @@ export async function classifyBusinessTurnWithGemini(input: {
     if (!text) return null;
     const parsed = extractJsonObject(text);
     if (!parsed) return null;
-    return mapGeminiClassifyToTurn(parsed, input.userText);
+    return enforceCashSaleHonestyOnTurn(mapGeminiClassifyToTurn(parsed, input.userText), input.userText);
   } catch {
     return null;
   } finally {
