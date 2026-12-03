@@ -7,6 +7,7 @@ import type { LoadedPublicMenu } from '../../menu/_lib/load-public-menu';
 import {
   getProductMinimumPrice,
   parseProductMenuOptions,
+  resolveCartLineUnitPrice,
 } from '../../../_lib/menu-product-options';
 import { foldSearchText, tokenizeSearchText } from '../../../_lib/search-text';
 import {
@@ -214,12 +215,228 @@ export type RecommendArgs = {
   want_ingredients?: string[];
   avoid_ingredients?: string[];
   max_price?: number;
+  /** Total order budget (party / “máximo $X para todos”). */
+  max_order_total?: number;
   party_size?: number;
   exclude_product_ids?: string[];
   limit?: number;
   /** Prefer complementary kinds vs cart (drink after food, etc.) */
   complement_to_cart?: boolean;
 };
+
+function productHasConfiguredSizes(product: ProductRow): boolean {
+  const options = parseProductMenuOptions(product.opciones_menu);
+  if ((options?.tamanos?.length || 0) > 0) return true;
+  return (options?.grupos || []).some((g) =>
+    /tamano|tamaño|size/i.test(g.nombre || ''),
+  );
+}
+
+function normalSizeLabel(product: ProductRow): string | null {
+  const options = parseProductMenuOptions(product.opciones_menu);
+  for (const g of options?.grupos || []) {
+    if (!/tamano|tamaño|size/i.test(g.nombre || '')) continue;
+    const hit = (g.opciones || []).find((o) =>
+      /normal|mediana|peque|personal|regular/i.test(o.nombre || ''),
+    );
+    if (hit) return hit.nombre;
+    return g.opciones?.[0]?.nombre || null;
+  }
+  const tamano = (options?.tamanos || []).find((t) =>
+    /normal|mediana|peque|personal|regular/i.test(t.label || ''),
+  );
+  return tamano?.label || options?.tamanos?.[0]?.label || null;
+}
+
+function unitPriceForSizeLabel(product: ProductRow, sizeLabel: string | null): number {
+  if (!sizeLabel) return getProductMinimumPrice(product);
+  const options = parseProductMenuOptions(product.opciones_menu);
+  const group = (options?.grupos || []).find((g) =>
+    /tamano|tamaño|size/i.test(g.nombre || ''),
+  );
+  if (group) {
+    const opt = (group.opciones || []).find(
+      (o) => fold(o.nombre || '') === fold(sizeLabel),
+    );
+    if (opt) {
+      return resolveCartLineUnitPrice(product, null, {
+        grupos: { [group.id]: [opt.id] },
+      });
+    }
+  }
+  const tamano = (options?.tamanos || []).find(
+    (t) => fold(t.label || '') === fold(sizeLabel),
+  );
+  if (tamano) {
+    return resolveCartLineUnitPrice(product, null, {
+      tamanoId: tamano.id,
+      tamanoLabel: tamano.label,
+    });
+  }
+  return getProductMinimumPrice(product);
+}
+
+/**
+ * Build a package that fits max_order_total (Normal sizes, no invented drink sizes).
+ * Does not invent portion counts — only product prices from the catalog.
+ */
+export function buildBudgetPackage(
+  menu: LoadedPublicMenu,
+  args: {
+    party_size?: number;
+    max_order_total: number;
+    want_ingredients?: string[];
+    avoid_ingredients?: string[];
+    exclude_product_ids?: string[];
+  },
+): {
+  fits: boolean;
+  estimated_total: number;
+  max_order_total: number;
+  lines: Array<{
+    product_id: string;
+    name: string;
+    category: string | null;
+    size_label: string | null;
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+  }>;
+  note: string;
+} {
+  const maxTotal = args.max_order_total;
+  const party = Math.max(1, Math.min(40, Math.floor(args.party_size || 2)));
+  const avoid = (args.avoid_ingredients || []).map(fold).filter(Boolean);
+  const want = (args.want_ingredients || []).map(fold).filter(Boolean);
+  const exclude = new Set(args.exclude_product_ids || []);
+  const categories = (menu.categorias || []) as Array<{
+    id: string;
+    nombre?: string | null;
+  }>;
+  const catName = (id: string | null | undefined) =>
+    categories.find((c) => c.id === id)?.nombre ?? null;
+  const products = ((menu.productos || []) as ProductRow[]).filter(
+    (p) => p.disponible !== false && !exclude.has(p.id),
+  );
+
+  const pizzas = products
+    .filter((p) => classifyCategory(catName(p.categoria_id)) === 'food')
+    .filter((p) => !avoid.some((a) => productText(p).includes(a)))
+    .map((p) => {
+      const size = productHasConfiguredSizes(p) ? normalSizeLabel(p) : null;
+      const unit = unitPriceForSizeLabel(p, size);
+      let score = 0;
+      for (const w of want) {
+        if (productText(p).includes(w)) score += 50;
+      }
+      if (/vegetarian|vegetariana|veggie|bocadillo/i.test(productText(p))) {
+        score += want.some((w) => /vegetar|veggie|bocadillo/.test(w)) ? 80 : 5;
+      }
+      return { p, size, unit, score };
+    })
+    .filter((r) => r.unit > 0)
+    .sort((a, b) => b.score - a.score || a.unit - b.unit);
+
+  const drinks = products
+    .filter((p) => classifyCategory(catName(p.categoria_id)) === 'drink')
+    .map((p) => ({
+      p,
+      size: null as string | null,
+      unit: getProductMinimumPrice(p),
+    }))
+    .filter((r) => r.unit > 0)
+    .sort((a, b) => a.unit - b.unit);
+
+  // Shareable heuristic without inventing slices: ~1 pizza per 2 people, min 1.
+  let pizzaQty = Math.max(1, Math.ceil(party / 2));
+  pizzaQty = Math.min(pizzaQty, Math.max(1, pizzas.length));
+  const drinkQty = Math.min(2, drinks.length > 0 ? Math.max(1, Math.ceil(party / 3)) : 0);
+
+  const pickPizzas = pizzas.slice(0, Math.min(3, pizzaQty));
+  // If we need more units than distinct pizzas, repeat cheapest fitting ones.
+  const pizzaLines: typeof pickPizzas = [];
+  for (let i = 0; i < pizzaQty; i += 1) {
+    pizzaLines.push(pickPizzas[i % Math.max(1, pickPizzas.length)]!);
+  }
+
+  const lines: Array<{
+    product_id: string;
+    name: string;
+    category: string | null;
+    size_label: string | null;
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+  }> = [];
+
+  const merged = new Map<string, (typeof lines)[number]>();
+  for (const row of pizzaLines) {
+    if (!row) continue;
+    const key = `${row.p.id}::${row.size || ''}`;
+    const prev = merged.get(key);
+    if (prev) {
+      prev.quantity += 1;
+      prev.line_total = Math.round(prev.unit_price * prev.quantity * 100) / 100;
+    } else {
+      merged.set(key, {
+        product_id: row.p.id,
+        name: row.p.nombre || '',
+        category: catName(row.p.categoria_id),
+        size_label: row.size,
+        quantity: 1,
+        unit_price: row.unit,
+        line_total: row.unit,
+      });
+    }
+  }
+  lines.push(...merged.values());
+
+  for (let i = 0; i < drinkQty; i += 1) {
+    const d = drinks[i % Math.max(1, drinks.length)];
+    if (!d) break;
+    lines.push({
+      product_id: d.p.id,
+      name: d.p.nombre || '',
+      category: catName(d.p.categoria_id),
+      size_label: null,
+      quantity: 1,
+      unit_price: d.unit,
+      line_total: d.unit,
+    });
+  }
+
+  let estimated = lines.reduce((s, l) => s + l.line_total, 0);
+  // Drop drinks first if over budget, then reduce pizza qty.
+  while (estimated > maxTotal + 1e-9 && lines.length > 0) {
+    const drinkIdx = [...lines].map((l, idx) => ({ l, idx })).reverse().find((x) =>
+      /bebida|refresco|drink/i.test(x.l.category || '') ||
+      classifyCategory(x.l.category) === 'drink',
+    );
+    if (drinkIdx) {
+      lines.splice(drinkIdx.idx, 1);
+    } else {
+      const last = lines[lines.length - 1]!;
+      if (last.quantity > 1) {
+        last.quantity -= 1;
+        last.line_total = Math.round(last.unit_price * last.quantity * 100) / 100;
+      } else {
+        lines.pop();
+      }
+    }
+    estimated = lines.reduce((s, l) => s + l.line_total, 0);
+  }
+
+  const fits = estimated > 0 && estimated <= maxTotal + 1e-9;
+  return {
+    fits,
+    estimated_total: Math.round(estimated * 100) / 100,
+    max_order_total: maxTotal,
+    lines,
+    note: fits
+      ? 'Paquete dentro del tope con tamaños Normal (o precio único). No inventes “grande” en bebidas sin size_price_labels. No inventes rebanadas.'
+      : 'No hay combinación verificada bajo ese tope con el catálogo actual; ofrece opciones más baratas o sube el presupuesto.',
+  };
+}
 
 function productText(p: ProductRow): string {
   return fold(`${p.nombre || ''} ${p.descripcion || ''}`);
@@ -261,16 +478,28 @@ export function recommendFromCatalog(
     matched_field?: string;
     matched_option?: string | null;
   }>;
+  suggested_package?: ReturnType<typeof buildBudgetPackage>;
   note?: string;
 } {
   const limit = Math.min(4, Math.max(2, Math.floor(Number(args.limit) || 3)));
   const exclude = new Set(args.exclude_product_ids || []);
   const want = (args.want_ingredients || []).map(fold).filter(Boolean);
   const avoid = (args.avoid_ingredients || []).map(fold).filter(Boolean);
+  const maxOrderTotal =
+    typeof args.max_order_total === 'number' && args.max_order_total > 0
+      ? args.max_order_total
+      : args.party_size &&
+          args.party_size >= 2 &&
+          typeof args.max_price === 'number' &&
+          args.max_price > 0
+        ? args.max_price
+        : undefined;
   const maxPrice =
-    typeof args.max_price === 'number' && args.max_price > 0
-      ? args.max_price
-      : undefined;
+    maxOrderTotal != null
+      ? undefined
+      : typeof args.max_price === 'number' && args.max_price > 0
+        ? args.max_price
+        : undefined;
 
   const categories = (menu.categorias || []) as Array<{
     id: string;
@@ -380,27 +609,60 @@ export function recommendFromCatalog(
   );
 
   const top = scored.slice(0, limit);
+  const suggested_package =
+    maxOrderTotal != null
+      ? buildBudgetPackage(menu, {
+          party_size: args.party_size,
+          max_order_total: maxOrderTotal,
+          want_ingredients: args.want_ingredients,
+          avoid_ingredients: args.avoid_ingredients,
+          exclude_product_ids: args.exclude_product_ids,
+        })
+      : undefined;
+
   return {
     count: top.length,
     intent_hint:
-      q || want.length || maxPrice != null
-        ? 'Mostrar 1 opción principal breve + alternativas si hay empate; no inventes atributos.'
-        : 'Pide una preferencia corta o muestra 2–3 opciones variadas del menú.',
-    results: top.map(({ hit, reason }) => ({
-      id: hit.product.id,
-      name: hit.product.nombre || '',
-      category: hit.category_name,
-      description: (hit.product.descripcion || '').slice(0, 160),
-      price_min: getProductMinimumPrice(hit.product),
-      reason,
-      suggested_option_labels: hit.suggested_option_labels,
-      matched_field: hit.matched_field,
-      matched_option: hit.matched_option,
-    })),
+      suggested_package
+        ? 'Usa suggested_package (líneas + estimated_total) ANTES de recomendar. No propongas Grandes ni bebidas con tamaño inventado si el paquete usa Normal/precio único.'
+        : q || want.length || maxPrice != null
+          ? 'Mostrar 1 opción principal breve + alternativas si hay empate; no inventes atributos ni tamaños.'
+          : 'Pide una preferencia corta o muestra 2–3 opciones variadas del menú.',
+    results: top.map(({ hit, reason }) => {
+      const isDrink = classifyCategory(hit.category_name) === 'drink';
+      const labels = (hit.suggested_option_labels || []).filter((label) => {
+        if (!isDrink) return true;
+        // Drinks: never suggest Grande/Normal unless the product actually has sizes.
+        if (!productHasConfiguredSizes(hit.product) && /grande|normal|tama/i.test(label)) {
+          return false;
+        }
+        return true;
+      });
+      const sizeHint =
+        !isDrink && productHasConfiguredSizes(hit.product) && maxOrderTotal != null
+          ? normalSizeLabel(hit.product)
+          : null;
+      return {
+        id: hit.product.id,
+        name: hit.product.nombre || '',
+        category: hit.category_name,
+        description: (hit.product.descripcion || '').slice(0, 160),
+        price_min: getProductMinimumPrice(hit.product),
+        reason,
+        suggested_option_labels: sizeHint
+          ? [...new Set([sizeHint, ...labels])]
+          : labels,
+        matched_field: hit.matched_field,
+        matched_option: hit.matched_option,
+      };
+    }),
+    suggested_package,
     note:
-      top.length === 0
-        ? 'No hay recomendaciones que cumplan filtros en este catálogo. Diló sin inventar.'
-        : undefined,
+      suggested_package && !suggested_package.fits
+        ? suggested_package.note
+        : top.length === 0
+          ? 'No hay recomendaciones que cumplan filtros en este catálogo. Diló sin inventar.'
+          : suggested_package?.note,
   };
 }
 
@@ -470,7 +732,8 @@ export function commercialPlaybookDigest(): string {
     '- Exploración → get_categories; Discovery → recommend_products (1 pregunta máx).',
     '- Búsqueda específica → search_products + prepare si ya hay tamaño/sabor.',
     '- Comparación → get_product_details de ambos; sé objetivo.',
-    '- Presupuesto/objeción precio → find_cheapest_products o recommend_products con max_price.',
+    '- Presupuesto/objeción precio → find_cheapest_products o recommend_products con max_price / max_order_total (grupo).',
+    '- Quitar ingrediente → get_product_details (removable_ingredients) o prepare_cart_line_proposal con exclude_ingredients; no niegues de memoria.',
     '- Compra (“me llevo esa”) → prepare_cart_line_proposal; no sigas explorando.',
     '- “Listo / pagar” → propose_open_checkout; no insistas en complementos.',
     '- Reclamo/humano → get_business_information (solo contacto del local).',

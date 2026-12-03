@@ -2117,6 +2117,7 @@ export function ChatAssistantView({
             setConfirmedProposalIds((prev) => new Set(prev).add(action.proposal_id));
           }
           onOpenCheckout?.();
+          let identityAsk: ReturnType<typeof createMessage> | null = null;
           setMessages((prev) => {
             const withAck = [
               ...prev,
@@ -2126,9 +2127,10 @@ export function ChatAssistantView({
               ),
             ];
             const { next, ask } = ensureIdentityAskInThread(withAck);
-            if (ask) void playAssistantReceivedOnce(ask);
+            identityAsk = ask;
             return next;
           });
+          if (identityAsk) playAssistantReceivedOnce(identityAsk);
           return;
         }
         const ok = onApplyCartAction?.(action);
@@ -2162,6 +2164,7 @@ export function ChatAssistantView({
             /* animation is best-effort */
           }
         }
+        let identityAskAfterAdd: ReturnType<typeof createMessage> | null = null;
         setMessages((prev) => {
           const withAck = [
             ...prev,
@@ -2172,13 +2175,12 @@ export function ChatAssistantView({
             action.type === 'open_checkout'
           ) {
             const { next, ask } = ensureIdentityAskInThread(withAck);
-            if (ask) {
-              queue playAssistantReceivedOnce(ask);
-            }
+            identityAskAfterAdd = ask;
             return next;
           }
           return withAck;
         });
+        if (identityAskAfterAdd) playAssistantReceivedOnce(identityAskAfterAdd)
 
         if (action.type === 'propose_add') {
           setPendingConfiguration(null);

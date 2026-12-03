@@ -246,14 +246,39 @@ function findTamanoByLabel(
   };
 }
 
+function stripIngredientNoise(s: string): string {
+  return norm(s)
+    .replace(/^(el|la|los|las|un|una|de|del)\s+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function findExclusionId(product: ProductRow, ingredientLabel: string): string | null {
   const options = parseProductMenuOptions(product.opciones_menu);
   const list = options?.personalizacion?.exclusiones?.ingredientes || [];
-  const want = norm(ingredientLabel);
-  const hit = list.find(
-    (i) => norm(i.nombre || '') === want || norm(i.nombre || '').includes(want),
-  );
-  return hit?.id || null;
+  if (!list.length) return null;
+  const want = stripIngredientNoise(ingredientLabel);
+  if (!want) return null;
+  const exact = list.find((i) => stripIngredientNoise(i.nombre || '') === want);
+  if (exact) return exact.id;
+  const fuzzy = list.find((i) => {
+    const name = stripIngredientNoise(i.nombre || '');
+    return (
+      name.includes(want) ||
+      want.includes(name) ||
+      fuzzyIncludes(name, want) ||
+      fuzzyIncludes(want, name)
+    );
+  });
+  return fuzzy?.id || null;
+}
+
+/** Removable ingredients configured on the product (empty ⇒ chat must not invent removals). */
+export function listRemovableIngredients(product: ProductRow): string[] {
+  const options = parseProductMenuOptions(product.opciones_menu);
+  return (options?.personalizacion?.exclusiones?.ingredientes || [])
+    .map((i) => String(i.nombre || '').trim())
+    .filter(Boolean);
 }
 
 export function buildProductCard(

@@ -13,6 +13,7 @@ import {
 } from '../../../_lib/menu-product-options';
 import {
   buildProductCard,
+  listRemovableIngredients,
   prepareCartLineProposal,
   proposeRemoveFromSnapshot,
   proposeUpdateQtyInSnapshot,
@@ -181,7 +182,12 @@ export const CHAT_TOOL_DECLARATIONS = [
         },
         max_price: {
           type: 'NUMBER',
-          description: 'Presupuesto máximo (price_min)',
+          description: 'Tope por producto (price_min). Para grupo usa max_order_total.',
+        },
+        max_order_total: {
+          type: 'NUMBER',
+          description:
+            'Tope TOTAL del pedido (ej. US$20 para 6 personas). Obligatorio con party_size ≥ 2 y presupuesto.',
         },
         party_size: { type: 'NUMBER' },
         exclude_product_ids: {
@@ -217,7 +223,7 @@ export const CHAT_TOOL_DECLARATIONS = [
   {
     name: 'convert_menu_price',
     description:
-      'Convierte un precio del menú (o el price_min de un producto) a otra moneda con las tasas del checkout. Úsalo si preguntan “cuánto es en dólares/USD/VES/EUR…”. NUNCA inventes tasas.',
+      'Convierte un precio del menú (o el de un tamaño concreto) a otra moneda con las tasas del checkout. Para Grande/Normal pasa option_labels. NUNCA inventes tasas ni uses price_min como si fuera Grande.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -231,6 +237,11 @@ export const CHAT_TOOL_DECLARATIONS = [
         },
         product_id: { type: 'STRING' },
         product_name: { type: 'STRING' },
+        option_labels: {
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+          description: 'Tamaño/opciones (ej. ["Grande"]) para cotizar ese precio exacto',
+        },
       },
       required: ['target_currency'],
     },
@@ -397,6 +408,7 @@ function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
       Number.isFinite(base) && base > 0 ? formatChatMoney(base, currency) : null,
     /** Explicit size → price lines so the model never quotes “desde” as Grande. */
     size_price_labels,
+    removable_ingredients: listRemovableIngredients(p),
     requires_configuration: productRequiresConfiguration(p),
     options_summary: getProductOptionsSummary(p) || null,
     has_option_groups: Boolean(options?.grupos?.length),
@@ -581,6 +593,10 @@ export function executeChatTool(
         avoid_ingredients: avoid,
         max_price:
           typeof args.max_price === 'number' ? args.max_price : Number(args.max_price) || undefined,
+        max_order_total:
+          typeof args.max_order_total === 'number'
+            ? args.max_order_total
+            : Number(args.max_order_total) || undefined,
         party_size:
           typeof args.party_size === 'number' ? args.party_size : Number(args.party_size) || undefined,
         exclude_product_ids: exclude,
@@ -656,6 +672,8 @@ export function executeChatTool(
         product: {
           ...productSummary(menu, product),
           description: product.descripcion ?? '',
+          removable_ingredients: listRemovableIngredients(product),
+          can_remove_ingredients: listRemovableIngredients(product).length > 0,
           option_groups: (options?.grupos ?? []).map((g) => ({
             name: g.nombre,
             required: g.obligatorio,
@@ -799,8 +817,12 @@ export function executeChatTool(
       const target = String(args.target_currency ?? '').trim();
       let amount = Number(args.amount);
       let productLabel: string | null = null;
+      let sizeNote: string | null = null;
       const productId = String(args.product_id ?? '').trim();
       const productName = String(args.product_name ?? '').trim();
+      const optionLabels = Array.isArray(args.option_labels)
+        ? args.option_labels.map((x) => String(x)).filter(Boolean)
+        : [];
       if ((!Number.isFinite(amount) || amount <= 0) && (productId || productName)) {
         let product: ProductRow | undefined;
         if (productId) {
@@ -817,8 +839,39 @@ export function executeChatTool(
             available_currencies: listCheckoutCurrencies(menu),
           };
         }
-        amount = getProductMinimumPrice(product);
         productLabel = String(product.nombre || '').trim() || null;
+        if (optionLabels.length) {
+          const prep = prepareCartLineProposal(menu, ctx.commerceId, {
+            product_id: product.id,
+            product_name: product.nombre || undefined,
+            quantity: 1,
+            option_labels: optionLabels,
+          });
+          if (prep.status === 'ready') {
+            amount = prep.action.unit_price;
+            sizeNote = optionLabels.join(', ');
+          } else if (prep.status === 'needs_options') {
+            return {
+              ok: false,
+              error:
+                prep.message ||
+                'Falta elegir opciones/tamaño antes de cotizar. No uses price_min como Grande.',
+              currency_menu: resolveMenuCurrency(menu),
+              available_currencies: listCheckoutCurrencies(menu),
+              missing_groups: prep.missing_groups,
+            };
+          } else {
+            return {
+              ok: false,
+              error: prep.message || 'No pude cotizar ese tamaño.',
+              currency_menu: resolveMenuCurrency(menu),
+              available_currencies: listCheckoutCurrencies(menu),
+            };
+          }
+        } else {
+          amount = getProductMinimumPrice(product);
+          sizeNote = 'price_min (configuración más barata; no es Grande salvo que lo digas)';
+        }
       }
       if (!Number.isFinite(amount) || amount <= 0) {
         return {
@@ -832,8 +885,10 @@ export function executeChatTool(
       return {
         ...converted,
         product_name: productLabel,
+        option_labels: optionLabels.length ? optionLabels : undefined,
+        size_note: sizeNote,
         hint: converted.ok
-          ? 'Responde con label_menu y label_target. Aclara que es referencial y el checkout confirma.'
+          ? 'Responde con label_menu y label_target del tamaño pedido. Aclara que es referencial y el checkout confirma.'
           : undefined,
       };
     }
