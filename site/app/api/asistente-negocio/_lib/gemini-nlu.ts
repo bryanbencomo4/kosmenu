@@ -51,6 +51,8 @@ type GeminiClassifyJson = {
   categoria?: string;
   /** Ficha del producto: precio tachado / de comparación. */
   precioTachado?: number;
+  /** Partial kiosk home toggles for set_kiosk_home. */
+  patch?: Record<string, unknown>;
   /** list_menu filter: category | no_image | price_desc | price_asc | search | count */
   menuFilter?: string;
 };
