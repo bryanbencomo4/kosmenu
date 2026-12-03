@@ -83,7 +83,13 @@ import type {
   ChatAppliedAddNotice,
   ChatCartActionData,
 } from './_components/chat/chat-types';
-import { parseDeliveryConfig, pointInPolygon, quoteDeliveryFee } from '../../_lib/delivery-config';
+import {
+  extractDeliveryConfigSource,
+  parseDeliveryConfig,
+  pointInPolygon,
+  quoteDeliveryFee,
+} from '../../_lib/delivery-config';
+import { buildDeliveryFeeOverview } from '../../api/chat/_lib/delivery-conditions';
 import {
   cashTenderValidity,
   currencyAllowsDecimals,
@@ -4283,23 +4289,61 @@ export default function PublicMenuPage() {
         : null,
     [isChatbotMode, menuData?.comercio?.horarios],
   );
-  const chatFulfillmentOptions = useMemo(
-    () =>
-      isChatbotMode
-        ? {
-            delivery: supportsDelivery && kioskHomeConfig.delivery !== false,
-            pickup: kioskHomeConfig.paraLlevar !== false,
-            dineIn: kioskHomeConfig.comerAqui !== false,
-          }
-        : null,
-    [
-      isChatbotMode,
-      supportsDelivery,
-      kioskHomeConfig.delivery,
-      kioskHomeConfig.paraLlevar,
-      kioskHomeConfig.comerAqui,
-    ],
-  );
+  const chatFulfillmentOptions = useMemo(() => {
+    if (!isChatbotMode) return null;
+    const delivery = supportsDelivery && kioskHomeConfig.delivery !== false;
+    const source =
+      extractDeliveryConfigSource({
+        branding_ia: menuData?.comercio?.branding_ia,
+        delivery_tarifas: menuData?.comercio?.delivery_tarifas,
+      }) ?? menuData?.comercio?.delivery_tarifas;
+    const cfg = parseDeliveryConfig(source);
+    const tariff =
+      (cfg.currency || '').trim().toUpperCase() || deliveryTariffCurrency;
+    const overview = buildDeliveryFeeOverview(cfg, tariff);
+    return {
+      delivery,
+      pickup: kioskHomeConfig.paraLlevar !== false,
+      dineIn: kioskHomeConfig.comerAqui !== false,
+      coverageMaxKm: overview.coverage_max_km,
+      feeOverview: overview.fee_overview,
+      tariffCurrency: tariff,
+    };
+  }, [
+    isChatbotMode,
+    supportsDelivery,
+    kioskHomeConfig.delivery,
+    kioskHomeConfig.paraLlevar,
+    kioskHomeConfig.comerAqui,
+    menuData?.comercio?.branding_ia,
+    menuData?.comercio?.delivery_tarifas,
+    deliveryTariffCurrency,
+  ]);
+  const chatExchangeRateLabel = useMemo(() => {
+    if (!isChatbotMode) return null;
+    const base = (businessBaseCurrency || 'USD').toUpperCase();
+    const quote = (businessQuoteCurrency || 'COP').toUpperCase();
+    if (quote === base) return null;
+    const rate =
+      (Number.isFinite(businessExchangeRate) && (businessExchangeRate as number) > 0
+        ? (businessExchangeRate as number)
+        : null) ??
+      checkoutExchangeConfig.exchangeRates[quote] ??
+      checkoutExchangeConfig.exchangeRates.VES ??
+      checkoutExchangeConfig.exchangeRates.COP ??
+      null;
+    if (rate == null || !Number.isFinite(rate) || rate <= 0) return null;
+    if (rate >= 1) {
+      return `1 ${base} = ${formatAmountByCurrency(rate, quote)}`;
+    }
+    return `1 ${quote} = ${formatAmountByCurrency(1 / rate, base)}`;
+  }, [
+    isChatbotMode,
+    businessBaseCurrency,
+    businessQuoteCurrency,
+    businessExchangeRate,
+    checkoutExchangeConfig.exchangeRates,
+  ]);
   const kioskProductsByCategory = useMemo(() => {
     const map: Record<string, Array<{
       id: string;
@@ -7470,6 +7514,7 @@ export default function PublicMenuPage() {
             businessLocation={chatBusinessLocation}
             businessHours={chatBusinessHours}
             fulfillmentOptions={chatFulfillmentOptions}
+            exchangeRateLabel={chatExchangeRateLabel}
             cartCount={cartCount}
             cartTotalLabel={formatAmountByCurrency(cartTotalConverted, selectedCurrencyCode)}
             cartSnapshot={cartItems.map((item) => ({

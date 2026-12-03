@@ -44,59 +44,21 @@ export type DeliveryConditionsResult = {
   note: string;
 };
 
-export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryConditionsResult {
-  const comercio = menu.comercio as Record<string, unknown>;
-  const menuCurrency = String(comercio.moneda || 'COP').trim().toUpperCase() || 'COP';
-  const branding = menu.comercioRow?.branding_ia ?? null;
-  const inicio =
-    (branding as { config_negocio?: { inicio_menu?: Record<string, boolean> } } | null)
-      ?.config_negocio?.inicio_menu ?? {};
-
-  const deliveryFlag =
-    comercio.permite_delivery === true || inicio.delivery === true;
-  const pickup = inicio.para_llevar !== false;
-  const dineIn = inicio.comer_aqui !== false;
-
-  const source = extractDeliveryConfigSource(menu.comercioRow ?? { branding_ia: branding });
-  const config = parseDeliveryConfig(source);
-  const enabled = deliveryFlag && config.enabled;
-  const tariffCurrency = (config.currency || '').trim() || menuCurrency;
-  const currenciesMatch =
-    tariffCurrency.toUpperCase() === menuCurrency.toUpperCase();
-
+/** Fee lines + outer radius for chat UI / tools (no city affirmations). */
+export function buildDeliveryFeeOverview(
+  config: DeliveryConfig,
+  tariffCurrency: string,
+): {
+  fee_overview: string[];
+  coverage_max_km: number | null;
+  exact_fee: number | null;
+  requires_customer_address: boolean;
+  can_quote_exact_fee_now: boolean;
+} {
   const feeOverview: string[] = [];
   let exactFee: number | null = null;
   let requiresAddress = true;
   let canQuoteExact = false;
-
-  if (!enabled) {
-    return {
-      delivery_enabled: false,
-      pickup_available: pickup,
-      dine_in_available: dineIn,
-      menu_currency: menuCurrency,
-      tariff_currency: tariffCurrency,
-      currencies_match: currenciesMatch,
-      pricing_type: null,
-      requires_customer_address: false,
-      can_quote_exact_fee_now: false,
-      exact_fee: null,
-      exact_fee_label: null,
-      fee_overview: [],
-      coverage_max_km: null,
-      coverage_policy:
-        'Delivery no activo. No inventes cobertura por ciudad.',
-      min_order: null,
-      min_order_label: null,
-      estimated_delivery_minutes: null,
-      estimated_preparation_minutes: null,
-      free_delivery: null,
-      custom_message: null,
-      warning:
-        'Delivery no está habilitado o no hay tarifa configurada. No inventes un precio.',
-      note: 'Ofrece pickup / menú tradicional si el cliente insiste.',
-    };
-  }
 
   switch (config.pricingType) {
     case 'fixed':
@@ -143,9 +105,73 @@ export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryCondition
   if (config.pricingType === 'zones' && config.zones.length) {
     coverageMaxKm = Math.max(...config.zones.map((z) => z.maxDistance));
   } else if (config.pricingType === 'distance') {
-    // Soft hint only — distance pricing may still quote beyond includedKm with extra fee.
     coverageMaxKm = config.distance.includedKm > 0 ? config.distance.includedKm : null;
   }
+
+  return {
+    fee_overview: feeOverview,
+    coverage_max_km: coverageMaxKm,
+    exact_fee: exactFee,
+    requires_customer_address: requiresAddress,
+    can_quote_exact_fee_now: canQuoteExact,
+  };
+}
+
+export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryConditionsResult {
+  const comercio = menu.comercio as Record<string, unknown>;
+  const menuCurrency = String(comercio.moneda || 'COP').trim().toUpperCase() || 'COP';
+  const branding = menu.comercioRow?.branding_ia ?? null;
+  const inicio =
+    (branding as { config_negocio?: { inicio_menu?: Record<string, boolean> } } | null)
+      ?.config_negocio?.inicio_menu ?? {};
+
+  const deliveryFlag =
+    comercio.permite_delivery === true || inicio.delivery === true;
+  const pickup = inicio.para_llevar !== false;
+  const dineIn = inicio.comer_aqui !== false;
+
+  const source = extractDeliveryConfigSource(menu.comercioRow ?? { branding_ia: branding });
+  const config = parseDeliveryConfig(source);
+  const enabled = deliveryFlag && config.enabled;
+  const tariffCurrency = (config.currency || '').trim() || menuCurrency;
+  const currenciesMatch =
+    tariffCurrency.toUpperCase() === menuCurrency.toUpperCase();
+
+  if (!enabled) {
+    return {
+      delivery_enabled: false,
+      pickup_available: pickup,
+      dine_in_available: dineIn,
+      menu_currency: menuCurrency,
+      tariff_currency: tariffCurrency,
+      currencies_match: currenciesMatch,
+      pricing_type: null,
+      requires_customer_address: false,
+      can_quote_exact_fee_now: false,
+      exact_fee: null,
+      exact_fee_label: null,
+      fee_overview: [],
+      coverage_max_km: null,
+      coverage_policy:
+        'Delivery no activo. No inventes cobertura por ciudad.',
+      min_order: null,
+      min_order_label: null,
+      estimated_delivery_minutes: null,
+      estimated_preparation_minutes: null,
+      free_delivery: null,
+      custom_message: null,
+      warning:
+        'Delivery no está habilitado o no hay tarifa configurada. No inventes un precio.',
+      note: 'Ofrece pickup / menú tradicional si el cliente insiste.',
+    };
+  }
+
+  const overview = buildDeliveryFeeOverview(config, tariffCurrency);
+  const feeOverview = overview.fee_overview;
+  const exactFee = overview.exact_fee;
+  const requiresAddress = overview.requires_customer_address;
+  const canQuoteExact = overview.can_quote_exact_fee_now;
+  const coverageMaxKm = overview.coverage_max_km;
 
   const warningParts = [
     'No inventes una tarifa exacta sin la dirección/zona del cliente.',

@@ -213,6 +213,11 @@ export type ChatAssistantViewProps = {
   businessHours?: ChatHoursSnapshot | null;
   /** Delivery / pickup / dine-in flags for fulfillment answers. */
   fulfillmentOptions?: ChatFulfillmentOptions | null;
+  /**
+   * Checkout FX label for Pago Móvil FAQ (e.g. "1 USD = $3.200 COP").
+   * Referential only — never invent when null.
+   */
+  exchangeRateLabel?: string | null;
   /** Display phone for WhatsApp contact card. */
   whatsappDisplay?: string | null;
   cartCount: number;
@@ -452,6 +457,7 @@ export function ChatAssistantView({
   businessLocation = null,
   businessHours = null,
   fulfillmentOptions = null,
+  exchangeRateLabel = null,
   whatsappDisplay = null,
   cartCount,
   cartTotalLabel,
@@ -1801,7 +1807,7 @@ export function ChatAssistantView({
       const faq = buildPaymentFaqReplyText(paymentMethods, {
         askCash: focus.askCash,
         askPagoMovil: focus.askPagoMovil || (!focus.askCash && /pago movil|bolivar/i.test(text)),
-        rateLabel: null,
+        rateLabel: exchangeRateLabel,
       });
       const reply = createMessage('assistant', faq, {
         paymentMethods,
@@ -1836,6 +1842,7 @@ export function ChatAssistantView({
       whatsappDisplay,
       businessName,
       logoUrl,
+      exchangeRateLabel,
       playAssistantReceivedOnce,
       mirrorLocalTurn,
     ],
@@ -2041,6 +2048,9 @@ export function ChatAssistantView({
         buildDeliveryCoverageReplyText({
           deliveryEnabled: options.delivery,
           pickupAvailable: options.pickup,
+          coverageMaxKm: options.coverageMaxKm ?? null,
+          feeOverview: options.feeOverview,
+          tariffCurrency: options.tariffCurrency ?? null,
         }),
         options.delivery && onOpenCheckout
           ? {

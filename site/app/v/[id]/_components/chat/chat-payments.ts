@@ -124,9 +124,16 @@ export function buildPaymentFaqReplyText(
       lines.push(
         `Sí puedes pagar en *efectivo al retirar*${currencyBit}. No es obligatorio pagar por adelantado si eliges retiro.`,
       );
-      lines.push(
-        'Si pagas en dólares, el *vuelto* (si aplica) lo define el local al entregar; no tengo una regla de vuelto automática en el menú. También puedes completar con Pago Móvil si está publicado.',
-      );
+      const vueltoFromMenu = cash
+        .map((m) => m.summary)
+        .find((s) => s && /vuelto/i.test(s));
+      if (vueltoFromMenu) {
+        lines.push(`Sobre *vuelto*: ${vueltoFromMenu}`);
+      } else {
+        lines.push(
+          'Si pagas en dólares, el *vuelto* (si aplica) lo define el local al entregar; no tengo una regla de vuelto automática en el menú. También puedes completar con Pago Móvil si está publicado.',
+        );
+      }
     } else {
       lines.push(
         'No veo *efectivo* publicado en los métodos del menú. Confirma en el checkout o por WhatsApp con el local.',

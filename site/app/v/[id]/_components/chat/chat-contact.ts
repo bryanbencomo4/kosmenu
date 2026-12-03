@@ -146,6 +146,12 @@ export type ChatFulfillmentOptions = {
   delivery: boolean;
   pickup: boolean;
   dineIn: boolean;
+  /** Outer radius from zones / included km when known. */
+  coverageMaxKm?: number | null;
+  /** Human tariff lines already labeled with currency amounts. */
+  feeOverview?: string[];
+  /** Currency of delivery fees (may differ from menu). */
+  tariffCurrency?: string | null;
 };
 
 export function buildFulfillmentReplyText(

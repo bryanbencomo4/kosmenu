@@ -122,6 +122,20 @@ describe('VE FAQ: coverage, payments, cancel', () => {
     expect(cash).toMatch(/efectivo/i);
     expect(cash).toMatch(/USD|VES/);
     expect(cash).toMatch(/vuelto/i);
+
+    const cashWithNote = buildPaymentFaqReplyText(
+      [
+        {
+          id: 'c1',
+          label: 'Efectivo',
+          kind: 'cash',
+          currency: 'USD',
+          summary: 'Vuelto en billetes locales según caja',
+        },
+      ],
+      { askCash: true },
+    );
+    expect(cashWithNote).toMatch(/Vuelto en billetes locales/i);
   });
 
   it('cancel policy does not invent oven rules', () => {

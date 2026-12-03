@@ -420,15 +420,20 @@ export function prepareCartLineProposal(
     .join(' ');
 
   // Flavor-only queries that hit several bottle sizes must ask which presentation.
-  if (!input.product_id?.trim() && resolveName && sizeHints.length === 0) {
+  // Also blocks a stale product_id (e.g. auto-picked 1L) when the name is still a bare flavor.
+  const flavorQuery = (input.product_name || resolveName || '').trim();
+  if (flavorQuery && sizeHints.length === 0) {
     const found = searchCatalog(menu, {
-      query: resolveName,
+      query: flavorQuery,
       limit: 6,
       available_only: true,
     });
     const variants = sameFlavorProductVariants(found);
-    if (variants.length >= 2) {
-      const flavor = variants[0]!.matched_option || resolveName;
+    const lockedId = (input.product_id || '').trim();
+    const lockedIsVariant =
+      !lockedId || variants.some((h) => h.product.id === lockedId);
+    if (variants.length >= 2 && lockedIsVariant) {
+      const flavor = variants[0]!.matched_option || flavorQuery;
       const choices = variants
         .map((h) => h.product.nombre || '')
         .filter(Boolean);
@@ -449,11 +454,15 @@ export function prepareCartLineProposal(
     }
   }
 
-  const resolved = resolveProductWithHints(
+  // Volume hints beat a stale product_id (1L) when the customer said "2 litros".
+  let resolved = resolveProductWithHints(
     menu,
-    input.product_id,
+    sizeHints.length > 0 ? null : input.product_id,
     resolveName || input.product_name,
   );
+  if (!resolved?.product && input.product_id?.trim()) {
+    resolved = resolveProductWithHints(menu, input.product_id, null);
+  }
   const product = resolved?.product ?? null;
   if (!product) {
     return { status: 'not_found', message: 'Producto no encontrado en este menú.' };

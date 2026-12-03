@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { prepareCartLineProposal } from '../app/api/chat/_lib/cart-proposals';
+import {
+  buildCatalogDigest,
+  digestSizeOnlyMaxPrice,
+} from '../app/api/chat/_lib/catalog-digest';
 import { searchCatalog } from '../app/api/chat/_lib/catalog-search';
 import { buildChatSystemPrompt } from '../app/api/chat/_lib/prompt';
 import {
@@ -8,6 +12,7 @@ import {
   type ChatToolContext,
 } from '../app/api/chat/_lib/tools';
 import type { LoadedPublicMenu } from '../app/api/menu/_lib/load-public-menu';
+import { getProductMaximumPrice } from '../app/_lib/menu-product-options';
 
 const COMMERCE = '22222222-2222-4222-8222-222222222222';
 
@@ -188,6 +193,32 @@ describe('price + availability stability (ronda 4)', () => {
     expect(r.action.unit_price).toBeCloseTo(1.75, 2);
   });
 
+  it('stale product_id of 1L + 2 litros still resolves 2L', () => {
+    const r = prepareCartLineProposal(m, COMMERCE, {
+      product_id: 'p-1l',
+      product_name: 'Coca-Cola',
+      option_labels: ['2 litros'],
+      quantity: 1,
+    });
+    expect(r.status).toBe('ready');
+    if (r.status !== 'ready') return;
+    expect(r.action.product_card.name).toMatch(/2\s*Lt/i);
+    expect(r.action.unit_price).toBeCloseTo(1.75, 2);
+  });
+
+  it('stale product_id of 1L without size still asks for presentation', () => {
+    const r = prepareCartLineProposal(m, COMMERCE, {
+      product_id: 'p-1l',
+      product_name: 'Coca-Cola',
+      quantity: 1,
+    });
+    expect(r.status).toBe('needs_options');
+    if (r.status !== 'needs_options') return;
+    expect(r.missing_groups[0]?.choices.some((c) => /2\s*Lt/i.test(c))).toBe(
+      true,
+    );
+  });
+
   it('get_product_details for Coca-Cola returns all bottle variants', () => {
     const d = executeChatTool(ctx, 'get_product_details', {
       product_name: 'Coca-Cola',
@@ -207,5 +238,18 @@ describe('price + availability stability (ronda 4)', () => {
     });
     expect(prompt).toMatch(/price_max_with_extras/i);
     expect(prompt).toMatch(/NUNCA digas que solo hay una/i);
+  });
+
+  it('catalog digest uses size-only max (8.76), not Grande+extra (9.85)', () => {
+    const pizza = m.productos.find((p: any) => p.id === 'p-jq')!;
+    const withExtras = getProductMaximumPrice(pizza);
+    expect(withExtras).toBeCloseTo(9.85, 2);
+    expect(digestSizeOnlyMaxPrice(pizza)).toBeCloseTo(8.76, 2);
+
+    const digest = buildCatalogDigest(m);
+    expect(digest).toMatch(/Jam[oó]n y Queso/i);
+    expect(digest).toMatch(/8[,.]76/);
+    expect(digest).not.toMatch(/9[,.]85/);
+    expect(digest).toMatch(/sin extras opcionales/i);
   });
 });
