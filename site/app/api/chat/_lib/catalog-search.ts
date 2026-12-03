@@ -655,10 +655,29 @@ export function searchCatalog(
     top[1]!.score / top[0]!.score >= 0.85 &&
     top[0]!.matched_field === top[1]!.matched_field;
 
+  const flavorVariants =
+    top[0]?.matched_option && top.length >= 2
+      ? top.filter(
+          (h) =>
+            h.matched_option &&
+            fold(h.matched_option) === fold(top[0]!.matched_option!) &&
+            h.score / top[0]!.score >= 0.85,
+        )
+      : [];
+  const sameFlavorManyProducts =
+    flavorVariants.length >= 2 &&
+    new Set(flavorVariants.map((h) => h.product.id)).size >= 2;
+
   let note: string | undefined;
   if (top.length === 0 && hasQuery) {
     note =
       'Sin coincidencias en nombre, descripción, categoría ni opciones de este menú. No afirmes que “no existe” si la consulta fue ambigua: ofrece ver el menú o reformular.';
+  } else if (sameFlavorManyProducts) {
+    const flavor = top[0]!.matched_option!;
+    const names = flavorVariants
+      .map((h) => h.product.nombre || '')
+      .filter(Boolean);
+    note = `El sabor «${flavor}» está en varias presentaciones: ${names.join(', ')}. Pregunta cuál (p. ej. 1 L / 1.5 L / 2 L) ANTES de proponer. NUNCA digas que solo hay una.`;
   } else if (ambiguous) {
     note =
       'Varias coincidencias similares: pregunta cuál prefiere el cliente antes de proponer el carrito.';
@@ -670,9 +689,42 @@ export function searchCatalog(
     query_normalized: parsed.normalized,
     query_tokens: parsed.contentTokens,
     searched_options: true,
-    ambiguous,
+    ambiguous: ambiguous || sameFlavorManyProducts,
     note,
   };
+}
+
+/** Volume / bottle / pizza-size tokens that disambiguate parent SKUs. */
+export function isVolumeOrSizeHint(label: string): boolean {
+  const s = fold(label);
+  if (!s) return false;
+  if (
+    /\b\d+([.,]\d+)?\s*(l|lt|lts|litro|litros|ml)\b/.test(s) ||
+    /\b(dos|tres)\s+litros?\b/.test(s) ||
+    /\b(1|2|15|1\.5|1,5)\s*(l|lt)\b/.test(s)
+  ) {
+    return true;
+  }
+  return /^(pequeno|pequena|mediano|mediana|grande|familiar|normal|personal)$/.test(
+    s,
+  );
+}
+
+/** Same flavor option on several products (e.g. Coca-Cola on 1L/1.5L/2L). */
+export function sameFlavorProductVariants(
+  result: CatalogSearchResult,
+): CatalogSearchHit[] {
+  const top = result.hits[0];
+  if (!top?.matched_option || result.hits.length < 2) return [];
+  const flavor = fold(top.matched_option);
+  const variants = result.hits.filter(
+    (h) =>
+      h.matched_option &&
+      fold(h.matched_option) === flavor &&
+      (top.score <= 0 || h.score / top.score >= 0.85),
+  );
+  const ids = new Set(variants.map((h) => h.product.id));
+  return ids.size >= 2 ? variants : [];
 }
 
 /** Resolve a product by id or ranked name/option query. */

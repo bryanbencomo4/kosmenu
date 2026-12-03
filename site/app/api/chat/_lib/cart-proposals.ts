@@ -14,7 +14,12 @@ import {
 } from '../../../_lib/menu-product-options';
 import { foldSearchText, fuzzyIncludes } from '../../../_lib/search-text';
 import type { LoadedPublicMenu } from '../../menu/_lib/load-public-menu';
-import { resolveCatalogProduct } from './catalog-search';
+import {
+  isVolumeOrSizeHint,
+  resolveCatalogProduct,
+  sameFlavorProductVariants,
+  searchCatalog,
+} from './catalog-search';
 import {
   buildCombinationSelection,
   canCombineProducts,
@@ -402,10 +407,52 @@ export function prepareCartLineProposal(
     };
   }
 
+  // Fold volume/size hints into the resolve query so
+  // prepare(product_name="Coca-Cola", option_labels=["2 litros"]) hits Refresco 2L
+  // instead of locking onto Refresco 1L alphabetically.
+  const sizeHints = [
+    ...(input.option_labels || []),
+    ...(input.option_choices || []).map((c) => c.option),
+  ].filter((label) => isVolumeOrSizeHint(label));
+  const resolveName = [input.product_name, ...sizeHints]
+    .map((s) => (s || '').trim())
+    .filter(Boolean)
+    .join(' ');
+
+  // Flavor-only queries that hit several bottle sizes must ask which presentation.
+  if (!input.product_id?.trim() && resolveName && sizeHints.length === 0) {
+    const found = searchCatalog(menu, {
+      query: resolveName,
+      limit: 6,
+      available_only: true,
+    });
+    const variants = sameFlavorProductVariants(found);
+    if (variants.length >= 2) {
+      const flavor = variants[0]!.matched_option || resolveName;
+      const choices = variants
+        .map((h) => h.product.nombre || '')
+        .filter(Boolean);
+      return {
+        status: 'needs_options',
+        product_card: buildProductCard(menu, variants[0]!.product),
+        missing_groups: [
+          {
+            id: '__catalog_variants__',
+            name: 'Presentación / tamaño',
+            required: true,
+            choices,
+          },
+        ],
+        ask_attribute_only: true,
+        message: `«${flavor}» está en: ${choices.join(', ')}. ¿Cuál prefieres?`,
+      };
+    }
+  }
+
   const resolved = resolveProductWithHints(
     menu,
     input.product_id,
-    input.product_name,
+    resolveName || input.product_name,
   );
   const product = resolved?.product ?? null;
   if (!product) {
@@ -487,6 +534,10 @@ export function prepareCartLineProposal(
     if (tamano) {
       selection.tamanoId = tamano.tamanoId;
       selection.tamanoLabel = tamano.tamanoLabel;
+      continue;
+    }
+    // "2 litros" / "familiar" may only disambiguate which parent SKU — not an option row.
+    if (isVolumeOrSizeHint(choice.option)) {
       continue;
     }
     return {

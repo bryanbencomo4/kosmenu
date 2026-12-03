@@ -24,6 +24,7 @@ import {
 } from './cart-proposals';
 import {
   resolveCatalogProduct,
+  sameFlavorProductVariants,
   searchCatalog,
 } from './catalog-search';
 import {
@@ -362,7 +363,7 @@ function categoryNameById(menu: LoadedPublicMenu, id: string | null | undefined)
 
 function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
   const min = getProductMinimumPrice(p);
-  const max = getProductMaximumPrice(p);
+  const maxWithExtras = getProductMaximumPrice(p);
   const options = parseProductMenuOptions(p.opciones_menu);
   const base = Number(p.precio);
   const currency = resolveMenuCurrency(menu);
@@ -370,6 +371,7 @@ function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
     /tamano|tamaño|size/i.test(g.nombre || ''),
   );
   const size_price_labels: string[] = [];
+  const sizeUnits: number[] = [];
   if (sizeGroup?.opciones?.length) {
     for (const o of sizeGroup.opciones.slice(0, 8)) {
       const unit = resolveCartLineUnitPrice(
@@ -377,6 +379,7 @@ function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
         null,
         { grupos: { [sizeGroup.id]: [o.id] } },
       );
+      sizeUnits.push(unit);
       size_price_labels.push(`${o.nombre}: ${formatChatMoney(unit, currency)}`);
     }
   } else if (options?.tamanos?.length) {
@@ -386,9 +389,14 @@ function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
         null,
         { tamanoId: t.id, tamanoLabel: t.label },
       );
+      sizeUnits.push(unit);
       size_price_labels.push(`${t.label}: ${formatChatMoney(unit, currency)}`);
     }
   }
+  // Chat quotes must use size-only ceiling. Absolute max (with optional extras)
+  // used to leak as “Grande” (e.g. 9.85 = Grande 8.76 + Extra 1.09).
+  const max =
+    sizeUnits.length > 0 ? Math.max(...sizeUnits) : maxWithExtras;
   return {
     id: p.id,
     name: p.nombre ?? '',
@@ -399,11 +407,14 @@ function productSummary(menu: LoadedPublicMenu, p: ProductRow) {
     price_base: Number.isFinite(base) && base > 0 ? base : null,
     /** Cheapest valid configuration (base + required groups/sizes) */
     price_min: min,
-    /** Priciest typical configuration with sizes/extras */
+    /** Largest size-only unit (no optional extras). Use for size quotes. */
     price_max: max,
+    /** Absolute ceiling including optional extras — never quote as a size price. */
+    price_max_with_extras: maxWithExtras,
     currency,
     price_min_label: formatChatMoney(min, currency),
     price_max_label: formatChatMoney(max, currency),
+    price_max_with_extras_label: formatChatMoney(maxWithExtras, currency),
     price_base_label:
       Number.isFinite(base) && base > 0 ? formatChatMoney(base, currency) : null,
     /** Explicit size → price lines so the model never quotes “desde” as Grande. */
@@ -650,6 +661,35 @@ export function executeChatTool(
     case 'get_product_details': {
       const productId = String(args.product_id ?? '').trim();
       const productName = String(args.product_name ?? '').trim();
+      if (!productId && productName) {
+        const found = searchCatalog(menu, {
+          query: productName,
+          limit: 6,
+          available_only: true,
+        });
+        const variants = sameFlavorProductVariants(found);
+        if (variants.length >= 2) {
+          return {
+            found: true,
+            ambiguous: true,
+            matched_option: variants[0]!.matched_option,
+            note: found.note,
+            variants: variants.map((h) => ({
+              ...productSummary(menu, h.product),
+              matched_field: h.matched_field,
+              suggested_option_labels: h.suggested_option_labels,
+              prepare_hint: {
+                product_id: h.product.id,
+                product_name: h.product.nombre ?? '',
+                option_labels: h.suggested_option_labels,
+              },
+            })),
+            message:
+              found.note ||
+              'Varias presentaciones del mismo sabor: pregunta cuál quiere el cliente.',
+          };
+        }
+      }
       const resolved = resolveCatalogProduct(menu, productId, productName);
       if (!resolved) {
         return {
