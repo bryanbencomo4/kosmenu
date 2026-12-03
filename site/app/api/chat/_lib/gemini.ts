@@ -636,6 +636,7 @@ export function runDeterministicDeliveryInfo(params: {
     requires_customer_address?: boolean;
     tariff_currency?: string;
     menu_currency?: string;
+    coverage_max_km?: number | null;
     warning?: string;
     note?: string;
   };
@@ -653,17 +654,22 @@ export function runDeterministicDeliveryInfo(params: {
         : d.tariff_currency
           ? `Tarifa en ${d.tariff_currency}.`
           : null,
+      'No confirmo ciudades por nombre: necesito tu dirección o pin.',
       d.note || null,
     ]
       .filter(Boolean)
       .join(' ');
   } else {
     const overview = (d.fee_overview || []).slice(0, 5).join('; ');
+    const maxKm =
+      typeof d.coverage_max_km === 'number' ? d.coverage_max_km : null;
     text = [
       'Sí, tenemos delivery.',
       overview
         ? `Referencia de tarifas (${d.tariff_currency || 'moneda de tarifa'}): ${overview}.`
         : null,
+      maxKm != null ? `Radio/zonas referenciales hasta ~${maxKm} km.` : null,
+      'No aseguro cobertura por ciudad (ej. San Cristóbal) sin tu dirección o pin; el checkout confirma la zona.',
       d.requires_customer_address
         ? 'El cargo exacto depende de tu dirección/zona y se confirma en el checkout.'
         : null,

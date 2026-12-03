@@ -30,6 +30,10 @@ export type DeliveryConditionsResult = {
   exact_fee_label: string | null;
   /** Human-readable ranges — amounts stay in tariff_currency. */
   fee_overview: string[];
+  /** Outer radius from zones / included km when known (informational). */
+  coverage_max_km: number | null;
+  /** Policy text for the model: never affirm a city by name. */
+  coverage_policy: string;
   min_order: number | null;
   min_order_label: string | null;
   estimated_delivery_minutes: number | null;
@@ -79,6 +83,9 @@ export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryCondition
       exact_fee: null,
       exact_fee_label: null,
       fee_overview: [],
+      coverage_max_km: null,
+      coverage_policy:
+        'Delivery no activo. No inventes cobertura por ciudad.',
       min_order: null,
       min_order_label: null,
       estimated_delivery_minutes: null,
@@ -132,8 +139,17 @@ export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryCondition
       canQuoteExact = false;
   }
 
+  let coverageMaxKm: number | null = null;
+  if (config.pricingType === 'zones' && config.zones.length) {
+    coverageMaxKm = Math.max(...config.zones.map((z) => z.maxDistance));
+  } else if (config.pricingType === 'distance') {
+    // Soft hint only — distance pricing may still quote beyond includedKm with extra fee.
+    coverageMaxKm = config.distance.includedKm > 0 ? config.distance.includedKm : null;
+  }
+
   const warningParts = [
     'No inventes una tarifa exacta sin la dirección/zona del cliente.',
+    'NUNCA asegures cobertura por nombre de ciudad (San Cristóbal, Palmira, etc.) sin coordenadas o checkout. Si asks “¿llega a X?”, responde con el radio/zonas configurados y pide dirección o pin.',
     !currenciesMatch
       ? `La tarifa de delivery está en ${tariffCurrency} y el menú en ${menuCurrency}: no los sumes ni conviertas sin tasa oficial del checkout.`
       : null,
@@ -155,6 +171,9 @@ export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryCondition
         ? moneyLabel(exactFee, tariffCurrency)
         : null,
     fee_overview: feeOverview,
+    coverage_max_km: coverageMaxKm,
+    coverage_policy:
+      'No confirmes ciudades por nombre. Pide dirección/ubicación; el checkout valida el radio/zonas.',
     min_order: config.minOrder > 0 ? config.minOrder : null,
     min_order_label:
       config.minOrder > 0 ? moneyLabel(config.minOrder, tariffCurrency) : null,
@@ -173,7 +192,13 @@ export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryCondition
     custom_message: config.customMessage?.trim() || null,
     warning: warningParts.join(' '),
     note: requiresAddress
-      ? 'Describe rangos/zonas si existen. El cargo definitivo se confirma en checkout con la ubicación.'
+      ? [
+          coverageMaxKm != null
+            ? `Cobertura referencial hasta ~${coverageMaxKm} km / zonas listadas.`
+            : 'Hay zonas o distancia configuradas.',
+          'No digas que llega a una ciudad concreta sin pin/dirección.',
+          'El cargo definitivo se confirma en checkout con la ubicación.',
+        ].join(' ')
       : 'Puedes indicar la tarifa fija verificada. El checkout sigue siendo la fuente final.',
   };
 }

@@ -107,10 +107,12 @@ import {
 import type { DeliveryQuote } from '../../../../_lib/delivery-config';
 import { findProductImageEl, flyToCart } from './chat-fly-to-cart';
 import {
+  buildDeliveryCoverageReplyText,
   buildFulfillmentReplyText,
   buildPlatformPitchText,
   buildRestaurantContactCard,
   matchContactIntent,
+  matchDeliveryCoverageIntent,
   matchFulfillmentIntent,
   matchPlatformIntent,
   replyContainsWhatsAppLink,
@@ -128,6 +130,11 @@ import {
   type ChatBusinessLocation,
 } from './chat-location';
 import {
+  buildCancelPolicyReplyText,
+  buildComprobanteReplyText,
+  buildPaymentFaqReplyText,
+  detectPaymentFaqFocus,
+  matchCancelPolicyIntent,
   matchPaymentIntent,
   type ChatPaymentMethod,
 } from './chat-payments';
@@ -1721,6 +1728,48 @@ export function ChatAssistantView({
       if (!matchPaymentIntent(text)) return false;
       setIsTyping(true);
       await sleep(humanLocalReplyMs());
+      const focus = detectPaymentFaqFocus(text);
+      if (focus.askComprobante && !focus.askCash && !focus.askPagoMovil) {
+        const reply = createMessage(
+          'assistant',
+          buildComprobanteReplyText(Boolean(whatsappUrl)),
+          paymentMethods.length
+            ? {
+                paymentMethods,
+                cartActions:
+                  cartCount > 0
+                    ? [
+                        {
+                          type: 'open_checkout',
+                          requires_confirmation: true,
+                          proposal_id: `checkout_pay_${Date.now().toString(36)}`,
+                          catalog_fingerprint: null,
+                          label: 'Ir a pagar',
+                        },
+                      ]
+                    : undefined,
+              }
+            : whatsappUrl
+              ? {
+                  contactCard: buildRestaurantContactCard({
+                    whatsappUrl,
+                    phoneDisplay: whatsappDisplay,
+                    businessName,
+                    avatarUrl: logoUrl,
+                  }),
+                }
+              : undefined,
+        );
+        setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+        playAssistantReceivedOnce(reply);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: reply,
+        });
+        setIsTyping(false);
+        return true;
+      }
       if (paymentMethods.length === 0) {
         const empty = createMessage(
           'assistant',
@@ -1749,25 +1798,26 @@ export function ChatAssistantView({
         setIsTyping(false);
         return true;
       }
-      const reply = createMessage(
-        'assistant',
-        'Estos son los métodos de pago disponibles:',
-        {
-          paymentMethods,
-          cartActions:
-            cartCount > 0
-              ? [
-                  {
-                    type: 'open_checkout',
-                    requires_confirmation: true,
-                    proposal_id: `checkout_pay_${Date.now().toString(36)}`,
-                    catalog_fingerprint: null,
-                    label: 'Ir a pagar',
-                  },
-                ]
-              : undefined,
-        },
-      );
+      const faq = buildPaymentFaqReplyText(paymentMethods, {
+        askCash: focus.askCash,
+        askPagoMovil: focus.askPagoMovil || (!focus.askCash && /pago movil|bolivar/i.test(text)),
+        rateLabel: null,
+      });
+      const reply = createMessage('assistant', faq, {
+        paymentMethods,
+        cartActions:
+          cartCount > 0
+            ? [
+                {
+                  type: 'open_checkout',
+                  requires_confirmation: true,
+                  proposal_id: `checkout_pay_${Date.now().toString(36)}`,
+                  catalog_fingerprint: null,
+                  label: 'Ir a pagar',
+                },
+              ]
+            : undefined,
+      });
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
       mirrorLocalTurn({
@@ -1782,6 +1832,10 @@ export function ChatAssistantView({
       paymentMethods,
       cartCount,
       onOpenCheckout,
+      whatsappUrl,
+      whatsappDisplay,
+      businessName,
+      logoUrl,
       playAssistantReceivedOnce,
       mirrorLocalTurn,
     ],
@@ -1966,6 +2020,95 @@ export function ChatAssistantView({
     [
       fulfillmentOptions,
       onOpenCheckout,
+      playAssistantReceivedOnce,
+      mirrorLocalTurn,
+    ],
+  );
+
+  /** "¿Delivery a San Cristóbal?" — never affirm city coverage without a pin. */
+  const answerDeliveryCoverageIntent = useCallback(
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
+      if (!matchDeliveryCoverageIntent(text)) return false;
+      const options = fulfillmentOptions ?? {
+        delivery: false,
+        pickup: true,
+        dineIn: false,
+      };
+      setIsTyping(true);
+      await sleep(humanLocalReplyMs());
+      const reply = createMessage(
+        'assistant',
+        buildDeliveryCoverageReplyText({
+          deliveryEnabled: options.delivery,
+          pickupAvailable: options.pickup,
+        }),
+        options.delivery && onOpenCheckout
+          ? {
+              cartActions: [
+                {
+                  type: 'open_checkout',
+                  requires_confirmation: true,
+                  proposal_id: `checkout_cov_${Date.now().toString(36)}`,
+                  catalog_fingerprint: null,
+                  label: 'Cotizar con mi dirección',
+                },
+              ],
+            }
+          : undefined,
+      );
+      setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+      playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
+      setIsTyping(false);
+      return true;
+    },
+    [
+      fulfillmentOptions,
+      onOpenCheckout,
+      playAssistantReceivedOnce,
+      mirrorLocalTurn,
+    ],
+  );
+
+  /** Cancel/change order — do not invent kitchen cutoffs. */
+  const answerCancelPolicyIntent = useCallback(
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
+      if (!matchCancelPolicyIntent(text)) return false;
+      setIsTyping(true);
+      await sleep(humanLocalReplyMs());
+      const reply = createMessage(
+        'assistant',
+        buildCancelPolicyReplyText(Boolean(whatsappUrl)),
+        whatsappUrl
+          ? {
+              contactCard: buildRestaurantContactCard({
+                whatsappUrl,
+                phoneDisplay: whatsappDisplay,
+                businessName,
+                avatarUrl: logoUrl,
+              }),
+            }
+          : undefined,
+      );
+      setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+      playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
+      setIsTyping(false);
+      return true;
+    },
+    [
+      whatsappUrl,
+      whatsappDisplay,
+      businessName,
+      logoUrl,
       playAssistantReceivedOnce,
       mirrorLocalTurn,
     ],
@@ -2170,17 +2313,14 @@ export function ChatAssistantView({
             ...prev,
             createMessage('system', `Listo: ${action.label}`),
           ];
-          if (
-            action.type === 'propose_add' ||
-            action.type === 'open_checkout'
-          ) {
+          if (action.type === 'propose_add') {
             const { next, ask } = ensureIdentityAskInThread(withAck);
             identityAskAfterAdd = ask;
             return next;
           }
           return withAck;
         });
-        if (identityAskAfterAdd) playAssistantReceivedOnce(identityAskAfterAdd)
+        if (identityAskAfterAdd) playAssistantReceivedOnce(identityAskAfterAdd);
 
         if (action.type === 'propose_add') {
           setPendingConfiguration(null);
@@ -2741,7 +2881,9 @@ export function ChatAssistantView({
       if (await answerHoursIntent(text, userMsg.id)) return;
       if (await answerContactIntent(text, userMsg.id)) return;
       if (await answerPlatformIntent(text, userMsg.id)) return;
+      if (await answerDeliveryCoverageIntent(text, userMsg.id)) return;
       if (await answerFulfillmentIntent(text, userMsg.id)) return;
+      if (await answerCancelPolicyIntent(text, userMsg.id)) return;
       if (await answerPaymentIntent(text, userMsg.id)) return;
       await runAssistantTurn(text, nextMessages);
     },
@@ -2763,7 +2905,9 @@ export function ChatAssistantView({
       answerHoursIntent,
       answerContactIntent,
       answerPlatformIntent,
+      answerDeliveryCoverageIntent,
       answerFulfillmentIntent,
+      answerCancelPolicyIntent,
       answerPaymentIntent,
     ],
   );
@@ -3036,7 +3180,15 @@ export function ChatAssistantView({
         setIsTyping(false);
         return;
       }
+      if (await answerDeliveryCoverageIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
       if (await answerFulfillmentIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
+      if (await answerCancelPolicyIntent(transcript)) {
         setIsTyping(false);
         return;
       }
@@ -3060,7 +3212,9 @@ export function ChatAssistantView({
       answerHoursIntent,
       answerContactIntent,
       answerPlatformIntent,
+      answerDeliveryCoverageIntent,
       answerFulfillmentIntent,
+      answerCancelPolicyIntent,
       answerPaymentIntent,
       playAssistantReceivedOnce,
       startUploadProgress,

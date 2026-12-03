@@ -18,6 +18,10 @@ export const PLATFORM_INTENT_RE =
 export const FULFILLMENT_INTENT_RE =
   /\b(tienen (delivery|domicilio|envio)|hacen (delivery|domicilio|envio)|delivery|domicilio|envio a domicilio|para llevar|recoger|pickup|pasar(lo)? a buscar|comer (aqui|alla)|retiro (en|del) local)\b/i;
 
+/** "¿hacen delivery a San Cristóbal / Palmira / mi zona?" — coverage by place name. */
+export const DELIVERY_COVERAGE_INTENT_RE =
+  /\b((hacen|tienen|llega|llegan|cubre|cobijan|envian|mandan)\s+(?:(delivery|domicilio|envio)\s+)?(a|hasta|en|para)\s+\w+|(delivery|domicilio)\s+(a|hasta|en|para)\s+\w+|llegan\s+hasta|fuera\s+de\s+(zona|radio)|dentro\s+del\s+radio|cobertura)\b/i;
+
 function fold(value: string): string {
   return value
     .normalize('NFD')
@@ -47,7 +51,43 @@ export function matchPlatformIntent(text: string | null | undefined): boolean {
 export function matchFulfillmentIntent(text: string | null | undefined): boolean {
   const norm = fold((text ?? '').trim());
   if (!shortEnough(norm, 14)) return false;
+  // Coverage-by-city questions need the richer delivery reply, not the generic one.
+  if (DELIVERY_COVERAGE_INTENT_RE.test(norm)) return false;
   return FULFILLMENT_INTENT_RE.test(norm);
+}
+
+export function matchDeliveryCoverageIntent(
+  text: string | null | undefined,
+): boolean {
+  const norm = fold((text ?? '').trim());
+  if (!shortEnough(norm, 22)) return false;
+  return DELIVERY_COVERAGE_INTENT_RE.test(norm);
+}
+
+export function buildDeliveryCoverageReplyText(input: {
+  deliveryEnabled: boolean;
+  pickupAvailable?: boolean;
+  feeOverview?: string[];
+  coverageMaxKm?: number | null;
+  tariffCurrency?: string | null;
+}): string {
+  const pickup = input.pickupAvailable !== false;
+  const pickupHint = pickup
+    ? ' También puedes pedir para llevar y pasar a recoger.'
+    : '';
+  if (!input.deliveryEnabled) {
+    return `Por ahora no tengo delivery activo.${pickup ? ' Puedes armar el pedido y pasarlo a recoger.' : ''}`;
+  }
+  const range =
+    input.feeOverview && input.feeOverview.length
+      ? ` Zonas/tarifas: ${input.feeOverview.slice(0, 4).join('; ')}.`
+      : input.coverageMaxKm != null
+        ? ` La cobertura configurada llega hasta ~${input.coverageMaxKm} km (referencial).`
+        : '';
+  const currency = input.tariffCurrency
+    ? ` Tarifas en ${input.tariffCurrency}.`
+    : '';
+  return `Puedo cotizar delivery, pero *no confirmo ciudades por nombre* sin tu dirección o ubicación.${range}${currency} Compárteme el pin o la dirección y el checkout valida si está dentro de la zona.${pickupHint}`;
 }
 
 export type ChatContactCardData = {
