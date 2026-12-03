@@ -235,16 +235,7 @@ export function enforceCashSaleHonestyOnTurn(
     turn.intent.kind === 'unsupported'
   ) {
     const reply = turn.intent.kind === 'chat' ? turn.intent.reply : turn.reply;
-    if (
-      turn.intent.kind !== 'propose_cash_sale' &&
-      (!reply || FAKE_SALE_REGISTERED_REPLY.test(reply))
-    ) {
-      return {
-        intent: { kind: 'propose_cash_sale', raw: userText.slice(0, 200) },
-        source: turn.source,
-      };
-    }
-    if (turn.intent.kind === 'chat' && reply && FAKE_SALE_REGISTERED_REPLY.test(reply)) {
+    if (!reply || FAKE_SALE_REGISTERED_REPLY.test(reply)) {
       return {
         intent: { kind: 'propose_cash_sale', raw: userText.slice(0, 200) },
         source: turn.source,
