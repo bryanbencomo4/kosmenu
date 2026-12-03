@@ -1,5 +1,6 @@
 import { CHATBOT_PRIMARY_MODEL } from '../../chat/_lib/models';
-import type { BusinessIntent } from './intents';
+import type { BusinessIntent, ListMenuFilter } from './intents';
+import { wantsBusinessLogo, wantsHideFromMenu, wantsPermanentProductDelete } from './intents';
 import { parseLocaleNumber } from './fx';
 
 const fold = (s: string) =>
@@ -41,6 +42,8 @@ type GeminiClassifyJson = {
   categoria?: string;
   /** Ficha del producto: precio tachado / de comparación. */
   precioTachado?: number;
+  /** list_menu filter: category | no_image | price_desc | price_asc | search | count */
+  menuFilter?: string;
 };
 
 const SPELLED_NUMBER =
@@ -75,8 +78,35 @@ function literalOrUndefined(value: number | undefined, userText?: string): numbe
   return numberIsLiteralInText(value, userText) ? value : undefined;
 }
 
+function parseListMenuFilterFromModel(raw: GeminiClassifyJson, userText: string): ListMenuFilter | undefined {
+  const t = fold(userText);
+  const mf = String(raw.menuFilter || '').toLowerCase();
+  const filter: ListMenuFilter = {};
+
+  if (mf.includes('no_image') || /\b(sin foto|sin imagen)\b/.test(t)) filter.noImage = true;
+  if (mf.includes('price_desc') || /\b(mas caro|más caro)\b/.test(t)) filter.sortPrice = 'desc';
+  if (mf.includes('price_asc') || /\b(mas barato|más barato)\b/.test(t)) filter.sortPrice = 'asc';
+  if (mf.includes('count') || /\bcuantas?\b/.test(t)) filter.countOnly = true;
+
+  const cat = raw.categoria || raw.productHint;
+  if (mf.includes('category') || /\b(solo|solamente)\b/.test(t)) {
+    const solo = userText.match(/\b(solo|solamente)\s+(\w{3,24})\b/i);
+    const countCat = userText.match(/\bcu[aá]ntas?\s+(\w{3,24})\s+tengo\b/i);
+    filter.categoryHint = (solo?.[2] || countCat?.[1] || (cat ? String(cat) : undefined))?.slice(0, 40);
+  }
+
+  if (mf.includes('search') || /\b(busca|buscar|encuentra)\b/.test(t)) {
+    const busca = userText.match(/\b(busca(r)?|encuentra)\s+(.+?)(?:[?.!]|$)/i);
+    filter.searchHint = (busca?.[3] || raw.productHint || '').toString().slice(0, 80) || undefined;
+  }
+
+  if (Object.keys(filter).length === 0) return undefined;
+  return filter;
+}
+
 const ALLOWED = new Set([
   'list_menu',
+  'read_product',
   'list_categories',
   'propose_price',
   'propose_availability',
@@ -218,8 +248,19 @@ export function mapGeminiClassifyToTurn(
           source: 'gemini',
         };
       }
-      return { intent: { kind: 'list_menu' }, source: 'gemini' };
+      const filter = parseListMenuFilterFromModel(raw, userText || '');
+      return { intent: { kind: 'list_menu', ...(filter ? { filter } : {}) }, source: 'gemini' };
     }
+    case 'read_product':
+      return {
+        intent: {
+          kind: 'read_product',
+          productHint: raw.productHint
+            ? String(raw.productHint).slice(0, 120)
+            : userText?.slice(0, 120),
+        },
+        source: 'gemini',
+      };
     case 'list_categories':
       return { intent: { kind: 'list_categories' }, source: 'gemini' };
     case 'list_promos':
@@ -297,6 +338,9 @@ export function mapGeminiClassifyToTurn(
       };
     }
     case 'change_image':
+      if (wantsBusinessLogo(userText || '')) {
+        return { intent: { kind: 'update_profile' }, source: 'gemini' };
+      }
       return {
         intent: {
           kind: 'change_image',
@@ -342,14 +386,30 @@ export function mapGeminiClassifyToTurn(
     }
     case 'customers':
       return { intent: { kind: 'customers' }, source: 'gemini' };
-    case 'order_detail':
+    case 'order_detail': {
+      const t = fold(userText || '');
+      const hint = String(raw.productHint || raw.nameHint || userText || '').slice(0, 120);
+      if (
+        !/\b(pedido|orden|ref|numero|número|#)\b/.test(t) &&
+        hint.length >= 2 &&
+        !/\b[0-9a-f]{8,}\b/i.test(hint)
+      ) {
+        return {
+          intent: {
+            kind: /precio|cuesta|vale/.test(t) ? 'propose_price' : 'read_product',
+            productHint: hint,
+          },
+          source: 'gemini',
+        };
+      }
       return {
         intent: {
           kind: 'order_detail',
-          hint: String(raw.productHint || raw.nameHint || raw.reply || '').slice(0, 120) || 'pedido',
+          hint: hint || 'pedido',
         },
         source: 'gemini',
       };
+    }
     case 'currency': {
       const value =
         typeof raw.value === 'number' && Number.isFinite(raw.value) && raw.value > 0
@@ -376,9 +436,53 @@ export function mapGeminiClassifyToTurn(
         source: 'gemini',
       };
     }
-    case 'delete_product':
-      return { intent: { kind: 'delete_product', productHint: userText || raw.productHint }, source: 'gemini' };
+    case 'delete_product': {
+      const text = userText || '';
+      if (wantsHideFromMenu(text)) {
+        return {
+          intent: {
+            kind: 'propose_availability',
+            productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : text.slice(0, 120),
+            available: false,
+          },
+          source: 'gemini',
+        };
+      }
+      if (!wantsPermanentProductDelete(text)) {
+        return {
+          intent: {
+            kind: 'propose_availability',
+            productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : text.slice(0, 120),
+            available: false,
+          },
+          source: 'gemini',
+        };
+      }
+      return {
+        intent: {
+          kind: 'delete_product',
+          productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : text.slice(0, 120),
+        },
+        source: 'gemini',
+      };
+    }
     case 'update_product': {
+      const readOnly =
+        !raw.descripcion &&
+        !raw.categoria &&
+        raw.precioTachado == null &&
+        !raw.nameHint &&
+        /\b(ficha|que lleva|descripcion|descripción|categor[ií]a)\b/.test(fold(userText || '')) &&
+        !/\b(cambia|pon|actualiza|edita|mueve|pasa)\b/.test(fold(userText || ''));
+      if (readOnly) {
+        return {
+          intent: {
+            kind: 'read_product',
+            productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : userText?.slice(0, 120),
+          },
+          source: 'gemini',
+        };
+      }
       // Typo/ambiguous: "cambia el presio de X a 5" is a PRICE change, not rename.
       const priceInText = (() => {
         const m = String(userText || '').match(
@@ -481,14 +585,36 @@ export function mapGeminiClassifyToTurn(
         intent: { kind: 'set_featured', raw: userText || '', clear: raw.enabled === false },
         source: 'gemini',
       };
-    case 'list_payments':
+    case 'list_payments': {
+      const t = fold(userText || '');
+      // Chip/consulta de tasa must never land on payment methods.
+      if (/\btasa\b/.test(t) && !/\b(pago|zelle|metodo|método|efectivo|transferencia)\b/.test(t)) {
+        return { intent: { kind: 'currency' }, source: 'gemini' };
+      }
       return { intent: { kind: 'list_payments' }, source: 'gemini' };
+    }
     case 'read_delivery':
       return { intent: { kind: 'read_delivery' }, source: 'gemini' };
     case 'list_staff':
       return { intent: { kind: 'list_staff' }, source: 'gemini' };
-    case 'update_profile':
-      return { intent: { kind: 'update_profile' }, source: 'gemini' };
+    case 'update_profile': {
+      const text = userText || '';
+      if (wantsBusinessLogo(text)) {
+        return { intent: { kind: 'update_profile' }, source: 'gemini' };
+      }
+      const waMatch = text.match(/\bwhatsapp(?:\s+del\s+negocio)?\s*(?:a|en|:|es)?\s*(\+?\d[\d\s-]{6,18})/i);
+      const nameMatch = text.match(/\bnombre(?:\s+del\s+negocio)?\s+(?:a|por)\s+[“"']?([^”"'\n]{2,80})[”"']?/i);
+      const descMatch = text.match(/\bdescripci[oó]n(?:\s+del\s+negocio)?\s+(?:a|por)\s+[“"']?([^”"'\n]{2,200})[”"']?/i);
+      return {
+        intent: {
+          kind: 'update_profile',
+          whatsapp: waMatch?.[1]?.replace(/[\s-]+/g, '').trim(),
+          nombre: nameMatch?.[1]?.trim(),
+          descripcionVisual: descMatch?.[1]?.trim(),
+        },
+        source: 'gemini',
+      };
+    }
     case 'set_upsell':
       return { intent: { kind: 'set_upsell', enabled: raw.enabled !== false }, source: 'gemini' };
     case 'payment_examples':
@@ -569,9 +695,9 @@ function buildSystemPrompt(
     shopContext ? `Contexto del negocio:\n${shopContext}` : '',
     'Devuelve SOLO un JSON compacto (sin markdown) con:',
     '{"intent":"...","productHint":"?","newPrice":?,"precioTachado":?,"descripcion":"?","categoria":"?","value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","reply":"?"}',
-    'intents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, list_promos, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
+    'intents válidos: list_menu, read_product, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, list_promos, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help',
     'Eres capaz de hacer en este chat TODO lo que el panel permite: precios, disponibilidad, horarios, abrir/cerrar, productos y categorías, métodos de pago, delivery, promos, equipo, pedidos, tasas de cambio y perfil. Siempre pide confirmación antes de escribir (eso lo hace el sistema, tú solo clasificas).',
-    '- Tasa de cambio / "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado (5000, 3200.5) y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto.',
+    '- Tasa de cambio / chip "Tasa" / "tasa de cambio" / "ver tasa" → currency (sin value si solo consulta). NUNCA list_payments. "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto ni como métodos de pago.',
     '- Si el usuario responde corto ("5000", "en pesos", "sí") a una pregunta del asistente, usa el HISTORIAL para continuar esa tarea, no cambies de tema.',
     '- delivery: set_delivery (enabled true/false, value=tarifa fija) o read_delivery; métodos de pago: list_payments / upsert_payment / delete_payment; promos: list_promos (solo "promos"/"promociones"/"ver promos") / create_promo (solo con verbo crear + nombre distinto de "promos") / toggle_promo (enabled) / delete_promo; equipo: list_staff / invite_staff / revoke_staff; categorías: list_categories / create_category / update_category / delete_category; renombrar producto → update_product; estado de un pedido: set_order_status; destacar producto: set_featured (enabled=false para quitar); variantes/opciones: set_product_options.',
     '- unsupported SOLO si de verdad no encaja en nada anterior (mode=promo|variations).',
@@ -596,11 +722,16 @@ function buildSystemPrompt(
     '- Preguntar el precio actual de un producto ("¿cuál es el precio de la Campesina?", "cuánto cuesta la margarita") → propose_price con productHint del producto y SIN newPrice (el sistema lee el precio). NUNCA list_menu para eso.',
     '- Cambiar PRECIO (aunque haya typos: "presio", "preico", "arepa reyna") → propose_price con productHint + newPrice.',
     '- Mensaje solo "promos" / "promociones" / "ofertas" → list_promos. NUNCA create_promo con nameHint="promos".',
-    '- FICHA DEL PRODUCTO (igual que el panel) → update_product. Puede llevar varios campos a la vez: nameHint (nombre nuevo), descripcion (texto nuevo), categoria (nombre de la categoría destino), precioTachado (precio de comparación / "precio tachado"), available (true/false). productHint = el producto a editar. Ejemplos: "cambia la descripción de la torta a con chocolate belga" → update_product {productHint:"torta", descripcion:"con chocolate belga"}; "mueve la torta a la categoría Postres" → update_product {productHint:"torta", categoria:"Postres"}.',
+    '- LEER ficha (sin cambiar): "ficha de la Campesina", "qué lleva…", "descripción de…", "en qué categoría está…" → read_product con productHint. NUNCA update_product si no hay verbo de cambio.',
+    '- FICHA DEL PRODUCTO — ESCRIBIR (igual que el panel) → update_product. Puede llevar varios campos: nameHint, descripcion, categoria, precioTachado, available. productHint = el producto. Solo si el usuario pide CAMBIAR.',
+    '- Inventario: "cuántas pizzas tengo", "solo bebidas", "sin foto", "más caros", "busca Carne Ahumada" → list_menu con menuFilter (count|category|no_image|price_desc|search) y productHint/categoria según el filtro. NUNCA recent_orders ni order_detail para eso.',
+    '- "sácala/sacala del menú" (ocultar) → propose_availability con available=false. delete_product SOLO si dice eliminar/borrar para siempre o del catálogo permanentemente.',
+    '- Perfil del NEGOCIO (nombre, descripción, WhatsApp, logo) → update_profile (nameHint/descripcion en reply NO; usa campos del JSON). Logo → update_profile o change_image solo si NO es logo del negocio.',
+    '- Nombre corto de producto sin "pedido" (ej. "Campesina", "el ahumado") → read_product o propose_price, NUNCA order_detail.',
     '- Si el usuario pide cambiar el precio Y otra cosa del mismo producto, usa update_product con esos campos y deja el precio fuera (o usa propose_price si es solo precio).',
     '- Usa los nombres EXACTOS de productos y categorías del contexto del negocio cuando se refiera a ellos (productHint / categoria). Si el nombre no aparece en el contexto, pon lo que dijo el usuario tal cual.',
     '- Si pide cambiar/agotar/eliminar/editar un producto SIN decir cuál ("¿puedo cambiar el precio?", "quiero cambiar el precio de un producto", "quiero poner agotado un plato", "quiero eliminar un producto"), usa ese intent (propose_price, propose_availability, delete_product, update_product) y OMITE productHint: el sistema le pregunta cuál. Nunca pongas en productHint palabras genéricas ("producto", "plato", "precio"). Agotar un plato NUNCA es cerrar el negocio.',
-    '- Eliminar / borrar / quitar un producto del menú → delete_product (no update_product).',
+    '- Eliminar PERMANENTE del catálogo → delete_product. Quitar de la carta visible / "sácala del menú" → propose_availability available=false.',
     '- Si pregunta si puede cambiar el horario o pide cambiarlo sin decir las horas, usa propose_hours SIN hoursText (el sistema le muestra el actual y le pide el nuevo).',
     '- NUNCA inventes números: newPrice, precioTachado y value solo si el número aparece literalmente en el mensaje del usuario. Si no hay número, omítelo.',
     '- Opinión o sugerencia sobre un precio SIN orden explícita ("creo que deberían bajar…", "si la ponen a 1$ venden más", "te lo juro") → chat (no propose_price). propose_price SOLO con instrucción clara: "ponla a 8", "cámbiale el precio a 10", "quiero que bajes la margarita a 8 dólares".',

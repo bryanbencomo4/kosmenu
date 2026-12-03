@@ -1,7 +1,18 @@
 import { extractFxValue, parseLocaleNumber } from './fx';
+import { productNameWords } from './product-match';
+
+/** Filters for inventory / menu browse (not orders). */
+export type ListMenuFilter = {
+  categoryHint?: string;
+  searchHint?: string;
+  noImage?: boolean;
+  sortPrice?: 'asc' | 'desc';
+  countOnly?: boolean;
+};
 
 export type BusinessIntent =
-  | { kind: 'list_menu' }
+  | { kind: 'list_menu'; filter?: ListMenuFilter }
+  | { kind: 'read_product'; productHint?: string }
   | { kind: 'list_categories' }
   | { kind: 'propose_price'; productHint?: string; newPrice?: number }
   | { kind: 'propose_availability'; productHint?: string; available?: boolean }
@@ -135,6 +146,7 @@ const CONTROL_KINDS = new Set([
 ]);
 const SHORT_READ_KINDS = new Set([
   'list_menu',
+  'read_product',
   'list_categories',
   'list_promos',
   'recent_orders',
@@ -161,21 +173,137 @@ export function isDeterministicBusinessIntent(
   // "¿Cuál es el precio de la Campesina?" — catalog validators answer; Gemini must not remap to list_menu.
   if (intent.kind === 'propose_price' && intent.newPrice == null) {
     const t = foldText(userText);
-    const asksPrice = /\b(precio|cuesta|vale|cuanto|cuánto)\b/.test(t);
+    const asksPrice = /\b(precio|cuesta|vale|cuanto)\b/.test(t);
+    const forbidsWrite =
+      /\b(no (cambies|modifiques|actualices|realices)|sin (cambiar|modificar)|solo consult)\b/.test(t);
     const mandatesChange =
+      !forbidsWrite &&
       /\b(cambi|actualiz|modific|sub[ei]|baj[ae]|pon(?:le|la|me)?|dej[ae]|aument)\w*\b/.test(t);
     const namedBits = t
       .split(/\s+/)
       .filter(
         (w) =>
           w.length >= 4 &&
-          !/^(precio|cuesta|vale|cuanto|cual|cuale|producto|plato|menu|carta|quiero|saber)$/.test(
+          !/^(precio|cuesta|vale|cuanto|cual|cuale|producto|plato|menu|carta|quiero|saber|solo|consultalo|consultarlo)$/.test(
             w,
           ),
       );
     if (asksPrice && !mandatesChange && namedBits.length > 0) return true;
   }
+  if (intent.kind === 'read_product' && intent.productHint && intent.productHint.length >= 2) {
+    return true;
+  }
+  // Chip "Tasa" / "tasa de cambio" must not be remapped by Gemini to list_payments.
+  if (intent.kind === 'currency' && intent.setValue == null) {
+    const t = foldText(userText);
+    if (/\btasa\b/.test(t) && !/\b(pago|zelle|metodo|método|efectivo|transferencia)\b/.test(t)) {
+      return true;
+    }
+  }
+  // share_menu / read_hours short reads stay deterministic even when Gemini is on.
+  if (
+    (intent.kind === 'share_menu' || intent.kind === 'read_hours') &&
+    foldText(userText).split(/\s+/).filter(Boolean).length <= 16
+  ) {
+    return true;
+  }
   return false;
+}
+
+/** Permanent catalog delete vs hide from menu ("sácala del menú" = agotar/ocultar). */
+export function wantsPermanentProductDelete(text: string): boolean {
+  const t = foldText(text);
+  if (/\b(para siempre|permanentemente|definitivamente|del catalogo|del catálogo|borrarlo)\b/.test(t)) {
+    return true;
+  }
+  return /\b(elimina(r)?|borra(r)?)\b/.test(t) && !/\b(saca(r)?|sacala|sacalo|quit(a|ar)(la|lo)? del menu)\b/.test(t);
+}
+
+/** Vendor phrase: remove from visible menu without deleting the row. */
+export function wantsHideFromMenu(text: string): boolean {
+  const t = foldText(text);
+  return (
+    (/\b(saca(r)?|sacala|sacalo|quit(a|ar)(la|lo)?)\b/.test(t) &&
+      /\b(menu|menú|carta|visible)\b/.test(t)) ||
+    (/\b(saca(r)?|sacala|sacalo)\b/.test(t) && !wantsPermanentProductDelete(text))
+  );
+}
+
+function parseProductReadIntent(raw: string, t: string): BusinessIntent | null {
+  const mandatesWrite =
+    /\b(cambia(r)?|pon(er)?|actualiza(r)?|edita(r)?|escribe(r)?|agrega(r)?|anade|modifica(r)?|mueve(r)?|pasa(r)?|dej(a|ar)|sub(e|ir)|baj(a|ar))\b/.test(
+      t,
+    );
+  if (mandatesWrite) return null;
+
+  const ficha =
+    /\b(ficha|que lleva|qué lleva|ingredientes|composicion|composición)\b/.test(t) ||
+    /\b(muestrame|muestra|ver|consulta|dime)\s+(la\s+)?ficha\b/.test(t);
+  const readDesc =
+    /\b(descripcion|descripción)\s+(de(l)?\s+)/.test(t) ||
+    /\b(cual es la descripcion|cual es la descripción)\b/.test(t);
+  const readCat =
+    /\b(en que categor[ií]a|en qué categor[ií]a|categor[ií]a (de|del|de la|del producto))\b/.test(t) &&
+    !/\bcambia\b/.test(t);
+
+  if (!ficha && !readDesc && !readCat) return null;
+
+  const hint =
+    cleanEntity(
+      raw.match(
+        /(?:ficha|que lleva|qué lleva|descripci[oó]n|ingredientes)\s+(?:de(l)?\s+)?(?:la\s+|el\s+)?(.+?)(?:[?.!]|$)/i,
+      )?.[3] ||
+        raw.match(/(?:en qu[eé] categor[ií]a est[aá])\s+(?:la\s+|el\s+)?(.+?)(?:[?.!]|$)/i)?.[1] ||
+        raw.match(/categor[ií]a\s+(?:de(l)?\s+)?(?:la\s+|el\s+)?(.+?)(?:[?.!]|$)/i)?.[2],
+    ) || cleanEntity(raw.replace(/\b(ficha|descripcion|descripción|categoría|categoria)\b/gi, ' '));
+
+  return { kind: 'read_product', productHint: hint || raw.trim().slice(0, 120) };
+}
+
+function parseListMenuFilterIntent(raw: string, t: string): BusinessIntent | null {
+  if (/\b(pedido|pedidos|orden|ordenes|cliente|ventas de hoy)\b/.test(t)) return null;
+  // Never steal price/ficha questions ("Solo consúltalo" must not become category "cons").
+  if (
+    /\b(precio|cuesta|vale|cuanto cuesta|ficha|descripcion|descripción|que lleva|qué lleva)\b/.test(t)
+  ) {
+    return null;
+  }
+
+  if (/\b(sin foto|sin imagen|no tienen foto|falta(n)? (la )?foto)\b/.test(t)) {
+    return { kind: 'list_menu', filter: { noImage: true } };
+  }
+  if (/\b(mas caro|más caro|mas caros|más caros|precios mas altos|de mayor a menor)\b/.test(t)) {
+    return { kind: 'list_menu', filter: { sortPrice: 'desc' } };
+  }
+  if (/\b(mas barato|más barato|menor precio)\b/.test(t)) {
+    return { kind: 'list_menu', filter: { sortPrice: 'asc' } };
+  }
+
+  const countCat = raw.match(/\bcu[aá]ntas?\s+([A-Za-zÁÉÍÓÚáéíóúÑñ]{3,24})\s+tengo\b/i);
+  if (countCat?.[1]) {
+    return {
+      kind: 'list_menu',
+      filter: { categoryHint: countCat[1].trim(), countOnly: true },
+    };
+  }
+
+  // "solo bebidas|pizzas|…" — not "solo consúltalo / solo el precio".
+  const soloCat = raw.match(
+    /\b(solo|solamente|únicamente|unicamente)\s+([A-Za-zÁÉÍÓÚáéíóúÑñ]{3,24})\b/i,
+  );
+  const soloWord = soloCat?.[2] ? foldText(soloCat[2]) : '';
+  const soloStop =
+    /^(consult\w*|precio|producto|plato|eso|esto|ver|leer|dime|ahora|menu|menú|carta|el|la|los|las)$/;
+  if (soloCat?.[2] && soloWord && !soloStop.test(soloWord) && !/\b(pedido|cliente)\b/.test(t)) {
+    return { kind: 'list_menu', filter: { categoryHint: soloCat[2].trim() } };
+  }
+
+  const busca = raw.match(/\b(busca(r)?|encuentra|buscame|buscar)\s+(.+?)(?:[?.!]|$)/i);
+  if (busca?.[3] && !/\b(pedido|tasa|horario|enlace)\b/.test(foldText(busca[3]))) {
+    return { kind: 'list_menu', filter: { searchHint: busca[3].trim().slice(0, 80) } };
+  }
+
+  return null;
 }
 
 export function foldText(s: string) {
@@ -217,7 +345,7 @@ export function splitMultiUtterance(raw: string): string[] {
   if (bySemi.length >= 2) return bySemi.slice(0, 2);
   const parts = trimmed
     .split(
-      /\s+(?:y(?:\s+también)?|además)\s+(?=(?:dime|muestr|consult|revis|cambi|pon(?:le|me)?|activ|cerr|abr|desactiv|manda|public|sube|baja|agrega|añade|crea|elimina|borra|quita|actualiz))/i,
+      /\s+(?:y(?:\s+también)?|además)\s+(?=(?:dime|muestr|consult|revis|cambi|pon(?:le|me)?|activ|cerr|abr|desactiv|manda|public|sube|baja|agrega|añade|crea|elimina|borra|quita|actualiz|cu[aá]l|el\s+horario|el\s+enlace|la\s+tasa|los?\s+pedidos))/i,
     )
     .map((s) => s.trim())
     .filter(Boolean);
@@ -576,11 +704,32 @@ export function parseBusinessIntent(
   }
 
   const isShopProfileEdit =
-    /\b(del negocio|de mi negocio|del local|de mi local|del comercio|de mi comercio)\b/.test(t);
+    /\b(del negocio|de mi negocio|del local|de mi local|del comercio|de mi comercio|mi negocio|nuestro negocio)\b/.test(
+      t,
+    );
+
+  const productRead = parseProductReadIntent(raw, t);
+  if (productRead) return productRead;
 
   // Ficha del producto (descripción, categoría, precio tachado) — misma edición que el panel.
   const fieldEdit = isShopProfileEdit ? null : parseProductFieldEdit(raw, t);
   if (fieldEdit) return fieldEdit;
+
+  if (
+    isShopProfileEdit &&
+    /\b(descripcion|descripción|nombre|whatsapp)\b/.test(t) &&
+    /\b(cambia(r)?|pon(er)?|actualiza(r)?)\b/.test(t)
+  ) {
+    const waMatch = raw.match(/\bwhatsapp(?:\s+del\s+negocio)?\s*(?:a|en|:|es)?\s*(\+?\d[\d\s-]{6,18})/i);
+    const nameMatch = raw.match(/\bnombre(?:\s+del\s+negocio)?\s+(?:a|por)\s+[“"']?([^”"'\n]{2,80})[”"']?/i);
+    const descMatch = raw.match(/\bdescripci[oó]n(?:\s+del\s+negocio)?\s+(?:a|por)\s+[“"']?([^”"'\n]{2,200})[”"']?/i);
+    return {
+      kind: 'update_profile',
+      whatsapp: waMatch?.[1]?.replace(/[\s-]+/g, '').trim(),
+      nombre: nameMatch?.[1]?.trim(),
+      descripcionVisual: descMatch?.[1]?.trim(),
+    };
+  }
 
   // Update / rename product (before delete & add)
   if (
@@ -601,10 +750,19 @@ export function parseBusinessIntent(
     };
   }
 
-  // Delete product
+  // Hide from menu ("sácala") — not permanent delete.
+  if (wantsHideFromMenu(raw)) {
+    const hint = cleanEntity(
+      raw.replace(/\b(saca(r)?|sacala|sacalo|quit(a|ar)(la|lo)?|del menu|del menú|de la carta)\b/gi, ' '),
+    );
+    return { kind: 'propose_availability', productHint: hint || raw, available: false };
+  }
+
+  // Delete product (permanent)
   if (
-    /\b(elimina|eliminar|borra|borrar|quita|quitar)\b/.test(t) &&
-    /\b(producto|plato|pizza|hamburguesa|arepa)\b/.test(t)
+    wantsPermanentProductDelete(raw) &&
+    (/\b(producto|plato|pizza|hamburguesa|arepa|del menu|del menú)\b/.test(t) ||
+      productNameWords(raw).length > 0)
   ) {
     return { kind: 'delete_product', productHint: raw };
   }
@@ -718,7 +876,14 @@ export function parseBusinessIntent(
   if (/\b(pedidos|ordenes|órdenes|ultimos pedidos|últimos pedidos)\b/.test(t)) {
     return { kind: 'recent_orders', filter: 'all' };
   }
-  if (/\b(foto|imagen|picture|logo)\b/.test(t) && !/\b(enlace|link|qr)\b/.test(t)) {
+
+  const menuFilter = parseListMenuFilterIntent(raw, t);
+  if (menuFilter) return menuFilter;
+
+  if (wantsBusinessLogo(raw)) {
+    return { kind: 'update_profile' };
+  }
+  if (/\b(foto|imagen|picture)\b/.test(t) && !/\b(enlace|link|qr)\b/.test(t)) {
     return { kind: 'change_image', productHint: raw };
   }
 
@@ -883,8 +1048,8 @@ export function inferFollowUpIntent(
     const priceInAnswer = trailing?.[1] ? parseLocaleNumber(trailing[1]) ?? undefined : undefined;
     for (const prior of [...priorUserTexts].reverse()) {
       const pi = parseBusinessIntent(prior);
-      if (pi.kind === 'propose_price') {
-        return { ...pi, productHint: raw, newPrice: pi.newPrice ?? priceInAnswer };
+      if (pi.kind === 'propose_price' || pi.kind === 'read_product') {
+        return { kind: 'propose_price', productHint: raw, newPrice: pi.kind === 'propose_price' ? pi.newPrice ?? priceInAnswer : priceInAnswer };
       }
       if (pi.kind === 'propose_availability') return { ...pi, productHint: raw };
       if (pi.kind === 'change_image') return { kind: 'change_image', productHint: raw };
@@ -892,6 +1057,27 @@ export function inferFollowUpIntent(
       if (pi.kind === 'update_product') return { ...pi, productHint: raw };
     }
     if (/quieres editar/.test(prev)) return { kind: 'update_product', productHint: raw, raw };
+  }
+
+  // After "voy a revisar precios" / price context: bare product name → read price (no write).
+  const askedPricePicker =
+    /a cuanto lo dejamos|revisar precio|voy a revisar precio|cual es el precio/.test(prev);
+  const priorPriceCtx = [...priorUserTexts]
+    .reverse()
+    .some((p) => /\b(revisar precios?|voy a revisar precios?|ver precio)\b/.test(foldText(p)));
+  const hasTrailingPrice = /(?:^|\s)(?:a|en|por)\s*\$?\s*\d[\d.,]*/.test(raw);
+  const askedPriceAfterReview =
+    /de cual producto quieres cambiar el precio/.test(prev) && priorPriceCtx;
+  if (
+    (askedPricePicker || priorPriceCtx || askedPriceAfterReview) &&
+    t.length >= 2 &&
+    t.length <= 80 &&
+    !hasTrailingPrice &&
+    !/^\d+$/.test(t) &&
+    !/^(no|cancel|ver menu|menu|ayuda|pedidos)\b/.test(t) &&
+    !/\b(pedido|orden|cliente)\b/.test(t)
+  ) {
+    return { kind: 'propose_price', productHint: raw.trim() };
   }
   return null;
 }

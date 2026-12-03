@@ -40,7 +40,7 @@ const CATALOG: BusinessChip[] = [
   { id: 'today', label: '📊 Hoy', text: 'resumen de hoy' },
   { id: 'link', label: '🔗 Enlace', text: 'enlace del menú' },
   { id: 'price', label: '💵 Precio', text: 'cambiar precio' },
-  { id: 'rate', label: '💱 Tasa', text: 'tasa de cambio' },
+  { id: 'rate', label: '💱 Tasa', text: '¿cuál es la tasa de cambio configurada? Solo consulta' },
   { id: 'plan', label: '💳 Membresía', text: 'mi membresía' },
   { id: 'account', label: '🔐 Cuenta', text: 'mi cuenta' },
   { id: 'photo', label: '🖼️ Foto', text: 'cambiar foto' },
@@ -158,6 +158,13 @@ function contextualPriority(
   }
 
   switch (intent.kind) {
+    case 'read_product':
+      return [
+        chip('price', '💵 Precio', 'cambiar precio'),
+        chip('stock_out', '⏸️ Agotar', 'agotar'),
+        chip('photo', '🖼️ Foto', 'cambiar foto'),
+        chip('menu', '📋 Menú', 'ver menú'),
+      ];
     case 'list_menu':
       // Menu UI owns products; chips are manage actions only.
       return [
@@ -166,7 +173,7 @@ function contextualPriority(
         chip('stock_on', '✅ Activar', 'activar'),
         chip('hide', '🙈 Ocultar', 'ocultar producto'),
         chip('photo', '🖼️ Foto', 'cambiar foto'),
-        chip('rate', '💱 Tasa', 'tasa de cambio'),
+        chip('rate', '💱 Tasa', '¿cuál es la tasa de cambio configurada? Solo consulta'),
         chip('add', '➕ Producto', 'agregar producto'),
       ];
     case 'propose_price': {
@@ -207,7 +214,7 @@ function contextualPriority(
       return [chip('cancel', '❌ Cancelar', 'cancelar')];
     case 'currency':
       return [
-        chip('rate_ask', '💱 Ver tasa', 'tasa de cambio'),
+        chip('rate_ask', '💱 Ver tasa', '¿cuál es la tasa de cambio configurada? Solo consulta'),
         chip('price', '💵 Precio', 'cambiar precio'),
       ];
     case 'membership':

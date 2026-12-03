@@ -29,7 +29,7 @@ import {
   type BusinessOrdersView,
 } from './orders-view';
 import { applyExtendedOp } from './apply-extended';
-import { BUSINESS_LOGO_TARGET, wantsBusinessLogo } from './intents';
+import { BUSINESS_LOGO_TARGET, wantsBusinessLogo, type ListMenuFilter } from './intents';
 import { canManageSettings, denied } from './permissions';
 import {
   NO_PRODUCTS_TEXT,
@@ -172,17 +172,128 @@ function mapProductsSample(
   }));
 }
 
-export async function listMenu(shop: BusinessShop): Promise<BusinessToolResult> {
+function priceOf(p: ProductRow): number {
+  const n = Number(p.precio);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function applyMenuFilter(
+  products: ProductRow[],
+  categories: Array<{ id: unknown; nombre: unknown }>,
+  filter?: ListMenuFilter,
+): ProductRow[] {
+  if (!filter) return products;
+  let rows = [...products];
+
+  if (filter.categoryHint) {
+    const stem = filter.categoryHint.toLowerCase();
+    const catIds = new Set(
+      categories
+        .filter((c) => String(c.nombre || '').toLowerCase().includes(stem))
+        .map((c) => String(c.id)),
+    );
+  const stemInName = (p: ProductRow) =>
+      String(p.nombre || '')
+        .toLowerCase()
+        .includes(stem);
+    rows = rows.filter(
+      (p) =>
+        (p.categoria_id && catIds.has(String(p.categoria_id))) ||
+        stemInName(p) ||
+        (!catIds.size && stemInName(p)),
+    );
+  }
+
+  if (filter.searchHint) {
+    const { product, ambiguous, none } = (() => {
+      const r = resolveProductMatch(rows, filter.searchHint);
+      if (r.status === 'exact') return { product: r.product, ambiguous: [] as ProductRow[], none: false };
+      if (r.status === 'ambiguous') return { product: null, ambiguous: r.candidates, none: false };
+      return { product: null, ambiguous: [] as ProductRow[], none: true };
+    })();
+    if (product) rows = [product];
+    else if (ambiguous.length) rows = ambiguous;
+    else if (none) {
+      const needle = filter.searchHint.toLowerCase();
+      rows = rows.filter((p) => String(p.nombre || '').toLowerCase().includes(needle));
+    }
+  }
+
+  if (filter.noImage) {
+    rows = rows.filter((p) => !p.imagen_url);
+  }
+
+  if (filter.sortPrice === 'desc') {
+    rows = [...rows].sort((a, b) => priceOf(b) - priceOf(a));
+  } else if (filter.sortPrice === 'asc') {
+    rows = [...rows].sort((a, b) => priceOf(a) - priceOf(b));
+  }
+
+  return rows;
+}
+
+export async function listMenu(
+  shop: BusinessShop,
+  opts?: { filter?: ListMenuFilter },
+): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
   const [products, categories] = await Promise.all([
     loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 120)),
     loadCategories(shop.comercioId),
   ]);
-  const menuView = buildMenuView(shop, categories, products);
+  const filtered = applyMenuFilter(products, categories, opts?.filter);
+  const menuView = buildMenuView(shop, categories, filtered);
   const status =
     shop.enLinea === true ? '🟢' : shop.enLinea === false ? '🔴' : '⚪️';
   const n = menuView.products.length;
   const cats = menuView.categories.length;
+
+  if (opts?.filter?.countOnly && opts.filter.categoryHint) {
+    const label = opts.filter.categoryHint;
+    return {
+      text:
+        n === 0
+          ? `No veo productos tipo *${label}* en *${shop.nombre}* ahora mismo.`
+          : `Tienes *${n}* producto${n === 1 ? '' : 's'} que encajan con *${label}* en *${shop.nombre}* 📦`,
+      productsSample: mapProductsSample(filtered, 12),
+      menuView: n > 0 ? menuView : undefined,
+    };
+  }
+
+  if (opts?.filter?.noImage) {
+    return {
+      text:
+        n === 0
+          ? `¡Bien! Todos tus productos tienen foto en *${shop.nombre}* 🖼️`
+          : `*${n}* producto${n === 1 ? '' : 's'} sin foto en *${shop.nombre}* 🖼️\n\nTócalo abajo para subir imagen.`,
+      productsSample: mapProductsSample(filtered, 16),
+      menuView,
+    };
+  }
+
+  if (opts?.filter?.sortPrice) {
+    const top = filtered.slice(0, 12);
+    return {
+      text:
+        n === 0
+          ? `No hay productos para ordenar por precio.`
+          : `Productos ${opts.filter.sortPrice === 'desc' ? 'más caros' : 'más baratos'} primero — *${shop.nombre}* 💵`,
+      productsSample: mapProductsSample(top, 12),
+      menuView: buildMenuView(shop, categories, top),
+    };
+  }
+
+  if (opts?.filter?.searchHint || opts?.filter?.categoryHint) {
+    return {
+      text:
+        n === 0
+          ? `No encontré resultados para ese filtro en *${shop.nombre}*.`
+          : `Encontré *${n}* resultado${n === 1 ? '' : 's'} en *${shop.nombre}* 👇`,
+      productsSample: mapProductsSample(filtered, 16),
+      menuView,
+    };
+  }
+
   return {
     text:
       n === 0
@@ -190,6 +301,76 @@ export async function listMenu(shop: BusinessShop): Promise<BusinessToolResult> 
         : `Aquí está el menú de *${shop.nombre}* ${status}\n\n${cats} categorí${cats === 1 ? 'a' : 'as'} · ${n} producto${n === 1 ? '' : 's'}.\nDesliza cada fila o toca *Ver* — y toca un plato para gestionarlo 👇`,
     productsSample: mapProductsSample(products),
     menuView,
+  };
+}
+
+export async function showProductSheet(
+  shop: BusinessShop,
+  productHint?: string,
+): Promise<BusinessToolResult> {
+  const cfg = getBusinessAssistantRuntimeConfig();
+  const [products, categories] = await Promise.all([
+    loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300)),
+    loadCategories(shop.comercioId),
+  ]);
+  if (!products.length) return { text: NO_PRODUCTS_TEXT };
+
+  const named = productNameWords(productHint).length > 0;
+  const { product: match, ambiguous } = named
+    ? pickProduct(products, productHint)
+    : { product: null, ambiguous: [] as ProductRow[] };
+
+  if (ambiguous.length) {
+    return {
+      text: ambiguousProductText(shop.nombre, ambiguous),
+      productsSample: mapProductsSample(ambiguous),
+      menuView: buildMenuView(shop, categories, ambiguous, {
+        promptPrefix: 'Ficha de ',
+        label: 'Toca el producto para ver su ficha',
+      }),
+    };
+  }
+  if (!match) {
+    return {
+      text: whichProductText(
+        '¿De cuál producto quieres ver la ficha? 📋\n\nTócalo abajo o escríbeme el nombre.',
+        productHint,
+      ),
+      productsSample: mapProductsSample(products),
+      menuView: buildMenuView(shop, categories, products, {
+        promptPrefix: 'Ficha de ',
+        label: 'Toca el producto para ver su ficha',
+      }),
+    };
+  }
+
+  const catName =
+    categories.find((c) => String(c.id) === String(match.categoria_id))?.nombre ?? '—';
+  const disponible =
+    match.disponible === false ? 'Agotado / oculto' : match.disponible === true ? 'Disponible' : '—';
+  const foto = match.imagen_url ? 'Sí' : 'No';
+  const desc =
+    match.descripcion != null && String(match.descripcion).trim()
+      ? String(match.descripcion).trim()
+      : '_Sin descripción cargada._';
+
+  return {
+    text: [
+      `📋 *Ficha — ${match.nombre}*`,
+      '',
+      `• Precio: *${match.precio ?? '—'}*${shop.moneda ? ` ${shop.moneda}` : ''}`,
+      `• Descripción: ${desc}`,
+      `• Categoría: *${catName}*`,
+      `• Disponibilidad: ${disponible}`,
+      `• Foto: ${foto}`,
+      '',
+      '¿Quieres cambiar algo? Dímelo y te preparo la confirmación.',
+    ].join('\n'),
+    productsSample: mapProductsSample([match], 1),
+    menuView: buildMenuView(shop, categories, [match], {
+      promptPrefix: 'Ficha de ',
+      label: 'Ficha del producto',
+    }),
   };
 }
 
@@ -311,10 +492,20 @@ export async function proposePrice(
     };
   }
   if (opts.newPrice == null) {
+    const hint = opts.productHint || '';
+    const consultOnly =
+      /\b(solo consult|sin (cambiar|modificar|mostrarme el men[uú])|no (cambies|modifiques|actualices|realices cambios)|unicamente|únicamente|solo (el )?precio|dime (unicamente|únicamente|solo))\b/i.test(
+        hint,
+      ) || /\bcuanto cuesta\b|\bcuánto cuesta\b|\bprecio (de|del|de la)\b/i.test(hint);
+    const priceLine = `*${match.nombre}* está en *${match.precio ?? '—'}*${
+      shop.moneda ? ` ${shop.moneda}` : ''
+    } 💵`;
+    // Consult-only: plain text first — avoid looking like a full-menu dump.
+    if (consultOnly) {
+      return { text: priceLine };
+    }
     return {
-      text: `*${match.nombre}* está en *${match.precio ?? '—'}*${
-        shop.moneda ? ` ${shop.moneda}` : ''
-      } 💵\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
+      text: `${priceLine}\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
       productsSample: mapProductsSample([match], 1),
     };
   }

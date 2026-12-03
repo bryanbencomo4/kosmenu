@@ -77,6 +77,7 @@ import {
   guideBusinessLogo,
   guideChangeImage,
   listMenu,
+  showProductSheet,
   listCategories,
   listCustomers,
   loadShopHomeMetrics,
@@ -104,7 +105,9 @@ async function executeBusinessIntent(params: {
     params;
   switch (intent.kind) {
     case 'list_menu':
-      return listMenu(shop);
+      return listMenu(shop, { filter: intent.filter });
+    case 'read_product':
+      return showProductSheet(shop, intent.productHint);
     case 'list_categories':
       return listCategories(shop);
     case 'propose_price':

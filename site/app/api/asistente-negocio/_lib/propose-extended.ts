@@ -674,7 +674,7 @@ export async function proposeSetTasa(
       };
     }
     return {
-      text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\nDime el nuevo valor, por ejemplo: “${options[0] === 'COP' ? 'pesos a 4.000' : `${options[0]!.toLowerCase()} a 40`}”.`,
+      text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\n(Ejemplo de lectura: *1 USD = N VES* o *1 USD = N COP*, según tu moneda de menú.)\n\nDime el nuevo valor si quieres cambiarla, por ejemplo: “${options[0] === 'COP' ? 'pesos a 4.000' : `${options[0]!.toLowerCase()} a 40`}”.`,
     };
   }
 
@@ -820,6 +820,37 @@ export async function proposeOrderStatus(
   };
 }
 
+function friendlyPaymentDetails(raw: unknown): string {
+  if (raw == null) return '';
+  let parsed: unknown = raw;
+  if (typeof raw === 'string') {
+    const s = raw.trim();
+    if (!s || /token|password|secret|api[_-]?key/i.test(s)) return '';
+    try {
+      parsed = JSON.parse(s);
+    } catch {
+      // Plain note — keep short, never look like JSON.
+      if (s.startsWith('{') || s.startsWith('[')) return '';
+      return s.length <= 80 ? ` — ${s}` : '';
+    }
+  }
+  if (!parsed || typeof parsed !== 'object') return '';
+  const obj = parsed as { name?: unknown; fields?: Array<{ label?: unknown; value?: unknown; type?: unknown }> };
+  const bits: string[] = [];
+  if (typeof obj.name === 'string' && obj.name.trim()) bits.push(obj.name.trim());
+  for (const f of obj.fields || []) {
+    const label = typeof f.label === 'string' ? f.label.trim() : '';
+    const value = typeof f.value === 'string' ? f.value.trim() : '';
+    const type = typeof f.type === 'string' ? f.type.trim().toLowerCase() : '';
+    if (/token|password|secret|otp|api/.test(`${label} ${type} ${value}`)) continue;
+    if (label && value) bits.push(`${label}: ${value}`);
+    else if (value) bits.push(value);
+  }
+  if (!bits.length) return '';
+  const summary = bits.slice(0, 3).join(' · ');
+  return summary.length <= 100 ? ` — ${summary}` : '';
+}
+
 export async function listPaymentMethods(shop: BusinessShop): Promise<BusinessToolResult> {
   const sb = getServiceSupabaseClient();
   const { data, error } = await sb
@@ -831,12 +862,12 @@ export async function listPaymentMethods(shop: BusinessShop): Promise<BusinessTo
   if (error) return { text: `No pude leer los métodos de pago 😅 (${error.message})` };
   if (!data?.length) return { text: `Aún no hay métodos de pago en *${shop.nombre}* 💳` };
   const lines = data.map((m) => {
-    // Never dump sensitive-looking tokens; show labels only.
-    const det =
-      typeof m.detalles === 'string' && m.detalles.length < 120 && !/token|password|secret/i.test(m.detalles)
-        ? ` — ${m.detalles.slice(0, 80)}`
-        : '';
-    return `• *${m.nombre}* (${m.tipo || '—'})${det}`;
+    const tipo = String(m.tipo || '')
+      .split('__')[0]
+      .replace(/_/g, ' ')
+      .trim();
+    const det = friendlyPaymentDetails(m.detalles);
+    return `• *${m.nombre}*${tipo ? ` (${tipo})` : ''}${det}`;
   });
   return { text: `Métodos de pago de *${shop.nombre}* 💳\n\n${lines.join('\n')}` };
 }
