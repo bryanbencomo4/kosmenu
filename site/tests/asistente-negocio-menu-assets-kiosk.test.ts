@@ -129,6 +129,26 @@ describe('asistente round-2: menu assets + kiosk', () => {
     }
   });
 
+  it('kiosk keepers and “pon atención” do not flip the wrong button', () => {
+    const keep = parseBusinessIntent(
+      'desactiva el catálogo del kiosk, el delivery déjalo',
+    );
+    expect(keep.kind).toBe('set_kiosk_home');
+    if (keep.kind === 'set_kiosk_home') {
+      expect(keep.patch.catalogo).toBe(false);
+      expect(keep.patch.delivery).toBeUndefined();
+    }
+
+    const attn = parseBusinessIntent(
+      'pon atención al delivery del kiosk y desactiva el catálogo',
+    );
+    expect(attn.kind).toBe('set_kiosk_home');
+    if (attn.kind === 'set_kiosk_home') {
+      expect(attn.patch.catalogo).toBe(false);
+      expect(attn.patch.delivery).toBeUndefined();
+    }
+  });
+
   it('react-pdf carta renders a real PDF buffer with wrap-friendly rows', async () => {
     const bytes = await renderToBuffer(
       React.createElement(MenuCartaDocument, {

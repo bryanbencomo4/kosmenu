@@ -181,6 +181,24 @@ describe('price + availability stability (ronda 4)', () => {
     );
   });
 
+  it('equal score prefers available SKU over agotado flavor twin', () => {
+    const menuWithGone = {
+      ...m,
+      productos: m.productos.map((p: any) =>
+        p.id === 'p-1l' ? { ...p, disponible: false } : p,
+      ),
+    } as typeof m;
+    const r = prepareCartLineProposal(menuWithGone, COMMERCE, {
+      product_name: 'Coca-Cola',
+      option_labels: ['2 litros'],
+      quantity: 1,
+    });
+    expect(r.status).toBe('ready');
+    if (r.status !== 'ready') return;
+    expect(r.action.product_card.name).toMatch(/2\s*Lt/i);
+    expect(r.action.product_card.available).toBe(true);
+  });
+
   it('Hawaiana + Grande stays on Hawaiana (not agotado via size fold)', () => {
     const r = prepareCartLineProposal(m, COMMERCE, {
       product_name: 'Jamón y Queso',

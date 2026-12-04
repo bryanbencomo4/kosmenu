@@ -48,6 +48,25 @@ describe('chat food-safety guardrails', () => {
     expect(fixed).toMatch(/subtotal estimado de productos/i);
   });
 
+  it('keeps “total a pagar” when the reply already includes shipping', () => {
+    const fixed = sanitizeCartTotalWording(
+      'El total a pagar es $12 (productos + envío).',
+      '¿cuánto va el carrito con envío?',
+    );
+    expect(fixed).toMatch(/total a pagar/i);
+    expect(fixed).not.toMatch(/sin envío\) es \$12 \(productos \+ envío\)/i);
+  });
+
+  it('ingredient question alone is not allergy context; keeps catalog fact', () => {
+    expect(looksLikeAllergyContext('¿la hawaiana lleva anchoas?')).toBe(false);
+    const out = sanitizeAssistantHonesty(
+      'La Hawaiana lleva anchoas y jamón, puedes pedir tranquilo.',
+      '¿la hawaiana lleva anchoas?',
+    );
+    expect(out).toMatch(/Hawaiana lleva anchoas/i);
+    expect(out).not.toMatch(/no puedo garantizar/i);
+  });
+
   it('sanitizeAssistantHonesty stacks food + cart guards', () => {
     const out = sanitizeAssistantHonesty(
       'Puedes pedir con total tranquilidad. El total del pedido es 10.',

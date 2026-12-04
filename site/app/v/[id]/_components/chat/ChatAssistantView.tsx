@@ -1890,9 +1890,18 @@ export function ChatAssistantView({
       const etaNote = wantsEta
         ? ' El tiempo exacto de preparación/retiro lo confirma el local al recibir el pedido.'
         : '';
-      const reply = createMessage('assistant', `${caption}${etaNote}`.trim(), {
-        hoursSchedule: businessHours,
-      });
+      // Combined “¿abiertos y hacen delivery?” — hours card still answers, add fulfillment line.
+      const alsoFulfillment =
+        matchFulfillmentIntent(text) && fulfillmentOptions
+          ? ` ${buildFulfillmentReplyText(fulfillmentOptions)}`
+          : '';
+      const reply = createMessage(
+        'assistant',
+        `${caption}${etaNote}${alsoFulfillment}`.trim(),
+        {
+          hoursSchedule: businessHours,
+        },
+      );
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
       mirrorLocalTurn({
@@ -1905,6 +1914,7 @@ export function ChatAssistantView({
     },
     [
       businessHours,
+      fulfillmentOptions,
       whatsappUrl,
       whatsappDisplay,
       businessName,

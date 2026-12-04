@@ -623,6 +623,7 @@ export function parseBusinessIntent(
   if (
     /\b(creditos? ia|créditos? ia|creditos de ia|créditos de ia|saldo ia)\b/.test(t) ||
     /\b(recargar|comprar(me|nos|les)?)\s+(m[aá]s\s+)?(creditos|créditos)\b/.test(t) ||
+    /\b(quiero|necesito)\s+(m[aá]s\s+)?(creditos|créditos)\b/.test(t) ||
     /\b(paquetes? de creditos|paquetes? de créditos)\b/.test(t) ||
     /\b(cuantos|cuántos|cuanto|cuánto)\s+(creditos|créditos)\b/.test(t) ||
     (/\b(valen?|cuesta|precio)\b/.test(t) &&
@@ -644,12 +645,26 @@ export function parseBusinessIntent(
       /** Nearest polarity verb before each button (supports mixed on/off). */
       const polarityAt = (matchIndex: number): boolean | undefined => {
         if (matchIndex < 0) return undefined;
+        const around = t.slice(Math.max(0, matchIndex - 40), matchIndex + 28);
+        // Keeper clauses: do not flip this button.
+        if (
+          /\b(dejalo|déjalo|deja(lo)?|ya esta|ya está|se queda|no (lo )?toques|esta bien|está bien|no (lo )?cambies)\b/.test(
+            around,
+          )
+        ) {
+          return undefined;
+        }
         const before = t.slice(Math.max(0, matchIndex - 56), matchIndex + 1);
         const verbs = [
           ...before.matchAll(
             /\b(desactiva(?:r)?|apaga(?:r)?|quita(?:r)?|esconde(?:r)?|activa(?:r)?|muestra(?:r)?|pon(?:er)?|habilita(?:r)?)\b/g,
           ),
-        ];
+        ].filter((v) => {
+          // “pon atención” is not a kiosk toggle verb.
+          if (!/^pon/.test(v[1] || '')) return true;
+          const after = before.slice((v.index || 0) + v[0].length);
+          return !/^\s*atenci[oó]n\b/.test(after);
+        });
         const last = verbs[verbs.length - 1]?.[1];
         if (!last) return undefined;
         return !/^(desactiva|apaga|quita|esconde)/.test(last);

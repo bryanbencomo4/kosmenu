@@ -291,6 +291,7 @@ export function buildBudgetPackage(
   },
 ): {
   fits: boolean;
+  want_covered?: boolean;
   estimated_total: number;
   max_order_total: number;
   lines: Array<{
@@ -339,13 +340,21 @@ export function buildBudgetPackage(
 
   const drinks = products
     .filter((p) => classifyCategory(catName(p.categoria_id)) === 'drink')
-    .map((p) => ({
-      p,
-      size: null as string | null,
-      unit: getProductMinimumPrice(p),
-    }))
+    .filter((p) => !avoid.some((a) => productText(p).includes(a)))
+    .map((p) => {
+      let score = 0;
+      for (const w of want) {
+        if (productText(p).includes(w)) score += 80;
+      }
+      return {
+        p,
+        size: null as string | null,
+        unit: getProductMinimumPrice(p),
+        score,
+      };
+    })
     .filter((r) => r.unit > 0)
-    .sort((a, b) => a.unit - b.unit);
+    .sort((a, b) => b.score - a.score || a.unit - b.unit);
 
   // Shareable heuristic without inventing slices: ~1 pizza per 2 people, min 1.
   let pizzaQty = Math.max(1, Math.ceil(party / 2));
@@ -427,13 +436,24 @@ export function buildBudgetPackage(
   }
 
   const fits = estimated > 0 && estimated <= maxTotal + 1e-9;
+  const wantCovered =
+    want.length === 0 ||
+    want.every((w) =>
+      lines.some((l) => {
+        const product = products.find((p) => p.id === l.product_id);
+        return product ? productText(product).includes(w) : fold(l.name).includes(w);
+      }),
+    );
   return {
     fits,
+    want_covered: wantCovered,
     estimated_total: Math.round(estimated * 100) / 100,
     max_order_total: maxTotal,
     lines,
     note: fits
-      ? 'Paquete dentro del tope con tamaños Normal (o precio único). No inventes “grande” en bebidas sin size_price_labels. No inventes rebanadas.'
+      ? wantCovered
+        ? 'Paquete dentro del tope con tamaños Normal (o precio único). No inventes “grande” en bebidas sin size_price_labels. No inventes rebanadas.'
+        : 'Paquete bajo el tope, pero no incluye todo lo pedido (p. ej. bebida/preferencia). Ofrece el paquete y pregunta cómo cubrir lo que falta; no marques must_follow ciego.'
       : 'No hay combinación verificada bajo ese tope con el catálogo actual; ofrece opciones más baratas o sube el presupuesto.',
   };
 }
@@ -659,7 +679,11 @@ export function recommendFromCatalog(
   let results = top.map(({ hit, reason }) =>
     mapHit(hit, reason, maxOrderTotal != null),
   );
-  const lockToPackage = Boolean(suggested_package?.fits && !q);
+  const lockToPackage = Boolean(
+    suggested_package?.fits &&
+      !q &&
+      suggested_package.want_covered !== false,
+  );
   if (lockToPackage && suggested_package && suggested_package.lines.length > 0) {
     const products = (menu.productos || []) as ProductRow[];
     const categories = (menu.categorias || []) as Array<{

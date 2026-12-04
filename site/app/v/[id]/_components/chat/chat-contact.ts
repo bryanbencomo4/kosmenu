@@ -20,7 +20,7 @@ export const FULFILLMENT_INTENT_RE =
 
 /** "¿hacen delivery a San Cristóbal / Palmira / mi zona?" — coverage by place name. */
 export const DELIVERY_COVERAGE_INTENT_RE =
-  /\b((hacen|tienen|llega|llegan|cubre|cobijan|envian|mandan)\s+(?:(delivery|domicilio|envio)\s+)?(a|hasta|en|para)\s+\w+|(delivery|domicilio)\s+(a|hasta|en|para)\s+\w+|llegan\s+hasta|fuera\s+de\s+(zona|radio)|dentro\s+del\s+radio|cobertura)\b/i;
+  /\b((hacen|tienen|llega|llegan|cubre|cobijan|envian|mandan)\s+(delivery|domicilio|envio)\s+(a|hasta|en|para)\s+(?!\d+\b)(?!las\b)(?!la\b)(?!el\b)(?!hoy\b)\w+|(delivery|domicilio|envio)\s+(a|hasta|en|para)\s+(?!\d+\b)(?!las\b)(?!llevar\b)(?!comer\b)\w+|fuera\s+de\s+(zona|radio)|dentro\s+del\s+radio|cobertura)\b/i;
 
 function fold(value: string): string {
   return value
@@ -53,7 +53,8 @@ export function matchFulfillmentIntent(text: string | null | undefined): boolean
   if (!shortEnough(norm, 14)) return false;
   // Coverage-by-city questions need the richer delivery reply, not the generic one.
   if (DELIVERY_COVERAGE_INTENT_RE.test(norm)) return false;
-  // Hours+pickup ("¿a qué hora abren para recoger?") belongs to the hours card.
+  // Hours+pickup/delivery (“¿a qué hora abren para recoger?”, “abiertos y hacen delivery”)
+  // belongs to the hours card (which can append a fulfillment line).
   if (
     /\b(horario|abren|cierran|abiertos?|cerrados?|atienden?|a que hora)\b/i.test(
       norm,

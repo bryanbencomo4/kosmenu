@@ -14,6 +14,7 @@ import {
   buildPlatformPitchText,
   buildRestaurantContactCard,
   matchContactIntent,
+  matchDeliveryCoverageIntent,
   matchFulfillmentIntent,
   matchPlatformIntent,
 } from '../app/v/[id]/_components/chat/chat-contact';
@@ -80,6 +81,15 @@ describe('chat hours + contact + platform intelligence', () => {
       false,
     );
     expect(matchHoursIntent('¿Están abiertos para recoger?')).toBe(true);
+
+    // Pickup / ETA must not be stolen by city-coverage.
+    expect(matchDeliveryCoverageIntent('¿Tienen para llevar?')).toBe(false);
+    expect(matchFulfillmentIntent('¿Tienen para llevar?')).toBe(true);
+    expect(matchDeliveryCoverageIntent('¿Llegan en 20 minutos?')).toBe(false);
+    expect(matchDeliveryCoverageIntent('¿Hacen delivery a San Cristóbal?')).toBe(
+      true,
+    );
+    expect(matchDeliveryCoverageIntent('¿Hay envío a Palmira?')).toBe(true);
 
     expect(matchContactIntent('pásame el whatsapp')).toBe(true);
     expect(matchContactIntent('quiero hablar con un humano')).toBe(true);

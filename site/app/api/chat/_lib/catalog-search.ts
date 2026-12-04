@@ -642,11 +642,15 @@ export function searchCatalog(
     }
   }
 
-  hits.sort(
-    (a, b) =>
-      b.score - a.score ||
-      fold(a.product.nombre || '').localeCompare(fold(b.product.nombre || '')),
-  );
+  hits.sort((a, b) => {
+    const scoreDiff = b.score - a.score;
+    if (scoreDiff !== 0) return scoreDiff;
+    // On ties, prefer available SKUs so an agotado 1L does not beat a live 2L.
+    const aAvail = a.product.disponible !== false ? 0 : 1;
+    const bAvail = b.product.disponible !== false ? 0 : 1;
+    if (aAvail !== bAvail) return aAvail - bAvail;
+    return fold(a.product.nombre || '').localeCompare(fold(b.product.nombre || ''));
+  });
 
   const top = hits.slice(0, limit);
   const ambiguous =
