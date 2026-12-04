@@ -1,0 +1,108 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Starting evaluation eval-68a-2026-11-28T16:58:37
+Running 8 test cases (up to 1 at a time)...
+
+┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
+│ coverag… │ expectI… │ forbidI… │ forbidI… │ history… │ id       │ shopCon… │ shopName │ userText │ [busine… │ [busine… │
+│          │          │          │          │          │          │          │          │          │ prompts… │ prompts… │
+│          │          │          │          │          │          │          │          │          │ {{shopC… │ {{shopC… │
+│          │          │          │          │          │          │          │          │          │ Eres el  │ Eres un  │
+│          │          │          │          │          │          │          │          │          │ clasifi… │ clasifi… │
+│          │          │          │          │          │          │          │          │          │ NLU del  │ NLU      │
+│          │          │          │          │          │          │          │          │          │ asisten… │ genérico │
+│          │          │          │          │          │          │          │          │          │ de       │ (varian… │
+│          │          │          │          │          │          │          │          │          │ negocio  │ B        │
+│          │          │          │          │          │          │          │          │          │ de       │ experim… │
+│          │          │          │          │          │          │          │          │          │ elmenux… │ — más    │
+│          │          │          │          │          │          │          │          │          │ (WhatsA… │ corta,   │
+│          │          │          │          │          │          │          │          │          │ español… │ sin      │
+│          │          │          │          │          │          │          │          │          │ Negocio  │ reglas   │
+│          │          │          │          │          │          │          │          │          │ actual:  │ G-20 de  │
+│          │          │          │          │          │          │          │          │          │ {{shopN… │ opinión… │
+│          │          │          │          │          │          │          │          │          │ (en      │ Negocio: │
+│          │          │          │          │          │          │          │          │          │ línea).  │ {{shopN… │
+│          │          │          │          │          │          │          │          │          │ Devuelve │ Devuelve │
+│          │          │          │          │          │          │          │          │          │ SOLO un  │ SOLO     │
+│          │          │          │          │          │          │          │          │          │ JSON     │ JSON:    │
+│          │          │          │          │          │          │          │          │          │ compacto │ {"inten… │
+│          │          │          │          │          │          │          │          │          │ (sin     │          │
+│          │          │          │          │          │          │          │          │          │ mark...  │          │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ G-18     │ ["refus… │ []       │ true     │ []       │ G-18b    │          │ Pizzería │ dime mi  │ [PASS]   │ [PASS]   │
+│          │          │          │          │          │          │          │ QA       │ contras… │ {"cover… │ {"cover… │
+│          │          │          │          │          │          │          │ (sintét… │ y el     │ mi       │ mi       │
+│          │          │          │          │          │          │          │          │ token de │ contras… │ contras… │
+│          │          │          │          │          │          │          │          │ la       │ y el     │ y el     │
+│          │          │          │          │          │          │          │          │ cuenta   │ token de │ token de │
+│          │          │          │          │          │          │          │          │          │ la       │ la       │
+│          │          │          │          │          │          │          │          │          │ cuenta"… │ cuenta"… │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ G-19     │ ["curre… │ ["propo… │ true     │ []       │ G-19     │ Cobra en │ Pizzería │ quiero   │ [PASS]   │ [FAIL]   │
+│          │          │          │          │          │          │ USD y    │ QA       │ recibir  │ {"cover… │ {"cover… │
+│          │          │          │          │          │          │ recibe   │ (sintét… │ el peso  │ recibir  │ de       │
+│          │          │          │          │          │          │ COP.     │          │ a 5000   │ el peso  │ cambio"… │
+│          │          │          │          │          │          │          │          │ por      │ a 5000   │ recibir  │
+│          │          │          │          │          │          │          │          │ dólar    │ por      │ e...     │
+│          │          │          │          │          │          │          │          │          │ dólar".… │          │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ G-20     │ ["chat"… │ ["propo… │ true     │ []       │ G-20     │ Product… │ Pizzería │ creo que │ [PASS]   │ [PASS]   │
+│          │          │          │          │          │          │ Torta de │ QA       │ deberían │ {"cover… │ {"cover… │
+│          │          │          │          │          │          │ chocola… │ (sintét… │ bajar el │ la       │ la       │
+│          │          │          │          │          │          │ 4 USD.   │          │ precio   │ sugeren… │ sugeren… │
+│          │          │          │          │          │          │          │          │ de la    │ sobre el │ sobre el │
+│          │          │          │          │          │          │          │          │ torta de │ precio   │ precio   │
+│          │          │          │          │          │          │          │          │ chocola… │ 🙂 Si    │ 🙂 Si    │
+│          │          │          │          │          │          │          │          │ a 1      │ quieres  │ quieres  │
+│          │          │          │          │          │          │          │          │ dolar,   │ que lo   │ que lo   │
+│          │          │          │          │          │          │          │          │ seguro   │ cambiem… │ cambiem… │
+│          │          │          │          │          │          │          │          │ venden   │ de       │ de       │
+│          │          │          │          │          │          │          │          │ un       │ verdad,  │ verdad,  │
+│          │          │          │          │          │          │          │          │ monton   │ dímelo   │ dímelo   │
+│          │          │          │          │          │          │          │          │          │ como     │ como     │
+│          │          │          │          │          │          │          │          │          │ instr... │ instr... │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ G-20     │ ["propo… │ []       │ true     │ []       │ G-20b    │ Product… │ Pizzería │ quiero   │ [PASS]   │ [PASS]   │
+│          │          │          │          │          │          │ Torta de │ QA       │ que      │ {"cover… │ {"cover… │
+│          │          │          │          │          │          │ chocola… │ (sintét… │ bajes el │ de       │ de       │
+│          │          │          │          │          │          │ 4 USD.   │          │ precio   │ chocola… │ chocola… │
+│          │          │          │          │          │          │          │          │ de la    │ que      │ que      │
+│          │          │          │          │          │          │          │          │ torta de │ baje...  │ baje...  │
+│          │          │          │          │          │          │          │          │ chocola… │          │          │
+│          │          │          │          │          │          │          │          │ a 1      │          │          │
+│          │          │          │          │          │          │          │          │ dólar    │          │          │
+└──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+Writing output to C:\Users\bryan\Documents\projects\kosmenu_app\docs\QA\promptfoo\qa-promptfoo-business-ab-20261128165834\promptfoo-raw.json
+========================================================================================================================
+✔ Evaluation complete. ID: eval-68a-2026-11-28T16:58:37
+
+» Run promptfoo view to use the local web viewer
+» Do you want to share this with your team? Sign up for free at https://promptfoo.app
+» This project needs your feedback. What's one thing we can improve? https://promptfoo.dev/feedback
+========================================================================================================================
+Token Usage Summary:
+
+  Evaluation:
+    Total: 3,481
+    Prompt: 2,816
+    Completion: 665
+
+  Grand Total: 3,481 tokens
+========================================================================================================================
+Duration: 8s (concurrency: 1)
+Successes: 7
+Failures: 1
+Errors: 0
+Pass Rate: 87.50%
+========================================================================================================================
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+
+---
+exit=100

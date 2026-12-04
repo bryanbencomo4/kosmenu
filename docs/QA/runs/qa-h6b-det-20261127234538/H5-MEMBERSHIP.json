@@ -1,0 +1,33 @@
+{
+ "scenarioId": "H5-MEMBERSHIP",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:45:42.453Z",
+ "durationMs": 121,
+ "checks": [
+  {
+   "name": "no_membership",
+   "pass": true,
+   "evidence": "no_membership"
+  },
+  {
+   "name": "ok un comercio",
+   "pass": true,
+   "evidence": "Arepera QA Merchant"
+  },
+  {
+   "name": "need_comercio_select",
+   "pass": true,
+   "evidence": "need_comercio_select"
+  },
+  {
+   "name": "select por nombre",
+   "pass": true,
+   "evidence": "Cafetín QA Dos"
+  },
+  {
+   "name": "autorizado tras select",
+   "pass": true,
+   "evidence": "Cafetín QA Dos"
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+-- DRAFT — DO NOT APPLY without explicit Bitech authorization.
+-- Optional dedicated table for QA WA captures (Preview project only).
+-- Until applied, production code uses reserved keys on wa_master_threads
+-- (`__qa_cap__:` / `__qa_cap_idx__:`) — same pattern as `__sec__:` security KV — NO migration required.
+--
+-- Target: Supabase Preview ref gsfxqzvmyzjjgpigrste ONLY.
+-- Never apply to Production.
+--
+-- Retention: application TTL 14 days; optional cron may delete expired rows.
+-- RLS: enabled, no anon/authenticated policies ⇒ deny-by-default; service_role only.
+
+-- create table if not exists public.qa_wa_captures (
+--   capture_id text primary key,
+--   conversation_id text not null,
+--   coverage_id text null,
+--   assistant text not null,
+--   captured_at timestamptz not null default now(),
+--   expires_at timestamptz not null,
+--   turn_json jsonb not null,
+--   created_at timestamptz not null default now()
+-- );
+--
+-- create index if not exists qa_wa_captures_conv_idx
+--   on public.qa_wa_captures (conversation_id, captured_at desc);
+-- create index if not exists qa_wa_captures_expires_idx
+--   on public.qa_wa_captures (expires_at);
+--
+-- alter table public.qa_wa_captures enable row level security;
+--
+-- revoke all on public.qa_wa_captures from public, anon, authenticated;
+-- grant select, insert, delete on public.qa_wa_captures to service_role;
+--
+-- -- No policies for anon/authenticated = no public access under RLS.

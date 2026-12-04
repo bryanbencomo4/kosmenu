@@ -1,0 +1,3561 @@
+{
+ "_meta": {
+  "name": "inventario-503",
+  "source": "canvas acciones-superficies-bot-stress (proporcionado por Bitech)",
+  "sourceSha256": "d14b209908616b48223519aed2bba0106b4e9b3be135dccee6507c9a8c1c8014",
+  "importedAt": "2026-11-27T20:01:29.854Z",
+  "total": 503,
+  "note": "Matriz de referencia permanente. Las filas se transcriben literalmente; el mapeo a asistente/canal vive en site/tests/qa-matrix/area-map.json."
+ },
+ "actions": [
+  {
+   "id": "A001",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Iniciar sesión con correo y contraseña",
+   "key": "564622d346df"
+  },
+  {
+   "id": "A002",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Registrarse con correo y contraseña",
+   "key": "c9ea94aa0500"
+  },
+  {
+   "id": "A003",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Iniciar sesión con Google",
+   "key": "506f5feb1c7a"
+  },
+  {
+   "id": "A004",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Iniciar sesión con Apple",
+   "key": "be013098f7e7"
+  },
+  {
+   "id": "A005",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Recuperar / restablecer contraseña",
+   "key": "d370474c8f1f"
+  },
+  {
+   "id": "A006",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Guardar nueva contraseña (flujo recovery)",
+   "key": "47c707c3e7a2"
+  },
+  {
+   "id": "A007",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Aceptar invitación de staff (/invite?t=…)",
+   "key": "32f3beb48792"
+  },
+  {
+   "id": "A008",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Elegir comercio/acceso si hay varios",
+   "key": "65153086b5bc"
+  },
+  {
+   "id": "A009",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Cambiar de comercio activo desde Perfil",
+   "key": "867a475bc2ff"
+  },
+  {
+   "id": "A010",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Cerrar sesión",
+   "key": "b799715e25f9"
+  },
+  {
+   "id": "A011",
+   "surface": "app",
+   "area": "Auth / sesión",
+   "action": "Retomar /asistente o /panel/conversaciones tras login (?next=)",
+   "key": "fe205f6e82bd"
+  },
+  {
+   "id": "A012",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Inicio",
+   "key": "e388088b1f05"
+  },
+  {
+   "id": "A013",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Pedidos",
+   "key": "35050b9b9fc9"
+  },
+  {
+   "id": "A014",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Menú digital",
+   "key": "de2b06f585ee"
+  },
+  {
+   "id": "A015",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Productos",
+   "key": "ba5d40956ecd"
+  },
+  {
+   "id": "A016",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Clientes",
+   "key": "6b113816e9d0"
+  },
+  {
+   "id": "A017",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Estadísticas",
+   "key": "233e7f1144f6"
+  },
+  {
+   "id": "A018",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Herramientas de venta",
+   "key": "7d19a60de71d"
+  },
+  {
+   "id": "A019",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Configuración",
+   "key": "b022e611b9c0"
+  },
+  {
+   "id": "A020",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Plan",
+   "key": "4d6b97591b29"
+  },
+  {
+   "id": "A021",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Mostrar menú al público (toggle header)",
+   "key": "5257df628732"
+  },
+  {
+   "id": "A022",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Ocultar menú al público (toggle header)",
+   "key": "c8a8d2800856"
+  },
+  {
+   "id": "A023",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir notificaciones del navegador",
+   "key": "7fe877f94b5f"
+  },
+  {
+   "id": "A024",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Abrir Perfil",
+   "key": "a740405d5004"
+  },
+  {
+   "id": "A025",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Escanear menú con IA (atajo)",
+   "key": "284f8d0aebe1"
+  },
+  {
+   "id": "A026",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Refrescar dashboard",
+   "key": "c8d312095e08"
+  },
+  {
+   "id": "A027",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Tomar pedido asistido (admin/mesero)",
+   "key": "1d2db042c4cc"
+  },
+  {
+   "id": "A028",
+   "surface": "app",
+   "area": "Navegación / shell",
+   "action": "Colapsar / expandir sidebar",
+   "key": "23233693948a"
+  },
+  {
+   "id": "A029",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Tomar / crear pedido asistido",
+   "key": "7fa8afdd2986"
+  },
+  {
+   "id": "A030",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Agregar producto (atajo)",
+   "key": "8690f48813f3"
+  },
+  {
+   "id": "A031",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Editar / gestionar menú (atajo)",
+   "key": "7c95564e80ba"
+  },
+  {
+   "id": "A032",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Compartir / generar QR (atajo)",
+   "key": "85970b627e16"
+  },
+  {
+   "id": "A033",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Mejorar fotos con IA / ver créditos IA",
+   "key": "61cb79fbf186"
+  },
+  {
+   "id": "A034",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Configurar horarios (atajo)",
+   "key": "10bbb1db564b"
+  },
+  {
+   "id": "A035",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Completar pasos del perfil (negocio, menú, horarios…)",
+   "key": "94df8ad5b73c"
+  },
+  {
+   "id": "A036",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Ver top productos / ir a productos",
+   "key": "125e08264b44"
+  },
+  {
+   "id": "A037",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Ver planes / descartar banner de plan",
+   "key": "5a9c23d5c1d4"
+  },
+  {
+   "id": "A038",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Escanear carta con cámara (IA)",
+   "key": "aeb0c55f5297"
+  },
+  {
+   "id": "A039",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Importar archivo/PDF de menú con IA",
+   "key": "becfd394a8c0"
+  },
+  {
+   "id": "A040",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Confirmar páginas/archivos del escaneo",
+   "key": "c4a9cd101214"
+  },
+  {
+   "id": "A041",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Activar generación de imágenes IA en el escaneo (toggle cuota)",
+   "key": "e9dcd4606e0d"
+  },
+  {
+   "id": "A042",
+   "surface": "app",
+   "area": "Inicio / onboarding",
+   "action": "Ver saldo e historial de créditos IA",
+   "key": "a14b4d42a3de"
+  },
+  {
+   "id": "A043",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Editar nombre del negocio",
+   "key": "d1e0b08ef5ab"
+  },
+  {
+   "id": "A044",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Editar / reservar slug (URL pública)",
+   "key": "e4961ab22fbf"
+  },
+  {
+   "id": "A045",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Elegir sector (Restaurante, Café, Panadería…)",
+   "key": "0dd951cb9de2"
+  },
+  {
+   "id": "A046",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Subir logo (galería / cámara / handoff móvil)",
+   "key": "8e8e5d96ce82"
+  },
+  {
+   "id": "A047",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Recortar / editar logo",
+   "key": "f535e64d42fb"
+  },
+  {
+   "id": "A048",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Eliminar logo",
+   "key": "f2d469186528"
+  },
+  {
+   "id": "A049",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Regenerar o conservar colores desde el logo",
+   "key": "087b7acf6fb1"
+  },
+  {
+   "id": "A050",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Editar Instagram / Facebook / YouTube / TikTok",
+   "key": "f711e161e053"
+  },
+  {
+   "id": "A051",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Guardar perfil del negocio",
+   "key": "5913e4daa4e5"
+  },
+  {
+   "id": "A052",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Activar “No tengo una dirección” (negocio virtual)",
+   "key": "01725d6a4563"
+  },
+  {
+   "id": "A053",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Elegir estados de operación (chips Todos/Ninguno)",
+   "key": "fd289071bfb6"
+  },
+  {
+   "id": "A054",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Elegir punto en el mapa (dirección física)",
+   "key": "edf75d7ed058"
+  },
+  {
+   "id": "A055",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Editar referencia de ubicación",
+   "key": "add637d9cb51"
+  },
+  {
+   "id": "A056",
+   "surface": "app",
+   "area": "Negocio (perfil)",
+   "action": "Activar “Mostrar en elmenuxfa.com/clientes”",
+   "key": "3a2bd7be4749"
+  },
+  {
+   "id": "A057",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Elegir tema del menú claro/oscuro",
+   "key": "a531de9fe545"
+  },
+  {
+   "id": "A058",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Elegir tipografía",
+   "key": "33ddcee50c9a"
+  },
+  {
+   "id": "A059",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Editar colores (principal, acento, superficie, texto)",
+   "key": "7f81812991cf"
+  },
+  {
+   "id": "A060",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Elegir paleta (Uva, Café, Oliva, Océano o personalizada)",
+   "key": "9b7b44d15492"
+  },
+  {
+   "id": "A061",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Elegir layout del menú (Tarjetas)",
+   "key": "ade129f5a624"
+  },
+  {
+   "id": "A062",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Elegir pie de menú (Simple / Redes+WhatsApp / Legal)",
+   "key": "3763b887a2b0"
+  },
+  {
+   "id": "A063",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Guardar apariencia",
+   "key": "4d4f875a7fe5"
+  },
+  {
+   "id": "A064",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Ver menú",
+   "key": "39c5835daf7d"
+  },
+  {
+   "id": "A065",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Comer aquí",
+   "key": "e4397a70aa87"
+  },
+  {
+   "id": "A066",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Para llevar",
+   "key": "0cfb9735c120"
+  },
+  {
+   "id": "A067",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Delivery (kiosk)",
+   "key": "7e5b9adf7ac6"
+  },
+  {
+   "id": "A068",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Mostrar calificación",
+   "key": "ed8659313faf"
+  },
+  {
+   "id": "A069",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Mostrar ubicación",
+   "key": "d0ff4d692b66"
+  },
+  {
+   "id": "A070",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Mostrar redes",
+   "key": "c8f6d4cb9818"
+  },
+  {
+   "id": "A071",
+   "surface": "app",
+   "area": "Branding / apariencia",
+   "action": "Toggle pantalla inicio: Mostrar métodos de pago",
+   "key": "46674c6a6472"
+  },
+  {
+   "id": "A072",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Configurar WhatsApp (país + número)",
+   "key": "ffb6c312ea2e"
+  },
+  {
+   "id": "A073",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Elegir modo: Gestionar desde ElMenúXFA",
+   "key": "0ed642ac6307"
+  },
+  {
+   "id": "A074",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Elegir modo: Gestionar manualmente por WhatsApp",
+   "key": "764cbf39df39"
+  },
+  {
+   "id": "A075",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Elegir formato WA: Resumen + enlace",
+   "key": "6a5af624f70c"
+  },
+  {
+   "id": "A076",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Elegir formato WA: Comanda detallada",
+   "key": "165585a16af8"
+  },
+  {
+   "id": "A077",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Activar “Permitir delivery” (negocio)",
+   "key": "b922e805b4bc"
+  },
+  {
+   "id": "A078",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Activar “Mostrar botón de contacto por WhatsApp”",
+   "key": "1c69aa80142c"
+  },
+  {
+   "id": "A079",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Activar “Solo catálogo”",
+   "key": "93735dd85e10"
+  },
+  {
+   "id": "A080",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Activar “Ver métodos de pago” (modo catálogo)",
+   "key": "427b4bf5a556"
+  },
+  {
+   "id": "A081",
+   "surface": "app",
+   "area": "Operación / WhatsApp",
+   "action": "Copiar enlace QR solo catálogo (?catalogo=1)",
+   "key": "26bb2a3524cd"
+  },
+  {
+   "id": "A082",
+   "surface": "app",
+   "area": "Horarios",
+   "action": "Abrir / cerrar cada día (toggle)",
+   "key": "3b2048c540c5"
+  },
+  {
+   "id": "A083",
+   "surface": "app",
+   "area": "Horarios",
+   "action": "Definir hora de inicio / fin por franja",
+   "key": "8288da0edbdc"
+  },
+  {
+   "id": "A084",
+   "surface": "app",
+   "area": "Horarios",
+   "action": "Agregar franja horaria",
+   "key": "6400274d3c99"
+  },
+  {
+   "id": "A085",
+   "surface": "app",
+   "area": "Horarios",
+   "action": "Quitar franja horaria",
+   "key": "0e6bc1e79888"
+  },
+  {
+   "id": "A086",
+   "surface": "app",
+   "area": "Horarios",
+   "action": "Guardar horario semanal",
+   "key": "0fd04c3c5e13"
+  },
+  {
+   "id": "A087",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Seleccionar monedas aceptadas (USD, VES, COP, EUR)",
+   "key": "b36387c89a5a"
+  },
+  {
+   "id": "A088",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Elegir moneda principal / de checkout",
+   "key": "26f2e1b774b6"
+  },
+  {
+   "id": "A089",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Elegir modo de tasa Manual",
+   "key": "e0fae31fe549"
+  },
+  {
+   "id": "A090",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Elegir modo de tasa Automática",
+   "key": "313be7edeb87"
+  },
+  {
+   "id": "A091",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Elegir fuente de tasa (BCV / P2P / otras)",
+   "key": "77b07c5acbc1"
+  },
+  {
+   "id": "A092",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Editar tasa manual por par",
+   "key": "9e11c16e36d2"
+  },
+  {
+   "id": "A093",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Activar “Ajuste para mi negocio”",
+   "key": "7c3e86379d79"
+  },
+  {
+   "id": "A094",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Definir referencia comercial del ajuste",
+   "key": "3af38bd53b9e"
+  },
+  {
+   "id": "A095",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Ver historial de tasas",
+   "key": "244a8e89cdfc"
+  },
+  {
+   "id": "A096",
+   "surface": "app",
+   "area": "Tasas / cobros",
+   "action": "Guardar cobros y tasas",
+   "key": "346e0709ecbe"
+  },
+  {
+   "id": "A097",
+   "surface": "app",
+   "area": "Métodos de pago",
+   "action": "Configurar Efectivo (notas)",
+   "key": "0e5650577d91"
+  },
+  {
+   "id": "A098",
+   "surface": "app",
+   "area": "Métodos de pago",
+   "action": "Configurar Transferencia (cuenta, banco, campos)",
+   "key": "d1f00118f5c1"
+  },
+  {
+   "id": "A099",
+   "surface": "app",
+   "area": "Métodos de pago",
+   "action": "Agregar campos de transferencia (etiqueta / valor)",
+   "key": "e473eaf8bcc2"
+  },
+  {
+   "id": "A100",
+   "surface": "app",
+   "area": "Métodos de pago",
+   "action": "Marcar campo como “Número de teléfono”",
+   "key": "ae44d95ccf97"
+  },
+  {
+   "id": "A101",
+   "surface": "app",
+   "area": "Métodos de pago",
+   "action": "Eliminar campos / métodos gestionados",
+   "key": "5b05a97fefe1"
+  },
+  {
+   "id": "A102",
+   "surface": "app",
+   "area": "Métodos de pago",
+   "action": "Sincronizar métodos por moneda/tipo",
+   "key": "8852db005cbd"
+  },
+  {
+   "id": "A103",
+   "surface": "app",
+   "area": "Métodos de pago",
+   "action": "Guardar métodos de pago",
+   "key": "483bef7a7129"
+  },
+  {
+   "id": "A104",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Crear producto",
+   "key": "3a236f5c9ca2"
+  },
+  {
+   "id": "A105",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Editar producto (nombre, descripción, categoría, precio, moneda)",
+   "key": "0f2c59829f41"
+  },
+  {
+   "id": "A106",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Guardar / crear producto",
+   "key": "9b94732509e5"
+  },
+  {
+   "id": "A107",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Eliminar producto",
+   "key": "a8061667eb43"
+  },
+  {
+   "id": "A108",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Ocultar producto del menú (agotado/no disponible)",
+   "key": "0b9ff9bd19e4"
+  },
+  {
+   "id": "A109",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Mostrar producto nuevamente",
+   "key": "b4f3cb0a5cff"
+  },
+  {
+   "id": "A110",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Buscar / filtrar productos (todos / visibles / ocultos)",
+   "key": "2bf47fde9257"
+  },
+  {
+   "id": "A111",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Reordenar productos (drag)",
+   "key": "564b7ce8b3a1"
+  },
+  {
+   "id": "A112",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar modo de orden de productos",
+   "key": "8f92ae18c2a1"
+  },
+  {
+   "id": "A113",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Subir / cambiar foto (galería / cámara)",
+   "key": "c260d61d2d4d"
+  },
+  {
+   "id": "A114",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Recortar imagen de producto",
+   "key": "a03f2430d534"
+  },
+  {
+   "id": "A115",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Generar imagen con IA (1 crédito)",
+   "key": "b7f7292b17f1"
+  },
+  {
+   "id": "A116",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Generar descripción con IA (1 crédito)",
+   "key": "2faf1dc15d0c"
+  },
+  {
+   "id": "A117",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar “No ofrecer en delivery”",
+   "key": "74245156a621"
+  },
+  {
+   "id": "A118",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar “Recargo si es delivery”",
+   "key": "25905fd4c10e"
+  },
+  {
+   "id": "A119",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Elegir recargo fijo vs según opción",
+   "key": "8e931b952566"
+  },
+  {
+   "id": "A120",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Configurar montos de recargo / motivo",
+   "key": "3f9886595db5"
+  },
+  {
+   "id": "A121",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar “Vender por kilogramo”",
+   "key": "0083a68f38de"
+  },
+  {
+   "id": "A122",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Definir mínimo / paso / máximo de peso",
+   "key": "b1cb9c4f8d60"
+  },
+  {
+   "id": "A123",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Elegir badge de upsell / combos",
+   "key": "f01c291a8bc5"
+  },
+  {
+   "id": "A124",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Definir precio anterior (tachado)",
+   "key": "7f2de0f3acd7"
+  },
+  {
+   "id": "A125",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar “Incluir en sugerencias de venta adicional”",
+   "key": "d8d23e145d19"
+  },
+  {
+   "id": "A126",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar opciones del producto",
+   "key": "aa4d5119b5dd"
+  },
+  {
+   "id": "A127",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Crear / editar / eliminar grupo de opciones",
+   "key": "40fb769a4653"
+  },
+  {
+   "id": "A128",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Subir / bajar grupo de opciones",
+   "key": "c97974a97794"
+  },
+  {
+   "id": "A129",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Marcar grupo obligatorio",
+   "key": "5fe762bb159b"
+  },
+  {
+   "id": "A130",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Definir min/max selecciones del grupo",
+   "key": "831bed7823a2"
+  },
+  {
+   "id": "A131",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Agregar / desactivar opción",
+   "key": "31e3cb3f5e51"
+  },
+  {
+   "id": "A132",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Definir precios fijos o dependientes",
+   "key": "22349ee0efbe"
+  },
+  {
+   "id": "A133",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar “Permitir combinar”",
+   "key": "f6c029fd0960"
+  },
+  {
+   "id": "A134",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Elegir productos compatibles / texto al cliente",
+   "key": "d09430173cbc"
+  },
+  {
+   "id": "A135",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Activar “Permitir quitar ingredientes”",
+   "key": "bfc96163d116"
+  },
+  {
+   "id": "A136",
+   "surface": "app",
+   "area": "Productos",
+   "action": "Definir ingredientes removibles / texto libre",
+   "key": "0a9f24f22969"
+  },
+  {
+   "id": "A137",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Crear categoría",
+   "key": "163f94835c34"
+  },
+  {
+   "id": "A138",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Editar categoría (nombre)",
+   "key": "fe650504ea88"
+  },
+  {
+   "id": "A139",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Activar / desactivar categoría",
+   "key": "bbf6d47b4a05"
+  },
+  {
+   "id": "A140",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Eliminar categoría",
+   "key": "02e534e9848a"
+  },
+  {
+   "id": "A141",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Reordenar categorías (drag)",
+   "key": "bfcfa89c3849"
+  },
+  {
+   "id": "A142",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Agregar / cambiar / recortar imagen de categoría",
+   "key": "668d54c43e0d"
+  },
+  {
+   "id": "A143",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Generar portada de categoría con IA",
+   "key": "bbe61bafaa5f"
+  },
+  {
+   "id": "A144",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Eliminar imagen propia de categoría",
+   "key": "a1cdec2fbfe0"
+  },
+  {
+   "id": "A145",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Abrir productos de una categoría",
+   "key": "06cb641d9201"
+  },
+  {
+   "id": "A146",
+   "surface": "app",
+   "area": "Categorías",
+   "action": "Crear primer catálogo / menú si no existe",
+   "key": "cb97a6c8edf1"
+  },
+  {
+   "id": "A147",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Filtrar por estado (pendiente/confirmado/en camino/entregado/cancelado…)",
+   "key": "991280ad60cf"
+  },
+  {
+   "id": "A148",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Filtrar fulfillment: todos / delivery / pickup",
+   "key": "622b9b5bae0c"
+  },
+  {
+   "id": "A149",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Filtrar por moneda",
+   "key": "afb625ba1353"
+  },
+  {
+   "id": "A150",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Filtrar por fecha (hoy / ayer / 7 días / mes / personalizado)",
+   "key": "ccb2d67dcb29"
+  },
+  {
+   "id": "A151",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Buscar pedidos",
+   "key": "4c769c6366cc"
+  },
+  {
+   "id": "A152",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Mostrar archivados",
+   "key": "75be5e577747"
+  },
+  {
+   "id": "A153",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Abrir detalle de pedido",
+   "key": "ba6c6647e4d1"
+  },
+  {
+   "id": "A154",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Archivar pedido",
+   "key": "c328dcdef6a2"
+  },
+  {
+   "id": "A155",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Restaurar pedido archivado",
+   "key": "cdfda5a2e8fe"
+  },
+  {
+   "id": "A156",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Eliminar permanentemente pedido archivado",
+   "key": "b21bc397e2cb"
+  },
+  {
+   "id": "A157",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Confirmar pedido",
+   "key": "aa8ef296c52a"
+  },
+  {
+   "id": "A158",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Marcar en camino",
+   "key": "f5d06ab57607"
+  },
+  {
+   "id": "A159",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Marcar entregado / listo",
+   "key": "fe4237bb8850"
+  },
+  {
+   "id": "A160",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Cancelar pedido",
+   "key": "936e9871b92d"
+  },
+  {
+   "id": "A161",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Enviar WhatsApp de estado al cliente",
+   "key": "5df07265f7bc"
+  },
+  {
+   "id": "A162",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Ver / abrir / descargar / compartir comprobante",
+   "key": "0a91f80771db"
+  },
+  {
+   "id": "A163",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Verificar correo del cliente",
+   "key": "321549062736"
+  },
+  {
+   "id": "A164",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Calificar servicio del pedido (rating merchant)",
+   "key": "096581cea44f"
+  },
+  {
+   "id": "A165",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Gestionar delivery yo mismo",
+   "key": "3c9631e98733"
+  },
+  {
+   "id": "A166",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Delegar repartidor / invitar por WhatsApp",
+   "key": "466981286ddb"
+  },
+  {
+   "id": "A167",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Copiar enlace de invitación a repartidor",
+   "key": "c22b307fc268"
+  },
+  {
+   "id": "A168",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Registrar courier (alias + teléfono)",
+   "key": "f54e05cfcb8f"
+  },
+  {
+   "id": "A169",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Seleccionar courier existente",
+   "key": "3c515abf7a51"
+  },
+  {
+   "id": "A170",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Revocar invitación / invitar a otro",
+   "key": "01f320e166fb"
+  },
+  {
+   "id": "A171",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Tomar pedido asistido en menú público (/v/{id}?mode=assisted)",
+   "key": "e85f4bfe4399"
+  },
+  {
+   "id": "A172",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Contactar cliente por WhatsApp / llamada / email",
+   "key": "f571fd5d825c"
+  },
+  {
+   "id": "A173",
+   "surface": "app",
+   "area": "Pedidos",
+   "action": "Abrir navegación Google Maps al destino",
+   "key": "6088c6d4105a"
+  },
+  {
+   "id": "A174",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Activar delivery (tarifas)",
+   "key": "bf4ff9280edf"
+  },
+  {
+   "id": "A175",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Elegir moneda de tarifas",
+   "key": "c525b31d2dd1"
+  },
+  {
+   "id": "A176",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Elegir cálculo: fijo / distancia / intervalos / zonas mapa",
+   "key": "6a8b93cd902d"
+  },
+  {
+   "id": "A177",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Definir precio fijo",
+   "key": "9d93d167b809"
+  },
+  {
+   "id": "A178",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Definir precio base, km incluidos, costo extra/km",
+   "key": "4ced7f2c8017"
+  },
+  {
+   "id": "A179",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Agregar / editar / eliminar intervalos (zonas km)",
+   "key": "699708b030e6"
+  },
+  {
+   "id": "A180",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Agregar / editar / eliminar zonas en mapa (polígono + precio)",
+   "key": "f3f5d214a805"
+  },
+  {
+   "id": "A181",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Importar zonas CSV",
+   "key": "0e01be2a61dc"
+  },
+  {
+   "id": "A182",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Descargar / compartir plantilla CSV",
+   "key": "8132a8c87b39"
+  },
+  {
+   "id": "A183",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Activar “Permitir pedidos fuera de la zona”",
+   "key": "26a3653ca1f4"
+  },
+  {
+   "id": "A184",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Activar “Delivery gratis desde cierto monto”",
+   "key": "225a4401c54a"
+  },
+  {
+   "id": "A185",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Definir umbral de delivery gratis",
+   "key": "5182d882e661"
+  },
+  {
+   "id": "A186",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Definir mínimo de compra para delivery",
+   "key": "ea21edef530b"
+  },
+  {
+   "id": "A187",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Definir minutos de preparación / entrega",
+   "key": "f0dedd07cac6"
+  },
+  {
+   "id": "A188",
+   "surface": "app",
+   "area": "Delivery (tarifas)",
+   "action": "Guardar configuración de delivery",
+   "key": "75359dbcb1e6"
+  },
+  {
+   "id": "A189",
+   "surface": "app",
+   "area": "Menú digital / QR",
+   "action": "Copiar URL pública del menú",
+   "key": "3c10fe6a849d"
+  },
+  {
+   "id": "A190",
+   "surface": "app",
+   "area": "Menú digital / QR",
+   "action": "Abrir menú público",
+   "key": "00d16b358ab8"
+  },
+  {
+   "id": "A191",
+   "surface": "app",
+   "area": "Menú digital / QR",
+   "action": "Descargar QR",
+   "key": "ef0f4fef3c57"
+  },
+  {
+   "id": "A192",
+   "surface": "app",
+   "area": "Menú digital / QR",
+   "action": "Compartir QR (imagen)",
+   "key": "cabd26586ef2"
+  },
+  {
+   "id": "A193",
+   "surface": "app",
+   "area": "Menú digital / QR",
+   "action": "Copiar enlace del QR",
+   "key": "eda8aa482aff"
+  },
+  {
+   "id": "A194",
+   "surface": "app",
+   "area": "Menú digital / QR",
+   "action": "Generar kit PDF imprimible del QR",
+   "key": "345920cd8c61"
+  },
+  {
+   "id": "A195",
+   "surface": "app",
+   "area": "Menú digital / QR",
+   "action": "Ver métricas de visitas / escaneos QR",
+   "key": "77df643cecbd"
+  },
+  {
+   "id": "A196",
+   "surface": "app",
+   "area": "Clientes",
+   "action": "Ver listado de clientes",
+   "key": "5c6954941311"
+  },
+  {
+   "id": "A197",
+   "surface": "app",
+   "area": "Clientes",
+   "action": "Abrir perfil de cliente",
+   "key": "880d3c0d1a5d"
+  },
+  {
+   "id": "A198",
+   "surface": "app",
+   "area": "Clientes",
+   "action": "Abrir pedidos recientes del cliente",
+   "key": "6710632880e4"
+  },
+  {
+   "id": "A199",
+   "surface": "app",
+   "area": "Estadísticas",
+   "action": "Ver ventas / ticket / series / top productos / horas pico",
+   "key": "f93f89125529"
+  },
+  {
+   "id": "A200",
+   "surface": "app",
+   "area": "Estadísticas",
+   "action": "Filtrar ventana/moneda del gráfico de ventas",
+   "key": "ae7cf09f0753"
+  },
+  {
+   "id": "A201",
+   "surface": "app",
+   "area": "Estadísticas",
+   "action": "Ir a productos / agregar producto desde stats",
+   "key": "53df9deec85a"
+  },
+  {
+   "id": "A202",
+   "surface": "app",
+   "area": "Estadísticas",
+   "action": "Sembrar filtros de Pedidos desde el gráfico",
+   "key": "e78c1854d890"
+  },
+  {
+   "id": "A203",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Activar / desactivar herramientas de venta globales",
+   "key": "8e6d5c953e12"
+  },
+  {
+   "id": "A204",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Abrir Venta sugerida (pre-checkout)",
+   "key": "145c87a328e1"
+  },
+  {
+   "id": "A205",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Activar venta sugerida",
+   "key": "e8d2bb33c077"
+  },
+  {
+   "id": "A206",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Clasificar categorías para sugerencias",
+   "key": "3ee5c32abc6a"
+  },
+  {
+   "id": "A207",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Aprobar / guardar sugerencias automáticas",
+   "key": "b2bfe6f1ae3e"
+  },
+  {
+   "id": "A208",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Crear / editar / eliminar reglas de upsell",
+   "key": "0ab0061d0bba"
+  },
+  {
+   "id": "A209",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Activar / desactivar regla de upsell",
+   "key": "de76906d07db"
+  },
+  {
+   "id": "A210",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Crear / editar / eliminar combos (bundles)",
+   "key": "40a9c619f86a"
+  },
+  {
+   "id": "A211",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Activar / desactivar combo",
+   "key": "a4abd2685c11"
+  },
+  {
+   "id": "A212",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Configurar meta de envío gratis (umbral)",
+   "key": "d981b6007b7a"
+  },
+  {
+   "id": "A213",
+   "surface": "app",
+   "area": "Herramientas de venta",
+   "action": "Aplicar meta a Delivery / Pickup",
+   "key": "d9342115970d"
+  },
+  {
+   "id": "A214",
+   "surface": "app",
+   "area": "Staff / usuarios",
+   "action": "Invitar usuario por correo",
+   "key": "dffac76cd95b"
+  },
+  {
+   "id": "A215",
+   "surface": "app",
+   "area": "Staff / usuarios",
+   "action": "Elegir rol: Administrador / Caja / Cocina / Marketing / Mesero",
+   "key": "502f7b5a8f57"
+  },
+  {
+   "id": "A216",
+   "surface": "app",
+   "area": "Staff / usuarios",
+   "action": "Reenviar invitación",
+   "key": "40ab14a73b30"
+  },
+  {
+   "id": "A217",
+   "surface": "app",
+   "area": "Staff / usuarios",
+   "action": "Revocar miembro o invitación",
+   "key": "ae046e6e9ea7"
+  },
+  {
+   "id": "A218",
+   "surface": "app",
+   "area": "Staff / usuarios",
+   "action": "Recargar lista del equipo",
+   "key": "d8b3fe885f2e"
+  },
+  {
+   "id": "A219",
+   "surface": "app",
+   "area": "Cuenta",
+   "action": "Cambiar correo (con confirmación)",
+   "key": "6095277d7dfa"
+  },
+  {
+   "id": "A220",
+   "surface": "app",
+   "area": "Cuenta",
+   "action": "Cambiar contraseña",
+   "key": "4000f23ad23c"
+  },
+  {
+   "id": "A221",
+   "surface": "app",
+   "area": "Cuenta",
+   "action": "Enviar enlace “olvidé contraseña” desde cuenta",
+   "key": "3c43870fb772"
+  },
+  {
+   "id": "A222",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Ver plan actual",
+   "key": "405e8b62e3dc"
+  },
+  {
+   "id": "A223",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Elegir plan mensual / anual",
+   "key": "b38763eef200"
+  },
+  {
+   "id": "A224",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Continuar checkout (crypto Zeno / Pago Móvil / manual)",
+   "key": "d92ceb4948cf"
+  },
+  {
+   "id": "A225",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Reabrir checkout crypto",
+   "key": "ca5a827a6c41"
+  },
+  {
+   "id": "A226",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Confirmar pago",
+   "key": "004dad30dc1d"
+  },
+  {
+   "id": "A227",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Cancelar pago pendiente",
+   "key": "f39007deb571"
+  },
+  {
+   "id": "A228",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Canjear gift card / código",
+   "key": "5898c5007289"
+  },
+  {
+   "id": "A229",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Elegir entrega del kit (Zoom / soporte / manual)",
+   "key": "bd42c8bd4254"
+  },
+  {
+   "id": "A230",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Buscar / seleccionar oficina Zoom",
+   "key": "6a74d694358b"
+  },
+  {
+   "id": "A231",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Usar oficina más cercana",
+   "key": "1b0339833256"
+  },
+  {
+   "id": "A232",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Guardar dirección/datos de envío del kit",
+   "key": "7d5118c7b899"
+  },
+  {
+   "id": "A233",
+   "surface": "app",
+   "area": "Plan / facturación",
+   "action": "Contactar por WhatsApp sobre el kit / facturación",
+   "key": "e7ed1f5bca69"
+  },
+  {
+   "id": "A234",
+   "surface": "app",
+   "area": "Notificaciones",
+   "action": "Activar notificaciones del navegador (web)",
+   "key": "a89ce44ce0a6"
+  },
+  {
+   "id": "A235",
+   "surface": "app",
+   "area": "Notificaciones",
+   "action": "Recibir alerta de nuevo pedido",
+   "key": "e0d1418fbadd"
+  },
+  {
+   "id": "A236",
+   "surface": "app",
+   "area": "Notificaciones",
+   "action": "Abrir pedido desde tap de notificación (móvil push)",
+   "key": "4c8a218c0c7c"
+  },
+  {
+   "id": "A237",
+   "surface": "app",
+   "area": "Conversaciones (supervisión)",
+   "action": "Abrir Conversaciones del asistente",
+   "key": "ac66eb9b7ff7"
+  },
+  {
+   "id": "A238",
+   "surface": "app",
+   "area": "Conversaciones (supervisión)",
+   "action": "Listar / recargar conversaciones",
+   "key": "9eda43712482"
+  },
+  {
+   "id": "A239",
+   "surface": "app",
+   "area": "Conversaciones (supervisión)",
+   "action": "Abrir conversación",
+   "key": "32cadd54f653"
+  },
+  {
+   "id": "A240",
+   "surface": "app",
+   "area": "Conversaciones (supervisión)",
+   "action": "Tomar control humano (take)",
+   "key": "4131d2c66de4"
+  },
+  {
+   "id": "A241",
+   "surface": "app",
+   "area": "Conversaciones (supervisión)",
+   "action": "Devolver al bot (return)",
+   "key": "cd2fdbf79048"
+  },
+  {
+   "id": "A242",
+   "surface": "app",
+   "area": "Conversaciones (supervisión)",
+   "action": "Cerrar conversación (close)",
+   "key": "c3958561b699"
+  },
+  {
+   "id": "A243",
+   "surface": "app",
+   "area": "Conversaciones (supervisión)",
+   "action": "Escribir y enviar respuesta humana",
+   "key": "64fdc30ec80f"
+  },
+  {
+   "id": "A244",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Ver menú (carousel)",
+   "key": "ae6244bbc880"
+  },
+  {
+   "id": "A245",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Ver horarios",
+   "key": "c338a5b304fd"
+  },
+  {
+   "id": "A246",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Ver pedidos recientes / detalle",
+   "key": "c44820bfe0e6"
+  },
+  {
+   "id": "A247",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Ver métricas del día",
+   "key": "8bfd606f4463"
+  },
+  {
+   "id": "A248",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Ver clientes recientes",
+   "key": "e6cd830a9179"
+  },
+  {
+   "id": "A249",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Abrir tarjeta de cuenta (email/password)",
+   "key": "800e40687fd0"
+  },
+  {
+   "id": "A250",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Subir foto de producto (picker/cámara)",
+   "key": "5a1142d98a8f"
+  },
+  {
+   "id": "A251",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Confirmar o rechazar propuesta",
+   "key": "3ac0971bc8fe"
+  },
+  {
+   "id": "A252",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Cambiar tema claro/oscuro del chat",
+   "key": "1d51acbca548"
+  },
+  {
+   "id": "A253",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Ir a inicio del panel",
+   "key": "4e6bcfba5f86"
+  },
+  {
+   "id": "A254",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar cambio de precio (set_price)",
+   "note": "confirm-gated",
+   "key": "08e54313bc2e"
+  },
+  {
+   "id": "A255",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar disponibilidad (set_availability)",
+   "note": "confirm-gated",
+   "key": "d20a39b4a454"
+  },
+  {
+   "id": "A256",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar horarios (set_hours)",
+   "note": "confirm-gated",
+   "key": "eb188e3edf2a"
+  },
+  {
+   "id": "A257",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar visible al público / en línea (set_en_linea)",
+   "note": "confirm-gated",
+   "key": "259aa965a22d"
+  },
+  {
+   "id": "A258",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar crear producto (create_product)",
+   "note": "confirm-gated",
+   "key": "12ade82f6719"
+  },
+  {
+   "id": "A259",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar actualizar producto (update_product)",
+   "note": "confirm-gated",
+   "key": "474cb5815741"
+  },
+  {
+   "id": "A260",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar eliminar producto (delete_product)",
+   "note": "confirm-gated",
+   "key": "e5baee4718a7"
+  },
+  {
+   "id": "A261",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar crear categoría (create_category)",
+   "note": "confirm-gated",
+   "key": "50b981cd6f31"
+  },
+  {
+   "id": "A262",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar actualizar categoría (update_category)",
+   "note": "confirm-gated",
+   "key": "5583b5e951f3"
+  },
+  {
+   "id": "A263",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar eliminar categoría (delete_category)",
+   "note": "confirm-gated",
+   "key": "ea95f551cda5"
+  },
+  {
+   "id": "A264",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar badge upsell / destacado (set_upsell_badge)",
+   "note": "confirm-gated",
+   "key": "9f55020d9775"
+  },
+  {
+   "id": "A265",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar imagen de producto (set_product_image)",
+   "note": "confirm-gated",
+   "key": "4ada24285822"
+  },
+  {
+   "id": "A266",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar quitar imagen (clear_product_image)",
+   "note": "confirm-gated",
+   "key": "97fcf65402df"
+  },
+  {
+   "id": "A267",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar tasa (set_tasa)",
+   "note": "confirm-gated",
+   "key": "e1bad28d2268"
+  },
+  {
+   "id": "A268",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar estado de pedido (set_order_status)",
+   "note": "confirm-gated",
+   "key": "fb9322f1d953"
+  },
+  {
+   "id": "A269",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar alta/edición método de pago (upsert_payment_method)",
+   "note": "confirm-gated",
+   "key": "276ee64bc39f"
+  },
+  {
+   "id": "A270",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar baja método de pago (delete_payment_method)",
+   "note": "confirm-gated",
+   "key": "81e92e32ef0f"
+  },
+  {
+   "id": "A271",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar sync de métodos (sync_payment_methods)",
+   "note": "confirm-gated",
+   "key": "7ec752aeb585"
+  },
+  {
+   "id": "A272",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar delivery on/off + tarifa (set_delivery_config)",
+   "note": "confirm-gated",
+   "key": "da46eb90d02a"
+  },
+  {
+   "id": "A273",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar opciones de producto (set_product_options)",
+   "note": "confirm-gated",
+   "key": "60eecbaf0438"
+  },
+  {
+   "id": "A274",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar regla promo (upsert_promo_rule)",
+   "note": "confirm-gated",
+   "key": "447b24b9262e"
+  },
+  {
+   "id": "A275",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar activar/desactivar promo (toggle_promo_rule)",
+   "note": "confirm-gated",
+   "key": "d22d3080b5ae"
+  },
+  {
+   "id": "A276",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar eliminar promo (delete_promo_rule)",
+   "note": "confirm-gated",
+   "key": "7f80448ebf37"
+  },
+  {
+   "id": "A277",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar perfil del negocio (update_business_profile)",
+   "note": "confirm-gated",
+   "key": "19f0fc0f9186"
+  },
+  {
+   "id": "A278",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar invitar staff (invite_staff)",
+   "note": "confirm-gated",
+   "key": "2098e553285a"
+  },
+  {
+   "id": "A279",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Proponer/aplicar revocar staff (revoke_staff)",
+   "note": "confirm-gated",
+   "key": "6f35e2c02fd8"
+  },
+  {
+   "id": "A280",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Compartir enlace/QR del menú desde el chat",
+   "key": "12c72e9b9e2f"
+  },
+  {
+   "id": "A281",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Registrar / crear otro negocio (flujo guiado)",
+   "key": "e99861e1f67c"
+  },
+  {
+   "id": "A282",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Escalar a soporte humano",
+   "key": "7d66f39e2b3c"
+  },
+  {
+   "id": "A283",
+   "surface": "app",
+   "area": "Asistente de negocio (chat)",
+   "action": "Rechazar pedidos sensibles (contraseñas/secretos)",
+   "key": "87e54a3e4759"
+  },
+  {
+   "id": "A284",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Abrir inicio de descubrimiento de restaurantes",
+   "key": "5744c9afc973"
+  },
+  {
+   "id": "A285",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Desplazarse por el carrusel hero de sitios promocionados",
+   "key": "1c20fa7f11b0"
+  },
+  {
+   "id": "A286",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Ir a Promocionados / Explorar / Regiones",
+   "key": "fa1818458bfc"
+  },
+  {
+   "id": "A287",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Abrir modo búsqueda (“¿Qué se te antoja?”)",
+   "key": "dc297fabd0dc"
+  },
+  {
+   "id": "A288",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Escribir búsqueda de platillo o restaurante",
+   "key": "66eb95b6c1db"
+  },
+  {
+   "id": "A289",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Limpiar texto de búsqueda",
+   "key": "71a520705c51"
+  },
+  {
+   "id": "A290",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Abrir modal Buscar y filtrar",
+   "key": "f2e7d7380a2e"
+  },
+  {
+   "id": "A291",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Aplicar filtros (zona, categoría, orden, radio, moneda, pago, abiertos, BCV)",
+   "key": "8e3473b6115f"
+  },
+  {
+   "id": "A292",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Cerrar modal de filtros sin aplicar",
+   "key": "ebd9e9a0eb45"
+  },
+  {
+   "id": "A293",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Pedir / reintentar geolocalización (“Ubicarme” / “Cerca de mí”)",
+   "key": "361a8b4a46ce"
+  },
+  {
+   "id": "A294",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Ver ayuda cuando el navegador bloquea la ubicación",
+   "key": "95a4d88fd684"
+  },
+  {
+   "id": "A295",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Filtrar solo favoritos",
+   "key": "833cfcafd884"
+  },
+  {
+   "id": "A296",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Guardar restaurante en favoritos",
+   "key": "999e65be4835"
+  },
+  {
+   "id": "A297",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Quitar restaurante de favoritos",
+   "key": "c352f1585876"
+  },
+  {
+   "id": "A298",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Abrir menú público de un restaurante",
+   "key": "f6c349f4c79c"
+  },
+  {
+   "id": "A299",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Ver restaurante en el mapa",
+   "key": "61306c1d70bc"
+  },
+  {
+   "id": "A300",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Seleccionar marcador / negocio en el mapa",
+   "key": "22fd3369c649"
+  },
+  {
+   "id": "A301",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Alternar vista lista ↔ mapa",
+   "key": "c3bfd85ff5de"
+  },
+  {
+   "id": "A302",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Actualizar ubicación en el mapa",
+   "key": "c26a897c15cb"
+  },
+  {
+   "id": "A303",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Ordenar por cercanía / calificación / relevancia",
+   "key": "832d2eaf07bb"
+  },
+  {
+   "id": "A304",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Filtrar por categoría (chips)",
+   "key": "525fe3717157"
+  },
+  {
+   "id": "A305",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Filtrar por región",
+   "key": "aee118e5217f"
+  },
+  {
+   "id": "A306",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Ampliar radio de búsqueda o quitar radio",
+   "key": "c69f85365d9b"
+  },
+  {
+   "id": "A307",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Quitar chips de filtro activos uno a uno",
+   "key": "ee3bca80b003"
+  },
+  {
+   "id": "A308",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Limpiar todos los filtros",
+   "key": "5de9f68a69b2"
+  },
+  {
+   "id": "A309",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Cargar más resultados (scroll infinito)",
+   "key": "081daae1ed13"
+  },
+  {
+   "id": "A310",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Abrir menú móvil",
+   "key": "82c37e590999"
+  },
+  {
+   "id": "A311",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Navegar a “Negocios” / “Soy restaurante”",
+   "key": "290ef41c5612"
+  },
+  {
+   "id": "A312",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Ocultar / mostrar banner de oferta para restaurantes",
+   "key": "a9fc8476bed5"
+  },
+  {
+   "id": "A313",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Empezar registro comercial desde el banner",
+   "key": "8ce7c48dd743"
+  },
+  {
+   "id": "A314",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Responder gate de audiencia (soy restaurante / solo explorar)",
+   "key": "1c605a02fa4f"
+  },
+  {
+   "id": "A315",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Marcar “No mostrar más” en el gate de audiencia",
+   "key": "99c669a18099"
+  },
+  {
+   "id": "A316",
+   "surface": "consumer",
+   "area": "Landing / directorio",
+   "action": "Seguir redes sociales de elmenuxfa (footer)",
+   "key": "e257c4c25b2e"
+  },
+  {
+   "id": "A317",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Ver portada del restaurante (logo, rating, abierto/cerrado)",
+   "key": "b04df5595542"
+  },
+  {
+   "id": "A318",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Abrir hoja de horarios",
+   "key": "4f9a0d710266"
+  },
+  {
+   "id": "A319",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Ver cobertura operativa por estados",
+   "key": "15196c94fc85"
+  },
+  {
+   "id": "A320",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Pulsar CTA “Ver menú” / abrir catálogo",
+   "key": "f1a3ee2bc7ad"
+  },
+  {
+   "id": "A321",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Elegir forma de pedir: asistente chatbot vs menú digital",
+   "key": "f64848afb66a"
+  },
+  {
+   "id": "A322",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Abrir hoja de métodos de pago",
+   "key": "46e09cf2caca"
+  },
+  {
+   "id": "A323",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Cambiar moneda dentro de la hoja de pagos",
+   "key": "1a7f464bc106"
+  },
+  {
+   "id": "A324",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Copiar datos de un método de pago",
+   "key": "a8837341acf6"
+  },
+  {
+   "id": "A325",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Abrir WhatsApp del local para enviar comprobante",
+   "key": "1b1de0311ed0"
+  },
+  {
+   "id": "A326",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Abrir cómo llegar / Maps",
+   "key": "2a618659b496"
+  },
+  {
+   "id": "A327",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Abrir menú de opciones (hamburguesa)",
+   "key": "a738e7884c7b"
+  },
+  {
+   "id": "A328",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Alternar tema claro/oscuro",
+   "key": "921eedda28d9"
+  },
+  {
+   "id": "A329",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Abrir WhatsApp del local",
+   "key": "4fa954fe4e53"
+  },
+  {
+   "id": "A330",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Abrir redes sociales",
+   "key": "f9464efa89fd"
+  },
+  {
+   "id": "A331",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Compartir el enlace del menú",
+   "key": "966eb0591beb"
+  },
+  {
+   "id": "A332",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Reanudar carrito abandonado",
+   "key": "a8eb327e3699"
+  },
+  {
+   "id": "A333",
+   "surface": "consumer",
+   "area": "Menú público · home",
+   "action": "Empezar de cero tras carrito abandonado",
+   "key": "70d1a1921ab4"
+  },
+  {
+   "id": "A334",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Buscar productos en el menú",
+   "key": "3a76e9131793"
+  },
+  {
+   "id": "A335",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Limpiar búsqueda del catálogo",
+   "key": "89d518b665dd"
+  },
+  {
+   "id": "A336",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Cambiar / seleccionar categoría",
+   "key": "dc0d72e9732c"
+  },
+  {
+   "id": "A337",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Abrir ficha / opciones de un producto",
+   "key": "1d338176a6ad"
+  },
+  {
+   "id": "A338",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Ampliar imagen del producto (lightbox)",
+   "key": "d32f77053ff3"
+  },
+  {
+   "id": "A339",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Elegir tamaño / variantes",
+   "key": "a03ff3cef868"
+  },
+  {
+   "id": "A340",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Activar servicio adicional por tamaño",
+   "key": "42c835412f16"
+  },
+  {
+   "id": "A341",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Marcar ajustes / extras",
+   "key": "a2cb4d085245"
+  },
+  {
+   "id": "A342",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Elegir opciones de grupos (máx/mín)",
+   "key": "373335d1d22d"
+  },
+  {
+   "id": "A343",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Escribir texto libre en una opción",
+   "key": "8c86530f63cf"
+  },
+  {
+   "id": "A344",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Marcar exclusiones de personalización",
+   "key": "30ce30d0b907"
+  },
+  {
+   "id": "A345",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Elegir combinación / personalización avanzada",
+   "key": "8e3d760244e1"
+  },
+  {
+   "id": "A346",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Ajustar cantidad o peso de venta",
+   "key": "664213f0e79f"
+  },
+  {
+   "id": "A347",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Confirmar y agregar al carrito",
+   "key": "0175ff00237c"
+  },
+  {
+   "id": "A348",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Cerrar hoja de opciones sin agregar",
+   "key": "cb82c83c59f5"
+  },
+  {
+   "id": "A349",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Incrementar / decrementar cantidad en grilla",
+   "key": "ac7beef8bbae"
+  },
+  {
+   "id": "A350",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Agregar bundles desde el riel",
+   "key": "fe2d865fb2eb"
+  },
+  {
+   "id": "A351",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Abrir carrito / ir a pagar",
+   "key": "9f38eb8bcc1e"
+  },
+  {
+   "id": "A352",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Continuar agregando desde el prompt de carrito",
+   "key": "90e39258d06e"
+  },
+  {
+   "id": "A353",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Quitar líneas / editar cantidades en el paso Pedido",
+   "key": "95530df0678c"
+  },
+  {
+   "id": "A354",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Agregar sugerencias de upsell post-agregar",
+   "key": "dc476be3be58"
+  },
+  {
+   "id": "A355",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Descartar sugerencias de upsell",
+   "key": "9de2292ceff4"
+  },
+  {
+   "id": "A356",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Agregar / quitar upsells del carrito",
+   "key": "8aa517f773ee"
+  },
+  {
+   "id": "A357",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Configurar upsell con opciones",
+   "key": "890e6dea0010"
+  },
+  {
+   "id": "A358",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Seguir comprando o continuar al checkout (pre-pago upsell)",
+   "key": "af61b442677c"
+  },
+  {
+   "id": "A359",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Elegir moneda de pago dentro del sheet de upsell",
+   "key": "f3cf54d7bca6"
+  },
+  {
+   "id": "A360",
+   "surface": "consumer",
+   "area": "Catálogo / carrito",
+   "action": "Abrir FAB del asistente desde el catálogo",
+   "key": "c16296b4fbd3"
+  },
+  {
+   "id": "A361",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Avanzar / retroceder pasos del checkout",
+   "key": "103bf2f1cced"
+  },
+  {
+   "id": "A362",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Cerrar el checkout",
+   "key": "1c5b80e54190"
+  },
+  {
+   "id": "A363",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Editar cantidades del pedido (paso Pedido)",
+   "key": "f3befb4f715d"
+  },
+  {
+   "id": "A364",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Escribir nombre completo",
+   "key": "8636ded99d2f"
+  },
+  {
+   "id": "A365",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Borrar nombre del campo",
+   "key": "966ac9903c4e"
+  },
+  {
+   "id": "A366",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Ingresar WhatsApp (selector de país)",
+   "key": "c683a74d68c2"
+  },
+  {
+   "id": "A367",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Ingresar número de mesa y contacto (modo asistido/mesa)",
+   "key": "cf4cd95ed3fc"
+  },
+  {
+   "id": "A368",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Activar / desactivar “Retirar en tienda” (pickup vs delivery)",
+   "key": "25b6a9ec6950"
+  },
+  {
+   "id": "A369",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Abrir el selector de punto en el mapa",
+   "key": "985746381eda"
+  },
+  {
+   "id": "A370",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Mover el pin de entrega",
+   "key": "d11b7f80f8fc"
+  },
+  {
+   "id": "A371",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Usar “Mi ubicación” (GPS)",
+   "key": "96f8cf4abb9e"
+  },
+  {
+   "id": "A372",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Buscar dirección / pegar enlace de Maps",
+   "key": "ba6a4cf2291e"
+  },
+  {
+   "id": "A373",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Cambiar capa del mapa (Mapa / Satélite)",
+   "key": "e99f89f18339"
+  },
+  {
+   "id": "A374",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Confirmar el punto de entrega",
+   "key": "71856d1e4917"
+  },
+  {
+   "id": "A375",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Escribir dirección / referencia / instrucciones",
+   "key": "ad47a933ab9c"
+  },
+  {
+   "id": "A376",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Elegir sugerencias de notas de delivery guardadas",
+   "key": "d578f9801599"
+  },
+  {
+   "id": "A377",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Escribir notas del pedido",
+   "key": "cd6c576ab738"
+  },
+  {
+   "id": "A378",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Elegir moneda de pago",
+   "key": "5f1900951c9f"
+  },
+  {
+   "id": "A379",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Seleccionar método de pago",
+   "key": "03bd7696c2e9"
+  },
+  {
+   "id": "A380",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Copiar campos del método de pago",
+   "key": "1d0efaa51ac8"
+  },
+  {
+   "id": "A381",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Indicar con cuánto paga en efectivo y ver cambio",
+   "key": "841df206e357"
+  },
+  {
+   "id": "A382",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Usar sugerencias de billetes de efectivo",
+   "key": "e78dce1f53c1"
+  },
+  {
+   "id": "A383",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Subir comprobante desde galería",
+   "key": "efcd5ab7391d"
+  },
+  {
+   "id": "A384",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Tomar foto del comprobante con la cámara",
+   "key": "2456dc868da4"
+  },
+  {
+   "id": "A385",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Previsualizar / quitar comprobantes",
+   "key": "cecade0cfb21"
+  },
+  {
+   "id": "A386",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Añadir otro comprobante (hasta 3)",
+   "key": "c11501c8eecf"
+  },
+  {
+   "id": "A387",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Escribir referencia de pago",
+   "key": "606767ed3e71"
+  },
+  {
+   "id": "A388",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Activar o desactivar resumen por correo",
+   "key": "543a80c7b0f6"
+  },
+  {
+   "id": "A389",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Escribir correo si quiere resumen",
+   "key": "440930101b2d"
+  },
+  {
+   "id": "A390",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Revisar resumen final del pedido",
+   "key": "0c0b14bedacd"
+  },
+  {
+   "id": "A391",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Confirmar / enviar el pedido",
+   "key": "91a0e7437177"
+  },
+  {
+   "id": "A392",
+   "surface": "consumer",
+   "area": "Checkout",
+   "action": "Elegir “Pagar ahora” o “Pagar después” (asistido)",
+   "key": "0efe667b18c4"
+  },
+  {
+   "id": "A393",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Abrir el chat del comercio (?chatbot=1)",
+   "key": "2f525f343c3e"
+  },
+  {
+   "id": "A394",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Enviar mensaje de texto",
+   "key": "cd4e0e8753e0"
+  },
+  {
+   "id": "A395",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Insertar emoji",
+   "key": "702163ed9063"
+  },
+  {
+   "id": "A396",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Adjuntar imagen",
+   "key": "e3c9d9e7ef15"
+  },
+  {
+   "id": "A397",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Adjuntar archivo/PDF",
+   "key": "776d6a8a266a"
+  },
+  {
+   "id": "A398",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Grabar nota de voz (mantener / manos libres)",
+   "key": "e24f7917bee4"
+  },
+  {
+   "id": "A399",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Cancelar / enviar / previsualizar nota de voz",
+   "key": "ea21e858fcc8"
+  },
+  {
+   "id": "A400",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Compartir ubicación GPS para delivery",
+   "key": "174a2cea8ec8"
+  },
+  {
+   "id": "A401",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Responder a un mensaje (quote)",
+   "key": "f44886f594ef"
+  },
+  {
+   "id": "A402",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Cancelar la respuesta citada",
+   "key": "01275810a240"
+  },
+  {
+   "id": "A403",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Reaccionar con emoji a un mensaje",
+   "key": "e64dd034c357"
+  },
+  {
+   "id": "A404",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Abrir lightbox de imágenes del chat",
+   "key": "97c7a3132cbe"
+  },
+  {
+   "id": "A405",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Reproducir notas de voz recibidas",
+   "key": "4d6cb07ca939"
+  },
+  {
+   "id": "A406",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Pulsar respuestas sugeridas (Menú, Cómo pago, Ubicación…)",
+   "key": "a40f5ad5247c"
+  },
+  {
+   "id": "A407",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Abrir catálogo embebido desde el chat",
+   "key": "c4b24aa7298e"
+  },
+  {
+   "id": "A408",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Agregar producto desde carrusel / cards del chat",
+   "key": "c057959d4144"
+  },
+  {
+   "id": "A409",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Abrir checkout desde CTAs del bot",
+   "key": "5ac0212c9df7"
+  },
+  {
+   "id": "A410",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Decir “listo para pagar” o “quiero más” (close-sale)",
+   "key": "c68ef623efb9"
+  },
+  {
+   "id": "A411",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Abrir perfil / ficha del negocio",
+   "key": "aa3caae08e96"
+  },
+  {
+   "id": "A412",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Abrir hoja de teléfono / WhatsApp",
+   "key": "b743249ab268"
+  },
+  {
+   "id": "A413",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Ver horarios / métodos de pago en cards del chat",
+   "key": "fd598a7413e9"
+  },
+  {
+   "id": "A414",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Confirmar acciones de carrito propuestas por el bot",
+   "key": "82a6a900134e"
+  },
+  {
+   "id": "A415",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Dar nombre y WhatsApp (onboarding suave)",
+   "key": "b8dce526be31"
+  },
+  {
+   "id": "A416",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Reiniciar la conversación",
+   "key": "6b44d420ecef"
+  },
+  {
+   "id": "A417",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Desplazarse al final del hilo",
+   "key": "1a17cd9cf55a"
+  },
+  {
+   "id": "A418",
+   "surface": "consumer",
+   "area": "Chatbot del restaurante",
+   "action": "Abrir enlace de checkout / menú desde el chat",
+   "key": "7d7d3ee76f81"
+  },
+  {
+   "id": "A419",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Abrir el asistente (o volver al inicio si está off)",
+   "key": "f5c193144557"
+  },
+  {
+   "id": "A420",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Enviar texto de antojo / búsqueda",
+   "key": "80db2970078a"
+  },
+  {
+   "id": "A421",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Pulsar chip “Cerca de mí” (GPS)",
+   "key": "3f42c8be4bba"
+  },
+  {
+   "id": "A422",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Pulsar chip “Buscar”",
+   "key": "1ee9bcb64d05"
+  },
+  {
+   "id": "A423",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Pulsar chips de categoría / consulta rápida",
+   "key": "ceeb506ee347"
+  },
+  {
+   "id": "A424",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Elegir categoría del carrusel vertical",
+   "key": "688c3f8a8a7d"
+  },
+  {
+   "id": "A425",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Expandir “Ver todas las categorías”",
+   "key": "aff8d3bec65c"
+  },
+  {
+   "id": "A426",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Enviar nota de voz",
+   "key": "18120a7e3f61"
+  },
+  {
+   "id": "A427",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Enviar foto de plato (análisis → búsqueda)",
+   "key": "7be9b8ceddf4"
+  },
+  {
+   "id": "A428",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Adjuntar archivo (el bot pide texto/voz/foto/ubicación)",
+   "key": "2cc0acc4669b"
+  },
+  {
+   "id": "A429",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Compartir ubicación / escribir zona",
+   "key": "1aa45d580230"
+  },
+  {
+   "id": "A430",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Deslizar tarjetas de restaurantes",
+   "key": "7c7c97e049f0"
+  },
+  {
+   "id": "A431",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Abrir menú con “Ver menú”",
+   "key": "ba9f305276e7"
+  },
+  {
+   "id": "A432",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Pulsar “Pedir ahora” en platos destacados",
+   "key": "7095bc64a5aa"
+  },
+  {
+   "id": "A433",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Expandir “Menús de restaurantes” / “Ver todos”",
+   "key": "6aa8092eed71"
+  },
+  {
+   "id": "A434",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Cargar más resultados",
+   "key": "d91b1d32520a"
+  },
+  {
+   "id": "A435",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Iniciar nueva conversación",
+   "key": "4f690e0c195b"
+  },
+  {
+   "id": "A436",
+   "surface": "consumer",
+   "area": "Asistente descubrimiento /asistente",
+   "action": "Entrar con handoff WhatsApp (?h=) o seed (?q=/?zone=/?ref=)",
+   "key": "81252e334510"
+  },
+  {
+   "id": "A437",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Abrir recibo / estado del pedido (polling en vivo)",
+   "key": "6d572ad4be78"
+  },
+  {
+   "id": "A438",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Ver resumen, totales, notas, contacto y repartidor",
+   "key": "f915ba0f36d1"
+  },
+  {
+   "id": "A439",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Ir al menú del comercio desde el recibo",
+   "key": "cc8bad94e238"
+  },
+  {
+   "id": "A440",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Calificar el servicio (1–5 estrellas)",
+   "key": "2bc50ee61314"
+  },
+  {
+   "id": "A441",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Cambiar / actualizar calificación",
+   "key": "3ff9480c3199"
+  },
+  {
+   "id": "A442",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Cancelar edición de calificación",
+   "key": "f56bc9449274"
+  },
+  {
+   "id": "A443",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Cancelar el pedido (antes de aceptación) con motivo",
+   "key": "729b86c92c86"
+  },
+  {
+   "id": "A444",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Confirmar cancelación o seguir con el pedido",
+   "key": "fc7bbb3698b9"
+  },
+  {
+   "id": "A445",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Confirmar que recibí el pedido (delivery delegado)",
+   "key": "b2515975a83c"
+  },
+  {
+   "id": "A446",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Repetir el pedido (precarga carrito)",
+   "key": "1f6d5fcfbdde"
+  },
+  {
+   "id": "A447",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Abrir WhatsApp del comercio sobre el pedido",
+   "key": "81ee9ad83d03"
+  },
+  {
+   "id": "A448",
+   "surface": "consumer",
+   "area": "Seguimiento de pedidos",
+   "action": "Consumir intents ?repeat=1 / ?rate=1 / #calificar / #repetir",
+   "key": "493bd47cdbee"
+  },
+  {
+   "id": "A449",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Seguir /o/[code] hacia seguimiento o invite de courier",
+   "key": "01736f3ed250"
+  },
+  {
+   "id": "A450",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Abrir comprobantes públicos en /p/[code]",
+   "key": "de217089d275"
+  },
+  {
+   "id": "A451",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Ver / ampliar / acercar-alejar comprobante",
+   "key": "112002a7df81"
+  },
+  {
+   "id": "A452",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Compartir comprobante",
+   "key": "7e37d7131822"
+  },
+  {
+   "id": "A453",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Descargar comprobante",
+   "key": "0da59c83fb14"
+  },
+  {
+   "id": "A454",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Reintentar carga del comprobante",
+   "key": "a6ca1ae5b955"
+  },
+  {
+   "id": "A455",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Abrir PDF del comprobante",
+   "key": "4f7060f565f7"
+  },
+  {
+   "id": "A456",
+   "surface": "consumer",
+   "area": "Enlaces cortos",
+   "action": "Seguir /d/[code] al invite de delivery",
+   "key": "d472d88ad365"
+  },
+  {
+   "id": "A457",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Ver detalle del pedido e invitación",
+   "key": "cc5ce7ab45cb"
+  },
+  {
+   "id": "A458",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Actualizar / refrescar estado",
+   "key": "7fcaa345fcc2"
+  },
+  {
+   "id": "A459",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Escribir nombre del repartidor",
+   "key": "9bb3e3e7363a"
+  },
+  {
+   "id": "A460",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Aceptar el pedido",
+   "key": "8b1d7871269e"
+  },
+  {
+   "id": "A461",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Marcar “Llegué al punto”",
+   "key": "948405edb109"
+  },
+  {
+   "id": "A462",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Copiar dirección de entrega",
+   "key": "cd1ba95a1d8d"
+  },
+  {
+   "id": "A463",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Abrir navegación Google Maps hacia el destino",
+   "key": "e6f089b55d21"
+  },
+  {
+   "id": "A464",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Ver mapa comercio → destino",
+   "key": "801880ef9ddd"
+  },
+  {
+   "id": "A465",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Llamar al comercio / al cliente",
+   "key": "bba871a617db"
+  },
+  {
+   "id": "A466",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Abrir WhatsApp al comercio / al cliente",
+   "key": "d0ed724c3736"
+  },
+  {
+   "id": "A467",
+   "surface": "consumer",
+   "area": "Invite repartidor",
+   "action": "Seguir el enlace de tracking del pedido",
+   "key": "9ff03059f015"
+  },
+  {
+   "id": "A468",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Escribir al WA central para buscar comida / directorio / abiertos / delivery",
+   "key": "006424117f1b"
+  },
+  {
+   "id": "A469",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Compartir ubicación o foto al bot central",
+   "key": "327fe21af23a"
+  },
+  {
+   "id": "A470",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Recibir y abrir enlace de menú /v/{slug}",
+   "key": "729174299a16"
+  },
+  {
+   "id": "A471",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Pedir / recibir handoff al asistente web /asistente?h=…",
+   "key": "4e90810d69d0"
+  },
+  {
+   "id": "A472",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Canjear el código de handoff al abrir el asistente",
+   "key": "d115ac916586"
+  },
+  {
+   "id": "A473",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Abrir enlaces cortos de pedido / calificación / repetición enviados por WA",
+   "key": "21be3cdb96f6"
+  },
+  {
+   "id": "A474",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Preguntar si un restaurante hace delivery y cuánto cobra hasta mi ubicación",
+   "key": "8556ca5c7ec8"
+  },
+  {
+   "id": "A475",
+   "surface": "consumer",
+   "area": "WhatsApp Master (central)",
+   "action": "Enviar comprobante de pago / imagen al bot central",
+   "key": "feba1c9158d7"
+  },
+  {
+   "id": "A476",
+   "surface": "consumer",
+   "area": "App Android",
+   "action": "Descargar APK vía /api/app/android-download",
+   "key": "556d2a3b17ac"
+  },
+  {
+   "id": "A477",
+   "surface": "consumer",
+   "area": "App Android",
+   "action": "Consultar metadata pública /api/app/android-release",
+   "key": "343605f0c848"
+  },
+  {
+   "id": "A478",
+   "surface": "consumer",
+   "area": "Legal",
+   "action": "Leer Política de privacidad",
+   "key": "63eaf8268b23"
+  },
+  {
+   "id": "A479",
+   "surface": "consumer",
+   "area": "Legal",
+   "action": "Cerrar / volver al inicio desde privacidad",
+   "key": "941ffcf57a9b"
+  },
+  {
+   "id": "A480",
+   "surface": "consumer",
+   "area": "Legal",
+   "action": "Contactar soporte por correo desde la política",
+   "key": "d96764c948e5"
+  },
+  {
+   "id": "A481",
+   "surface": "consumer",
+   "area": "Legal",
+   "action": "Leer Términos y condiciones",
+   "key": "2c5abab14570"
+  },
+  {
+   "id": "A482",
+   "surface": "consumer",
+   "area": "Legal",
+   "action": "Contactar soporte por correo desde términos",
+   "key": "8ddef91adaf9"
+  },
+  {
+   "id": "A483",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Abrir landing comercial (/ → /business)",
+   "key": "36899c44af01"
+  },
+  {
+   "id": "A484",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Ir a registrarse (CTA → app.elmenuxfa.com/?tab=register)",
+   "key": "f8ac63e9c2a4"
+  },
+  {
+   "id": "A485",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Ir a iniciar sesión / panel (app.elmenuxfa.com)",
+   "key": "1b3956f0e11d"
+  },
+  {
+   "id": "A486",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Ir al panel si ya hay sesión (“Ir al panel”)",
+   "key": "cd496b431d18"
+  },
+  {
+   "id": "A487",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Contactar soporte por WhatsApp",
+   "key": "263d1e2c53a2"
+  },
+  {
+   "id": "A488",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Pedir Kit Portamenú (enlace a /kit)",
+   "key": "f0f1ab5dccc5"
+  },
+  {
+   "id": "A489",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Ver demo (#demo)",
+   "key": "ff9928e0d4be"
+  },
+  {
+   "id": "A490",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Abrir redes (Instagram / TikTok / Facebook)",
+   "key": "423df2285aec"
+  },
+  {
+   "id": "A491",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Descargar APK Android",
+   "key": "45940edb07eb"
+  },
+  {
+   "id": "A492",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Abrir términos / privacidad",
+   "key": "655ee3b81602"
+  },
+  {
+   "id": "A493",
+   "surface": "business",
+   "area": "Marketing / navegación",
+   "action": "Volver a la landing desde el kit",
+   "key": "95e5655d58af"
+  },
+  {
+   "id": "A494",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Elegir cantidad de extras de portamenú",
+   "key": "d3c0725f93a5"
+  },
+  {
+   "id": "A495",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Completar datos de destinatario (nombre, teléfono, email, CI, estado, ciudad)",
+   "key": "49d99ea6a889"
+  },
+  {
+   "id": "A496",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Indicar oficina Zoom",
+   "key": "2e7446feadfa"
+  },
+  {
+   "id": "A497",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Copiar datos de pago al portapapeles",
+   "key": "b61dab893d8f"
+  },
+  {
+   "id": "A498",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Escribir referencia y monto declarado",
+   "key": "52e894597f3e"
+  },
+  {
+   "id": "A499",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Adjuntar comprobante de pago (si hay extras)",
+   "key": "d9b66ebc0b1b"
+  },
+  {
+   "id": "A500",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Enviar pedido del kit",
+   "key": "4595db0afc0a"
+  },
+  {
+   "id": "A501",
+   "surface": "business",
+   "area": "Kit Portamenú /kit",
+   "action": "Ver código/estado de pedido exitoso",
+   "key": "d4dc7c09cd84"
+  },
+  {
+   "id": "A502",
+   "surface": "business",
+   "area": "Asistente en host business",
+   "action": "Abrir /asistente (rewrite → /asistente-negocio)",
+   "note": "mismas ops confirm-gated que el asistente de app",
+   "key": "2edfb4a69f6c"
+  },
+  {
+   "id": "A503",
+   "surface": "business",
+   "area": "Asistente en host business",
+   "action": "Chatear con el asistente de negocio (mismas intenciones del panel)",
+   "note": "ver área Asistente de negocio en app",
+   "key": "717f81428107"
+  }
+ ]
+}

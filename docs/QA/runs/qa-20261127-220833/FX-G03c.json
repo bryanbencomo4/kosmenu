@@ -1,0 +1,58 @@
+{
+ "scenarioId": "FX-G03c",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T22:08:35.758Z",
+ "durationMs": 71,
+ "checks": [
+  {
+   "name": "categoría hamburguesas",
+   "pass": true,
+   "evidence": "HAMBURGUESAS"
+  },
+  {
+   "name": "sin productos nombrados por el dígito 2",
+   "pass": true,
+   "evidence": ""
+  },
+  {
+   "name": "categoryQty=2",
+   "pass": true,
+   "evidence": "2"
+  },
+  {
+   "name": "no selecciona 2 CARNES ni REFRESCO 2 L",
+   "pass": true,
+   "evidence": "VILLA"
+  },
+  {
+   "name": "línea con qty 2 o categoría hamburguesa",
+   "pass": true,
+   "evidence": "VILLA|qty=2"
+  },
+  {
+   "name": "moneda del snapshot (no inventada)",
+   "pass": true,
+   "evidence": "COP"
+  },
+  {
+   "name": "nombra QA Burger Maracaibo",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Cuando quieras te calculo el total con delivery hasta don"
+  },
+  {
+   "name": "no lista 2 CARNES",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Cuando quieras te calculo el total con delivery hasta donde estás, o comparo con otra categoría."
+  },
+  {
+   "name": "no lista REFRESCO 2 L",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Cuando quieras te calculo el total con delivery hasta donde estás, o comparo con otra categoría."
+  },
+  {
+   "name": "hamburguesa o total/precio con moneda del menú",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Cuando quieras te calculo el total con delivery hasta donde estás, o comparo con otra categoría."
+  }
+ ]
+}

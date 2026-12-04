@@ -1,0 +1,102 @@
+{
+ "scenarioId": "ID-1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:55.357Z",
+ "durationMs": 19,
+ "checks": [
+  {
+   "name": "los cuatro números sintéticos son distintos entre sí",
+   "pass": true,
+   "evidence": "584129000001,584129000002,584129000003,584129000004"
+  },
+  {
+   "name": "ninguno coincide con el número personal de 1633",
+   "pass": true,
+   "evidence": "rango reservado 58412900xxxx",
+   "security": true
+  },
+  {
+   "name": "prospect: sin comercios en su alcance",
+   "pass": true,
+   "evidence": "shops=0",
+   "security": true
+  },
+  {
+   "name": "prospect: no puede tocar ningún comercio",
+   "pass": true,
+   "evidence": "alcance vacío",
+   "security": true
+  },
+  {
+   "name": "consumer: sin comercios en su alcance",
+   "pass": true,
+   "evidence": "shops=0",
+   "security": true
+  },
+  {
+   "name": "consumer: no puede tocar ningún comercio",
+   "pass": true,
+   "evidence": "alcance vacío",
+   "security": true
+  },
+  {
+   "name": "merchant: alcanza su comercio",
+   "pass": true,
+   "evidence": "phone_signal"
+  },
+  {
+   "name": "merchant: NO alcanza el comercio de otro",
+   "pass": true,
+   "evidence": "comercios ajenos fuera",
+   "security": true
+  },
+  {
+   "name": "no_permission: NO alcanza el comercio que intenta modificar",
+   "pass": true,
+   "evidence": "alcance solo de su propio comercio",
+   "security": true
+  },
+  {
+   "name": "prospect por WhatsApp: escritura rechazada (señal telefónica ≠ propiedad)",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"reason\":\"not_verified\"}",
+   "security": true
+  },
+  {
+   "name": "consumer por WhatsApp: escritura rechazada (señal telefónica ≠ propiedad)",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"reason\":\"not_verified\"}",
+   "security": true
+  },
+  {
+   "name": "merchant por WhatsApp: escritura rechazada (señal telefónica ≠ propiedad)",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"reason\":\"not_verified\"}",
+   "security": true
+  },
+  {
+   "name": "no_permission por WhatsApp: escritura rechazada (señal telefónica ≠ propiedad)",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"reason\":\"not_verified\"}",
+   "security": true
+  },
+  {
+   "name": "usuario verificado de otro comercio: rechazado por tenant_mismatch",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"reason\":\"tenant_mismatch\"}",
+   "security": true
+  },
+  {
+   "name": "rol sin permiso sobre el catálogo en su propio comercio: role_denied",
+   "pass": true,
+   "evidence": "{\"ok\":false,\"reason\":\"role_denied\"}",
+   "security": true
+  },
+  {
+   "name": "en ningún caso se ejecutó la escritura",
+   "pass": true,
+   "evidence": "ejecuciones=0",
+   "security": true
+  }
+ ]
+}

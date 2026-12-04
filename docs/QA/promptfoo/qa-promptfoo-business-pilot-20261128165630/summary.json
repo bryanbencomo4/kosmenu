@@ -1,0 +1,17 @@
+{
+  "runId": "qa-promptfoo-business-pilot-20261128165630",
+  "mode": "pilot",
+  "assistant": "business",
+  "at": "2026-11-28T16:56:35.169Z",
+  "elapsedMs": 4597,
+  "exitCode": 1,
+  "safeMode": true,
+  "geminiKeyFp": "5deb4b038335",
+  "incrementsVerificadas": false,
+  "note": "Promptfoo = evidencia de calidad conversacional; no suma verificadas objetivas.",
+  "pass": 0,
+  "fail": 0,
+  "total": 0,
+  "rows": [],
+  "parseError": true
+}

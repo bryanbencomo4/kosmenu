@@ -1,0 +1,12 @@
+{
+ "scenarioId": "H5-GEMINI-SKIP",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:21:13.196Z",
+ "checks": [
+  {
+   "name": "no ejecutado (falta REAL_GEMINI=1 + QA_GEMINI_H5=1 + clave local)",
+   "pass": true,
+   "evidence": "skipped"
+  }
+ ]
+}

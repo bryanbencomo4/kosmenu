@@ -1,0 +1,16 @@
+{
+  "runId": "qa-promptfoo-wa-captures-20261128180718",
+  "mode": "wa-captures-offline",
+  "at": "2026-11-28T18:07:20.856Z",
+  "elapsedMs": 2551,
+  "exitCode": 1,
+  "safeMode": true,
+  "geminiCalls": 0,
+  "incrementsVerificadas": false,
+  "note": "Offline capture sync — no Gemini; no WA; does not increment verificadas.",
+  "pass": 0,
+  "fail": 0,
+  "total": 0,
+  "rows": [],
+  "parseError": true
+}

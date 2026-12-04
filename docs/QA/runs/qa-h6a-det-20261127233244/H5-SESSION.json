@@ -1,0 +1,58 @@
+{
+ "scenarioId": "H5-SESSION",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:47.942Z",
+ "durationMs": 66,
+ "checks": [
+  {
+   "name": "parse ok",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "sesión ≠ HMAC",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  },
+  {
+   "name": "HMAC no es sesión",
+   "pass": true,
+   "evidence": "invalid_signature",
+   "security": true
+  },
+  {
+   "name": "expired",
+   "pass": true,
+   "evidence": "expired"
+  },
+  {
+   "name": "gate needsAuth",
+   "pass": true,
+   "evidence": "wa_only"
+  },
+  {
+   "name": "revoked",
+   "pass": true,
+   "evidence": "revoked",
+   "security": true
+  },
+  {
+   "name": "proposal con auth",
+   "pass": true,
+   "evidence": "set_price"
+  },
+  {
+   "name": "confirm bloqueado tras revoke",
+   "pass": true,
+   "evidence": "Tu WhatsApp está identificado, pero no hay sesión. Regístrate o inicia sesión en el panel:\nhttps://app.elmenuxfa.com/?tab=register\nhttps://app.elmenuxfa.com/?next=%2Fasistente",
+   "security": true
+  },
+  {
+   "name": "precio intacto",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  }
+ ]
+}

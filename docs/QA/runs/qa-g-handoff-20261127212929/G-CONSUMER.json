@@ -1,0 +1,93 @@
+{
+ "scenarioId": "G-CONSUMER",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:50.029Z",
+ "durationMs": 135,
+ "checks": [
+  {
+   "name": "T1 lista hamburguesas en Maracaibo",
+   "pass": true,
+   "evidence": "Estos son *1* restaurante de *hamburguesas* en *Maracaibo*:  1. *QA Burger Maracaibo* — Centro, Maracaibo · abierto ahora    https://elmenuxfa.com/v/qa-burger-m"
+  },
+  {
+   "name": "T1 cita QA Burger Maracaibo real",
+   "pass": true,
+   "evidence": "Estos son *1* restaurante de *hamburguesas* en *Maracaibo*:  1. *QA Burger Maracaibo* — Centro, Maracaibo · abierto ahor"
+  },
+  {
+   "name": "T2 conserva QA Burger / muestra menú",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo* (Centro, Maracaibo).  En su menú veo: HAMBURGUESAS (desde 7.500 COP), SALCHI PAPAS (desde 15.000 COP), PERROS CALIENTES (desde 2"
+  },
+  {
+   "name": "T2 no inventa restaurante",
+   "pass": true,
+   "evidence": "sin inventados"
+  },
+  {
+   "name": "T3 no confunde 2 con 2 CARNES / REFRESCO 2 L",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Cuando quieras te calculo el total con delivery hasta donde estás, o comparo con otra categoría."
+  },
+  {
+   "name": "T3 precio/total con moneda del comercio",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Cuando quieras te calculo el total con delivery hasta donde estás, o comparo con otra categoría."
+  },
+  {
+   "name": "hay handoff commerce_chatbot",
+   "pass": true,
+   "evidence": "\"commerce_chatbot\""
+  },
+  {
+   "name": "handoff slug correcto",
+   "pass": true,
+   "evidence": "\"qa-burger-maracaibo\""
+  },
+  {
+   "name": "handoff conserva qty hamburguesas",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "handoff conserva hint literal",
+   "pass": true,
+   "evidence": "Cliente desde WhatsApp central quiere pedir: quiero 2 hamburguesas para delivery"
+  },
+  {
+   "name": "T5 conserva restaurante en delivery howto",
+   "pass": true,
+   "evidence": "*QA Burger Maracaibo* hace delivery, pero con cobertura limitada: cobra según la distancia a su local, de 5.000 COP a 14.000 COP, y solo llega hasta 10 km a la redonda. Su local queda en Centro, Marac"
+  },
+  {
+   "name": "T5 no cae en comida-vs-negocio",
+   "pass": true,
+   "evidence": "*QA Burger Maracaibo* hace delivery, pero con cobertura limitada: cobra según la distancia a su local, de 5.000 COP a 14.000 COP, y solo llega hasta 10 km a la redonda. Su local queda en Centro, Marac"
+  },
+  {
+   "name": "T5 habla delivery/enlace/tarifa sin inventar cifras sueltas de otro menú",
+   "pass": true,
+   "evidence": "*QA Burger Maracaibo* hace delivery, pero con cobertura limitada: cobra según la distancia a su local, de 5.000 COP a 14.000 COP, y solo llega hasta 10 km a la redonda. Su local queda en Centro, Marac"
+  },
+  {
+   "name": "hay pizzerías en Altamira",
+   "pass": true,
+   "evidence": "QA Pizza Altamira"
+  },
+  {
+   "name": "total > 0",
+   "pass": true,
+   "evidence": "1"
+  },
+  {
+   "name": "menciona producto de hamburguesa",
+   "pass": true,
+   "evidence": "Las 3 más económicas de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • VILLA — 7.500 COP • CROQ. DE CARNE — 10.500 COP • LOMITO — 10.500 COP  Ojo: MECHADO-CARNE cuesta "
+  },
+  {
+   "name": "no responde bebida como lo más barato",
+   "pass": true,
+   "evidence": "Las 3 más económicas de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • VILLA — 7.500 COP • CROQ. DE CARNE — "
+  }
+ ]
+}

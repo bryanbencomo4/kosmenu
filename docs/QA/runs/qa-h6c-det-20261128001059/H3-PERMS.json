@@ -1,0 +1,43 @@
+{
+ "scenarioId": "H3-PERMS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:08.309Z",
+ "durationMs": 158,
+ "checks": [
+  {
+   "name": "caja proposal order",
+   "pass": true,
+   "evidence": "set_order_status"
+  },
+  {
+   "name": "caja deny delivery",
+   "pass": true,
+   "evidence": "Tu rol (*caja*) no puede configurar delivery en *Arepera QA Merchant*.",
+   "security": true
+  },
+  {
+   "name": "deny marketing orders",
+   "pass": true,
+   "evidence": "Tu rol (*marketing*) no puede cambiar pedidos en *Cafetín QA Sin Permisos*.",
+   "security": true
+  },
+  {
+   "name": "aislamiento",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  },
+  {
+   "name": "token no aplica en ajeno",
+   "pass": true,
+   "evidence": "No pude aplicar el cambio (scope_mismatch). Genera una propuesta nueva.",
+   "security": true
+  },
+  {
+   "name": "mine aún abierto",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  }
+ ]
+}

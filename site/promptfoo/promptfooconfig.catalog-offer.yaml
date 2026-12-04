@@ -1,0 +1,20 @@
+# Offline catalog resolution — same Promptfoo lab, no Gemini and no WhatsApp.
+description: 'QA lab · catalog offer resolution (deterministic)'
+
+prompts:
+  - '{{text}}'
+
+providers:
+  - id: file://providers/catalog-offer.mjs
+    label: catalog-offer
+
+tests: file://suites/catalog-offer.yaml
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://asserts/catalog-offer-checks.mjs
+
+evaluateOptions:
+  maxConcurrency: 2
+  showProgressBar: false

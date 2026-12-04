@@ -1,0 +1,156 @@
+{
+  "at": "2026-11-28T17:47:10.953Z",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "headCount": 12,
+  "headError": null,
+  "selectError": "column pedidos.email_cliente does not exist",
+  "sampled": 12,
+  "byCommerce": {
+    "qa": 1,
+    "other": 11
+  },
+  "byDay": {
+    "2026-11-25": 1,
+    "2026-10-04": 3,
+    "2026-07-21": 1,
+    "2026-07-20": 1,
+    "2026-07-19": 6
+  },
+  "newest": {
+    "idFp": "227280113c5e",
+    "comercio": "qa",
+    "comercioIdFp": "9db578271c56",
+    "createdAt": "2026-11-25T19:25:00.824878+00:00",
+    "class": "empty",
+    "hasUserId": false,
+    "userIsQa": false
+  },
+  "all": [
+    {
+      "idFp": "227280113c5e",
+      "comercio": "qa",
+      "comercioIdFp": "9db578271c56",
+      "createdAt": "2026-11-25T19:25:00.824878+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "3d847357ba72",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-10-04T05:46:03.721659+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "680e9222e229",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-10-04T05:42:36.275721+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "8a03217b5eba",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-10-04T05:42:31.934848+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "a093c52c4f0d",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-07-21T17:26:42.010342+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "62ef275df655",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-07-20T20:18:56.323277+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "3d92c88e8c04",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-07-19T17:13:59.554521+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "675b6e4dd0f1",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-07-19T17:13:15.520726+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "76cde2d624bb",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-07-19T16:59:17.560676+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "881af6a1d4c1",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-07-19T16:59:04.709922+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "071e8c64ed22",
+      "comercio": "other",
+      "comercioIdFp": "bd7662a5eeb4",
+      "createdAt": "2026-07-19T01:53:56.086614+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    },
+    {
+      "idFp": "b7e99afeac55",
+      "comercio": "other",
+      "comercioIdFp": "b454f82c5857",
+      "createdAt": "2026-07-19T01:53:56.086614+00:00",
+      "class": "empty",
+      "hasUserId": false,
+      "userIsQa": false
+    }
+  ],
+  "classCounts": {
+    "empty": 12
+  },
+  "qaVisibility": {
+    "qaShop": [
+      {
+        "idFp": "227280113c5e",
+        "createdAt": "2026-11-25T19:25:00.824878+00:00"
+      }
+    ],
+    "truenoCount": 0,
+    "otherCount": 0,
+    "error": null
+  },
+  "baselines": {
+    "connectivity_2026_11_25": 11,
+    "verify_cleanup_2026_11_28": 12
+  }
+}

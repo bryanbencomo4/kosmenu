@@ -67,6 +67,12 @@ app.*.map.json
 .tmp-*
 .tmp/
 
+# Promptfoo local UI/DB store (never commit; regenerated via qa:pf:view import)
+docs/QA/promptfoo/.pf-store/
+
+# WA capture sync bookkeeping (local)
+docs/QA/wa-captures/.synced-manifest.json
+
 # Preview bootstrap metadata pulled from remote (schema introspection only)
 supabase/preview-bootstrap/_meta_*.json
 supabase/preview-bootstrap/_raw_*
@@ -101,3 +107,16 @@ node_modules/.vitest-cache/
 
 supabase/functions/deno.lock
 
+
+# WaSender universal entry local state
+site/.wa-entry-local/
+site/.env.wa-entry.local
+
+# Wa-entry Preview deploy secrets
+site/.wa-entry-preview-deploy/
+
+# Wa-entry production deploy secrets / session inspect
+site/.wa-entry-prod-deploy/
+
+# Wa Master pilot deploy artifacts / conversation dumps
+site/.wa-master-prod-deploy/

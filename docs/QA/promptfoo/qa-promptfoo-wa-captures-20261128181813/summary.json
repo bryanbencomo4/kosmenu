@@ -1,0 +1,149 @@
+{
+  "runId": "qa-promptfoo-wa-captures-20261128181813",
+  "mode": "wa-captures-offline",
+  "at": "2026-11-28T18:18:17.787Z",
+  "elapsedMs": 4771,
+  "exitCode": 0,
+  "safeMode": true,
+  "geminiCalls": 0,
+  "incrementsVerificadas": false,
+  "note": "Offline capture sync — no Gemini; no WA; does not increment verificadas.",
+  "pass": 7,
+  "fail": 0,
+  "total": 7,
+  "rows": [
+    {
+      "coverageId": "G-19",
+      "captureId": "cap_fixture_demo002",
+      "conversationId": "b2c3d4e5f6789012",
+      "assistant": "business",
+      "pass": true,
+      "intentKind": "currency",
+      "tools": [
+        "propose_currency"
+      ],
+      "handoffs": [],
+      "latencyMs": 310,
+      "tokens": {
+        "total": 160,
+        "prompt": 120,
+        "completion": 40
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "G-HANDOFF-E2E",
+      "captureId": "cap_fixture_com001",
+      "conversationId": "d4e5f67890123456",
+      "assistant": "commerce_chatbot",
+      "pass": true,
+      "intentKind": "add_to_cart",
+      "tools": [
+        "cart_add"
+      ],
+      "handoffs": [],
+      "latencyMs": 410,
+      "tokens": {
+        "total": 115,
+        "prompt": 80,
+        "completion": 35
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "G-HANDOFF-E2E",
+      "captureId": "cap_fixture_com002",
+      "conversationId": "d4e5f67890123456",
+      "assistant": "commerce_chatbot",
+      "pass": true,
+      "intentKind": "confirm_order",
+      "tools": [
+        "order_confirm"
+      ],
+      "handoffs": [],
+      "latencyMs": 260,
+      "tokens": {
+        "total": 88,
+        "prompt": 60,
+        "completion": 28
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "FX-G02",
+      "captureId": "cap_fixture_disc001",
+      "conversationId": "c3d4e5f678901234",
+      "assistant": "discovery",
+      "pass": true,
+      "intentKind": "search_dish",
+      "tools": [
+        "search_places"
+      ],
+      "handoffs": [],
+      "latencyMs": 380,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "FX-G02",
+      "captureId": "cap_fixture_disc002",
+      "conversationId": "c3d4e5f678901234",
+      "assistant": "discovery",
+      "pass": true,
+      "intentKind": "refine_zone",
+      "tools": [
+        "search_places"
+      ],
+      "handoffs": [],
+      "latencyMs": 290,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "G-CONSUMER",
+      "captureId": "cap_fixture_demo001",
+      "conversationId": "a1b2c3d4e5f67890",
+      "assistant": "wa_master",
+      "pass": true,
+      "intentKind": "search_food",
+      "tools": [],
+      "handoffs": [],
+      "latencyMs": 420,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "G-CONSUMER",
+      "captureId": "cap_fixture_demo001b",
+      "conversationId": "a1b2c3d4e5f67890",
+      "assistant": "wa_master",
+      "pass": true,
+      "intentKind": "refine_location",
+      "tools": [
+        "handoff_discovery"
+      ],
+      "handoffs": [
+        "handoff_discovery"
+      ],
+      "latencyMs": 350,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    }
+  ]
+}

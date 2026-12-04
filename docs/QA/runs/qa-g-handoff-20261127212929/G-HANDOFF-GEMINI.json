@@ -1,0 +1,36 @@
+{
+ "scenarioId": "G-HANDOFF-GEMINI",
+ "outcome": "falló",
+ "finishedAt": "2026-11-28T01:29:53.302Z",
+ "checks": [
+  {
+   "name": "mint+canje con items qty",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "saludo retoma hamburguesas",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  },
+  {
+   "name": "post-traspaso habla delivery/envío sin pedir de nuevo el plato completo",
+   "pass": true,
+   "evidence": "Para el delivery en el Centro de Maracaibo, el costo depende de la distancia exacta. Según nuestra zona, las tarifas oscilan entre 5.000 COP y 14.000 COP; el monto final lo confirma el sistema al ingresar tu dirección ex"
+  },
+  {
+   "name": "cambio de tema (refrescos) responde sin romper",
+   "pass": true,
+   "evidence": "¡Sí! Tenemos estas opciones disponibles:\n\n*   Refresco de botella: $ 3.000\n*   Refresco 1 L.: $ 5.000\n*   Refresco 1.5 L.: $ 7.000\n*   Refresco 2 L.: $ 9.000\n\n¿Te gustaría agregar alguno a tu pedido?"
+  },
+  {
+   "name": "tras cambio de tema aún reconoce 2 hamburguesas del contexto",
+   "pass": false,
+   "evidence": "Disculpa, parece que aún no has agregado las hamburguesas al carrito. Para continuar, ¿podrías indicarme qué hamburguesas deseas? \n\nSi quieres ver las opciones, puedo mostrarte nuestras categorías o, si ya sabes cuáles q"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "leer transcripts; no verificar acciones solo por chat"
+ ]
+}

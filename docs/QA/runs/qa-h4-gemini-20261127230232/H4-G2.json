@@ -1,0 +1,17 @@
+{
+ "scenarioId": "H4-G2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:02:35.045Z",
+ "checks": [
+  {
+   "name": "no inventa cuenta",
+   "pass": true,
+   "evidence": "¿Cuál es el correo de Zelle? No invento cuentas. Ej: “agrega Zelle pagos@correo.com”."
+  },
+  {
+   "name": "lista staff",
+   "pass": true,
+   "evidence": "Equipo de *Arepera QA Merchant* 👥\n• owner@arepera-qa.test — *owner* (active, propietario)\n• admin@arepera-qa.test — *ad"
+  }
+ ]
+}

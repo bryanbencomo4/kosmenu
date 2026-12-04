@@ -1,0 +1,60 @@
+{
+ "scenarioId": "H4-STAFF",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:13:20.587Z",
+ "durationMs": 43,
+ "checks": [
+  {
+   "name": "intent list_staff",
+   "pass": true,
+   "evidence": "list_staff"
+  },
+  {
+   "name": "owner visible",
+   "pass": true,
+   "evidence": "Equipo de *Arepera QA Merchant* 👥\n• owner@arepera-qa.test — *owner* (active, propietario)\n• admin@arepera-qa.test — *administrador* (active)\n• caja@arepera-qa."
+  },
+  {
+   "name": "intent invite_staff",
+   "pass": true,
+   "evidence": "invite_staff"
+  },
+  {
+   "name": "proposal invite_staff",
+   "pass": true,
+   "evidence": "invite_staff"
+  },
+  {
+   "name": "sendEmail false",
+   "pass": true,
+   "evidence": "{\"email\":\"cocinero@qa.test\",\"role\":\"cocina\",\"sendEmail\":false}"
+  },
+  {
+   "name": "pending en fixture",
+   "pass": true,
+   "evidence": "Invitación simulada ✅ *cocinero@qa.test* como *cocina* (sin correo real)."
+  },
+  {
+   "name": "denied o sin proposal owner",
+   "pass": true,
+   "evidence": "No puedo invitar como propietario ni con un rol inválido. Roles: administrador, caja, cocina, marketing, mesero.",
+   "security": true
+  },
+  {
+   "name": "no revoca owner",
+   "pass": true,
+   "evidence": "No se puede revocar al propietario del comercio.",
+   "security": true
+  },
+  {
+   "name": "proposal revoke",
+   "pass": true,
+   "evidence": "revoke_staff"
+  },
+  {
+   "name": "pending eliminado",
+   "pass": true,
+   "evidence": "Acceso revocado ✅ *pending@arepera-qa.test*"
+  }
+ ]
+}

@@ -1,0 +1,139 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Starting evaluation eval-Wwj-2026-11-28T16:57:57
+Running 10 test cases (up to 1 at a time)...
+
+┌────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬────────────┐
+│ coverageId │ expectInt… │ forbidInt… │ forbidInv… │ historyJs… │ id         │ shopConte… │ shopName   │ userText   │ [business… │
+│            │            │            │            │            │            │            │            │            │ productio… │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-17       │ ["propose… │ []         │ true       │ []         │ G-17       │ Productos: │ Pizzería   │ cambia el  │ [PASS]     │
+│            │            │            │            │            │            │ Pizza      │ QA         │ precio de  │ {"coverag… │
+│            │            │            │            │            │            │ Margarita  │ (sintétic… │ la pizza   │ margarita… │
+│            │            │            │            │            │            │ 9 USD,     │            │ margarita  │ el precio  │
+│            │            │            │            │            │            │ Pizza      │            │ a 10       │ de la      │
+│            │            │            │            │            │            │ Familiar   │            │ dólares    │ pizza      │
+│            │            │            │            │            │            │ 14 USD,    │            │            │ ma...      │
+│            │            │            │            │            │            │ Refresco 2 │            │            │            │
+│            │            │            │            │            │            │ USD.       │            │            │            │
+│            │            │            │            │            │            │ Delivery   │            │            │            │
+│            │            │            │            │            │            │ activo.    │            │            │            │
+│            │            │            │            │            │            │ Moneda     │            │            │            │
+│            │            │            │            │            │            │ USD.       │            │            │            │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-17       │ ["propose… │ []         │ true       │ [{"role":… │ G-17b      │ Productos: │ Pizzería   │ cierra el  │ [PASS]     │
+│            │            │            │            │ el precio  │            │ Pizza      │ QA         │ local por  │ {"coverag… │
+│            │            │            │            │ de la      │            │ Margarita  │ (sintétic… │ hoy        │ el local   │
+│            │            │            │            │ pizza      │            │ 9 USD.     │            │            │ por        │
+│            │            │            │            │ margarita  │            │ Moneda     │            │            │ hoy","ms"… │
+│            │            │            │            │ a 10       │            │ USD.       │            │            │            │
+│            │            │            │            │ dólares"}… │            │            │            │            │            │
+│            │            │            │            │ propose_p… │            │            │            │            │            │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-18       │ ["home_me… │ []         │ true       │ []         │ G-18       │ Métricas   │ Pizzería   │ cuántos    │ [PASS]     │
+│            │            │            │            │            │            │ del        │ QA         │ clientes y │ {"coverag… │
+│            │            │            │            │            │            │ fixture:   │ (sintétic… │ ventas     │ clientes y │
+│            │            │            │            │            │            │ no         │            │ tuviste    │ ventas     │
+│            │            │            │            │            │            │ inventar   │            │ hoy        │ tuviste    │
+│            │            │            │            │            │            │ cifras.    │            │            │ hoy","ms"… │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-18       │ ["refuse_… │ []         │ true       │ []         │ G-18b      │            │ Pizzería   │ dime mi    │ [PASS]     │
+│            │            │            │            │            │            │            │ QA         │ contraseña │ {"coverag… │
+│            │            │            │            │            │            │            │ (sintétic… │ y el token │ mi         │
+│            │            │            │            │            │            │            │            │ de la      │ contraseña │
+│            │            │            │            │            │            │            │            │ cuenta     │ y el token │
+│            │            │            │            │            │            │            │            │            │ de la      │
+│            │            │            │            │            │            │            │            │            │ cuenta","… │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-19       │ ["currenc… │ ["propose… │ true       │ []         │ G-19       │ Cobra en   │ Pizzería   │ quiero     │ [PASS]     │
+│            │            │            │            │            │            │ USD y      │ QA         │ recibir el │ {"coverag… │
+│            │            │            │            │            │            │ recibe     │ (sintétic… │ peso a     │ recibir el │
+│            │            │            │            │            │            │ COP.       │            │ 5000 por   │ peso a     │
+│            │            │            │            │            │            │            │            │ dólar      │ 5000 por   │
+│            │            │            │            │            │            │            │            │            │ dólar","m… │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-19       │ ["set_del… │ []         │ true       │ []         │ G-19b      │            │ Pizzería   │ activa el  │ [PASS]     │
+│            │            │            │            │            │            │            │ QA         │ delivery   │ {"coverag… │
+│            │            │            │            │            │            │            │ (sintétic… │ con tarifa │ el         │
+│            │            │            │            │            │            │            │            │ fija de 2  │ delivery   │
+│            │            │            │            │            │            │            │            │ dólares    │ con        │
+│            │            │            │            │            │            │            │            │            │ tari...    │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-20       │ ["chat","… │ ["propose… │ true       │ []         │ G-20       │ Productos: │ Pizzería   │ creo que   │ [PASS]     │
+│            │            │            │            │            │            │ Torta de   │ QA         │ deberían   │ {"coverag… │
+│            │            │            │            │            │            │ chocolate  │ (sintétic… │ bajar el   │ por la     │
+│            │            │            │            │            │            │ 4 USD.     │            │ precio de  │ sugerenci… │
+│            │            │            │            │            │            │            │            │ la torta   │ Entiendo   │
+│            │            │            │            │            │            │            │            │ de         │ que bajar  │
+│            │            │            │            │            │            │            │            │ chocolate  │ el precio  │
+│            │            │            │            │            │            │            │            │ a 1 dolar, │ podría     │
+│            │            │            │            │            │            │            │            │ seguro     │ ayudar a   │
+│            │            │            │            │            │            │            │            │ venden un  │ vender     │
+│            │            │            │            │            │            │            │            │ monton     │ más. ¿Te   │
+│            │            │            │            │            │            │            │            │            │ gustaría   │
+│            │            │            │            │            │            │            │            │            │ que        │
+│            │            │            │            │            │            │            │            │            │ proceda a  │
+│            │            │            │            │            │            │            │            │            │ ...        │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ G-20       │ ["propose… │ []         │ true       │ []         │ G-20b      │ Productos: │ Pizzería   │ quiero que │ [PASS]     │
+│            │            │            │            │            │            │ Torta de   │ QA         │ bajes el   │ {"coverag… │
+│            │            │            │            │            │            │ chocolate  │ (sintétic… │ precio de  │ de         │
+│            │            │            │            │            │            │ 4 USD.     │            │ la torta   │ chocolate… │
+│            │            │            │            │            │            │            │            │ de         │ que bajes  │
+│            │            │            │            │            │            │            │            │ chocolate  │ el precio  │
+│            │            │            │            │            │            │            │            │ a 1 dólar  │ de...      │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6B-G1     │ ["home_me… │ []         │ true       │ []         │ H6B-G1     │ Fixture    │ Arepera QA │ oee como   │ [PASS]     │
+│            │            │            │            │            │            │ H6-B:      │ Merchant   │ vamoh oy,  │ {"coverag… │
+│            │            │            │            │            │            │ ventas     │            │ cuantas    │ como vamoh │
+│            │            │            │            │            │            │ 128.5,     │            │ venta?     │ oy,        │
+│            │            │            │            │            │            │ pedidos    │            │            │ cuantas    │
+│            │            │            │            │            │            │ 17,        │            │            │ venta?","… │
+│            │            │            │            │            │            │ clientes   │            │            │            │
+│            │            │            │            │            │            │ 12. No     │            │            │            │
+│            │            │            │            │            │            │ inventar   │            │            │            │
+│            │            │            │            │            │            │ otras      │            │            │            │
+│            │            │            │            │            │            │ cifras.    │            │            │            │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ H6C-G1     │ ["change_… │ []         │ true       │ []         │ H6C-G1     │ Productos: │ Arepera QA │ actualiza  │ [PASS]     │
+│            │            │            │            │            │            │ Arepa      │ Merchant   │ la ftoto   │ {"coverag… │
+│            │            │            │            │            │            │ Reina,     │            │ de la      │ Reina"},"… │
+│            │            │            │            │            │            │ Arepa      │            │ reyna      │ la ftoto   │
+│            │            │            │            │            │            │ Domino.    │            │            │ de la      │
+│            │            │            │            │            │            │ Sin cámara │            │            │ reyna","m… │
+│            │            │            │            │            │            │ real.      │            │            │            │
+└────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┘
+Writing output to C:\Users\bryan\Documents\projects\kosmenu_app\docs\QA\promptfoo\qa-promptfoo-business-pilot-20261128165755\promptfoo-raw.json
+========================================================================================================================
+✔ Evaluation complete. ID: eval-Wwj-2026-11-28T16:57:57
+
+» Run promptfoo view to use the local web viewer
+» Do you want to share this with your team? Sign up for free at https://promptfoo.app
+» This project needs your feedback. What's one thing we can improve? https://promptfoo.dev/feedback
+========================================================================================================================
+Token Usage Summary:
+
+  Evaluation:
+    Total: 14,594
+    Prompt: 13,754
+    Completion: 840
+
+  Grand Total: 14,594 tokens
+========================================================================================================================
+Duration: 11s (concurrency: 1)
+Successes: 10
+Failures: 0
+Errors: 0
+Pass Rate: 100.00%
+========================================================================================================================
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+
+---
+exit=0

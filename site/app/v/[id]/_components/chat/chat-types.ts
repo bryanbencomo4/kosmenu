@@ -68,11 +68,12 @@ export type ChatCartActionData =
 
 /**
  * Honest outbound receipts (not fake WhatsApp “read by a person”):
- * - sent: queued in UI, request not yet accepted
+ * - pending: uploading / still in flight (clock icon)
+ * - sent: queued in UI, request accepted locally
  * - delivered: server/API accepted the turn
  * - read: assistant finished processing and replied (or failed after accept)
  */
-export type ChatDeliveryStatus = 'sent' | 'delivered' | 'read';
+export type ChatDeliveryStatus = 'pending' | 'sent' | 'delivered' | 'read';
 
 export type ChatAttachment = {
   id: string;
@@ -100,6 +101,9 @@ export type ChatCatalogCategory = {
   availableCount: number;
 };
 
+/** Media kind for WhatsApp-style reply quotes (icon / thumbnail). */
+export type ChatReplyKind = 'text' | 'image' | 'audio' | 'file' | 'location';
+
 /**
  * Lightweight pointer to the message being quoted/replied to.
  * `preview` is already clamped plain text (see `buildChatReplyRef`).
@@ -108,6 +112,18 @@ export type ChatReplyRef = {
   messageId: string;
   role: ChatRole;
   preview: string;
+  kind?: ChatReplyKind;
+  /** Small image preview when quoting a photo (data URL or http). */
+  thumbUrl?: string | null;
+  /** Optional author label override (e.g. "Cliente" / business name). */
+  authorLabel?: string | null;
+};
+
+/** One party's reaction on a message (WhatsApp: one emoji per party). */
+export type ChatReaction = {
+  emoji: string;
+  party: 'consumer' | 'staff' | 'assistant';
+  at: number;
 };
 
 export type ChatMessage = {
@@ -115,23 +131,40 @@ export type ChatMessage = {
   role: ChatRole;
   text: string;
   createdAt: number;
+  /**
+   * Optional WA-group style name above incoming bubbles.
+   * Used by the merchant supervision panel (Cliente / Asistente); consumer chat leaves unset.
+   */
+  senderLabel?: string;
   /** Quoted message this bubble replies to (rendered as a mini quote above the text). */
   replyTo?: ChatReplyRef | null;
+  /** WhatsApp-style emoji reactions on this bubble. */
+  reactions?: ChatReaction[];
   /** Marks demo / non-AI copy so UI can style it without pretending it is live AI. */
   demo?: boolean;
   /** First assistant bubble; refreshed when welcome copy/version changes. */
   isWelcome?: boolean;
   welcomeVersion?: number;
+  /** Soft name/WhatsApp capture prompt (persist so remounts do not re-ask wrongly). */
+  isIdentityAsk?: boolean;
+  /** “¿Qué te provoca?” prompt — may carry category carousel. */
+  isMenuPrompt?: boolean;
   /** User-message delivery ticks (grey / blue). */
   deliveryStatus?: ChatDeliveryStatus;
   /** Optional voice note attached to a user bubble. */
   voiceUrl?: string | null;
+  /** Assistant TTS script when there is no recorded audio file. */
+  voiceTtsText?: string | null;
   voiceDurationMs?: number;
   /**
    * True while the voice note is uploading / being transcribed.
-   * UI shows a WhatsApp-like spinner instead of a "0:00" audio control.
+   * UI keeps the waveform visible with a cancel+progress control (WhatsApp).
    */
   voicePending?: boolean;
+  /** True while an image/file attachment is still uploading. */
+  mediaPending?: boolean;
+  /** 0..1 upload/transcribe progress for pending media. */
+  uploadProgress?: number;
   attachments?: ChatAttachment[];
   /** Shared GPS pin (customer delivery or business location). */
   location?: {

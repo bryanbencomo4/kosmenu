@@ -1,0 +1,18 @@
+{
+  "scenarioId": "PROMPTFOO-WA-CAPTURES",
+  "outcome": "pasó",
+  "finishedAt": "2026-11-28T19:14:18.481Z",
+  "checks": [
+    {
+      "name": "wa_master:SYNTH-PREVIEW-2",
+      "pass": true,
+      "evidence": "search_food tools=- All assertions passed"
+    }
+  ],
+  "notes": [
+    "WA capture → Promptfoo offline",
+    "pass=1 fail=0 total=1",
+    "geminiCalls=0"
+  ],
+  "msAvg": 4687
+}

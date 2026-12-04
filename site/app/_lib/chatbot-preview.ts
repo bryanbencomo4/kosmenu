@@ -7,7 +7,11 @@
  */
 
 /** Slugs with assistant entry points on the public menu. */
-export const CHATBOT_UX_ENABLED_SLUGS = ['pizzas-el-trueno'] as const;
+export const CHATBOT_UX_ENABLED_SLUGS = [
+  'pizzas-el-trueno',
+  // Preview QA clone (isolated; not Trueno real)
+  'qa-chatbot-2026-trueno',
+] as const;
 
 /** True when this public menu may show assistant entry (home / FAB). */
 export function isChatbotUxEnabledForSlug(
@@ -87,20 +91,16 @@ export function shouldOpenChatbotFromQuery(params: {
 }
 
 /** Bump when welcome copy changes so persisted chats refresh the first bubble. */
-export const CHATBOT_WELCOME_VERSION = 6;
+export const CHATBOT_WELCOME_VERSION = 8;
 
 export function buildChatbotWelcomeMessage(
   restaurantName: string,
-  _options?: { runtimeEnabled?: boolean },
+  options?: { runtimeEnabled?: boolean; guestName?: string | null },
 ): string {
   const name = restaurantName.trim() || 'nuestro restaurante';
-  return [
-    `¡Hola! 👋 Bienvenido a ${name} 🍕`,
-    '',
-    '¿Qué se te antoja hoy? Mira nuestro menú o dime qué te gustaría pedir.',
-    '',
-    '_Esta conversación puede ser revisada por personal autorizado del restaurante y procesada por IA para atenderte mejor._',
-  ].join('\n');
+  const guest = (options?.guestName || '').trim().split(/\s+/)[0] || '';
+  const hello = guest ? `¡Hola, ${guest}!` : '¡Hola!';
+  return `${hello} Bienvenido a ${name}.`;
 }
 
 /**
@@ -121,18 +121,9 @@ export function refreshWelcomeInHistory(
   options?: { runtimeEnabled?: boolean },
 ): typeof messages {
   const live = Boolean(options?.runtimeEnabled);
+  // Empty thread is owned by the onboarding sequencer (typing + multi-bubble).
   if (messages.length === 0) {
-    return [
-      {
-        id: `assistant-welcome-${Date.now()}`,
-        role: 'assistant',
-        text: welcome,
-        createdAt: Date.now(),
-        demo: !live,
-        isWelcome: true,
-        welcomeVersion: CHATBOT_WELCOME_VERSION,
-      },
-    ];
+    return messages;
   }
   const [first, ...rest] = messages;
   // First assistant bubble is the welcome slot (including legacy histories).

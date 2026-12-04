@@ -1,0 +1,28 @@
+{
+ "scenarioId": "FX-2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:49.994Z",
+ "durationMs": 103,
+ "checks": [
+  {
+   "name": "negocio: hay extracto para comprobar",
+   "pass": true,
+   "evidence": "líneas=1"
+  },
+  {
+   "name": "negocio: ninguna línea se repite de forma consecutiva",
+   "pass": true,
+   "evidence": "U: quiero cambiar el precio de la pizza margarita a 10"
+  },
+  {
+   "name": "comercio: hay extracto para comprobar",
+   "pass": true,
+   "evidence": "líneas=4"
+  },
+  {
+   "name": "comercio: ninguna línea se repite de forma consecutiva",
+   "pass": true,
+   "evidence": "U: busco hamburguesas en Maracaibo ⏎ A: Estos son *1* restaurante de *hamburguesas* en *Maracaibo*: ⏎  ⏎ 1. *QA Burger Maracaibo* — Centro, Maracaibo · abierto ahor ⏎ U: quiero 2 hamburguesas de QA Burger Maracaibo"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-28T19:13:45.125Z",
+  "meta": {
+    "source": "manual",
+    "isolation": true,
+    "vercelEnv": "preview",
+    "messageIdHash": "c599d385ff2c"
+  },
+  "asserts": [
+    {
+      "name": "synthetic_seed",
+      "pass": true
+    }
+  ],
+  "expects": {
+    "expectAssistant": "wa_master",
+    "expectIntentAny": [
+      "search_food"
+    ]
+  },
+  "intents": [
+    "search_food"
+  ],
+  "handoffs": [],
+  "tokensIn": null,
+  "toolUsed": null,
+  "assistant": "wa_master",
+  "captureId": "cap_synth_45c4e171c587",
+  "latencyMs": 321,
+  "tokensOut": null,
+  "toolsUsed": [],
+  "coverageId": "SYNTH-PREVIEW-2",
+  "userMessage": "hola, busco una arepa de prueba QA dos",
+  "schemaVersion": 1,
+  "assistantReply": "Puedo ayudarte a buscar. ¿En qué zona estás?",
+  "conversationId": "6b706463147a1948",
+  "intentDetected": "search_food",
+  "operationResult": "ok"
+}

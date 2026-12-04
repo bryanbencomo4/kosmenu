@@ -1,0 +1,1 @@
+{"ok":true,"supabase":"healthy","latencyMs":78,"timestamp":"2026-11-28T18:29:42.136Z","version":"f1c9cc82cf28b31bc2bf1030c36940ea908b6f4d","service":"kosmenu-site","checks":{"site":"ok","supabaseRest":"ok","supabaseAuth":"ok","egress":"ok"},"timingsMs":{"supabaseRest":78,"supabaseAuth":44,"egress":29},"errors":{"supabaseRest":null,"supabaseAuth":null,"egress":null}}

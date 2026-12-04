@@ -1,0 +1,152 @@
+/**
+ * First-party menu QR PNG + print-kit / carta PDFs for the business assistant.
+ * QR: qrcode + sharp. PDFs: @react-pdf/renderer (lazy). Storage: product-images.
+ */
+import React from 'react';
+import QRCode from 'qrcode';
+import sharp from 'sharp';
+
+import { getServiceSupabaseClient } from '../../_lib/supabase-server';
+import { publicMenuPlainUrl, publicMenuQrUrl } from './menu-asset-urls';
+
+export { publicMenuPlainUrl, publicMenuQrUrl } from './menu-asset-urls';
+export type { CartaProductLine } from './menu-pdf-docs';
+
+const BUCKET = 'product-images';
+
+export async function generateMenuQrPng(menuUrl: string, width = 512): Promise<Buffer> {
+  const raw = await QRCode.toBuffer(menuUrl, {
+    type: 'png',
+    width,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+  });
+  return sharp(raw).png().toBuffer();
+}
+
+function toPngDataUri(png: Buffer): string {
+  return `data:image/png;base64,${png.toString('base64')}`;
+}
+
+async function fetchLogoDataUri(logoUrl: string | null | undefined): Promise<string | null> {
+  const url = (logoUrl || '').trim();
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    const png = await sharp(buf).resize(256, 256, { fit: 'inside' }).png().toBuffer();
+    return toPngDataUri(png);
+  } catch {
+    return null;
+  }
+}
+
+async function uploadPublicBytes(
+  comercioId: string,
+  filename: string,
+  bytes: Buffer,
+  contentType: string,
+): Promise<string> {
+  const path = `${comercioId}/${filename}`;
+  const sb = getServiceSupabaseClient();
+  const { error } = await sb.storage.from(BUCKET).upload(path, bytes, {
+    contentType,
+    upsert: true,
+  });
+  if (error) throw new Error(error.message);
+  const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
+  const url = data?.publicUrl;
+  if (!url) throw new Error('public_url_missing');
+  return url;
+}
+
+async function renderPdfToBuffer(element: React.ReactElement): Promise<Buffer> {
+  const { renderToBuffer } = await import('@react-pdf/renderer');
+  const bytes = await renderToBuffer(element);
+  return Buffer.from(bytes);
+}
+
+export async function ensureMenuQrPublicUrl(
+  comercioId: string,
+  slug: string,
+): Promise<{ menuUrl: string; plainUrl: string; imageUrl: string }> {
+  const menuUrl = publicMenuQrUrl(slug);
+  const plainUrl = publicMenuPlainUrl(slug);
+  if (!menuUrl) throw new Error('slug_missing');
+  const png = await generateMenuQrPng(menuUrl, 512);
+  const imageUrl = await uploadPublicBytes(
+    comercioId,
+    'menu_qr.png',
+    png,
+    'image/png',
+  );
+  return { menuUrl, plainUrl, imageUrl };
+}
+
+export async function ensureMenuPrintKitPdfUrl(input: {
+  comercioId: string;
+  slug: string;
+  businessName: string;
+  logoUrl?: string | null;
+}): Promise<{ menuUrl: string; plainUrl: string; pdfUrl: string; imageUrl: string }> {
+  const menuUrl = publicMenuQrUrl(input.slug);
+  const plainUrl = publicMenuPlainUrl(input.slug);
+  if (!menuUrl) throw new Error('slug_missing');
+
+  const qrPng = await generateMenuQrPng(menuUrl, 420);
+  const imageUrl = await uploadPublicBytes(
+    input.comercioId,
+    'menu_qr.png',
+    qrPng,
+    'image/png',
+  );
+  const logoDataUri = await fetchLogoDataUri(input.logoUrl);
+  const { MenuPrintKitDocument } = await import('./menu-pdf-docs');
+  const pdfBytes = await renderPdfToBuffer(
+    React.createElement(MenuPrintKitDocument, {
+      businessName: input.businessName,
+      menuUrl,
+      plainUrl,
+      qrDataUri: toPngDataUri(qrPng),
+      logoDataUri,
+    }),
+  );
+  const pdfUrl = await uploadPublicBytes(
+    input.comercioId,
+    'menu_printkit.pdf',
+    pdfBytes,
+    'application/pdf',
+  );
+  return { menuUrl, plainUrl, pdfUrl, imageUrl };
+}
+
+export async function ensureMenuCartaPdfUrl(input: {
+  comercioId: string;
+  slug: string;
+  businessName: string;
+  currency: string;
+  products: import('./menu-pdf-docs').CartaProductLine[];
+}): Promise<{ menuUrl: string; plainUrl: string; pdfUrl: string }> {
+  const menuUrl = publicMenuQrUrl(input.slug);
+  const plainUrl = publicMenuPlainUrl(input.slug);
+  if (!menuUrl) throw new Error('slug_missing');
+
+  const { MenuCartaDocument } = await import('./menu-pdf-docs');
+  const pdfBytes = await renderPdfToBuffer(
+    React.createElement(MenuCartaDocument, {
+      businessName: input.businessName,
+      currency: input.currency,
+      menuUrl,
+      plainUrl,
+      products: input.products,
+    }),
+  );
+  const pdfUrl = await uploadPublicBytes(
+    input.comercioId,
+    'menu_carta.pdf',
+    pdfBytes,
+    'application/pdf',
+  );
+  return { menuUrl, plainUrl, pdfUrl };
+}

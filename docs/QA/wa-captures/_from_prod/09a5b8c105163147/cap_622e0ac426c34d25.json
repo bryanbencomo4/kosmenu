@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-28T20:02:45.060Z",
+  "meta": {
+    "source": "wa-entry",
+    "isolation": false,
+    "vercelEnv": "production",
+    "messageIdHash": "50ad62286309"
+  },
+  "asserts": [],
+  "intents": [
+    "greeting"
+  ],
+  "handoffs": [],
+  "tokensIn": null,
+  "toolUsed": "brain",
+  "assistant": "wa_master",
+  "captureId": "cap_622e0ac426c34d25",
+  "latencyMs": 1780,
+  "tokensOut": null,
+  "toolsUsed": [
+    "brain",
+    "compose"
+  ],
+  "coverageId": null,
+  "userMessage": "Hola",
+  "schemaVersion": 1,
+  "assistantReply": "¡Hola! 👋 Veo que *pizzas el trueno* está ligado a este número. ¿Te ayudo con alguna gestión de tu negocio o prefieres que te apoye buscando algún restaurante para pedir comida hoy?",
+  "conversationId": "09a5b8c105163147",
+  "intentDetected": "greeting",
+  "operationResult": "gemini"
+}

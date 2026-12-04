@@ -47,6 +47,17 @@ export const pendingConfigurationSchema = z.object({
     .default([]),
 });
 
+export const chatReplyToSchema = z
+  .object({
+    messageId: z.string().trim().min(1).max(120),
+    role: z.enum(['user', 'assistant', 'system']),
+    preview: z.string().trim().min(1).max(280),
+    kind: z.enum(['text', 'image', 'audio', 'file', 'location']).optional(),
+    thumbUrl: z.string().trim().max(400_000).nullable().optional(),
+    authorLabel: z.string().trim().max(80).nullable().optional(),
+  })
+  .strict();
+
 export const chatRequestSchema = z.object({
   messages: z.array(chatMessageSchema).min(1).max(40),
   sessionId: z
@@ -70,9 +81,36 @@ export const chatRequestSchema = z.object({
     .optional(),
   /** Completes a pending combinación / size ask without Gemini. */
   pending_configuration: pendingConfigurationSchema.optional(),
+  /**
+   * Clean consumer text for supervision UI (without model-only reply prefix).
+   * Model still receives prefixed text in `messages`.
+   */
+  display_text: z.string().trim().min(1).max(2000).optional(),
+  /** Structured reply quote for WhatsApp-style rendering in the merchant panel. */
+  reply_to: chatReplyToSchema.optional(),
+  /** Merchant inbox label (guest name · WhatsApp). */
+  consumer_label: z.string().trim().min(1).max(120).optional(),
 });
 
 export type ChatRequestBody = z.infer<typeof chatRequestSchema>;
+
+/**
+ * Drop blank history rows before schema parse.
+ * Onboarding TTS bubbles use text:'' (audio-only UI) and must not fail the turn.
+ */
+export function sanitizeChatRequestMessages(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return raw;
+  const body = raw as { messages?: unknown };
+  if (!Array.isArray(body.messages)) return raw;
+  return {
+    ...body,
+    messages: body.messages.filter((m) => {
+      if (!m || typeof m !== 'object') return false;
+      const text = String((m as { text?: unknown }).text ?? '').trim();
+      return text.length > 0;
+    }),
+  };
+}
 
 export function createSessionId(): string {
   const rand =

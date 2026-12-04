@@ -28,6 +28,7 @@ import {
 } from '../_lib/quota';
 import {
   chatRequestSchema,
+  sanitizeChatRequestMessages,
   createRequestId,
   createSessionId,
 } from '../_lib/schema';
@@ -149,7 +150,7 @@ export async function POST(
   let body: z.infer<typeof chatRequestSchema>;
   try {
     const raw = await request.json();
-    body = chatRequestSchema.parse(raw);
+    body = chatRequestSchema.parse(sanitizeChatRequestMessages(raw));
   } catch {
     return publicError(400, 'invalid_body', 'Mensaje inválido. Intenta de nuevo.');
   }
@@ -227,9 +228,14 @@ export async function POST(
     return publicError(403, 'commerce_access_denied');
   }
 
+  const lastUserFromBody =
+    [...(body.messages || [])]
+      .reverse()
+      .find((m) => m.role === 'user')?.text || '';
   const toolCtx: ChatToolContext = {
     menu,
     commerceId,
+    lastUserText: String(lastUserFromBody || '').slice(0, 500),
     cartSnapshot: (body.cart_snapshot || []).map((l) => ({
       productId: l.productId,
       quantity: l.quantity,
@@ -251,12 +257,27 @@ export async function POST(
       shouldSkipGemini,
       mintSupervisionFeedToken,
     } = await import('../_lib/supervision');
+    // Model may receive a reply-context prefix; store clean body + replyTo for WA UI.
+    const { stripReplyContextPrefix } = await import(
+      '../../../v/[id]/_components/chat/chat-gestures'
+    );
+    const displayText = (
+      body.display_text ||
+      stripReplyContextPrefix(last.text) ||
+      last.text
+    ).trim();
+    const replyToPayload =
+      body.reply_to && typeof body.reply_to === 'object'
+        ? { replyTo: body.reply_to }
+        : {};
     const persisted = await persistConsumerTurn({
       comercioId: commerceId,
       commerceName: String(comercio.nombre || ''),
       sessionId,
-      text: last.text,
+      text: displayText,
       publicWhatsapp: comercio.whatsapp || null,
+      payload: replyToPayload,
+      consumerLabel: body.consumer_label || null,
     });
     if (persisted.ok && persisted.conversationId) {
       supervisionConversationId = persisted.conversationId;
@@ -382,6 +403,7 @@ export async function POST(
     await persistAssistantReply(simulated.text, {
       cart_actions: simulated.cartActions,
       product_cards: simulated.productCards,
+      category_cards: [],
     });
     return json({
       ok: true,
@@ -479,6 +501,7 @@ export async function POST(
     await persistAssistantReply(detReply, {
       cart_actions: cartActions,
       product_cards: productCards,
+      category_cards: [],
     });
     return json({
       ok: true,
@@ -518,6 +541,7 @@ export async function POST(
     await persistAssistantReply(result.text, {
       cart_actions: result.cartActions,
       product_cards: result.productCards,
+      category_cards: result.categoryCards || [],
     });
     return json({
       ok: true,
@@ -646,6 +670,7 @@ export async function POST(
     await persistAssistantReply(result.text, {
       cart_actions: result.cartActions,
       product_cards: result.productCards,
+      category_cards: result.categoryCards || [],
     });
 
     return json({

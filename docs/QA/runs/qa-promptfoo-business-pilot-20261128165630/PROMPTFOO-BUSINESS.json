@@ -1,0 +1,11 @@
+{
+  "scenarioId": "PROMPTFOO-BUSINESS",
+  "outcome": "no_implementada",
+  "finishedAt": "2026-11-28T16:56:35.171Z",
+  "checks": [],
+  "notes": [
+    "Promptfoo pilot — no incrementa verificadas",
+    "pass=0 fail=0 total=0"
+  ],
+  "msAvg": 4597
+}

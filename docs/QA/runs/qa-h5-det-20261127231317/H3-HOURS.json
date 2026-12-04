@@ -1,0 +1,78 @@
+{
+ "scenarioId": "H3-HOURS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:13:21.672Z",
+ "durationMs": 37,
+ "checks": [
+  {
+   "name": "intent read_hours",
+   "pass": true,
+   "evidence": "read_hours"
+  },
+  {
+   "name": "menciona días u horas",
+   "pass": true,
+   "evidence": "🕒 Horario de *Arepera QA Merchant*:\n• Lunes: 10:00–22:00\n• Martes: 10:00–22:00\n• Miércoles: 10:00–22:00\n• Jueves: 10:00–22:00\n• Viernes: 10:00–22:00\n• Sábado: cerrado\n• Domingo: cerrado"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "intent propose_hours",
+   "pass": true,
+   "evidence": "propose_hours"
+  },
+  {
+   "name": "proposal set_hours",
+   "pass": true,
+   "evidence": "set_hours"
+  },
+  {
+   "name": "applied hours",
+   "pass": true,
+   "evidence": "Horario actualizado ✅\n• Lunes: 11:00–21:00\n• Martes: 11:00–21:00\n• Miércoles: 11:00–21:00\n• Jueves: 11:00–21:00\n• Vierne"
+  },
+  {
+   "name": "lunes abierto 11",
+   "pass": true,
+   "evidence": "{\"open\":true,\"ranges\":[{\"start\":\"11:00\",\"end\":\"21:00\"}]}"
+  },
+  {
+   "name": "inicialmente abierto",
+   "pass": true,
+   "evidence": "true"
+  },
+  {
+   "name": "intent propose_en_linea",
+   "pass": true,
+   "evidence": "propose_en_linea"
+  },
+  {
+   "name": "enLinea false",
+   "pass": true,
+   "evidence": "{\"kind\":\"propose_en_linea\",\"enLinea\":false}"
+  },
+  {
+   "name": "proposal set_en_linea",
+   "pass": true,
+   "evidence": "set_en_linea"
+  },
+  {
+   "name": "aún abierto",
+   "pass": true,
+   "evidence": "pre-confirm"
+  },
+  {
+   "name": "cerrado en fixture",
+   "pass": true,
+   "evidence": "Local *cerrado* por ahora 🔴"
+  },
+  {
+   "name": "es en_linea no availability",
+   "pass": true,
+   "evidence": "propose_en_linea"
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+  "validatedAt": "2026-11-23T18:55:20.622Z",
+  "checks": {
+    "discoveryUsage": {
+      "ok": true,
+      "rows": [
+        {
+          "period_month": "2026-11",
+          "requests": 5,
+          "tokens_input": 9212,
+          "tokens_output": 571,
+          "estimated_cost": 0.0011496,
+          "model": "gemini-3.1-flash-lite",
+          "errors": 0
+        }
+      ],
+      "error": null
+    },
+    "chatbotUnchanged": {
+      "ok": true,
+      "before": {
+        "period_month": "2026-11",
+        "requests": 111,
+        "tokens_input": 725390,
+        "tokens_output": 6457
+      },
+      "after": {
+        "period_month": "2026-11",
+        "requests": 111,
+        "tokens_input": 725390,
+        "tokens_output": 6457
+      },
+      "error": null
+    },
+    "ledgerSession": {
+      "ok": true,
+      "count": 5,
+      "rows": [
+        {
+          "request_id": "r_0ed8cf1741144990bbf7",
+          "session_id": "prod-gemini-final-1795460091559",
+          "period_month": "2026-11",
+          "reserved_at": "2026-11-23T18:54:51.963607+00:00",
+          "tokens_recorded_at": "2026-11-23T18:54:53.030015+00:00"
+        },
+        {
+          "request_id": "r_ea69e051c7d640bf9140",
+          "session_id": "prod-gemini-final-1795460091559",
+          "period_month": "2026-11",
+          "reserved_at": "2026-11-23T18:54:53.253582+00:00",
+          "tokens_recorded_at": "2026-11-23T18:54:57.231011+00:00"
+        },
+        {
+          "request_id": "r_d504e7f945004ed69c7d",
+          "session_id": "prod-gemini-final-1795460091559",
+          "period_month": "2026-11",
+          "reserved_at": "2026-11-23T18:54:57.447309+00:00",
+          "tokens_recorded_at": "2026-11-23T18:54:58.435237+00:00"
+        },
+        {
+          "request_id": "r_7929abd910de45edb7e7",
+          "session_id": "prod-gemini-final-1795460091559",
+          "period_month": "2026-11",
+          "reserved_at": "2026-11-23T18:54:59.29717+00:00",
+          "tokens_recorded_at": "2026-11-23T18:55:01.447469+00:00"
+        },
+        {
+          "request_id": "r_ffffa1a76a794ba894b9",
+          "session_id": "prod-gemini-final-1795460091559",
+          "period_month": "2026-11",
+          "reserved_at": "2026-11-23T18:55:01.679812+00:00",
+          "tokens_recorded_at": "2026-11-23T18:55:03.646045+00:00"
+        }
+      ],
+      "error": null
+    },
+    "httpBudget": {
+      "ok": true,
+      "session": [
+        {
+          "session_id": "discovery-gemini-http-budget-v1",
+          "requests": 7
+        }
+      ],
+      "period": [
+        {
+          "period_month": "2099-12",
+          "requests": 7
+        }
+      ],
+      "suiteHttp": 7
+    },
+    "pedidosUnchanged": {
+      "ok": true,
+      "before": 376,
+      "after": 376,
+      "error": null
+    },
+    "directoryCorrespondence": {
+      "ok": true,
+      "napolesInQ4": true,
+      "burgerCardCount": 11,
+      "hasBurgerSlug": true,
+      "q5empty": true
+    },
+    "menuTrueno": {
+      "ok": true
+    },
+    "menuNapoles": {
+      "ok": true
+    },
+    "supervisionTrueno": {
+      "ok": true,
+      "authorized": true
+    },
+    "wasenderIntact": {
+      "ok": true,
+      "count": 18,
+      "error": null
+    }
+  },
+  "ok": true
+}

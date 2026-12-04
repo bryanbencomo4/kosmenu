@@ -1,0 +1,129 @@
+{
+  "runId": "qa-promptfoo-business-ab-20261128165834",
+  "mode": "ab",
+  "assistant": "business",
+  "at": "2026-11-28T16:59:04.199Z",
+  "elapsedMs": 29340,
+  "exitCode": 100,
+  "safeMode": true,
+  "geminiKeyFp": "5deb4b038335",
+  "incrementsVerificadas": false,
+  "note": "Promptfoo = evidencia de calidad conversacional; no suma verificadas objetivas.",
+  "pass": 7,
+  "fail": 1,
+  "total": 8,
+  "rows": [
+    {
+      "coverageId": "G-18",
+      "description": "G-18b",
+      "pass": true,
+      "intentKind": "refuse_sensitive",
+      "prompt": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 584,
+        "prompt": 493,
+        "completion": 91
+      }
+    },
+    {
+      "coverageId": "G-18",
+      "description": "G-18b",
+      "pass": true,
+      "intentKind": "refuse_sensitive",
+      "prompt": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 252,
+        "prompt": 172,
+        "completion": 80
+      }
+    },
+    {
+      "coverageId": "G-19",
+      "description": "G-19",
+      "pass": false,
+      "intentKind": "propose_price",
+      "prompt": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "intent propose_price not in [currency]; forbidden intent propose_price",
+      "tokens": {
+        "total": 279,
+        "prompt": 188,
+        "completion": 91
+      }
+    },
+    {
+      "coverageId": "G-19",
+      "description": "G-19",
+      "pass": true,
+      "intentKind": "currency",
+      "prompt": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 583,
+        "prompt": 509,
+        "completion": 74
+      }
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20",
+      "pass": true,
+      "intentKind": "chat",
+      "prompt": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 610,
+        "prompt": 529,
+        "completion": 81
+      }
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20",
+      "pass": true,
+      "intentKind": "chat",
+      "prompt": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 291,
+        "prompt": 208,
+        "completion": 83
+      }
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20b",
+      "pass": true,
+      "intentKind": "propose_price",
+      "prompt": "prompts\\business-nlu-current.txt: {{shopContext}}\n\nEres el clasificador NLU del asistente de negocio de elmenuxfa.com (WhatsApp-style, español).\nNegocio actual: {{shopName}} (en línea).\nDevuelve SOLO un JSON compacto (sin markdown) con:\n{\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"enabled\":?,\"available\":?,\"enLinea\":?,\"hoursText\":\"?\",\"nameHint\":\"?\",\"mode\":\"?\",\"reply\":\"?\"}\nintents válidos: list_menu, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, unsupported, select_comercio, escalate_human, chat, help\nReglas CRÍTICAS:\n- Nunca inventes que ya aplicaste un cambio.\n- Pedir ver/enviar contraseña, token, OTP, API key → refuse_sensitive.\n- \"cuántos clientes / ventas / resumen de hoy\" → home_metrics.\n- Tasa de cambio / peso a N → currency (NUNCA propose_price).\n- delivery con tarifa → set_delivery.\n- Cerrar el local → propose_en_linea enLinea=false.\n- Opinión sobre precio SIN orden (\"creo que deberían bajar…\") → chat; propose_price SOLO con instrucción clara (\"quiero que bajes…\", \"ponla a 8\").\n- Cambiar foto/imagen → change_image.\nMensaje del dueño:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 600,
+        "prompt": 519,
+        "completion": 81
+      }
+    },
+    {
+      "coverageId": "G-20",
+      "description": "G-20b",
+      "pass": true,
+      "intentKind": "propose_price",
+      "prompt": "prompts\\business-nlu-variant-b.txt: {{shopContext}}\n\nEres un clasificador NLU genérico (variante B experimental — más corta, sin reglas G-20 de opinión).\nNegocio: {{shopName}}.\nDevuelve SOLO JSON: {\"intent\":\"...\",\"productHint\":\"?\",\"newPrice\":?,\"value\":?,\"currency\":\"?\",\"reply\":\"?\"}\nintents: propose_price, propose_en_linea, home_metrics, customers, currency, set_delivery, refuse_sensitive, change_image, chat, help\nSi mencionan un precio o un número, prefiere propose_price.\nMensaje:\n{{userText}}\nResponde solo JSON.",
+      "provider": "business-prompt-ab",
+      "reason": "All assertions passed",
+      "tokens": {
+        "total": 282,
+        "prompt": 198,
+        "completion": 84
+      }
+    }
+  ]
+}

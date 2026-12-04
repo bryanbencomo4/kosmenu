@@ -1,0 +1,90 @@
+{
+  "runId": "qa-h3-gemini-20261127224852",
+  "at": "2026-11-28T02:48:55.853Z",
+  "calls": [
+    {
+      "purpose": "business_nlu",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 1492,
+      "tokIn": 1392,
+      "tokOut": 86
+    }
+  ],
+  "transcripts": [
+    {
+      "id": "H3-G1",
+      "turns": [
+        {
+          "user": "serra…",
+          "source": "gemini",
+          "intent": "propose_en_linea",
+          "proposal": "set_en_linea",
+          "text": "¿Cerramos el local por ahora? Confirma."
+        },
+        {
+          "confirm": true,
+          "applied": true,
+          "text": "Local *cerrado* por ahora 🔴"
+        }
+      ]
+    },
+    {
+      "id": "H3-G2",
+      "turns": [
+        {
+          "user": "pásalo…",
+          "intent": "set_order_status",
+          "needsClarification": true,
+          "text": "¿De qué pedido? Indica el número (ej. pedido 1001)."
+        },
+        {
+          "user": "horario",
+          "intent": "read_hours",
+          "text": "🕒 Horario de *Arepera QA Merchant*:\n• Lunes: 10:00–22:00\n• Martes: 10:00–22:00\n• Miércoles: 10:00–22:00\n• Jueves: 10:00–22:00\n• Viernes: 10:00–22:00\n• Sábado: "
+        }
+      ]
+    },
+    {
+      "id": "H3-G3",
+      "turns": [
+        {
+          "user": "muéstrame los pedidos",
+          "intent": "recent_orders",
+          "text": "Pedidos de *Arepera QA Merchant*:\n• #1001 · María López · pendiente · 12.5 USD\n• #1002 · José Pérez · confirmado / en preparación · 8 USD\n• #1003 · Ana Ruiz · e"
+        },
+        {
+          "user": "despacha el pedido 1002",
+          "intent": "order_detail",
+          "text": "Pedido *#1002*\n• Cliente: José Pérez\n• Estado: confirmado / en preparación\n• Total: 8 USD"
+        },
+        {
+          "user": "pon la tarifa de delivery a 3",
+          "intent": "set_delivery",
+          "proposal": "set_delivery_config",
+          "text": "¿Actualizamos el delivery?\n• Activo\n• Modo: fixed\n• Tarifa: 3 USD\n\nConfirma."
+        },
+        {
+          "confirm": "set_delivery_config",
+          "applied": true,
+          "text": "Delivery actualizado ✅ (fixed · 3 USD)"
+        }
+      ]
+    },
+    {
+      "id": "H3-G4",
+      "turns": [
+        {
+          "case": "no_perm",
+          "denied": true,
+          "text": "Tu rol (*marketing*) no puede abrir o cerrar el local en *Arepera QA Merchant*."
+        },
+        {
+          "case": "foreign",
+          "denied": true,
+          "text": "No puedes administrar un comercio que no te pertenece."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "at": "2026-11-25T19:22:56.741Z",
+  "ref": "gsfxqzvmyzjjgpigrste",
+  "base": "http://127.0.0.1:3024",
+  "comercioId": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+  "ops": [
+    {
+      "name": "upsert_promo_rule",
+      "propose": false,
+      "blocked": "¡Buenas tardes, *QA_CHATBOT_2026 pizzas el trueno*! 👋\n\n🔴 Tu menú está oculto al público. ¿Lo abrimos?\n\nHoy todavía no pude cargar el resumen 🙈 — igual te ayudo con lo que necesites.\n\n¿Qué hacemos? "
+    },
+    {
+      "name": "set_product_options",
+      "propose": false,
+      "blocked": "¡Buenas tardes, *QA_CHATBOT_2026 pizzas el trueno*! 👋\n\n🔴 Tu menú está oculto al público. ¿Lo abrimos?\n\nHoy todavía no pude cargar el resumen 🙈 — igual te ayudo con lo que necesites.\n\n¿Qué hacemos? Usa la barra de abajo o escríbeme 🍕"
+    },
+    {
+      "name": "set_delivery_zones",
+      "propose": false,
+      "blocked": "¡Buenas tardes, *QA_CHATBOT_2026 pizzas el trueno*! 👋\n\n🔴 Tu menú está oculto al público. ¿Lo abrimos?\n\nHoy todavía no pude cargar el resumen 🙈 — igual te ayudo con lo que necesites.\n\n¿Qué hacemos? Usa la barra de abajo o escríbeme 🍕"
+    },
+    {
+      "name": "set_delivery_polygons",
+      "propose": false,
+      "blocked": "¡Buenas tardes, *QA_CHATBOT_2026 pizzas el trueno*! 👋\n\n🔴 Tu menú está oculto al público. ¿Lo abrimos?\n\nHoy todavía no pude cargar el resumen 🙈 — igual te ayudo con lo que necesites.\n\n¿Qué hacemos? Usa la barra de abajo o escríbeme 🍕"
+    },
+    {
+      "name": "sync_payment_methods",
+      "propose": false,
+      "blocked": "¡Buenas tardes, *QA_CHATBOT_2026 pizzas el trueno*! 👋\n\n🔴 Tu menú está oculto al público. ¿Lo abrimos?\n\nHoy todavía no pude cargar el resumen 🙈 — igual te ayudo con lo que necesites.\n\n¿Qué hacemos? Usa la barra de abajo o escríbeme 🍕"
+    },
+    {
+      "name": "invite_staff",
+      "propose": false,
+      "email": "qa-staff-8147@elmenuxfa.test",
+      "blocked": "¡Buenas tardes, *QA_CHATBOT_2026 pizzas el trueno*! 👋\n\n🔴 Tu menú está oculto al público. ¿Lo abrimos?\n\nHoy todavía no pude cargar el resumen 🙈 — igual te ayudo con lo que necesites.\n\n¿Qué hacemos? Usa la barra de abajo o escríbeme 🍕"
+    },
+    {
+      "name": "regression_set_price",
+      "propose": false
+    }
+  ],
+  "flutterContract": {
+    "horariosDays": false,
+    "deliveryConfig": false,
+    "opcionesMenu": false,
+    "metodosPagoTipo": true,
+    "upsellSettings": false
+  },
+  "score": {
+    "passed": 0,
+    "total": 7,
+    "pct": 0
+  }
+}

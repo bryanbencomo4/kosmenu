@@ -1,0 +1,16 @@
+{
+ "scenarioId": "G-HANDOFF-GEMINI-TYPO",
+ "outcome": "falló",
+ "finishedAt": "2026-11-28T01:28:44.986Z",
+ "checks": [
+  {
+   "name": "typos/informal aún generan h=",
+   "pass": false,
+   "evidence": "No logré ubicar esa dirección 🤔  Prueba escribiéndola con el sector y la ciudad (por ejemplo «Av. Bolívar Norte, urbanización La Viña, Valencia»), o compárteme tu *ubicación actual* desde el clip 📎 "
+  }
+ ],
+ "model": "n/a-deterministic-path",
+ "notes": [
+  "path con phrasing distinto; canje determinista"
+ ]
+}

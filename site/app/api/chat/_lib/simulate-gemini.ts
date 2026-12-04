@@ -622,7 +622,7 @@ export function runSimulatedChat(params: {
       text:
         snap.lines.length === 0
           ? 'Tu carrito está vacío.'
-          : `Llevas ${snap.item_count} ítem(s). Subtotal ${snap.subtotal_label} (moneda del menú). El delivery, si aplica, se confirma en checkout.`,
+          : `Llevas ${snap.item_count} ítem(s). *Subtotal de productos:* ${snap.subtotal_label}. El envío y recargos, si aplican, se suman en «Tu pedido».`,
       model: 'simulated',
       tokensInput: 0,
       tokensOutput: 0,

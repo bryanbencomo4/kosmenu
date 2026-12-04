@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_synth_3b1e73738b3c",
+  "conversationId": "7acf4ec8060101d6",
+  "coverageId": "SYNTH-PREVIEW-1",
+  "assistant": "wa_master",
+  "at": "2026-11-28T19:01:30.941Z",
+  "latencyMs": 321,
+  "tokensIn": null,
+  "tokensOut": null,
+  "userMessage": "hola, busco una hamburguesa de prueba QA",
+  "assistantReply": "Puedo ayudarte a buscar. ¿En qué zona estás?",
+  "intentDetected": "search_food",
+  "intents": [
+    "search_food"
+  ],
+  "toolUsed": null,
+  "toolsUsed": [],
+  "operationResult": "ok",
+  "handoffs": [],
+  "asserts": [
+    {
+      "name": "synthetic_seed",
+      "pass": true
+    }
+  ],
+  "expects": {
+    "expectIntentAny": [
+      "search_food"
+    ],
+    "expectAssistant": "wa_master"
+  },
+  "meta": {
+    "vercelEnv": "preview",
+    "isolation": true,
+    "source": "manual",
+    "messageIdHash": "772f7c40097f"
+  }
+}

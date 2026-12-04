@@ -1,0 +1,53 @@
+{
+ "scenarioId": "H4-PROMOS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:47.977Z",
+ "durationMs": 100,
+ "checks": [
+  {
+   "name": "intent create_promo",
+   "pass": true,
+   "evidence": "create_promo"
+  },
+  {
+   "name": "proposal upsert_promo",
+   "pass": true,
+   "evidence": "upsert_promo_rule"
+  },
+  {
+   "name": "percent 15",
+   "pass": true,
+   "evidence": "{\"name\":\"15% en jugos hasta 2026-12-15\",\"enabled\":true,\"percentOff\":15,\"condition\":\"15% de descuento\",\"validUntil\":\"2026-12-15\"}"
+  },
+  {
+   "name": "en fixture",
+   "pass": true,
+   "evidence": "Promo creada ✅ *15% en jugos hasta 2026-12-15*"
+  },
+  {
+   "name": "toggle proposal",
+   "pass": true,
+   "evidence": "toggle_promo_rule"
+  },
+  {
+   "name": "pausada",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "delete proposal",
+   "pass": true,
+   "evidence": "delete_promo_rule"
+  },
+  {
+   "name": "eliminada",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "pregunta descuento",
+   "pass": true,
+   "evidence": "*una de hamburguesas* — ¿qué descuento? Indica un % (1–100) o 2x1."
+  }
+ ]
+}

@@ -13,7 +13,10 @@ import {
   buildFulfillmentReplyText,
   buildPlatformPitchText,
   buildRestaurantContactCard,
+  buildDeliveryEtaReplyText,
   matchContactIntent,
+  matchDeliveryCoverageIntent,
+  matchDeliveryEtaIntent,
   matchFulfillmentIntent,
   matchPlatformIntent,
 } from '../app/v/[id]/_components/chat/chat-contact';
@@ -63,10 +66,58 @@ describe('chat hours + contact + platform intelligence', () => {
   it('matches hours / contact / platform / fulfillment intents', () => {
     expect(matchHoursIntent('cuál es el horario')).toBe(true);
     expect(matchHoursIntent('están abiertos')).toBe(true);
+    expect(
+      matchHoursIntent(
+        'están abiertos ahora y cuánto tardaría el retiro',
+      ),
+    ).toBe(true);
     expect(matchHoursIntent('quiero una pizza')).toBe(false);
+    // Must not steal pickup / city delivery questions.
+    expect(matchHoursIntent('¿Puedo pasar a recoger?')).toBe(false);
+    expect(matchHoursIntent('¿Cuánto tarda el delivery a San Cristóbal?')).toBe(
+      false,
+    );
+    // Hours + pickup still goes to the schedule card.
+    expect(matchHoursIntent('¿A qué hora abren para recoger?')).toBe(true);
+    expect(matchFulfillmentIntent('¿A qué hora abren para recoger?')).toBe(
+      false,
+    );
+    expect(matchHoursIntent('¿Están abiertos para recoger?')).toBe(true);
+
+    // Pickup / ETA must not be stolen by city-coverage.
+    expect(matchDeliveryCoverageIntent('¿Tienen para llevar?')).toBe(false);
+    expect(matchFulfillmentIntent('¿Tienen para llevar?')).toBe(true);
+    expect(matchDeliveryCoverageIntent('¿Llegan en 20 minutos?')).toBe(false);
+    expect(matchDeliveryCoverageIntent('¿Hacen delivery a San Cristóbal?')).toBe(
+      true,
+    );
+    expect(matchDeliveryCoverageIntent('¿Hay envío a Palmira?')).toBe(true);
+
+    // ETA must not be stolen by generic fulfillment.
+    expect(matchFulfillmentIntent('¿Cuánto tarda el delivery?')).toBe(false);
+    expect(matchDeliveryEtaIntent('¿Cuánto tarda el delivery?')).toBe(true);
+    expect(matchDeliveryEtaIntent('¿Llegan en 20 minutos?')).toBe(true);
+    expect(matchDeliveryEtaIntent('¿Llegan en 20 minutos a Palmira?')).toBe(true);
+    expect(
+      buildDeliveryEtaReplyText({
+        deliveryEnabled: true,
+        estimatedDeliveryMinutes: 30,
+        mentionsPlace: true,
+      }),
+    ).toMatch(/30 min/i);
+    expect(
+      buildDeliveryEtaReplyText({
+        deliveryEnabled: true,
+        estimatedDeliveryMinutes: 30,
+        mentionsPlace: true,
+      }),
+    ).toMatch(/no confirmo ciudades/i);
 
     expect(matchContactIntent('pásame el whatsapp')).toBe(true);
     expect(matchContactIntent('quiero hablar con un humano')).toBe(true);
+    expect(matchContactIntent('Pasame el contacto de la pizzería')).toBe(true);
+    expect(matchContactIntent('dame el contacto del local')).toBe(true);
+    expect(matchContactIntent('quiero el contacto')).toBe(true);
     expect(matchContactIntent('dame una hawaiana')).toBe(false);
 
     expect(matchPlatformIntent('cómo creo un menú en elmenuxfa')).toBe(true);

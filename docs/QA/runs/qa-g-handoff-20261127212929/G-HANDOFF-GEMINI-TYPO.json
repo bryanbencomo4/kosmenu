@@ -1,0 +1,26 @@
+{
+ "scenarioId": "G-HANDOFF-GEMINI-TYPO",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:53.320Z",
+ "checks": [
+  {
+   "name": "typos/informal aún generan h=",
+   "pass": true,
+   "evidence": "Busqué *hamburgesas* en *Maracaibo* en los menús publicados en ElMenúXFA y no veo a ningún restaurante que lo tenga cargado ahora mismo 😕  Puede que alguno lo prepare y aún no lo haya subido. ¿Quiere"
+  },
+  {
+   "name": "canje ok tras typos",
+   "pass": true,
+   "evidence": "{\"ok\":true,\"items\":[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]}"
+  },
+  {
+   "name": "saludo usable post-canje",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *tu restaurante*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  }
+ ],
+ "model": "n/a-deterministic-path",
+ "notes": [
+  "path con phrasing distinto; canje determinista"
+ ]
+}

@@ -5,26 +5,15 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * Shell for /panel/* — conversation detail mounts a full-screen chat that
+ * reuses the consumer WhatsApp theme; keep this chrome minimal so it does not
+ * fight that UI on mobile.
+ */
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-[100dvh] bg-[#f4f2ef] text-[#1c1917]">
-      <header className="border-b border-black/10 bg-white px-4 py-3">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-              Panel restaurante
-            </p>
-            <h1 className="text-base font-bold">Conversaciones</h1>
-          </div>
-          <a
-            href="https://app.elmenuxfa.com"
-            className="text-sm font-medium text-stone-600 underline-offset-2 hover:underline"
-          >
-            Volver al panel
-          </a>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-4">{children}</main>
+    <div className="min-h-[100dvh] bg-[var(--chat-bg,#0B141A)] text-[var(--chat-text,#E9EDEF)]" style={{ fontFamily: 'var(--chat-font, Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif)' }}>
+      {children}
     </div>
   );
 }

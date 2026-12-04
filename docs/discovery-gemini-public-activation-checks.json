@@ -1,0 +1,164 @@
+{
+  "deploymentId": "dpl_Cf2vLEdj3pMqdC7WDPWDmcuKPtdZ",
+  "commit": "20c4e9b",
+  "verifiedAt": "2026-11-23T19:03:53.481Z",
+  "checks": {
+    "getAsistente": {
+      "ok": true,
+      "enabled": true,
+      "simulate": false,
+      "liveGemini": true,
+      "liveReason": null,
+      "quotaBackend": "postgres",
+      "requestLedgerReady": true,
+      "pageSize": 24,
+      "maxGeminiHttpCallsPerRequest": 3,
+      "geminiHttpBudget": null,
+      "maxOutputTokens": 512,
+      "maxToolRounds": 2,
+      "status": 200
+    },
+    "conversation": {
+      "ok": true
+    },
+    "menuLink": {
+      "ok": true,
+      "slug": "paquekomais",
+      "status": 200
+    },
+    "discoveryMetering": {
+      "ok": true,
+      "before": {
+        "period_month": "2026-11",
+        "requests": 5,
+        "tokens_input": 9212,
+        "tokens_output": 571,
+        "estimated_cost": 0.0011496
+      },
+      "after": {
+        "period_month": "2026-11",
+        "requests": 6,
+        "tokens_input": 13814,
+        "tokens_output": 881,
+        "estimated_cost": 0.0017338
+      },
+      "error": null
+    },
+    "chatbotUnchanged": {
+      "ok": true,
+      "before": {
+        "period_month": "2026-11",
+        "requests": 111,
+        "tokens_input": 725390,
+        "tokens_output": 6457
+      },
+      "after": {
+        "period_month": "2026-11",
+        "requests": 111,
+        "tokens_input": 725390,
+        "tokens_output": 6457
+      }
+    },
+    "pedidosUnchanged": {
+      "ok": true,
+      "before": 376,
+      "after": 376
+    },
+    "asistentePage": {
+      "ok": true
+    },
+    "directory": {
+      "ok": true
+    },
+    "menuTrueno": {
+      "ok": true
+    },
+    "trueno": {
+      "ok": true,
+      "authorized": true
+    },
+    "wasender": {
+      "ok": true,
+      "count": 18
+    },
+    "conventionalAvailable": {
+      "ok": true
+    }
+  },
+  "conversation": {
+    "sessionId": "prod-public-activation-1795460634188",
+    "status": 200,
+    "ms": 3153,
+    "model": "gemini-3.1-flash-lite",
+    "fallback": false,
+    "skippedLlm": false,
+    "toolCalls": 1,
+    "geminiHttpCalls": 2,
+    "tokensInput": 4602,
+    "tokensOutput": 310,
+    "estimatedCostUsd": 0.0005842,
+    "text": "¡Claro! Aquí tienes algunos lugares donde puedes encontrar hamburguesas:\n\n*   **Edw Burguer SC** (San Cristóbal, Táchira): Abierto · hasta las 11:00 p. m. [Ver menú](https://elmenuxfa.com/v/edwburguer)\n*   **LA TRIBU CAFÉ** (San Cristóbal, Táchira): Abierto · hasta las 10:30 p. m. [Ver menú](https://elmenuxfa.com/v/la-tribu-cafe)\n*   **Pa' Que Komais** (Palmira, Táchira): Abierto · hasta las 6:00 p. m. [Ver menú](https://elmenuxfa.com/v/paquekomais)\n*   **Alegría** (Caracas, Distrito Capital): Abierto · hasta las 7:00 p. m. [Ver menú](https://elmenuxfa.com/v/alegria)\n*   **MEAL4FIT** (Valencia",
+    "cards": [
+      {
+        "slug": "paquekomais",
+        "nombre": "Pa' Que Komais",
+        "menuUrl": "https://elmenuxfa.com/v/paquekomais"
+      },
+      {
+        "slug": "edwburguer",
+        "nombre": "Edw Burguer SC",
+        "menuUrl": "https://elmenuxfa.com/v/edwburguer"
+      },
+      {
+        "slug": "la-tribu-cafe",
+        "nombre": "LA TRIBU CAFÉ",
+        "menuUrl": "https://elmenuxfa.com/v/la-tribu-cafe"
+      },
+      {
+        "slug": "alegria",
+        "nombre": "Alegría",
+        "menuUrl": "https://elmenuxfa.com/v/alegria"
+      },
+      {
+        "slug": "meal4fit",
+        "nombre": "MEAL4FIT",
+        "menuUrl": "https://elmenuxfa.com/v/meal4fit"
+      },
+      {
+        "slug": "torobravo",
+        "nombre": "TORO BRAVO",
+        "menuUrl": "https://elmenuxfa.com/v/torobravo"
+      },
+      {
+        "slug": "hamburgueseria-bladi-jaiper",
+        "nombre": "Hamburgueseria Bladi Jaiper",
+        "menuUrl": "https://elmenuxfa.com/v/hamburgueseria-bladi-jaiper"
+      },
+      {
+        "slug": "nelsonburger",
+        "nombre": "NelsonBurger",
+        "menuUrl": "https://elmenuxfa.com/v/nelsonburger"
+      },
+      {
+        "slug": "el-parche-del-gato",
+        "nombre": "El Parche del Gato",
+        "menuUrl": "https://elmenuxfa.com/v/el-parche-del-gato"
+      },
+      {
+        "slug": "el-parche-del-gato-arepas",
+        "nombre": "El Parche del Gato — Arepas",
+        "menuUrl": "https://elmenuxfa.com/v/el-parche-del-gato-arepas"
+      },
+      {
+        "slug": "flavorandfood",
+        "nombre": "Flavor and Food",
+        "menuUrl": "https://elmenuxfa.com/v/flavorandfood"
+      }
+    ],
+    "cardCount": 11,
+    "understands": true,
+    "realRestaurants": true,
+    "ok": true
+  },
+  "ok": true
+}

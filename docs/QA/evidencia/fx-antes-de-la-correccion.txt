@@ -1,0 +1,122 @@
+﻿node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" "C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...version of npm.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v3.2.4 C:/Users/bryan/Documents/projects/kosmenu_app/site
+
+ ❯ tests/qa-matrix/findings-regression.test.ts (5 tests | 4 failed) 44ms
+   × FX-1 · router apagado: el consumidor conserva restaurante y productos > "quiero 2 hamburguesas de <restaurante>" lleva al asistente del comercio con restaurante, ítems y texto literal 31ms
+     → FX-1 · entrega el enlace al asistente de ESE comercio con código de contexto: expected false to be true // Object.is equality
+   × FX-1 · router apagado: el consumidor conserva restaurante y productos > "el de QA Burger, 2 hamburguesas para delivery" no pierde el restaurante ni vuelve a pedir ubicación 3ms
+     → FX-1 · no vuelve a preguntar dónde está (ya hay restaurante elegido) — Claro 📍 Para decirte dónde conseguir *hamburguesas* cerca de ti, primero necesito saber dónde estás.  Compárteme tu *ubicación actual* (toc: expected false to be true // Object.is equality
+   ✓ FX-1 · router apagado: el consumidor conserva restaurante y productos > control: una pregunta sobre el menú NO dispara traspaso (no se sobre-corrige) 5ms
+   × FX-2 · el traspaso no duplica el último mensaje en el extracto > comerciante → asistente de negocio: el extracto no repite el mensaje 3ms
+     → FX-2 · negocio: ninguna línea se repite de forma consecutiva — U: quiero cambiar el precio de la pizza margarita a 10 ⏎ U: quiero cambiar el precio de la pizza margarita a 10: expected false to be true // Object.is equality
+   × FX-2 · el traspaso no duplica el último mensaje en el extracto > consumidor → asistente del comercio: el extracto no repite el mensaje 1ms
+     → FX-2 · comercio: hay extracto para comprobar — líneas=0: expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/qa-matrix/findings-regression.test.ts > FX-1 · router apagado: el consumidor conserva restaurante y 
+productos > "quiero 2 hamburguesas de <restaurante>" lleva al asistente del comercio con restaurante, ítems y texto 
+literal
+AssertionError: FX-1 · entrega el enlace al asistente de ESE comercio con código de contexto: expected false to be 
+true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ tests/qa-matrix/findings-regression.test.ts:55:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/qa-matrix/findings-regression.test.ts > FX-1 · router apagado: el consumidor conserva restaurante y 
+productos > "el de QA Burger, 2 hamburguesas para delivery" no pierde el restaurante ni vuelve a pedir ubicación
+AssertionError: FX-1 · no vuelve a preguntar dónde está (ya hay restaurante elegido) — Claro 📍 Para decirte dónde 
+conseguir *hamburguesas* cerca de ti, primero necesito saber dónde estás.  Compárteme tu *ubicación actual* (toc: 
+expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ tests/qa-matrix/findings-regression.test.ts:62:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/qa-matrix/findings-regression.test.ts > FX-2 · el traspaso no duplica el último mensaje en el extracto > 
+comerciante → asistente de negocio: el extracto no repite el mensaje
+AssertionError: FX-2 · negocio: ninguna línea se repite de forma consecutiva — U: quiero cambiar el precio de la pizza 
+margarita a 10 ⏎ U: quiero cambiar el precio de la pizza margarita a 10: expected false to be true // Object.is 
+equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ noConsecutiveDuplicates tests/qa-matrix/findings-regression.test.ts:81:9
+ ❯ tests/qa-matrix/findings-regression.test.ts:96:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/qa-matrix/findings-regression.test.ts > FX-2 · el traspaso no duplica el último mensaje en el extracto > 
+consumidor → asistente del comercio: el extracto no repite el mensaje
+AssertionError: FX-2 · comercio: hay extracto para comprobar — líneas=0: expected false to be true // Object.is 
+equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ Object.check tests/qa-matrix/record.ts:49:104
+     47|     check(name: string, pass: boolean, evidence = '', opts: { security…
+     48|       checks.push({ name, pass, evidence: String(evidence).slice(0, 40…
+     49|       expect(pass, `${scenarioId} · ${name}${evidence ? ` — ${String(e…
+       |                                                                                                        ^
+     50|     },
+     51|     /** Escribe el resultado. Llamar en afterAll. `outcome` explícito …
+ ❯ noConsecutiveDuplicates tests/qa-matrix/findings-regression.test.ts:79:9
+ ❯ tests/qa-matrix/findings-regression.test.ts:101:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 1 passed (5)
+   Start at  16:27:55
+   Duration  1.06s (transform 407ms, setup 0ms, collect 655ms, tests 44ms, environment 0ms, prepare 67ms)
+

@@ -124,6 +124,23 @@ export function assertCommerceAllowlist(params: {
 }
 
 /**
+ * Soft check of comercios.chatbot_enabled (fresh DB read).
+ * Returns false on missing column, missing row, DB error, or flag !== true.
+ * Use before advertising ?chatbot=1 / commerce handoff links.
+ */
+export async function isCommerceChatbotEnabled(params: {
+  supabase: SupabaseClient;
+  commerceId: string;
+}): Promise<boolean> {
+  try {
+    await assertCommerceChatbotEnabled(params);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Fresh DB read of comercios.chatbot_enabled — no in-memory cache.
  * Used as immediate kill switch without redeploy.
  */

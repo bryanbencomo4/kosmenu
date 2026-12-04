@@ -4,18 +4,40 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "next dev",
+    "dev:wa-entry": "next dev -p 3030",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:wa-entry": "vitest run tests/wa-entry-router.test.ts",
+    "test:wa-master": "vitest run tests/wa-master-orchestrator.test.ts tests/wa-master-closure.test.ts tests/wa-master-e2e-integrated.test.ts",
+    "test:wa-entry-preview": "node scripts/wa-entry-preview-integration.mjs",
     "test:supervision-e2e": "node scripts/chat-supervision-ci-e2e.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "qa:run": "node scripts/qa-run.mjs run",
+    "qa:baseline": "node scripts/qa-run.mjs baseline",
+    "qa:regress": "node scripts/qa-run.mjs regress",
+    "qa:report": "node scripts/qa-matrix-report.mjs",
+    "qa:import": "node scripts/qa-import-inventory.mjs",
+    "qa:trueno": "node scripts/qa-verify-trueno.mjs",
+    "qa:gemini": "node scripts/qa-gemini-run.mjs",
+    "qa:det": "node scripts/qa-run.mjs run",
+    "qa:pf": "node scripts/qa-promptfoo-run.mjs",
+    "qa:pf:catalog": "node scripts/qa-promptfoo-run.mjs --catalog",
+    "qa:pf:prospect": "node scripts/qa-promptfoo-run.mjs --prospect",
+    "qa:pf:ab": "node scripts/qa-promptfoo-run.mjs --ab",
+    "qa:pf:view": "node scripts/qa-promptfoo-view.mjs",
+    "qa:pf:sync-wa": "node scripts/qa-wa-capture-sync.mjs",
+    "qa:pf:lab": "node scripts/qa-pf-lab.mjs"
   },
   "dependencies": {
+    "@fontsource/dm-sans": "^5.3.0",
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/supabase-js": "^2.57.4",
     "libphonenumber-js": "^1.12.41",
     "lucide-react": "^0.542.0",
     "next": "15.5.20",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-phone-number-input": "^3.4.16",
@@ -27,12 +49,22 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@tailwindcss/postcss": "^4.1.12",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.14",
     "eslint": "^9.26.0",
     "eslint-config-next": "15.5.20",
     "playwright": "^1.51.1",
+    "promptfoo": "0.119.5",
     "tailwindcss": "^4.1.12",
     "typescript": "6.0.2",
     "vitest": "^3.2.4"
+  },
+  "overrides": {
+    "mongodb": {
+      "gcp-metadata": "8.1.2"
+    },
+    "posthog-node": {
+      "@react-email/render": "1.1.2"
+    }
   }
 }

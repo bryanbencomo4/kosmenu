@@ -50,6 +50,9 @@ function createServerClient(url: string, key: string): SupabaseClient {
  * Never import this module from Client Components.
  */
 export function getServiceSupabaseClient(): SupabaseClient {
+  // Local staging only (NODE_ENV≠production). Preview uses QA_ISOLATION_MODE
+  // commerce allowlist (qa-isolation.ts) — not a blanket readonly wrap — so the
+  // QA shop can still be exercised under explicit allowlist.
   if (isChatbotStagingMode()) {
     if (stagingServiceClient) return stagingServiceClient;
     // Catalog reads for offline Trueno need service role SELECT; wrap to deny writes.

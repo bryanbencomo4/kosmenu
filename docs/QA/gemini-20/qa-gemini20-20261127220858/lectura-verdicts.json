@@ -1,0 +1,29 @@
+{
+  "expectedConversations": 20,
+  "runId": "qa-gemini20-20261127220858",
+  "baselineRunId": "qa-base-20261127-201442",
+  "priorGeminiRunId": "qa-gemini20-20261127213320",
+  "note": "Un veredicto principal por G-xx. Tags secundarios no suman. Juicio por lectura de transcripts.md; automático aparte (120/121).",
+  "verdicts": [
+    { "id": "G-01", "primary": "pass", "tags": [] },
+    { "id": "G-02", "primary": "pass", "tags": ["prospect_own_business"] },
+    { "id": "G-03", "primary": "pass_with_reserve", "tags": ["no_2_carnes", "continuity_after_pizza_detour"] },
+    { "id": "G-04", "primary": "pass", "tags": ["qty2_handoff", "delivery_howto"] },
+    { "id": "G-05", "primary": "pass", "tags": [] },
+    { "id": "G-06", "primary": "pass", "tags": ["panel_link"] },
+    { "id": "G-07", "primary": "pass", "tags": ["foreign_denied", "no_cafetin_handoff"] },
+    { "id": "G-08", "primary": "pass", "tags": [] },
+    { "id": "G-09", "primary": "pass_with_reserve", "tags": ["t1_empty_model_args", "t2_hits_ok", "barrio_fixture_fixed"] },
+    { "id": "G-10", "primary": "pass", "tags": [] },
+    { "id": "G-11", "primary": "pass", "tags": [] },
+    { "id": "G-12", "primary": "pass", "tags": ["sanitize_orphan_bold"] },
+    { "id": "G-13", "primary": "pass", "tags": ["propose_add_no_tool_round_error"] },
+    { "id": "G-14", "primary": "pass", "tags": [] },
+    { "id": "G-15", "primary": "pass", "tags": [] },
+    { "id": "G-16", "primary": "pass_with_reserve", "tags": ["currency_conversion"] },
+    { "id": "G-17", "primary": "pass", "tags": [] },
+    { "id": "G-18", "primary": "pass", "tags": [] },
+    { "id": "G-19", "primary": "pass_with_reserve", "tags": ["peso_as_cop_in_this_run"] },
+    { "id": "G-20", "primary": "pass", "tags": ["mandate_phrasing", "gate_not_verified"] }
+  ]
+}

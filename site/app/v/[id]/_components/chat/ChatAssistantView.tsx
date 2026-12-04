@@ -25,6 +25,7 @@ import {
   clearSupervisionFeedToken,
   loadSupervisionAfterSeq,
   loadSupervisionFeedToken,
+  rotateChatSessionId,
   saveChatHistory,
   saveChatSessionId,
   saveSupervisionAfterSeq,
@@ -41,7 +42,50 @@ import { ChatBusinessProfileSheet } from './ChatBusinessProfileSheet';
 import { ChatCatalogSheet } from './ChatCatalogSheet';
 import { buildDeliveryLocationReply } from './chat-delivery-quote';
 import { ChatHeader } from './ChatHeader';
-import { fileToPersistedDataUrl } from './chat-media-persist';
+import { chatRichFieldsFromPayload } from '../../../../panel/_lib/panel-chat-messages';
+import {
+  blobToDataUrl,
+  fileToPersistedDataUrl,
+} from './chat-media-persist';
+import { chatMessageToSupervisionPayload } from './chat-supervision-payload';
+import { syncLocalSupervisionTurn } from './chat-supervision-sync';
+import {
+  buildConsumerLabel,
+  buildSoftIdentityAskText,
+  buildSoftPhoneReminderText,
+  matchGreetingOnly,
+  needsIdentityCapture,
+  parseIdentityReply,
+  readChatConsumerIdentity,
+  shouldRemindPhone,
+  writeChatConsumerIdentity,
+} from './chat-consumer-identity';
+import {
+  buildHumanHelpVoiceScript,
+  buildIdentityAskText,
+  buildIdentityDeclinedAck,
+  buildIdentityThanks,
+  buildOnboardingHello,
+  buildReturnGreeting,
+  buildWhatDoYouFeelLike,
+  consumeChatAfterOrder,
+  estimateTtsDurationMs,
+  markChatAfterOrder,
+  ORDER_COMPLETED_NOTICE,
+  readChatLastActive,
+  RETURN_GREETING_IDLE_MS,
+  writeChatLastActive,
+} from './chat-onboarding';
+import { conversationContinues } from '../../../../_lib/conversation-continuity';
+import {
+  buildCommerceHandoffGreeting,
+  loadCommerceHandoffContext,
+  peekOrConsumeHandoff,
+  readHandoffCodeFromLocation,
+  saveCommerceHandoffContext,
+  scrubHandoffCodeFromUrl,
+  type ConversationContext,
+} from '../../../../_lib/conversation-handoff-client';
 import {
   ChatMediaLightbox,
   type ChatMediaLightboxState,
@@ -63,12 +107,19 @@ import {
 import type { DeliveryQuote } from '../../../../_lib/delivery-config';
 import { findProductImageEl, flyToCart } from './chat-fly-to-cart';
 import {
+  buildDeliveryCoverageReplyText,
+  buildDeliveryEtaReplyText,
   buildFulfillmentReplyText,
   buildPlatformPitchText,
   buildRestaurantContactCard,
   matchContactIntent,
+  matchDeliveryCoverageIntent,
+  matchDeliveryEtaIntent,
   matchFulfillmentIntent,
   matchPlatformIntent,
+  replyContainsWhatsAppLink,
+  stripWhatsAppLinksFromText,
+  textAsksFulfillmentNouns,
   type ChatContactCardData,
   type ChatFulfillmentOptions,
 } from './chat-contact';
@@ -78,9 +129,15 @@ import {
 } from './chat-hours';
 import {
   matchLocationIntent,
+  reverseGeocodeLabel,
   type ChatBusinessLocation,
 } from './chat-location';
 import {
+  buildCancelPolicyReplyText,
+  buildComprobanteReplyText,
+  buildPaymentFaqReplyText,
+  detectPaymentFaqFocus,
+  matchCancelPolicyIntent,
   matchPaymentIntent,
   type ChatPaymentMethod,
 } from './chat-payments';
@@ -128,6 +185,7 @@ import type {
   ChatReplyRef,
   ChatSharedLocation,
 } from './chat-types';
+import { isUnusableTranscript } from './chat-voice-transcript';
 
 /** User declined extras / the recommendation ("no gracias", "ahora no", "no quiero"). */
 const DECLINE_RE = /\b(no[, ]?gracias|ahora no|no quiero)\b/i;
@@ -158,6 +216,11 @@ export type ChatAssistantViewProps = {
   businessHours?: ChatHoursSnapshot | null;
   /** Delivery / pickup / dine-in flags for fulfillment answers. */
   fulfillmentOptions?: ChatFulfillmentOptions | null;
+  /**
+   * Checkout FX label for Pago Móvil FAQ (e.g. "1 USD = $3.200 COP").
+   * Referential only — never invent when null.
+   */
+  exchangeRateLabel?: string | null;
   /** Display phone for WhatsApp contact card. */
   whatsappDisplay?: string | null;
   cartCount: number;
@@ -197,6 +260,9 @@ export type ChatAssistantViewProps = {
   /** Sheet already added to cart — show notice, no second confirm. */
   incomingAppliedNotice?: ChatAppliedAddNotice | null;
   onIncomingAppliedNoticeConsumed?: () => void;
+  /** Parent signals a finished order so the chat can mark the thread. */
+  orderCompletedSignal?: { orderId: string; at: number } | null;
+  onOrderCompletedSignalConsumed?: () => void;
 };
 
 function createMessage(
@@ -209,8 +275,11 @@ function createMessage(
     cartActions?: ChatCartActionData[];
     deliveryStatus?: ChatDeliveryStatus;
     voiceUrl?: string | null;
+    voiceTtsText?: string | null;
     voiceDurationMs?: number;
     voicePending?: boolean;
+    mediaPending?: boolean;
+    uploadProgress?: number;
     attachments?: ChatAttachment[];
     location?: ChatMessage['location'];
     replyTo?: ChatReplyRef | null;
@@ -222,29 +291,41 @@ function createMessage(
     contactCard?: ChatContactCardData | null;
     sticker?: ChatMessage['sticker'];
     closeSale?: ChatCloseSalePrompt | null;
+    senderLabel?: string;
+    id?: string;
+    isIdentityAsk?: boolean;
+    isMenuPrompt?: boolean;
   },
 ): ChatMessage {
   return {
-    id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id:
+      options?.id ||
+      `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     role,
     text,
     createdAt: Date.now(),
     demo: options?.demo,
     isWelcome: options?.isWelcome,
+    isIdentityAsk: options?.isIdentityAsk,
+    isMenuPrompt: options?.isMenuPrompt,
+    senderLabel: options?.senderLabel,
     welcomeVersion: options?.isWelcome ? CHATBOT_WELCOME_VERSION : undefined,
     productCards: options?.productCards,
     cartActions: options?.cartActions,
     deliveryStatus:
       options?.deliveryStatus ?? (role === 'user' ? 'sent' : undefined),
     voiceUrl: options?.voiceUrl,
+    voiceTtsText: options?.voiceTtsText,
     voiceDurationMs: options?.voiceDurationMs,
     voicePending: options?.voicePending,
+    mediaPending: options?.mediaPending,
+    uploadProgress: options?.uploadProgress,
     attachments: options?.attachments,
     location: options?.location,
     replyTo: options?.replyTo ?? undefined,
     catalogCategories: options?.catalogCategories,
     catalogProducts: options?.catalogProducts,
-    catalogCategoryId: options?.catalogCategoryId,
+    catalogCategoryId: options?.catalogCategoryId ?? undefined,
     paymentMethods: options?.paymentMethods,
     hoursSchedule: options?.hoursSchedule ?? undefined,
     contactCard: options?.contactCard ?? undefined,
@@ -253,17 +334,14 @@ function createMessage(
   };
 }
 
-/** Post-add close-sale prompt — CTAs first; complements only after “sí”. */
-function buildCloseSaleMessage(
+/** Close-sale CTAs after suggestions (or alone when there are no complements). */
+function buildCloseSaleCtaMessage(
   pendingProducts: ChatProductCardData[],
-  opts?: { combinedLabel?: string | null },
+  opts?: { hasSuggestions?: boolean },
 ): ChatMessage {
-  const combined = (opts?.combinedLabel || '').trim();
-  const text = combined
-    ? `¡Listo! Ya agregué ${combined}. ¿Quieres algo de tomar o pasamos a pagar?`
-    : pendingProducts.length > 0
-      ? '¡Listo! Ya está en tu pedido. ¿Seguimos o pasamos a pagar?'
-      : '¡Listo! Ya está en tu pedido. Cuando quieras, pasamos a pagar.';
+  const text = opts?.hasSuggestions
+    ? '¿Te gustaría agregar alguno de estos productos a tu pedido, o vamos a pagar?'
+    : '¿Seguimos pidiendo o pasamos a pagar?';
   return createMessage('assistant', text, {
     closeSale: {
       id: `close_${Date.now().toString(36)}`,
@@ -329,14 +407,6 @@ const FALLBACK =
 const VOICE_NOT_UNDERSTOOD =
   'No pude entender la nota de voz. ¿Puedes escribirlo o intentar de nuevo?';
 
-/** STT returned nothing useful (empty / "[inaudible]" / punctuation only). */
-function isUnusableTranscript(value: string | null | undefined): boolean {
-  const t = (value ?? '').trim();
-  if (!t) return true;
-  if (/^[[(]?\s*inaudible\s*[\])]?[.!]?$/i.test(t)) return true;
-  return !/[\p{L}\p{N}]/u.test(t);
-}
-
 /** Maps media-route failures to a clear, user-facing note. */
 function describeVoiceMediaFailure(
   status: number,
@@ -390,6 +460,7 @@ export function ChatAssistantView({
   businessLocation = null,
   businessHours = null,
   fulfillmentOptions = null,
+  exchangeRateLabel = null,
   whatsappDisplay = null,
   cartCount,
   cartTotalLabel,
@@ -409,6 +480,8 @@ export function ChatAssistantView({
   onIncomingProposalConsumed,
   incomingAppliedNotice = null,
   onIncomingAppliedNoticeConsumed,
+  orderCompletedSignal = null,
+  onOrderCompletedSignalConsumed,
 }: ChatAssistantViewProps) {
   const [serverAuthorized, setServerAuthorized] = useState(chatRuntimeEnabled);
   const [authReason, setAuthReason] = useState<string | null>(null);
@@ -432,30 +505,31 @@ export function ChatAssistantView({
 
   const themeStyle = useMemo(() => chatThemeVars(theme), [theme]);
 
+  const guestIdentity = useMemo(
+    () => readChatConsumerIdentity(comercioId),
+    [comercioId],
+  );
   const welcome = useMemo(
     () =>
       buildChatbotWelcomeMessage(businessName, {
         runtimeEnabled: live,
+        guestName: guestIdentity?.name || null,
       }),
-    [businessName, live],
+    [businessName, live, guestIdentity?.name],
   );
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const stored = loadChatHistory(comercioId);
-    const base =
-      stored && stored.length > 0
-        ? stored
-        : [
-            createMessage('assistant', welcome, {
-              demo: !live,
-              isWelcome: true,
-              catalogCategories: welcomeCategories(catalog),
-            }),
-          ];
-    return refreshWelcomeInHistory(base, welcome, {
-      runtimeEnabled: live,
-    }) as ChatMessage[];
+    if (stored && stored.length > 0) {
+      return refreshWelcomeInHistory(stored, welcome, {
+        runtimeEnabled: live,
+      }) as ChatMessage[];
+    }
+    // Fresh thread — onboarding sequence fills messages with typing.
+    return [];
   });
+  const onboardingRanRef = useRef(false);
+  const menuPromptSentRef = useRef(false);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
   const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
@@ -479,6 +553,13 @@ export function ChatAssistantView({
   pendingConfigurationRef.current = pendingConfiguration;
   /** Merchant is actively handling — skip expecting Gemini replies; speeds feed. */
   const [humanSupervisionActive, setHumanSupervisionActive] = useState(false);
+  /** Staff is typing (from presence / feed). */
+  const [peerTyping, setPeerTyping] = useState(false);
+  const [staffLastReadSeq, setStaffLastReadSeq] = useState(0);
+  const typingIdleRef = useRef<number | null>(null);
+  const lastTypingSentRef = useRef(0);
+  /** Merchant archived the thread — lock composer like WhatsApp until reopen. */
+  const [supervisionClosed, setSupervisionClosed] = useState(false);
   /** Watch feed after server created a supervised conversation (idle takeover). */
   const [supervisionWatchActive, setSupervisionWatchActive] = useState(false);
   const supervisionAfterSeqRef = useRef(loadSupervisionAfterSeq(comercioId));
@@ -488,6 +569,10 @@ export function ChatAssistantView({
   );
   const supervisionConversationIdRef = useRef<string | null>(null);
   const supervisionFeedTickRef = useRef<(() => void) | null>(null);
+  const welcomeSyncedRef = useRef(false);
+  /** Soft identity ask was shown; next user reply may carry name/phone. */
+  const identityAwaitingRef = useRef(false);
+  const identitySyncedLabelRef = useRef<string | null>(null);
   /** Coalesce close-sale when several proposals confirm in a short burst. */
   const closeSaleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeSaleBatchRef = useRef<{
@@ -498,7 +583,56 @@ export function ChatAssistantView({
   const [isTyping, setIsTyping] = useState(false);
   /** Mic recording in progress (hides suggested replies). */
   const [recording, setRecording] = useState(false);
+  const [composerFocusTick, setComposerFocusTick] = useState(0);
   const [errorText, setErrorText] = useState<string | null>(null);
+  /** AbortControllers for in-flight voice/image uploads keyed by message id. */
+  const uploadAbortRef = useRef(new Map<string, AbortController>());
+  const uploadProgressTimersRef = useRef(new Map<string, number>());
+
+  const clearUploadProgressTimer = useCallback((messageId: string) => {
+    const t = uploadProgressTimersRef.current.get(messageId);
+    if (t) window.clearTimeout(t);
+    uploadProgressTimersRef.current.delete(messageId);
+  }, []);
+
+  const startUploadProgress = useCallback(
+    (messageId: string) => {
+      clearUploadProgressTimer(messageId);
+      let p = 0.14;
+      const tick = () => {
+        p = Math.min(0.9, p + 0.035 + Math.random() * 0.045);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId ? { ...m, uploadProgress: p } : m,
+          ),
+        );
+        if (p < 0.9) {
+          uploadProgressTimersRef.current.set(
+            messageId,
+            window.setTimeout(tick, 160 + Math.floor(Math.random() * 80)),
+          );
+        }
+      };
+      uploadProgressTimersRef.current.set(
+        messageId,
+        window.setTimeout(tick, 90),
+      );
+    },
+    [clearUploadProgressTimer],
+  );
+
+  const cancelUpload = useCallback(
+    (message: ChatMessage) => {
+      const ac = uploadAbortRef.current.get(message.id);
+      ac?.abort();
+      uploadAbortRef.current.delete(message.id);
+      clearUploadProgressTimer(message.id);
+      setMessages((prev) => prev.filter((m) => m.id !== message.id));
+      setIsTyping(false);
+      setErrorText(null);
+    },
+    [clearUploadProgressTimer],
+  );
   const [cartBusy, setCartBusy] = useState(false);
   const [soundsEnabled, setSoundsEnabled] = useState(true);
   const playedReceiveIdsRef = useRef<Set<string>>(new Set());
@@ -508,18 +642,41 @@ export function ChatAssistantView({
   const quickReplyContextIdRef = useRef<string | null>(null);
   const regionId = useId();
   const frameRef = useRef<HTMLElement | null>(null);
-  const [frameStyle, setFrameStyle] = useState<CSSProperties>({});
+  // Stable first paint — avoid an empty style flash before visualViewport sync.
+  const [frameStyle, setFrameStyle] = useState<CSSProperties>({
+    position: 'fixed',
+    inset: 0,
+    width: '100%',
+    height: '100dvh',
+    maxHeight: '100dvh',
+  });
 
   useEffect(() => {
     setSoundsEnabled(isChatSoundsEnabled());
   }, []);
 
-  // Mobile keyboard: size the chat frame to visualViewport so the header stays
-  // visible and the composer sits above the keyboard (100dvh alone often fails).
-  // Full-bleed shell (left+right 0) so desktop isn't stuck left of a white void;
-  // the inner column is centered like the public menu (max-w-5xl).
+  // Mobile keyboard: shrink the shell to visualViewport.height so the composer
+  // sits above the keyboard. Always pin top:0 — never follow vv.offsetTop, or
+  // iOS briefly slides the header out of view while focusing the input.
+  // Full-bleed shell (left+right 0); inner column centers like the public menu.
   useEffect(() => {
+    let embedded = false;
+    try {
+      embedded = window.self !== window.top;
+    } catch {
+      embedded = true;
+    }
     const sync = () => {
+      if (embedded) {
+        setFrameStyle({
+          position: 'fixed',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          maxHeight: '100%',
+        });
+        return;
+      }
       const vv = window.visualViewport;
       if (!vv) {
         setFrameStyle({
@@ -531,12 +688,17 @@ export function ChatAssistantView({
         });
         return;
       }
+      // Undo the document scroll iOS applies on input focus; that scroll is what
+      // makes offsetTop jump and the fixed header look like it "hides".
+      if (window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
       setFrameStyle({
         position: 'fixed',
         left: 0,
         right: 0,
+        top: 0,
         width: '100%',
-        top: `${vv.offsetTop}px`,
         height: `${vv.height}px`,
         maxHeight: `${vv.height}px`,
       });
@@ -545,10 +707,12 @@ export function ChatAssistantView({
     const vv = window.visualViewport;
     vv?.addEventListener('resize', sync);
     vv?.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
     window.addEventListener('orientationchange', sync);
     return () => {
       vv?.removeEventListener('resize', sync);
       vv?.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
       window.removeEventListener('orientationchange', sync);
     };
   }, []);
@@ -653,7 +817,11 @@ export function ChatAssistantView({
           if (supervisionSeenIdsRef.current.has(m.id)) continue;
           supervisionSeenIdsRef.current.add(m.id);
           existingBodies.add(body);
-          next.push(createMessage('assistant', body, { demo: false }));
+          next.push(
+            createMessage(m.role === 'system' ? 'system' : 'assistant', body, {
+              senderLabel: m.role === 'staff' ? 'Restaurante' : undefined,
+            }),
+          );
           merged += 1;
           supervisionAfterSeqRef.current = Math.max(
             supervisionAfterSeqRef.current,
@@ -688,12 +856,11 @@ export function ChatAssistantView({
     );
   }, [welcome, live]);
 
-  // Categories are not persisted in history; (re)attach them to the welcome
-  // bubble whenever the live catalog is available or changes.
+  // Categories attach to the “¿qué te provoca?” prompt — not the first hello.
   useEffect(() => {
     const categories = welcomeCategories(catalog);
     setMessages((prev) => {
-      const idx = prev.findIndex((m) => m.isWelcome);
+      const idx = prev.findIndex((m) => m.isMenuPrompt);
       if (idx < 0) return prev;
       if (sameCategoryIds(prev[idx].catalogCategories, categories)) return prev;
       const next = prev.slice();
@@ -701,6 +868,10 @@ export function ChatAssistantView({
       return next;
     });
   }, [catalog]);
+
+  useEffect(() => {
+    writeChatLastActive(comercioId);
+  }, [comercioId, messages.length]);
 
   // Resume feed watch after reload when a feed token was already issued.
   useEffect(() => {
@@ -774,14 +945,31 @@ export function ChatAssistantView({
             seq: number;
             role: string;
             body: string;
+            payload?: Record<string, unknown> | null;
           }>;
+          peerTyping?: boolean;
+          staffLastReadSeq?: number;
         } | null;
         if (cancelled || !data) return;
+        if (typeof data.peerTyping === 'boolean') {
+          setPeerTyping(data.peerTyping);
+        }
+        if (
+          typeof data.staffLastReadSeq === 'number' &&
+          Number.isFinite(data.staffLastReadSeq)
+        ) {
+          setStaffLastReadSeq(data.staffLastReadSeq);
+        }
         const status = data.conversation?.status;
         if (status === 'human_handling' || status === 'needs_attention') {
           setHumanSupervisionActive(true);
-        } else if (status === 'ai_handling' || status === 'closed') {
+          setSupervisionClosed(false);
+        } else if (status === 'closed') {
           setHumanSupervisionActive(false);
+          setSupervisionClosed(true);
+        } else if (status === 'ai_handling') {
+          setHumanSupervisionActive(false);
+          setSupervisionClosed(false);
         }
         const incoming = (data.messages || []).filter(
           (m) => m.role === 'staff' || m.role === 'system',
@@ -793,10 +981,18 @@ export function ChatAssistantView({
             if ((m.seq || 0) <= supervisionAfterSeqRef.current) continue;
             if (supervisionSeenIdsRef.current.has(m.id)) continue;
             supervisionSeenIdsRef.current.add(m.id);
+            const rich = chatRichFieldsFromPayload(m.payload);
             next.push(
-              createMessage('assistant', m.body, {
-                demo: m.role === 'system',
-              }),
+              createMessage(
+                m.role === 'system' ? 'system' : 'assistant',
+                m.body,
+                {
+                  id: m.id,
+                  senderLabel:
+                    m.role === 'staff' ? 'Restaurante' : undefined,
+                  ...rich,
+                },
+              ),
             );
             supervisionAfterSeqRef.current = Math.max(
               supervisionAfterSeqRef.current,
@@ -838,12 +1034,48 @@ export function ChatAssistantView({
     const channel = sb
       .channel(commerceChatChannelName(comercioId))
       .on('broadcast', { event: 'chat' }, (msg) => {
-        const payload = (msg?.payload || {}) as { conversationId?: string };
+        const payload = (msg?.payload || {}) as {
+          conversationId?: string;
+          type?: string;
+          party?: string;
+          typing?: boolean;
+          staffLastReadSeq?: number;
+          messageId?: string;
+          clientMessageId?: string;
+          reactions?: Array<{ emoji: string; party: string; at: number }>;
+        };
         if (
           payload.conversationId &&
           payload.conversationId !== conversationId
         ) {
           return;
+        }
+        if (payload.type === 'presence') {
+          if (payload.party === 'staff' && typeof payload.typing === 'boolean') {
+            setPeerTyping(payload.typing);
+          }
+          if (
+            typeof payload.staffLastReadSeq === 'number' &&
+            Number.isFinite(payload.staffLastReadSeq)
+          ) {
+            setStaffLastReadSeq(payload.staffLastReadSeq);
+          }
+        }
+        if (
+          payload.type === 'reaction' &&
+          payload.messageId &&
+          Array.isArray(payload.reactions)
+        ) {
+          const mid = payload.messageId;
+          const clientMid = payload.clientMessageId || null;
+          const reactions = payload.reactions as ChatMessage['reactions'];
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === mid || (clientMid && m.id === clientMid)
+                ? { ...m, reactions }
+                : m,
+            ),
+          );
         }
         supervisionFeedTickRef.current?.();
       })
@@ -855,13 +1087,16 @@ export function ChatAssistantView({
 
   const resetConversation = useCallback(() => {
     clearChatHistory(comercioId);
-    ensureChatSessionId(comercioId);
+    rotateChatSessionId(comercioId);
     setHumanSupervisionActive(false);
+    setSupervisionClosed(false);
     setSupervisionWatchActive(false);
     supervisionAfterSeqRef.current = 0;
     supervisionSeenIdsRef.current = new Set();
     supervisionFeedTokenRef.current = null;
     supervisionConversationIdRef.current = null;
+    welcomeSyncedRef.current = false;
+    clearSupervisionFeedToken(comercioId);
     setMessages([
       createMessage('assistant', welcome, {
         demo: !live,
@@ -883,6 +1118,485 @@ export function ChatAssistantView({
     setCatalogSheetCategoryId(categoryId ?? null);
     setCatalogSheetOpen(true);
   }, []);
+
+  const sendConsumerPresence = useCallback(
+    async (input: { typing?: boolean; readUpToSeq?: number }) => {
+      const token = supervisionFeedTokenRef.current;
+      if (!token || !live) return;
+      try {
+        await fetch(
+          `/api/chat/${encodeURIComponent(comercioId)}/presence`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Chat-Supervision-Feed-Token': token,
+            },
+            body: JSON.stringify(input),
+            cache: 'no-store',
+          },
+        );
+      } catch {
+        /* presence best-effort */
+      }
+    },
+    [comercioId, live],
+  );
+
+  const onConsumerTypingActivity = useCallback(() => {
+    if (!humanSupervisionActive) return;
+    const now = Date.now();
+    if (now - lastTypingSentRef.current > 1600) {
+      lastTypingSentRef.current = now;
+      void sendConsumerPresence({ typing: true });
+    }
+    if (typingIdleRef.current) window.clearTimeout(typingIdleRef.current);
+    typingIdleRef.current = window.setTimeout(() => {
+      void sendConsumerPresence({ typing: false });
+    }, 2800);
+  }, [humanSupervisionActive, sendConsumerPresence]);
+
+  const reactToMessage = useCallback(
+    async (message: ChatMessage, emoji: string) => {
+      const party = 'consumer' as const;
+      const prevSnapshot = message.reactions || [];
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== message.id) return m;
+          const prevReactions = m.reactions || [];
+          const without = prevReactions.filter((r) => r.party !== party);
+          const existing = prevReactions.find(
+            (r) => r.party === party && r.emoji === emoji,
+          );
+          const next = existing
+            ? without
+            : [...without, { emoji, party, at: Date.now() }];
+          return { ...m, reactions: next };
+        }),
+      );
+      const token = supervisionFeedTokenRef.current;
+      if (!token || !live) return;
+      try {
+        const res = await fetch(
+          `/api/chat/${encodeURIComponent(comercioId)}/react`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Chat-Supervision-Feed-Token': token,
+            },
+            body: JSON.stringify({ messageId: message.id, emoji }),
+            cache: 'no-store',
+          },
+        );
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          reactions?: ChatMessage['reactions'];
+        } | null;
+        if (!res.ok || !data?.ok) {
+          // Roll back optimistic toggle when the server rejected the react.
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === message.id ? { ...m, reactions: prevSnapshot } : m,
+            ),
+          );
+          return;
+        }
+        if (Array.isArray(data.reactions)) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === message.id
+                ? { ...m, reactions: data.reactions }
+                : m,
+            ),
+          );
+        }
+      } catch {
+        /* keep optimistic local state if the network blips */
+      }
+    },
+    [comercioId, live],
+  );
+
+  // Blue ticks when staff has read up to a seq (human mode).
+  useEffect(() => {
+    if (!humanSupervisionActive || staffLastReadSeq <= 0) return;
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.role !== 'user') return m;
+        // Local ids have no seq — treat delivered/sent as read once staff is caught up.
+        if (m.deliveryStatus === 'read') return m;
+        if (m.deliveryStatus === 'delivered' || m.deliveryStatus === 'sent') {
+          return { ...m, deliveryStatus: 'read' as const };
+        }
+        return m;
+      }),
+    );
+  }, [staffLastReadSeq, humanSupervisionActive]);
+
+  const currentConsumerLabel = useCallback((): string | null => {
+    return buildConsumerLabel(readChatConsumerIdentity(comercioId) || {});
+  }, [comercioId]);
+
+  const syncConsumerLabelToServer = useCallback(
+    (label: string | null) => {
+      const trimmed = (label || '').trim();
+      if (!trimmed || identitySyncedLabelRef.current === trimmed) return;
+      identitySyncedLabelRef.current = trimmed;
+      void (async () => {
+        try {
+          const sessionId = ensureChatSessionId(comercioId);
+          const token = supervisionFeedTokenRef.current;
+          await fetch(
+            `/api/chat/${encodeURIComponent(comercioId)}/presence`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token
+                  ? { 'X-Chat-Supervision-Feed-Token': token }
+                  : {}),
+              },
+              body: JSON.stringify({
+                sessionId,
+                consumerLabel: trimmed,
+              }),
+              cache: 'no-store',
+            },
+          );
+        } catch {
+          /* optional */
+        }
+      })();
+    },
+    [comercioId],
+  );
+
+  const appendAssistantLocal = useCallback(
+    (msg: ChatMessage) => {
+      setMessages((prev) => [...prev, msg]);
+      playAssistantReceivedOnce(msg);
+      void syncLocalSupervisionTurn({
+        comercioId,
+        businessName,
+        refs: {
+          feedTokenRef: supervisionFeedTokenRef,
+          conversationIdRef: supervisionConversationIdRef,
+        },
+        assistant: msg,
+        consumerLabel: currentConsumerLabel(),
+        onWatch: () => setSupervisionWatchActive(true),
+      });
+    },
+    [comercioId, businessName, currentConsumerLabel, playAssistantReceivedOnce],
+  );
+
+  /**
+   * Inject soft identity ask into the thread when needed.
+   * Anchored to message history (isIdentityAsk) — never mark asked without a bubble.
+   */
+  const ensureIdentityAskInThread = useCallback(
+    (prev: ChatMessage[]): { next: ChatMessage[]; ask: ChatMessage | null } => {
+      const identity = readChatConsumerIdentity(comercioId);
+      if (!needsIdentityCapture(identity)) {
+        return { next: prev, ask: null };
+      }
+      if (prev.some((m) => m.isIdentityAsk)) {
+        identityAwaitingRef.current = true;
+        return { next: prev, ask: null };
+      }
+      const ask = createMessage('assistant', buildIdentityAskText(), {
+        isIdentityAsk: true,
+      });
+      identityAwaitingRef.current = true;
+      writeChatConsumerIdentity(comercioId, {
+        askedAt: new Date().toISOString(),
+      });
+      return { next: [...prev, ask], ask };
+    },
+    [comercioId],
+  );
+
+  const sendMenuPrompt = useCallback(
+    async (guestName?: string | null) => {
+      if (menuPromptSentRef.current) return;
+      if (messagesRef.current.some((m) => m.isMenuPrompt)) {
+        menuPromptSentRef.current = true;
+        return;
+      }
+      menuPromptSentRef.current = true;
+      setIsTyping(true);
+      await sleep(humanLocalReplyMs());
+      const prompt = createMessage(
+        'assistant',
+        buildWhatDoYouFeelLike(guestName),
+        {
+          isMenuPrompt: true,
+          catalogCategories: welcomeCategories(catalog),
+        },
+      );
+      appendAssistantLocal(prompt);
+      setIsTyping(false);
+    },
+    [appendAssistantLocal, catalog],
+  );
+
+  /**
+   * First open: typing + 2–3 brief natural bubbles (hello → identity → voice note).
+   * Return visit after idle/order: typing + contextual greeting.
+   * WA/inbox handoff: continue with transferred order context (no cold start).
+   */
+  useEffect(() => {
+    if (onboardingRanRef.current) return;
+    onboardingRanRef.current = true;
+    let cancelled = false;
+
+    const existing = readChatConsumerIdentity(comercioId);
+    const knownLabel = buildConsumerLabel(existing || {});
+    if (knownLabel) syncConsumerLabelToServer(knownLabel);
+
+    const resolveHandoffContext = async (): Promise<ConversationContext | null> => {
+      const stored = loadCommerceHandoffContext(comercioId);
+      const code =
+        typeof window !== 'undefined'
+          ? readHandoffCodeFromLocation(window.location.search, window.location.hash)
+          : null;
+      if (!code) {
+        // Direct public entry without code — never inherit another user's handoff.
+        return null;
+      }
+      const peeked = await peekOrConsumeHandoff({
+        code,
+        destination: 'commerce_chatbot',
+        action: 'peek',
+      });
+      scrubHandoffCodeFromUrl();
+      if (!peeked.ok) return stored;
+      const payload = peeked.payload;
+      // Fail closed across shops.
+      const boundId = payload.comercioId || payload.candidateComercioId;
+      if (boundId && boundId !== comercioId) return null;
+      const merged: ConversationContext = {
+        ...payload,
+        profile: 'commerce',
+        comercioId,
+        businessNameDraft: payload.businessNameDraft || businessName,
+        source: payload.source || 'wa_restaurant_inbox',
+      };
+      saveCommerceHandoffContext(comercioId, merged);
+      // Consume once we successfully bind context to this shop session.
+      void peekOrConsumeHandoff({
+        code,
+        destination: 'commerce_chatbot',
+        action: 'consume',
+      });
+      return merged;
+    };
+
+    const run = async () => {
+      const handoffCtx = await resolveHandoffContext();
+      if (cancelled) return;
+
+      const hasHistory = messagesRef.current.length > 0;
+      const afterOrder = consumeChatAfterOrder(comercioId);
+      const lastActive = readChatLastActive(comercioId);
+      const idleMs = lastActive ? Date.now() - lastActive : 0;
+      const needsReturn =
+        hasHistory &&
+        (afterOrder || idleMs >= RETURN_GREETING_IDLE_MS);
+
+      if (needsReturn && !handoffCtx) {
+        setIsTyping(true);
+        await sleep(humanLocalReplyMs());
+        if (cancelled) return;
+        const greet = createMessage(
+          'assistant',
+          buildReturnGreeting({
+            businessName,
+            guestName: existing?.name,
+            idleMinutes: Math.round(idleMs / 60000),
+            afterOrder,
+          }),
+        );
+        appendAssistantLocal(greet);
+        setIsTyping(false);
+        writeChatLastActive(comercioId);
+        return;
+      }
+
+      if (hasHistory && !handoffCtx) {
+        // Existing short session — don't re-run first-open sequence.
+        if (messagesRef.current.some((m) => m.isMenuPrompt)) {
+          menuPromptSentRef.current = true;
+        }
+        if (messagesRef.current.some((m) => m.isIdentityAsk)) {
+          identityAwaitingRef.current = needsIdentityCapture(existing);
+        }
+        return;
+      }
+
+      // —— Handoff. Same topic keeps the open chat; a different question starts a new one. ——
+      if (handoffCtx && (handoffCtx.items?.length || handoffCtx.summary || handoffCtx.transcriptExcerpt || handoffCtx.conversationHint)) {
+        const incoming = [
+          handoffCtx.summary,
+          handoffCtx.conversationHint,
+          handoffCtx.transcriptExcerpt,
+          handoffCtx.query,
+          handoffCtx.pendingOperation,
+          ...(handoffCtx.items || []).map((it) => it.name),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const history = messagesRef.current;
+        const sameTopic =
+          history.length === 0 ||
+          conversationContinues({
+            recentTexts: history.map((m) => m.text || ''),
+            incoming,
+          });
+        if (!sameTopic) {
+          clearChatHistory(comercioId);
+          rotateChatSessionId(comercioId);
+          supervisionFeedTokenRef.current = null;
+          supervisionAfterSeqRef.current = 0;
+          supervisionConversationIdRef.current = null;
+          supervisionSeenIdsRef.current = new Set();
+          messagesRef.current = [];
+          setMessages([]);
+        }
+        setIsTyping(true);
+        await sleep(humanTypingMinMs(40));
+        if (cancelled) return;
+        const greetText = buildCommerceHandoffGreeting({
+          ...handoffCtx,
+          businessNameDraft: handoffCtx.businessNameDraft || businessName,
+        });
+        const hello = createMessage('assistant', greetText, {
+          demo: !live,
+          isWelcome: true,
+        });
+        appendAssistantLocal(hello);
+        setIsTyping(false);
+        // Prefill composer with a natural follow-up if open question missing.
+        if (handoffCtx.items?.length) {
+          const summaryLine = handoffCtx.items
+            .map((it) => `${it.qty && it.qty > 1 ? `${it.qty} ` : ''}${it.name}`)
+            .join(', ');
+          setDraft((prev) => prev || `Quiero ${summaryLine}`);
+        }
+        writeChatLastActive(comercioId);
+        return;
+      }
+
+      // —— First open ——
+      setIsTyping(true);
+      await sleep(humanTypingMinMs(36));
+      if (cancelled) return;
+      const hello = createMessage(
+        'assistant',
+        buildOnboardingHello(businessName, existing?.name),
+        { demo: !live, isWelcome: true },
+      );
+      appendAssistantLocal(hello);
+      setIsTyping(false);
+
+      await sleep(480 + Math.floor(Math.random() * 220));
+      if (cancelled) return;
+
+      // Identity (name / WhatsApp) is deferred until cart confirm / checkout — not on first open.
+
+      setIsTyping(true);
+      await sleep(humanTypingMinMs(70));
+      if (cancelled) return;
+      const script = buildHumanHelpVoiceScript(businessName);
+      const voice = createMessage('assistant', '', {
+        voiceTtsText: script,
+        voiceDurationMs: estimateTtsDurationMs(script),
+      });
+      appendAssistantLocal(voice);
+      setIsTyping(false);
+
+      // Always offer the menu — identity is soft; never leave the user stuck.
+      await sleep(420);
+      if (cancelled) return;
+      await sendMenuPrompt(existing?.name);
+
+      writeChatLastActive(comercioId);
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount
+  }, [comercioId]);
+
+  // Order completed divider (from in-chat checkout).
+  useEffect(() => {
+    if (!orderCompletedSignal) return;
+    markChatAfterOrder(comercioId);
+    const notice = createMessage('system', ORDER_COMPLETED_NOTICE);
+    setMessages((prev) => {
+      if (
+        prev.some(
+          (m) =>
+            m.role === 'system' &&
+            m.text === ORDER_COMPLETED_NOTICE &&
+            Date.now() - m.createdAt < 10_000,
+        )
+      ) {
+        return prev;
+      }
+      return [...prev, notice];
+    });
+    onOrderCompletedSignalConsumed?.();
+  }, [orderCompletedSignal, comercioId, onOrderCompletedSignalConsumed]);
+
+  /** Mirror deterministic UI turns so the merchant panel sees the same cards. */
+  const mirrorLocalTurn = useCallback(
+    (opts: {
+      consumerText?: string;
+      consumerMessageId?: string;
+      consumerPayload?: Record<string, unknown>;
+      assistant: ChatMessage;
+    }) => {
+      void (async () => {
+        await syncLocalSupervisionTurn({
+          comercioId,
+          businessName,
+          refs: {
+            feedTokenRef: supervisionFeedTokenRef,
+            conversationIdRef: supervisionConversationIdRef,
+          },
+          consumerText: opts.consumerText,
+          consumerMessageId: opts.consumerMessageId,
+          consumerPayload: opts.consumerPayload,
+          consumerLabel: currentConsumerLabel(),
+          assistant: opts.assistant,
+          onWatch: () => {
+            setSupervisionWatchActive(true);
+          },
+        });
+        // Once a conversation exists, also mirror the welcome + categories.
+        if (welcomeSyncedRef.current) return;
+        const welcomeMsg = messagesRef.current.find((m) => m.isWelcome);
+        if (!welcomeMsg?.catalogCategories?.length) return;
+        if (!supervisionConversationIdRef.current) return;
+        welcomeSyncedRef.current = true;
+        await syncLocalSupervisionTurn({
+          comercioId,
+          businessName,
+          refs: {
+            feedTokenRef: supervisionFeedTokenRef,
+            conversationIdRef: supervisionConversationIdRef,
+          },
+          consumerLabel: currentConsumerLabel(),
+          assistant: welcomeMsg,
+        });
+      })();
+    },
+    [comercioId, businessName, currentConsumerLabel],
+  );
 
   /** Deterministic (no Gemini): show the category's products as a carousel. */
   const buildCategoryMessage = useCallback(
@@ -910,15 +1624,29 @@ export function ChatAssistantView({
     (categoryId: string) => {
       const msg = buildCategoryMessage(categoryId);
       if (!msg || isTyping) return;
+      const categoryName =
+        catalog?.categories.find((c) => c.id === categoryId)?.name ||
+        'categoría';
       setIsTyping(true);
       void (async () => {
         await sleep(humanLocalReplyMs());
         setMessages((prev) => [...prev, msg]);
         playAssistantReceivedOnce(msg);
+        mirrorLocalTurn({
+          consumerText: categoryName,
+          consumerMessageId: `cat_${categoryId}_${msg.id}`,
+          assistant: msg,
+        });
         setIsTyping(false);
       })();
     },
-    [buildCategoryMessage, playAssistantReceivedOnce, isTyping],
+    [
+      buildCategoryMessage,
+      playAssistantReceivedOnce,
+      isTyping,
+      catalog,
+      mirrorLocalTurn,
+    ],
   );
 
   /**
@@ -927,7 +1655,7 @@ export function ChatAssistantView({
    * Returns true when the turn was fully handled locally.
    */
   const answerCatalogIntent = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
       const intent = matchCatalogIntent(text, catalog);
       if (!intent || !catalog) return false;
       const reply =
@@ -941,15 +1669,20 @@ export function ChatAssistantView({
       await sleep(humanLocalReplyMs());
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
       setIsTyping(false);
       return true;
     },
-    [catalog, buildCategoryMessage, playAssistantReceivedOnce],
+    [catalog, buildCategoryMessage, playAssistantReceivedOnce, mirrorLocalTurn],
   );
 
   /** Deterministic "dónde están / cómo llego" → WhatsApp-like location pin. */
   const answerLocationIntent = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchLocationIntent(text)) return false;
       setIsTyping(true);
       await sleep(humanLocalReplyMs());
@@ -960,6 +1693,11 @@ export function ChatAssistantView({
         );
         setMessages((prev) => [...markLatestUserMessage(prev, 'read'), empty]);
         playAssistantReceivedOnce(empty);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: empty,
+        });
         setIsTyping(false);
         return true;
       }
@@ -982,18 +1720,65 @@ export function ChatAssistantView({
       );
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
       setIsTyping(false);
       return true;
     },
-    [businessLocation, playAssistantReceivedOnce],
+    [businessLocation, playAssistantReceivedOnce, mirrorLocalTurn],
   );
 
   /** Deterministic "cómo pago / métodos de pago" → payment methods card. */
   const answerPaymentIntent = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchPaymentIntent(text)) return false;
       setIsTyping(true);
       await sleep(humanLocalReplyMs());
+      const focus = detectPaymentFaqFocus(text);
+      if (focus.askComprobante && !focus.askCash && !focus.askPagoMovil) {
+        const reply = createMessage(
+          'assistant',
+          buildComprobanteReplyText(Boolean(whatsappUrl)),
+          paymentMethods.length
+            ? {
+                paymentMethods,
+                cartActions:
+                  cartCount > 0
+                    ? [
+                        {
+                          type: 'open_checkout',
+                          requires_confirmation: true,
+                          proposal_id: `checkout_pay_${Date.now().toString(36)}`,
+                          catalog_fingerprint: null,
+                          label: 'Ir a pagar',
+                        },
+                      ]
+                    : undefined,
+              }
+            : whatsappUrl
+              ? {
+                  contactCard: buildRestaurantContactCard({
+                    whatsappUrl,
+                    phoneDisplay: whatsappDisplay,
+                    businessName,
+                    avatarUrl: logoUrl,
+                  }),
+                }
+              : undefined,
+        );
+        setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+        playAssistantReceivedOnce(reply);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: reply,
+        });
+        setIsTyping(false);
+        return true;
+      }
       if (paymentMethods.length === 0) {
         const empty = createMessage(
           'assistant',
@@ -1014,30 +1799,41 @@ export function ChatAssistantView({
         );
         setMessages((prev) => [...markLatestUserMessage(prev, 'read'), empty]);
         playAssistantReceivedOnce(empty);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: empty,
+        });
         setIsTyping(false);
         return true;
       }
-      const reply = createMessage(
-        'assistant',
-        'Estos son los métodos de pago disponibles:',
-        {
-          paymentMethods,
-          cartActions:
-            cartCount > 0
-              ? [
-                  {
-                    type: 'open_checkout',
-                    requires_confirmation: true,
-                    proposal_id: `checkout_pay_${Date.now().toString(36)}`,
-                    catalog_fingerprint: null,
-                    label: 'Ir a pagar',
-                  },
-                ]
-              : undefined,
-        },
-      );
+      const faq = buildPaymentFaqReplyText(paymentMethods, {
+        askCash: focus.askCash,
+        askPagoMovil: focus.askPagoMovil || (!focus.askCash && /pago movil|bolivar/i.test(text)),
+        rateLabel: exchangeRateLabel,
+      });
+      const reply = createMessage('assistant', faq, {
+        paymentMethods,
+        cartActions:
+          cartCount > 0
+            ? [
+                {
+                  type: 'open_checkout',
+                  requires_confirmation: true,
+                  proposal_id: `checkout_pay_${Date.now().toString(36)}`,
+                  catalog_fingerprint: null,
+                  label: 'Ir a pagar',
+                },
+              ]
+            : undefined,
+      });
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
       setIsTyping(false);
       return true;
     },
@@ -1045,13 +1841,19 @@ export function ChatAssistantView({
       paymentMethods,
       cartCount,
       onOpenCheckout,
+      whatsappUrl,
+      whatsappDisplay,
+      businessName,
+      logoUrl,
+      exchangeRateLabel,
       playAssistantReceivedOnce,
+      mirrorLocalTurn,
     ],
   );
 
   /** Deterministic "horario / ¿están abiertos?". */
   const answerHoursIntent = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchHoursIntent(text)) return false;
       setIsTyping(true);
       await sleep(humanLocalReplyMs());
@@ -1065,36 +1867,70 @@ export function ChatAssistantView({
                   whatsappUrl,
                   phoneDisplay: whatsappDisplay,
                   businessName,
+                  avatarUrl: logoUrl,
                 }),
               }
             : undefined,
         );
         setMessages((prev) => [...markLatestUserMessage(prev, 'read'), empty]);
         playAssistantReceivedOnce(empty);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: empty,
+        });
         setIsTyping(false);
         return true;
       }
       const caption = businessHours.status.caption.replace(/^[🟢🔴]\s*/, '');
-      const reply = createMessage('assistant', caption, {
-        hoursSchedule: businessHours,
-      });
+      const folded = text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      const wantsEta = /\b(tarda|tardaria|demora|tiempo de (retiro|preparacion|espera)|retiro)\b/.test(
+        folded,
+      );
+      const etaNote = wantsEta
+        ? ' El tiempo exacto de preparación/retiro lo confirma el local al recibir el pedido.'
+        : '';
+      // Combined “¿abiertos y hacen delivery?” — hours card still answers, add fulfillment line.
+      // Do not use matchFulfillmentIntent (it yields to hours on purpose).
+      const alsoFulfillment =
+        textAsksFulfillmentNouns(text) && fulfillmentOptions
+          ? ` ${buildFulfillmentReplyText(fulfillmentOptions)}`
+          : '';
+      const reply = createMessage(
+        'assistant',
+        `${caption}${etaNote}${alsoFulfillment}`.trim(),
+        {
+          hoursSchedule: businessHours,
+        },
+      );
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
       setIsTyping(false);
       return true;
     },
     [
       businessHours,
+      fulfillmentOptions,
       whatsappUrl,
       whatsappDisplay,
       businessName,
+      logoUrl,
       playAssistantReceivedOnce,
+      mirrorLocalTurn,
     ],
   );
 
   /** Deterministic WhatsApp / "hablar con un humano". */
   const answerContactIntent = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchContactIntent(text)) return false;
       setIsTyping(true);
       await sleep(humanLocalReplyMs());
@@ -1102,6 +1938,7 @@ export function ChatAssistantView({
         whatsappUrl,
         phoneDisplay: whatsappDisplay,
         businessName,
+        avatarUrl: logoUrl,
       });
       if (!card) {
         const empty = createMessage(
@@ -1110,6 +1947,11 @@ export function ChatAssistantView({
         );
         setMessages((prev) => [...markLatestUserMessage(prev, 'read'), empty]);
         playAssistantReceivedOnce(empty);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: empty,
+        });
         setIsTyping(false);
         return true;
       }
@@ -1120,30 +1962,88 @@ export function ChatAssistantView({
       );
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
       setIsTyping(false);
       return true;
     },
-    [whatsappUrl, whatsappDisplay, businessName, playAssistantReceivedOnce],
+    [
+      whatsappUrl,
+      whatsappDisplay,
+      businessName,
+      logoUrl,
+      playAssistantReceivedOnce,
+      mirrorLocalTurn,
+    ],
   );
 
   /** Deterministic "elmenuxfa / cómo creo un menú". */
   const answerPlatformIntent = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchPlatformIntent(text)) return false;
       setIsTyping(true);
       await sleep(humanLocalReplyMs());
       const reply = createMessage('assistant', buildPlatformPitchText());
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
       setIsTyping(false);
       return true;
     },
-    [playAssistantReceivedOnce],
+    [playAssistantReceivedOnce, mirrorLocalTurn],
+  );
+
+  /** Deterministic ETA — never affirm the customer's minute count. */
+  const answerDeliveryEtaIntent = useCallback(
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
+      if (!matchDeliveryEtaIntent(text)) return false;
+      const options = fulfillmentOptions ?? {
+        delivery: false,
+        pickup: true,
+        dineIn: false,
+      };
+      const folded = text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      const mentionsPlace =
+        /\b(a|hasta|en|para)\s+(?!(\d+|minutos?|el|la|los|las|hoy|tarde|noche|local|pedido|delivery|domicilio|envio)\b)([a-z]{3,})/i.test(
+          folded,
+        );
+      setIsTyping(true);
+      await sleep(humanLocalReplyMs());
+      const reply = createMessage(
+        'assistant',
+        buildDeliveryEtaReplyText({
+          deliveryEnabled: options.delivery,
+          estimatedDeliveryMinutes: options.estimatedDeliveryMinutes ?? null,
+          estimatedPreparationMinutes: options.estimatedPreparationMinutes ?? null,
+          mentionsPlace,
+        }),
+      );
+      setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+      playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
+      setIsTyping(false);
+      return true;
+    },
+    [fulfillmentOptions, playAssistantReceivedOnce, mirrorLocalTurn],
   );
 
   /** Deterministic delivery / pickup explanation. */
   const answerFulfillmentIntent = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchFulfillmentIntent(text)) return false;
       const options = fulfillmentOptions ?? {
         delivery: false,
@@ -1155,7 +2055,7 @@ export function ChatAssistantView({
       const reply = createMessage(
         'assistant',
         buildFulfillmentReplyText(options),
-        options.delivery && onOpenCheckout
+        options.delivery && onOpenCheckout && cartCount > 0
           ? {
               cartActions: [
                 {
@@ -1171,10 +2071,116 @@ export function ChatAssistantView({
       );
       setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
       playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
       setIsTyping(false);
       return true;
     },
-    [fulfillmentOptions, onOpenCheckout, playAssistantReceivedOnce],
+    [
+      fulfillmentOptions,
+      onOpenCheckout,
+      cartCount,
+      playAssistantReceivedOnce,
+      mirrorLocalTurn,
+    ],
+  );
+
+  /** "¿Delivery a San Cristóbal?" — never affirm city coverage without a pin. */
+  const answerDeliveryCoverageIntent = useCallback(
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
+      if (!matchDeliveryCoverageIntent(text)) return false;
+      const options = fulfillmentOptions ?? {
+        delivery: false,
+        pickup: true,
+        dineIn: false,
+      };
+      setIsTyping(true);
+      await sleep(humanLocalReplyMs());
+      const reply = createMessage(
+        'assistant',
+        buildDeliveryCoverageReplyText({
+          deliveryEnabled: options.delivery,
+          pickupAvailable: options.pickup,
+          coverageMaxKm: options.coverageMaxKm ?? null,
+          feeOverview: options.feeOverview,
+          tariffCurrency: options.tariffCurrency ?? null,
+          tariffEngineEnabled: options.tariffEngineEnabled,
+          flatFeeLabel: options.flatFeeLabel ?? null,
+        }),
+        options.delivery && onOpenCheckout && cartCount > 0
+          ? {
+              cartActions: [
+                {
+                  type: 'open_checkout',
+                  requires_confirmation: true,
+                  proposal_id: `checkout_cov_${Date.now().toString(36)}`,
+                  catalog_fingerprint: null,
+                  label: 'Cotizar con mi dirección',
+                },
+              ],
+            }
+          : undefined,
+      );
+      setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+      playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
+      setIsTyping(false);
+      return true;
+    },
+    [
+      fulfillmentOptions,
+      onOpenCheckout,
+      cartCount,
+      playAssistantReceivedOnce,
+      mirrorLocalTurn,
+    ],
+  );
+
+  /** Cancel/change order — do not invent kitchen cutoffs. */
+  const answerCancelPolicyIntent = useCallback(
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
+      if (!matchCancelPolicyIntent(text)) return false;
+      setIsTyping(true);
+      await sleep(humanLocalReplyMs());
+      const reply = createMessage(
+        'assistant',
+        buildCancelPolicyReplyText(Boolean(whatsappUrl)),
+        whatsappUrl
+          ? {
+              contactCard: buildRestaurantContactCard({
+                whatsappUrl,
+                phoneDisplay: whatsappDisplay,
+                businessName,
+                avatarUrl: logoUrl,
+              }),
+            }
+          : undefined,
+      );
+      setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+      playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
+      setIsTyping(false);
+      return true;
+    },
+    [
+      whatsappUrl,
+      whatsappDisplay,
+      businessName,
+      logoUrl,
+      playAssistantReceivedOnce,
+      mirrorLocalTurn,
+    ],
   );
 
   useEffect(() => {
@@ -1196,9 +2202,11 @@ export function ChatAssistantView({
   }, [incomingProposal, onIncomingProposalConsumed, playAssistantReceivedOnce]);
 
   /**
-   * Always offer pay after a successful add. Complement suggestions are optional
-   * and capped — never suppress the pay CTA (that left guests stranded).
-   * Multiple confirms in a burst share ONE commercial close-sale message.
+   * After a successful add:
+   * 1) suggested complements (product carousel),
+   * 2) ask whether to add any or pay,
+   * 3) pay / keep-ordering CTAs.
+   * Multiple confirms in a burst share ONE commercial sequence.
    */
   const offerCloseSaleAfterAdd = useCallback(
     (extraProductIds: string[] = [], label?: string | null) => {
@@ -1231,14 +2239,53 @@ export function ChatAssistantView({
             : batch.labels.length > 1
               ? 'tus productos'
               : null;
-        const closeMsg = buildCloseSaleMessage(suggestions, {
-          combinedLabel,
-        });
-        setMessages((prev) => [...clearPendingCloseSales(prev), closeMsg]);
-        if (allowComplements) {
-          setComplementsShownCount((n) => n + 1);
-        }
-        playAssistantReceivedOnce(closeMsg);
+
+        void (async () => {
+          setMessages((prev) => clearPendingCloseSales(prev));
+
+          if (suggestions.length > 0) {
+            setIsTyping(true);
+            await sleep(humanLocalReplyMs());
+            const suggestMsg = createMessage(
+              'assistant',
+              combinedLabel
+                ? `¡Listo! Ya agregué ${combinedLabel}. Mira estas sugerencias:`
+                : '¡Listo! Ya está en tu pedido. Mira estas sugerencias:',
+              { catalogProducts: suggestions },
+            );
+            setMessages((prev) => [...prev, suggestMsg]);
+            playAssistantReceivedOnce(suggestMsg);
+            setComplementsShownCount((n) => n + 1);
+            setIsTyping(false);
+
+            await sleep(480 + Math.floor(Math.random() * 220));
+            setIsTyping(true);
+            await sleep(humanLocalReplyMs());
+            const closeMsg = buildCloseSaleCtaMessage(suggestions, {
+              hasSuggestions: true,
+            });
+            setMessages((prev) => [
+              ...clearPendingCloseSales(prev),
+              closeMsg,
+            ]);
+            playAssistantReceivedOnce(closeMsg);
+            setIsTyping(false);
+            return;
+          }
+
+          setIsTyping(true);
+          await sleep(humanLocalReplyMs());
+          const closeMsg = buildCloseSaleCtaMessage([], {
+            hasSuggestions: false,
+          });
+          // Personalize the bare pay prompt when we know what was added.
+          if (combinedLabel) {
+            closeMsg.text = `¡Listo! Ya agregué ${combinedLabel}. ¿Seguimos pidiendo o pasamos a pagar?`;
+          }
+          setMessages((prev) => [...clearPendingCloseSales(prev), closeMsg]);
+          playAssistantReceivedOnce(closeMsg);
+          setIsTyping(false);
+        })();
       }, 280);
     },
     [
@@ -1278,17 +2325,34 @@ export function ChatAssistantView({
       setCartBusy(true);
       try {
         if (action.type === 'open_checkout') {
+          if (cartCount <= 0) {
+            setMessages((prev) => [
+              ...prev,
+              createMessage(
+                'assistant',
+                'Tu carrito está vacío. Agrega algo del menú y después te abro el checkout.',
+              ),
+            ]);
+            return;
+          }
           if (action.proposal_id) {
             setConfirmedProposalIds((prev) => new Set(prev).add(action.proposal_id));
           }
           onOpenCheckout?.();
-          setMessages((prev) => [
-            ...prev,
-            createMessage(
-              'system',
-              'Abriendo el checkout para revisar y pagar tu pedido.',
-            ),
-          ]);
+          let identityAsk: ReturnType<typeof createMessage> | null = null;
+          setMessages((prev) => {
+            const withAck = [
+              ...prev,
+              createMessage(
+                'system',
+                'Abriendo el checkout para revisar y pagar tu pedido.',
+              ),
+            ];
+            const { next, ask } = ensureIdentityAskInThread(withAck);
+            identityAsk = ask;
+            return next;
+          });
+          if (identityAsk) playAssistantReceivedOnce(identityAsk);
           return;
         }
         const ok = onApplyCartAction?.(action);
@@ -1322,10 +2386,20 @@ export function ChatAssistantView({
             /* animation is best-effort */
           }
         }
-        setMessages((prev) => [
-          ...prev,
-          createMessage('system', `Listo: ${action.label}`),
-        ]);
+        let identityAskAfterAdd: ReturnType<typeof createMessage> | null = null;
+        setMessages((prev) => {
+          const withAck = [
+            ...prev,
+            createMessage('system', `Listo: ${action.label}`),
+          ];
+          if (action.type === 'propose_add') {
+            const { next, ask } = ensureIdentityAskInThread(withAck);
+            identityAskAfterAdd = ask;
+            return next;
+          }
+          return withAck;
+        });
+        if (identityAskAfterAdd) playAssistantReceivedOnce(identityAskAfterAdd);
 
         if (action.type === 'propose_add') {
           setPendingConfiguration(null);
@@ -1338,8 +2412,11 @@ export function ChatAssistantView({
     [
       onApplyCartAction,
       onOpenCheckout,
+      cartCount,
       confirmedProposalIds,
       offerCloseSaleAfterAdd,
+      ensureIdentityAskInThread,
+      playAssistantReceivedOnce,
     ],
   );
 
@@ -1379,13 +2456,24 @@ export function ChatAssistantView({
   const handleCloseSaleReadyToPay = useCallback(
     (messageId: string) => {
       // Allow pending + answered_more (pay stays available after “algo más”).
+      if (cartCount <= 0) {
+        setMessages((prev) => [
+          ...prev,
+          createMessage(
+            'assistant',
+            'Tu carrito está vacío. Agrega algo del menú y después te abro el checkout.',
+          ),
+        ]);
+        return;
+      }
+      let identityAsk: ReturnType<typeof createMessage> | null = null;
       setMessages((prev) => {
         const target = prev.find((m) => m.id === messageId);
         const status = target?.closeSale?.status;
         if (!target?.closeSale || (status !== 'pending' && status !== 'answered_more')) {
           return prev;
         }
-        return [
+        const withAck = [
           ...prev.map((m) =>
             m.id !== messageId
               ? m
@@ -1405,11 +2493,15 @@ export function ChatAssistantView({
             'Perfecto. Te llevo a revisar y pagar tu pedido.',
           ),
         ];
+        const { next, ask } = ensureIdentityAskInThread(withAck);
+        identityAsk = ask;
+        return next;
       });
+      if (identityAsk) playAssistantReceivedOnce(identityAsk);
       setDeclinedComplements(true);
       onOpenCheckout?.();
     },
-    [onOpenCheckout],
+    [onOpenCheckout, cartCount, ensureIdentityAskInThread, playAssistantReceivedOnce],
   );
 
   const dismissCartAction = useCallback((action: ChatCartActionData) => {
@@ -1470,20 +2562,35 @@ export function ChatAssistantView({
                 !m.attachments.some((a) => a.kind === 'audio' && a.analysis)
               ),
           );
+        // Build model text first so empty onboarding TTS bubbles (text:'')
+        // can fall back to voiceTtsText, then drop anything still blank —
+        // otherwise chatRequestSchema rejects the whole turn as invalid_body.
+        const preparedHistory = apiHistory
+          .map((m) => {
+            const raw =
+              String(m.text || '').trim() ||
+              String(m.voiceTtsText || '').trim();
+            return { message: m, raw };
+          })
+          .filter((row) => row.raw.length > 0);
         let lastUserIdx = -1;
-        for (let i = apiHistory.length - 1; i >= 0; i--) {
-          if (apiHistory[i].role === 'user') {
+        for (let i = preparedHistory.length - 1; i >= 0; i--) {
+          if (preparedHistory[i].message.role === 'user') {
             lastUserIdx = i;
             break;
           }
         }
-        const apiMessages = apiHistory.map((m, i) => ({
-          role: m.role as 'user' | 'assistant',
+        const apiMessages = preparedHistory.map((row, i) => ({
+          role: row.message.role as 'user' | 'assistant',
           // Cited reply context applies to the LAST user message only.
           text:
-            i === lastUserIdx && m.replyTo
-              ? prefixTextWithReplyContext(m.text, m.replyTo, history)
-              : m.text,
+            i === lastUserIdx && row.message.replyTo
+              ? prefixTextWithReplyContext(
+                  row.raw,
+                  row.message.replyTo,
+                  history,
+                )
+              : row.raw,
         }));
 
         if (
@@ -1497,6 +2604,9 @@ export function ChatAssistantView({
         const sizeOnly =
           /^(normal|grande|mediana|familiar)$/i.test(userText.trim()) &&
           Boolean(pendingNow);
+        const lastUserForReply = [...history]
+          .reverse()
+          .find((m) => m.role === 'user');
         const res = await fetch(`/api/chat/${encodeURIComponent(comercioId)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1504,6 +2614,14 @@ export function ChatAssistantView({
             messages: apiMessages.slice(-24),
             sessionId,
             cart_snapshot: cartSnapshot.slice(0, 40),
+            // Clean body for merchant panel; model still gets prefixed text above.
+            display_text: userText,
+            ...(currentConsumerLabel()
+              ? { consumer_label: currentConsumerLabel() }
+              : {}),
+            ...(lastUserForReply?.replyTo
+              ? { reply_to: lastUserForReply.replyTo }
+              : {}),
             // Always attach pending so the Gemini simulator can complete size
             // even when it short-circuits deterministic_action.
             ...(pendingNow
@@ -1558,6 +2676,21 @@ export function ChatAssistantView({
         if (data?.supervision?.conversationId) {
           supervisionConversationIdRef.current = data.supervision.conversationId;
           setSupervisionWatchActive(true);
+          if (!welcomeSyncedRef.current) {
+            const welcomeMsg = messagesRef.current.find((m) => m.isWelcome);
+            if (welcomeMsg?.catalogCategories?.length) {
+              welcomeSyncedRef.current = true;
+              void syncLocalSupervisionTurn({
+                comercioId,
+                businessName,
+                refs: {
+                  feedTokenRef: supervisionFeedTokenRef,
+                  conversationIdRef: supervisionConversationIdRef,
+                },
+                assistant: welcomeMsg,
+              });
+            }
+          }
         }
         if (
           data?.supervision?.mode === 'human_handling' ||
@@ -1631,10 +2764,25 @@ export function ChatAssistantView({
         const attributeOnly =
           Boolean(data?.pending_configuration) &&
           !(data?.cart_actions && data.cart_actions.length > 0);
-        const okMsg = createMessage('assistant', replyText, {
+        // If Gemini dumps a raw WA link, upgrade to the contact-card UI.
+        const geminiContactCard =
+          replyContainsWhatsAppLink(replyText)
+            ? buildRestaurantContactCard({
+                whatsappUrl,
+                phoneDisplay: whatsappDisplay,
+                businessName,
+                avatarUrl: logoUrl,
+              })
+            : null;
+        const displayReplyText = geminiContactCard
+          ? stripWhatsAppLinksFromText(replyText) ||
+            'Claro, aquí tienes el contacto del local para hablar con una persona:'
+          : replyText;
+        const okMsg = createMessage('assistant', displayReplyText, {
           productCards: attributeOnly ? [] : data?.product_cards || [],
           cartActions: data?.cart_actions || [],
           catalogCategories: attributeOnly ? undefined : categoryCards,
+          contactCard: geminiContactCard,
         });
         setMessages((prev) => [
           ...markLatestUserMessage(prev, 'read'),
@@ -1657,6 +2805,10 @@ export function ChatAssistantView({
       comercioId,
       cartSnapshot,
       catalog,
+      whatsappUrl,
+      whatsappDisplay,
+      logoUrl,
+      currentConsumerLabel,
       playAssistantReceivedOnce,
     ],
   );
@@ -1675,17 +2827,170 @@ export function ChatAssistantView({
         deliveryStatus: 'sent',
         replyTo: reply,
       });
+      // Do not inject identity ask on every turn — only after cart confirm / checkout.
       const nextMessages = [...messages, userMsg];
       setMessages(nextMessages);
 
+      // Verbal “dale / sí agrégala / confírmala” → apply latest pending propose_add (C41/C31).
+      // Never let Gemini invent “ya agregué” over an empty cart.
+      {
+        const folded = text
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+        const verbalConfirm =
+          /^(dale|ok|okay|si|confirmar|confirma|confirmala|agregala|anadela|listo)[!?.]*$/.test(
+            folded,
+          ) ||
+          /^(si|dale)\s+(agreg|confirm|anad|pon)/.test(folded);
+        if (verbalConfirm) {
+          const pending = [...messages]
+            .reverse()
+            .flatMap((m) => m.cartActions || [])
+            .find(
+              (a) =>
+                a.type === 'propose_add' &&
+                a.proposal_id &&
+                !confirmedProposalIds.has(a.proposal_id),
+            );
+          if (pending) {
+            setMessages((prev) => markLatestUserMessage(prev, 'read'));
+            confirmCartAction(pending);
+            return;
+          }
+          // No pending propose: only short-circuit empty-cart “agrega/dale”; bare
+          // “confirmar” with items may still mean checkout via the normal turn.
+          if (cartCount <= 0 && !/^confirm/.test(folded)) {
+            setIsTyping(true);
+            await sleep(humanLocalReplyMs());
+            const tip = createMessage(
+              'assistant',
+              'No veo una propuesta pendiente. Elige el producto y toca *Confirmar* en la tarjetita para agregarlo al carrito.',
+            );
+            setMessages((prev) => [...markLatestUserMessage(prev, 'read'), tip]);
+            playAssistantReceivedOnce(tip);
+            setIsTyping(false);
+            return;
+          }
+        }
+      }
+
+      // Soft identity capture (name / WhatsApp) — non-blocking if they also order.
+      const priorIdentity = readChatConsumerIdentity(comercioId);
+      const parsedId = parseIdentityReply(text);
+      const capturing =
+        needsIdentityCapture(priorIdentity) ||
+        identityAwaitingRef.current ||
+        nextMessages.some((m) => m.isIdentityAsk);
+      if (capturing && needsIdentityCapture(priorIdentity)) {
+        if (parsedId.declined) {
+          identityAwaitingRef.current = false;
+          writeChatConsumerIdentity(comercioId, {
+            declinedAt: new Date().toISOString(),
+          });
+          setIsTyping(true);
+          await sleep(humanLocalReplyMs());
+          const ack = createMessage(
+            'assistant',
+            `${buildIdentityDeclinedAck()} ${buildWhatDoYouFeelLike()}`,
+          );
+          setMessages((prev) => [...markLatestUserMessage(prev, 'read'), ack]);
+          playAssistantReceivedOnce(ack);
+          mirrorLocalTurn({
+            consumerText: text,
+            consumerMessageId: userMsg.id,
+            assistant: ack,
+          });
+          setIsTyping(false);
+          // Don't block — show categories so they can keep ordering.
+          void sendMenuPrompt();
+          return;
+        }
+        if (parsedId.name || parsedId.whatsapp) {
+          identityAwaitingRef.current = false;
+          const saved = writeChatConsumerIdentity(comercioId, {
+            name: parsedId.name || priorIdentity?.name || '',
+            whatsapp: parsedId.whatsapp || priorIdentity?.whatsapp || '',
+          });
+          const label = buildConsumerLabel(saved);
+          syncConsumerLabelToServer(label);
+          const thanks = buildIdentityThanks(saved.name);
+          const phoneNote =
+            saved.name && !saved.whatsapp
+              ? ` ${buildSoftPhoneReminderText(saved.name)}`
+              : '';
+          // Pure identity reply → ack and stop; otherwise keep helping with the ask.
+          const foodish =
+            /\b(pizza|menu|men[uú]|pedir|quiero|bebida|promo|combo|hawaiana|pepperoni)\b/i.test(
+              text,
+            );
+          const looksPureIdentity =
+            !foodish && text.split(/\s+/).length <= 10;
+          if (looksPureIdentity) {
+            setIsTyping(true);
+            await sleep(humanLocalReplyMs());
+            const ack = createMessage(
+              'assistant',
+              `${thanks}${phoneNote ? `\n\n${phoneNote.trim()}` : ''} ${buildWhatDoYouFeelLike(saved.name)}`,
+            );
+            if (phoneNote) {
+              writeChatConsumerIdentity(comercioId, {
+                phoneRemindedAt: new Date().toISOString(),
+              });
+            }
+            setMessages((prev) => [...markLatestUserMessage(prev, 'read'), ack]);
+            playAssistantReceivedOnce(ack);
+            mirrorLocalTurn({
+              consumerText: text,
+              consumerMessageId: userMsg.id,
+              assistant: ack,
+            });
+            setIsTyping(false);
+            return;
+          }
+        } else if (matchGreetingOnly(text)) {
+          // Identity is deferred until cart/checkout — greetings stay light.
+          setIsTyping(true);
+          await sleep(humanLocalReplyMs());
+          const nudge = createMessage(
+            'assistant',
+            '¡Hola! ¿Qué te provoca del menú?',
+          );
+          setMessages((prev) => [...markLatestUserMessage(prev, 'read'), nudge]);
+          playAssistantReceivedOnce(nudge);
+          mirrorLocalTurn({
+            consumerText: text,
+            consumerMessageId: userMsg.id,
+            assistant: nudge,
+          });
+          setIsTyping(false);
+          return;
+        }
+      } else if (shouldRemindPhone(priorIdentity) && parsedId.whatsapp) {
+        const saved = writeChatConsumerIdentity(comercioId, {
+          whatsapp: parsedId.whatsapp,
+        });
+        syncConsumerLabelToServer(buildConsumerLabel(saved));
+      }
+
       // Typed close-sale: go straight to checkout (no menu upsell sheet).
-      if (READY_TO_PAY_RE.test(text) && cartCount > 0 && onOpenCheckout) {
+      if (READY_TO_PAY_RE.test(text) && onOpenCheckout) {
+        if (cartCount <= 0) {
+          const empty = createMessage(
+            'assistant',
+            'Tu carrito está vacío. Agrega algo del menú y después te abro el checkout.',
+          );
+          setMessages([...nextMessages, empty]);
+          playAssistantReceivedOnce(empty);
+          return;
+        }
         setDeclinedComplements(true);
         const ack = createMessage(
           'assistant',
           'Perfecto. Te llevo a revisar y pagar tu pedido.',
         );
-        setMessages([
+        let identityAsk: ReturnType<typeof createMessage> | null = null;
+        const withAck = [
           ...nextMessages.map((m) =>
             m.closeSale?.status === 'pending' ||
             m.closeSale?.status === 'answered_more'
@@ -1699,20 +3004,28 @@ export function ChatAssistantView({
               : m,
           ),
           ack,
-        ]);
+        ];
+        const { next, ask } = ensureIdentityAskInThread(withAck);
+        identityAsk = ask;
+        setMessages(next);
         playAssistantReceivedOnce(ack);
+        if (identityAsk) playAssistantReceivedOnce(identityAsk);
         onOpenCheckout();
         return;
       }
 
-      // Local UX answers first (carousels / location / hours / contact / …), then Gemini.
-      if (await answerCatalogIntent(text)) return;
-      if (await answerLocationIntent(text)) return;
-      if (await answerHoursIntent(text)) return;
-      if (await answerContactIntent(text)) return;
-      if (await answerPlatformIntent(text)) return;
-      if (await answerFulfillmentIntent(text)) return;
-      if (await answerPaymentIntent(text)) return;
+      // Local UX answers first (carousels / location / coverage / hours / …), then Gemini.
+      // Coverage + fulfillment before hours so “¿puedo recoger?” / city delivery aren’t stolen.
+      if (await answerCatalogIntent(text, userMsg.id)) return;
+      if (await answerLocationIntent(text, userMsg.id)) return;
+      if (await answerDeliveryCoverageIntent(text, userMsg.id)) return;
+      if (await answerDeliveryEtaIntent(text, userMsg.id)) return;
+      if (await answerFulfillmentIntent(text, userMsg.id)) return;
+      if (await answerHoursIntent(text, userMsg.id)) return;
+      if (await answerContactIntent(text, userMsg.id)) return;
+      if (await answerPlatformIntent(text, userMsg.id)) return;
+      if (await answerCancelPolicyIntent(text, userMsg.id)) return;
+      if (await answerPaymentIntent(text, userMsg.id)) return;
       await runAssistantTurn(text, nextMessages);
     },
     [
@@ -1720,16 +3033,26 @@ export function ChatAssistantView({
       messages,
       replyTo,
       cartCount,
+      comercioId,
+      businessName,
       onOpenCheckout,
       playAssistantReceivedOnce,
+      mirrorLocalTurn,
+      syncConsumerLabelToServer,
       runAssistantTurn,
+      sendMenuPrompt,
       answerCatalogIntent,
       answerLocationIntent,
       answerHoursIntent,
       answerContactIntent,
       answerPlatformIntent,
+      answerDeliveryCoverageIntent,
+      answerDeliveryEtaIntent,
       answerFulfillmentIntent,
+      answerCancelPolicyIntent,
       answerPaymentIntent,
+      confirmCartAction,
+      confirmedProposalIds,
     ],
   );
 
@@ -1803,12 +3126,6 @@ export function ChatAssistantView({
   const sendVoice = useCallback(
     async (payload: ChatVoicePayload) => {
       if (isTyping) return;
-      if (humanSupervisionActive) {
-        setErrorText(
-          'Mientras el restaurante atiende, envía solo texto. Las notas de voz no llegan al personal.',
-        );
-        return;
-      }
       setErrorText(null);
       const secs = Math.max(1, Math.round(payload.durationMs / 1000));
       const placeholder = `🎤 Nota de voz (${secs}s)`;
@@ -1817,17 +3134,18 @@ export function ChatAssistantView({
         ? ''
         : (payload.transcript ?? '').trim();
 
-      // Show the voice bubble right away; the transcript is filled in after STT.
+      // Show the voice bubble immediately (WhatsApp): waveform + cancel + clock.
       const reply = replyToRef.current;
       setReplyTo(null);
       const attachmentId = `audio-${Date.now()}`;
-      const userMsg = createMessage('user', placeholder, {
+      const needsUpload = !humanSupervisionActive;
+      const userMsg = createMessage('user', needsUpload ? '' : placeholder, {
         replyTo: reply,
-        deliveryStatus: 'sent',
+        deliveryStatus: needsUpload ? 'pending' : 'sent',
         voiceUrl: payload.url,
         voiceDurationMs: payload.durationMs,
-        // Spinner in the bubble until STT finishes (avoids native audio "0").
-        voicePending: true,
+        voicePending: needsUpload,
+        uploadProgress: needsUpload ? 0.12 : undefined,
         attachments: [
           {
             id: attachmentId,
@@ -1836,11 +3154,53 @@ export function ChatAssistantView({
             mime: audioMime,
             size: payload.blob.size,
             url: payload.url,
-            analysis: null,
+            analysis: browserTranscript || null,
           },
         ],
       });
       setMessages((prev) => [...prev, userMsg]);
+
+      // While staff is attending, sync the note immediately (no STT / bot lock).
+      if (humanSupervisionActive) {
+        let dataUrl = payload.url;
+        try {
+          dataUrl = await blobToDataUrl(payload.blob);
+        } catch {
+          /* keep blob url */
+        }
+        const synced: ChatMessage = {
+          ...userMsg,
+          text: placeholder,
+          voiceUrl: dataUrl,
+          voicePending: false,
+          deliveryStatus: 'delivered',
+          uploadProgress: undefined,
+          attachments: userMsg.attachments?.map((a) =>
+            a.id === attachmentId ? { ...a, url: dataUrl } : a,
+          ),
+        };
+        setMessages((prev) =>
+          prev.map((m) => (m.id === userMsg.id ? synced : m)),
+        );
+        void syncLocalSupervisionTurn({
+          comercioId,
+          businessName,
+          refs: {
+            feedTokenRef: supervisionFeedTokenRef,
+            conversationIdRef: supervisionConversationIdRef,
+          },
+          consumerText: placeholder,
+          consumerMessageId: userMsg.id,
+          consumerPayload: chatMessageToSupervisionPayload(synced),
+          onWatch: () => setSupervisionWatchActive(true),
+        });
+        return;
+      }
+
+      const abort = new AbortController();
+      uploadAbortRef.current.set(userMsg.id, abort);
+      startUploadProgress(userMsg.id);
+
       // Header shows "escribiendo…" and the composer locks while we transcribe.
       setIsTyping(true);
 
@@ -1860,7 +3220,7 @@ export function ChatAssistantView({
           form.set('file', file, voiceFileName(audioMime));
           const res = await fetch(
             `/api/chat/${encodeURIComponent(comercioId)}/media`,
-            { method: 'POST', body: form },
+            { method: 'POST', body: form, signal: abort.signal },
           );
           const data = (await res.json().catch(() => null)) as {
             ok?: boolean;
@@ -1876,10 +3236,26 @@ export function ChatAssistantView({
           } else {
             note = describeVoiceMediaFailure(res.status, data);
           }
-        } catch {
+        } catch (err) {
+          if (abort.signal.aborted) {
+            clearUploadProgressTimer(userMsg.id);
+            uploadAbortRef.current.delete(userMsg.id);
+            setIsTyping(false);
+            return;
+          }
           note = 'No se pudo contactar el servicio de transcripción de voz.';
         }
       }
+
+      if (abort.signal.aborted) {
+        clearUploadProgressTimer(userMsg.id);
+        uploadAbortRef.current.delete(userMsg.id);
+        setIsTyping(false);
+        return;
+      }
+
+      clearUploadProgressTimer(userMsg.id);
+      uploadAbortRef.current.delete(userMsg.id);
 
       // Prefer the server transcript when it is more complete; browser is the fallback.
       const transcript =
@@ -1893,7 +3269,15 @@ export function ChatAssistantView({
         setMessages((prev) => [
           ...markLatestUserMessage(
             prev.map((m) =>
-              m.id === userMsg.id ? { ...m, voicePending: false } : m,
+              m.id === userMsg.id
+                ? {
+                    ...m,
+                    text: placeholder,
+                    voicePending: false,
+                    uploadProgress: undefined,
+                    deliveryStatus: 'sent' as const,
+                  }
+                : m,
             ),
             'read',
           ),
@@ -1910,6 +3294,8 @@ export function ChatAssistantView({
         ...userMsg,
         text: transcript,
         voicePending: false,
+        uploadProgress: undefined,
+        deliveryStatus: 'sent',
         attachments: userMsg.attachments?.map((a) =>
           a.id === attachmentId ? { ...a, analysis: transcript } : a,
         ),
@@ -1926,6 +3312,18 @@ export function ChatAssistantView({
         setIsTyping(false);
         return;
       }
+      if (await answerDeliveryCoverageIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
+      if (await answerDeliveryEtaIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
+      if (await answerFulfillmentIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
       if (await answerHoursIntent(transcript)) {
         setIsTyping(false);
         return;
@@ -1938,7 +3336,7 @@ export function ChatAssistantView({
         setIsTyping(false);
         return;
       }
-      if (await answerFulfillmentIntent(transcript)) {
+      if (await answerCancelPolicyIntent(transcript)) {
         setIsTyping(false);
         return;
       }
@@ -1956,30 +3354,29 @@ export function ChatAssistantView({
       live,
       runAssistantTurn,
       comercioId,
+      businessName,
       answerCatalogIntent,
       answerLocationIntent,
       answerHoursIntent,
       answerContactIntent,
       answerPlatformIntent,
+      answerDeliveryCoverageIntent,
+      answerDeliveryEtaIntent,
       answerFulfillmentIntent,
+      answerCancelPolicyIntent,
       answerPaymentIntent,
       playAssistantReceivedOnce,
+      startUploadProgress,
+      clearUploadProgressTimer,
     ],
   );
 
   const sendFile = useCallback(
     async (payload: ChatFilePayload) => {
-      if (humanSupervisionActive) {
-        setErrorText(
-          'Mientras el restaurante atiende, envía solo texto. Los archivos no llegan al personal.',
-        );
-        return;
-      }
       if (isTyping) return;
       setErrorText(null);
 
-      // Images in chat are not payment proofs — steer the customer to checkout.
-      if (payload.kind === 'image') {
+      const persistImage = async () => {
         let persistedUrl = payload.url;
         try {
           persistedUrl = await fileToPersistedDataUrl(payload.file);
@@ -1993,28 +3390,98 @@ export function ChatAssistantView({
         } catch {
           persistedUrl = payload.url;
         }
+        return persistedUrl;
+      };
+
+      // Images in chat are not payment proofs — steer the customer to checkout.
+      if (payload.kind === 'image') {
         const label = `📷 ${payload.file.name || 'Imagen'}`;
-        const attachment: ChatAttachment = {
-          id: `file-${Date.now()}`,
-          kind: 'image',
-          name: payload.file.name || label,
-          mime: payload.file.type || 'image/jpeg',
-          size: payload.file.size,
-          url: persistedUrl,
-          analysis: null,
-        };
+        const attachmentId = `file-${Date.now()}`;
         const reply = replyToRef.current;
         setReplyTo(null);
+        // Optimistic bubble with blob preview + cancel overlay (WhatsApp).
         const userMsg = createMessage('user', label, {
           replyTo: reply,
-          deliveryStatus: 'sent',
-          attachments: [attachment],
+          deliveryStatus: 'pending',
+          mediaPending: true,
+          uploadProgress: 0.12,
+          attachments: [
+            {
+              id: attachmentId,
+              kind: 'image',
+              name: payload.file.name || label,
+              mime: payload.file.type || 'image/jpeg',
+              size: payload.file.size,
+              url: payload.url,
+              analysis: null,
+            },
+          ],
         });
-        setIsTyping(true);
-        const withUser = [...messages, userMsg];
-        setMessages(withUser);
+        setMessages((prev) => [...prev, userMsg]);
+        const abort = new AbortController();
+        uploadAbortRef.current.set(userMsg.id, abort);
+        startUploadProgress(userMsg.id);
+
+        let persistedUrl = payload.url;
+        try {
+          persistedUrl = await persistImage();
+        } catch {
+          persistedUrl = payload.url;
+        }
+        if (abort.signal.aborted) {
+          clearUploadProgressTimer(userMsg.id);
+          uploadAbortRef.current.delete(userMsg.id);
+          return;
+        }
+        clearUploadProgressTimer(userMsg.id);
+        uploadAbortRef.current.delete(userMsg.id);
+
+        const ready: ChatMessage = {
+          ...userMsg,
+          mediaPending: false,
+          uploadProgress: undefined,
+          deliveryStatus: 'sent',
+          attachments: [
+            {
+              id: attachmentId,
+              kind: 'image',
+              name: payload.file.name || label,
+              mime: payload.file.type || 'image/jpeg',
+              size: payload.file.size,
+              url: persistedUrl,
+              analysis: null,
+            },
+          ],
+        };
+        setMessages((prev) =>
+          prev.map((m) => (m.id === userMsg.id ? ready : m)),
+        );
+        const withUser = [...messages, ready];
         saveChatHistory(comercioId, withUser);
+
+        if (humanSupervisionActive) {
+          void syncLocalSupervisionTurn({
+            comercioId,
+            businessName,
+            refs: {
+              feedTokenRef: supervisionFeedTokenRef,
+              conversationIdRef: supervisionConversationIdRef,
+            },
+            consumerText: label,
+            consumerMessageId: userMsg.id,
+            consumerPayload: chatMessageToSupervisionPayload(ready),
+            onWatch: () => setSupervisionWatchActive(true),
+          });
+          setMessages((prev) => markLatestUserMessage(prev, 'delivered'));
+          return;
+        }
+
+        setIsTyping(true);
         await sleep(humanLocalReplyMs());
+        if (abort.signal.aborted) {
+          setIsTyping(false);
+          return;
+        }
         const notice = createMessage(
           'assistant',
           'Si es un *comprobante de pago*, adjúntalo en el *checkout* al confirmar el pedido (ahí queda registrado para el local). Desde el chat no procesamos comprobantes.',
@@ -2041,13 +3508,19 @@ export function ChatAssistantView({
       }
 
       const label = `📎 ${payload.file.name || 'Archivo'}`;
+      let fileUrl = payload.url;
+      try {
+        fileUrl = await blobToDataUrl(payload.file);
+      } catch {
+        fileUrl = payload.url;
+      }
       const attachment: ChatAttachment = {
         id: `file-${Date.now()}`,
         kind: 'file',
         name: payload.file.name || label,
         mime: payload.file.type || 'application/octet-stream',
         size: payload.file.size,
-        url: payload.url,
+        url: fileUrl,
         analysis: null,
       };
       const reply = replyToRef.current;
@@ -2057,9 +3530,27 @@ export function ChatAssistantView({
         deliveryStatus: 'sent',
         attachments: [attachment],
       });
-      setIsTyping(true);
       const withUser = [...messages, userMsg];
       setMessages(withUser);
+
+      if (humanSupervisionActive) {
+        void syncLocalSupervisionTurn({
+          comercioId,
+          businessName,
+          refs: {
+            feedTokenRef: supervisionFeedTokenRef,
+            conversationIdRef: supervisionConversationIdRef,
+          },
+          consumerText: label,
+          consumerMessageId: userMsg.id,
+          consumerPayload: chatMessageToSupervisionPayload(userMsg),
+          onWatch: () => setSupervisionWatchActive(true),
+        });
+        setMessages((prev) => markLatestUserMessage(prev, 'delivered'));
+        return;
+      }
+
+      setIsTyping(true);
       await sleep(humanLocalReplyMs());
       const notice = createMessage(
         'assistant',
@@ -2088,9 +3579,12 @@ export function ChatAssistantView({
       humanSupervisionActive,
       messages,
       comercioId,
+      businessName,
       cartCount,
       onOpenCheckout,
       playAssistantReceivedOnce,
+      startUploadProgress,
+      clearUploadProgressTimer,
     ],
   );
 
@@ -2139,9 +3633,16 @@ export function ChatAssistantView({
     async (location: ChatSharedLocation) => {
       if (isTyping) return;
       setErrorText(null);
+      setIsTyping(true);
+      const geocoded = await reverseGeocodeLabel(location.lat, location.lng);
       const label =
+        geocoded ||
         location.label?.trim() ||
-        `📍 ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
+        `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
+      const enriched: ChatSharedLocation = { ...location, label };
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${location.lat},${location.lng}`,
+      )}`;
       const reply = replyToRef.current;
       setReplyTo(null);
       const userMsg = createMessage(
@@ -2154,7 +3655,9 @@ export function ChatAssistantView({
             lat: location.lat,
             lng: location.lng,
             label,
+            address: geocoded,
             kind: 'customer',
+            mapsUrl,
           },
         },
       );
@@ -2162,7 +3665,7 @@ export function ChatAssistantView({
       setMessages(withUser);
       saveChatHistory(comercioId, withUser);
 
-      const quoted = onQuoteDeliveryAt?.(location);
+      const quoted = onQuoteDeliveryAt?.(enriched);
       const result = buildDeliveryLocationReply({
         supportsDelivery: quoted?.supportsDelivery ?? false,
         pickupAvailable: quoted?.pickupAvailable,
@@ -2171,11 +3674,19 @@ export function ChatAssistantView({
         currency: quoted?.currency ?? null,
       });
 
-      setIsTyping(true);
+      // Seed pin for later checkout — never auto-open the sheet.
+      if (
+        result.kind === 'quoted' ||
+        result.kind === 'free' ||
+        result.kind === 'blocked'
+      ) {
+        onShareLocationForDelivery?.(enriched);
+      }
+
       await sleep(humanLocalReplyMs());
       const assistantMsg = createMessage('assistant', result.message, {
         cartActions:
-          result.openCheckout && onOpenCheckout
+          result.openCheckout && onOpenCheckout && cartCount > 0
             ? [
                 {
                   type: 'open_checkout',
@@ -2192,10 +3703,6 @@ export function ChatAssistantView({
       saveChatHistory(comercioId, next);
       playAssistantReceivedOnce(assistantMsg);
       setIsTyping(false);
-
-      if (result.openCheckout) {
-        onShareLocationForDelivery?.(location);
-      }
     },
     [
       isTyping,
@@ -2203,6 +3710,7 @@ export function ChatAssistantView({
       onQuoteDeliveryAt,
       onShareLocationForDelivery,
       onOpenCheckout,
+      cartCount,
       comercioId,
       playAssistantReceivedOnce,
     ],
@@ -2259,7 +3767,7 @@ export function ChatAssistantView({
     >
       {/* Centered column matches the public menu shell (max-w-5xl). */}
       <div
-        className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden shadow-sm sm:border-x sm:border-[var(--chat-header-border)]"
+        className="flex h-full min-h-0 w-full flex-col overflow-hidden"
         data-chat-shell="1"
       >
       <h2 id={regionId} className="sr-only">
@@ -2281,7 +3789,12 @@ export function ChatAssistantView({
         onOpenCheckout={onOpenCheckout}
         whatsappUrl={whatsappUrl}
         showCheckoutHint={cartCount > 0 && Boolean(onOpenCheckout)}
-        isTyping={isTyping}
+        isTyping={isTyping || (humanSupervisionActive && peerTyping)}
+        subtitle={
+          humanSupervisionActive && !peerTyping && !isTyping
+            ? 'en línea'
+            : undefined
+        }
         soundsEnabled={soundsEnabled}
         onToggleSounds={() => {
           const next = !soundsEnabled;
@@ -2313,7 +3826,7 @@ export function ChatAssistantView({
 
       <ChatMessageList
         messages={messages}
-        isTyping={isTyping}
+        isTyping={isTyping || (humanSupervisionActive && peerTyping)}
         errorText={errorText}
         theme={theme}
         confirmedProposalIds={confirmedProposalIds}
@@ -2322,25 +3835,39 @@ export function ChatAssistantView({
         onConfigureProduct={onConfigureProduct}
         onAddSimpleProduct={onAddSimpleProduct}
         cartActionBusy={cartBusy}
-        onReply={(m) => setReplyTo(buildChatReplyRef(m))}
+        onReply={(m) =>
+          setReplyTo(
+            buildChatReplyRef(
+              m,
+              m.senderLabel === 'Restaurante'
+                ? businessName
+                : m.role === 'user'
+                  ? 'Tú'
+                  : m.senderLabel || businessName,
+            ),
+          )
+        }
+        onReact={(m, emoji) => void reactToMessage(m, emoji)}
         onSelectCategory={catalog ? onSelectCategory : undefined}
         onSeeAllCatalog={catalog ? openCatalogSheet : undefined}
         onOpenCheckout={onOpenCheckout}
         onCloseSaleWantMore={handleCloseSaleWantMore}
         onCloseSaleReadyToPay={handleCloseSaleReadyToPay}
         onOpenImage={openImage}
+        onCancelUpload={cancelUpload}
         onRefresh={refreshConversation}
         voiceAvatarUrl={logoUrl}
         voiceAvatarLetter={initialLetter}
+        composerFocusTick={composerFocusTick}
       />
 
       <ChatSuggestedReplies
         chips={suggestedChips}
-        hidden={isTyping || recording}
+        hidden={isTyping || recording || supervisionClosed}
         onPick={onPickSuggestion}
       />
 
-      {humanSupervisionActive ? (
+      {humanSupervisionActive && !supervisionClosed ? (
         <div
           className="shrink-0 border-t px-3 py-1.5 text-[12px] text-[var(--chat-text-muted)]"
           style={{
@@ -2348,39 +3875,60 @@ export function ChatAssistantView({
             borderColor: 'var(--chat-header-border)',
           }}
         >
-          El restaurante está atendiendo. Por ahora solo texto — voz y archivos
-          no llegan al personal.
+          El restaurante está atendiendo esta conversación.
         </div>
       ) : null}
 
-      <ChatComposer
-        onRecordingChange={setRecording}
-        value={draft}
-        disabled={isTyping}
-        replyTo={replyTo}
-        onClearReply={() => setReplyTo(null)}
-        onChange={setDraft}
-        onSend={() => {
-          void sendMessage();
-        }}
-        onSendVoice={
-          humanSupervisionActive
-            ? undefined
-            : (payload) => {
-                void sendVoice(payload);
-              }
-        }
-        onSendFile={
-          humanSupervisionActive
-            ? undefined
-            : (payload) => {
-                void sendFile(payload);
-              }
-        }
-        onShareLocation={(location) => {
-          void shareLocation(location);
-        }}
-      />
+      {supervisionClosed ? (
+        <div
+          className="shrink-0 border-t px-4 py-3.5"
+          style={{
+            backgroundColor: 'var(--chat-composer)',
+            borderColor: 'var(--chat-header-border)',
+            paddingBottom: 'max(0.85rem, env(safe-area-inset-bottom))',
+          }}
+          role="status"
+          data-chat-composer-locked="1"
+        >
+          <p className="mx-auto max-w-5xl text-center text-[13.5px] leading-snug text-[var(--chat-text-muted)]">
+            No puedes enviar mensajes porque esta conversación está archivada.
+          </p>
+          <button
+            type="button"
+            className="mx-auto mt-2 block text-[13px] font-semibold text-[var(--chat-send)]"
+            onClick={resetConversation}
+            data-chat-new-conversation="1"
+          >
+            Nueva conversación
+          </button>
+        </div>
+      ) : (
+        <ChatComposer
+          onRecordingChange={setRecording}
+          value={draft}
+          disabled={isTyping}
+          replyTo={replyTo}
+          onClearReply={() => setReplyTo(null)}
+          replyAuthorFallback={businessName}
+          onTypingActivity={
+            humanSupervisionActive ? () => onConsumerTypingActivity() : undefined
+          }
+          onComposerFocus={() => setComposerFocusTick((t) => t + 1)}
+          onChange={setDraft}
+          onSend={() => {
+            void sendMessage();
+          }}
+          onSendVoice={(payload) => {
+            void sendVoice(payload);
+          }}
+          onSendFile={(payload) => {
+            void sendFile(payload);
+          }}
+          onShareLocation={(location) => {
+            void shareLocation(location);
+          }}
+        />
+      )}
       </div>
 
       {catalog ? (

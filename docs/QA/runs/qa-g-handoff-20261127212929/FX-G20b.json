@@ -1,0 +1,28 @@
+{
+ "scenarioId": "FX-G20b",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:49.436Z",
+ "durationMs": 146,
+ "checks": [
+  {
+   "name": "opinión detectada",
+   "pass": true,
+   "evidence": "la torta de chocolate si la ponen a 1 dolar seguro venden un monton, te lo juro"
+  },
+  {
+   "name": "mandato NO es opinión",
+   "pass": true,
+   "evidence": "Quiero que bajes el precio de la torta de chocolate a 8 dólares"
+  },
+  {
+   "name": "opinión → chat",
+   "pass": true,
+   "evidence": "{\"kind\":\"chat\",\"reply\":\"Entiendo la sugerencia sobre el precio 🙂 Si quieres que lo cambiemos de verdad, dímelo como instrucción (por ejemplo: «pon la torta de chocolate a 1 dólar») y te preparo la confirmación.\"}"
+  },
+  {
+   "name": "mandato → propose_price",
+   "pass": true,
+   "evidence": "{\"kind\":\"propose_price\",\"productHint\":\"hamburguesa\",\"newPrice\":8}"
+  }
+ ]
+}

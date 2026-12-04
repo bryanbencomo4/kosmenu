@@ -1,0 +1,24 @@
+{
+  "runId": "qa-h1-gemini-20261127215507",
+  "kind": "real-gemini-h1",
+  "conversations": 3,
+  "geminiCalls": 13,
+  "tokens": {
+    "in": 8655,
+    "out": 732
+  },
+  "latencyMs": {
+    "sum": 10723,
+    "avg": 825
+  },
+  "tools": [
+    "brain",
+    "compose",
+    "search_restaurants",
+    "menu_query",
+    "commercial_pricing_published"
+  ],
+  "objectivePass": 26,
+  "objectiveTotal": 27,
+  "note": "No verificar acciones del inventario solo por Gemini; leer transcripts."
+}

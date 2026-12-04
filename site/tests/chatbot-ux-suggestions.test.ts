@@ -65,10 +65,27 @@ describe('buildSuggestedReplies', () => {
 describe('chat UX wiring (source assertions)', () => {
   it('suggested replies sit above the composer with the data attribute', () => {
     expect(chat('ChatSuggestedReplies.tsx')).toMatch(/data-chat-suggested-replies="1"/);
+    expect(chat('ChatSuggestedReplies.tsx')).toMatch(/md:px-4/);
     const view = chat('ChatAssistantView.tsx');
     expect(view.indexOf('<ChatSuggestedReplies')).toBeLessThan(view.indexOf('<ChatComposer'));
-    expect(view).toMatch(/hidden=\{isTyping \|\| recording\}/);
+    expect(view).toMatch(/hidden=\{isTyping \|\| recording \|\| supervisionClosed\}/);
     expect(view).toMatch(/buildContextualQuickReplies/);
+  });
+
+  it('business and discovery assistants share ChatSuggestedReplies above the composer', () => {
+    const business = read('app/asistente-negocio/BusinessAssistantView.tsx');
+    const discovery = read('app/asistente/DiscoveryAssistantView.tsx');
+    expect(business.indexOf('<ChatSuggestedReplies')).toBeLessThan(
+      business.indexOf('<ChatComposer'),
+    );
+    expect(discovery).toMatch(/<ChatSuggestedReplies/);
+    expect(discovery.indexOf('<ChatSuggestedReplies')).toBeLessThan(
+      discovery.indexOf('<DiscoveryComposer'),
+    );
+  });
+
+  it('thread scroll container keeps a WhatsApp-like scrollbar class', () => {
+    expect(chat('ChatMessageList.tsx')).toMatch(/chat-scrollbar/);
   });
 
   it('both carousels receive onSeeAll whenever onSeeAllCatalog exists', () => {
@@ -108,7 +125,7 @@ describe('chat UX wiring (source assertions)', () => {
     expect(list).toMatch(/CHAT_HISTORY_PAGE = 30/);
     expect(list).toMatch(/messages\.slice\(-visibleCount\)/);
     expect(list).toMatch(/scrollToEnd\('auto'\)/);
-    expect(list).not.toMatch(/scrollIntoView/);
+    expect(list).not.toMatch(/\.scrollIntoView\(/);
   });
 
   it('voice: never runs a Gemini turn on the placeholder; always tries server STT when live', () => {

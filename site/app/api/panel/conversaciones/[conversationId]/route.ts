@@ -51,7 +51,8 @@ export async function GET(
   context: { params: Promise<{ conversationId: string }> },
 ) {
   const ip = getClientIp(request);
-  const rl = consumeRateLimit(`panel:chat:get:${ip}`, 90, 60_000);
+  // Inbox poll + Realtime recovery can burst; keep generous for staff sessions.
+  const rl = consumeRateLimit(`panel:chat:get:${ip}`, 180, 60_000);
   if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
 
   const { conversationId: raw } = await context.params;
@@ -126,7 +127,8 @@ export async function GET(
 }
 
 /**
- * POST actions: take | return | close | message
+ * POST actions: take | return | message
+ * (close/archive intentionally disabled — merchants keep conversation history)
  */
 export async function POST(
   request: Request,
@@ -154,7 +156,11 @@ export async function POST(
     return NextResponse.json({ error: 'supervision_disabled' }, { status: 403 });
   }
 
-  let body: { action?: string; text?: string };
+  let body: {
+    action?: string;
+    text?: string;
+    payload?: Record<string, unknown>;
+  };
   try {
     body = await request.json();
   } catch {
@@ -262,68 +268,162 @@ export async function POST(
   }
 
   if (action === 'close') {
-    const closeVersion = Number(conversation.attention_version || 1) + 1;
+    return NextResponse.json(
+      {
+        error: 'close_disabled',
+        message:
+          'Archivar o cerrar chats está desactivado para conservar el historial con el cliente.',
+      },
+      { status: 410 },
+    );
+  }
+
+  if (action === 'presence') {
+    const typing =
+      typeof (body as { typing?: unknown }).typing === 'boolean'
+        ? Boolean((body as { typing?: boolean }).typing)
+        : undefined;
+    const readUpToSeq = Number(
+      (body as { readUpToSeq?: unknown }).readUpToSeq,
+    );
+    const { applyConversationPresence } = await import(
+      '../../../chat/_lib/chat-presence-persist'
+    );
+    const state = await applyConversationPresence({
+      conversationId,
+      comercioId: access.comercioId,
+      party: 'staff',
+      typing,
+      readUpToSeq: Number.isFinite(readUpToSeq) ? readUpToSeq : undefined,
+    });
+    return NextResponse.json({
+      ok: true,
+      peerTyping: state.consumerTypingUntil > Date.now(),
+      consumerLastReadSeq: state.consumerLastReadSeq,
+      staffLastReadSeq: state.staffLastReadSeq,
+    });
+  }
+
+  if (action === 'react') {
+    const messageId = String(
+      (body.payload as { messageId?: unknown } | undefined)?.messageId ||
+        (body as { messageId?: unknown }).messageId ||
+        '',
+    ).trim();
+    const emoji = String(
+      (body.payload as { emoji?: unknown } | undefined)?.emoji ||
+        (body as { emoji?: unknown }).emoji ||
+        '',
+    ).trim();
+    if (!messageId || !emoji) {
+      return NextResponse.json({ error: 'invalid_react' }, { status: 400 });
+    }
+    const { applyMessageReaction } = await import(
+      '../../../chat/_lib/chat-presence-persist'
+    );
+    const result = await applyMessageReaction({
+      conversationId,
+      comercioId: access.comercioId,
+      messageId,
+      party: 'staff',
+      emoji,
+    });
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, reactions: result.reactions });
+  }
+
+  if (action === 'issue_commerce_handoff') {
+    const { issueCommerceChatbotHandoff } = await import(
+      '../_lib/issue-commerce-handoff'
+    );
+    let messages: Array<{ role?: string; body?: string | null }> = [];
     if (isSupervisionMemoryEnabled()) {
-      const data = memoryUpdateConversation(conversationId, {
-        status: 'closed',
-        closed_at: new Date().toISOString(),
-        attention_version: closeVersion,
-        assigned_user_id: null,
-        assigned_at: null,
-      });
-      if (!data) {
-        return NextResponse.json({ error: 'close_failed' }, { status: 503 });
-      }
-      await persistAssistantOrStaffMessage({
-        conversationId,
-        comercioId: access.comercioId,
-        role: 'system',
-        text: 'Esta conversación fue archivada por el restaurante. Si escribes de nuevo, el asistente virtual te atenderá.',
-        senderUserId: access.user.id,
-        clientMessageId: `sys_close_${conversationId}_${closeVersion}`,
-      });
-      void publishConversationEvent(access.comercioId, conversationId, {
-        type: 'status_changed',
-        status: 'closed',
-      });
-      return NextResponse.json({ ok: true, conversation: data, memory: true });
+      messages = memoryListMessages(conversationId, 0).map((m) => ({
+        role: String((m as { role?: string }).role || ''),
+        body: String((m as { body?: string }).body || ''),
+      }));
+    } else {
+      const { data: rows } = await sb!
+        .from('chat_messages')
+        .select('role,body')
+        .eq('conversation_id', conversationId)
+        .order('seq', { ascending: true })
+        .limit(40);
+      messages = (rows || []).map((r) => ({
+        role: String(r.role || ''),
+        body: String(r.body || ''),
+      }));
     }
-    const { data, error } = await sb!
-      .from('chat_conversations')
-      .update({
-        status: 'closed',
-        closed_at: new Date().toISOString(),
-        attention_version: closeVersion,
-        assigned_user_id: null,
-        assigned_at: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', conversationId)
-      .eq('comercio_id', access.comercioId)
-      .select('*')
-      .single();
-    if (error) {
-      return NextResponse.json({ error: 'close_failed' }, { status: 503 });
+    let slug: string | null = null;
+    let businessName: string | null = null;
+    if (!isSupervisionMemoryEnabled()) {
+      const { data: shop } = await sb!
+        .from('comercios')
+        .select('slug,nombre')
+        .eq('id', access.comercioId)
+        .maybeSingle();
+      slug = shop?.slug ? String(shop.slug) : null;
+      businessName = shop?.nombre ? String(shop.nombre) : null;
     }
+    const issued = await issueCommerceChatbotHandoff({
+      comercioId: access.comercioId,
+      conversationId,
+      slug,
+      businessName,
+      messages,
+    });
+    if (issued.ok === false) {
+      return NextResponse.json({ error: issued.error }, { status: 503 });
+    }
+    // Staff-visible system note (does not auto-send WhatsApp — operator copies/sends).
     await persistAssistantOrStaffMessage({
       conversationId,
       comercioId: access.comercioId,
       role: 'system',
-      text: 'Esta conversación fue archivada por el restaurante. Si escribes de nuevo, el asistente virtual te atenderá.',
+      text: `Enlace contextual al asistente generado (válido unos minutos).`,
       senderUserId: access.user.id,
-      clientMessageId: `sys_close_${conversationId}_${closeVersion}`,
+      clientMessageId: `sys_handoff_${conversationId}_${issued.code.slice(0, 8)}`,
+      payload: {
+        commerceHandoff: {
+          url: issued.url,
+          expiresAtMs: issued.expiresAtMs,
+          summary: issued.payload.summary,
+        },
+      },
     });
-    void publishConversationEvent(access.comercioId, conversationId, {
-      type: 'status_changed',
-      status: 'closed',
+    return NextResponse.json({
+      ok: true,
+      url: issued.url,
+      expiresAtMs: issued.expiresAtMs,
+      summary: issued.payload.summary,
+      // Explicit: QA must not auto-blast WhatsApp; operator sends via existing channel.
+      whatsappSent: false,
     });
-    return NextResponse.json({ ok: true, conversation: data });
   }
 
   if (action === 'message') {
     const text = String(body.text || '').trim();
-    if (!text) {
+    const payload =
+      body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+        ? body.payload
+        : {};
+    const hasMedia = Array.isArray(payload.attachments)
+      ? payload.attachments.length > 0
+      : Boolean(payload.voiceUrl || payload.location);
+    if (!text && !hasMedia) {
       return NextResponse.json({ error: 'empty_message' }, { status: 400 });
+    }
+    let payloadJson = '{}';
+    try {
+      payloadJson = JSON.stringify(payload);
+    } catch {
+      return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
+    }
+    // Data-URL media lives in jsonb; keep a hard ceiling for serverless/DB.
+    if (payloadJson.length > 1_400_000) {
+      return NextResponse.json({ error: 'payload_too_large' }, { status: 413 });
     }
     if (String(conversation.status) !== 'human_handling') {
       return NextResponse.json({ error: 'not_in_human_mode' }, { status: 409 });
@@ -343,8 +443,9 @@ export async function POST(
       conversationId,
       comercioId: access.comercioId,
       role: 'staff',
-      text,
+      text: text || '📎 Adjunto',
       senderUserId: access.user.id,
+      payload,
     });
     if (!saved.ok) {
       return NextResponse.json({ error: 'send_failed' }, { status: 503 });

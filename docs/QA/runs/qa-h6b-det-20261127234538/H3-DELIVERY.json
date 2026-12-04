@@ -1,0 +1,68 @@
+{
+ "scenarioId": "H3-DELIVERY",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:45:45.825Z",
+ "durationMs": 119,
+ "checks": [
+  {
+   "name": "intent read_delivery",
+   "pass": true,
+   "evidence": "read_delivery"
+  },
+  {
+   "name": "tarifa o zonas",
+   "pass": true,
+   "evidence": "Delivery en *Arepera QA Merchant*\n• Estado: activo\n• Modo: fixed\n• Tarifa fija: 2 USD\n• Zonas:\n  · Cerca: 2 USD\n  · Norte: 3 USD"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "intent set_delivery",
+   "pass": true,
+   "evidence": "set_delivery"
+  },
+  {
+   "name": "proposal set_delivery_config",
+   "pass": true,
+   "evidence": "set_delivery_config"
+  },
+  {
+   "name": "fixedPrice 2.5",
+   "pass": true,
+   "evidence": "{\"enabled\":true,\"pricingType\":\"fixed\",\"fixedPrice\":2.5}"
+  },
+  {
+   "name": "tarifa en fixture",
+   "pass": true,
+   "evidence": "2.5"
+  },
+  {
+   "name": "proposal delivery",
+   "pass": true,
+   "evidence": "set_delivery_config"
+  },
+  {
+   "name": "Norte=4 en proposal",
+   "pass": true,
+   "evidence": "[{\"name\":\"Cerca\",\"price\":2,\"min_distance\":0,\"max_distance\":3},{\"name\":\"Norte\",\"price\":4,\"min_distance\":3,\"max_distance\":8}]"
+  },
+  {
+   "name": "Norte en fixture",
+   "pass": true,
+   "evidence": "[{\"name\":\"Cerca\",\"price\":2,\"min_distance\":0,\"max_distance\":3},{\"name\":\"Norte\",\"price\":4,\"min_distance\":3,\"max_distance\":8}]"
+  },
+  {
+   "name": "enabled false",
+   "pass": true,
+   "evidence": "{\"enabled\":false,\"pricingType\":\"fixed\"}"
+  },
+  {
+   "name": "delivery off",
+   "pass": true,
+   "evidence": "Delivery desactivado ✅"
+  }
+ ]
+}

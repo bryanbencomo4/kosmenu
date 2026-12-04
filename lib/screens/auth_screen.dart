@@ -8,6 +8,7 @@ import 'package:kosmenu_app/core/constants.dart';
 import 'package:kosmenu_app/core/theme/app_theme.dart';
 import 'package:kosmenu_app/screens/admin_dashboard_screen.dart';
 import 'package:kosmenu_app/screens/billing_plan_screen.dart' deferred as billing_screen;
+import 'package:kosmenu_app/screens/business_assistant_screen.dart';
 import 'package:kosmenu_app/screens/business_setup_screen.dart' deferred as setup_screen;
 import 'package:kosmenu_app/screens/force_update_screen.dart';
 import 'package:kosmenu_app/screens/merchant_access_picker_screen.dart';
@@ -448,6 +449,12 @@ class _AuthGateState extends State<AuthGate> {
 
                 switch (boot.destination) {
                   case PostAuthDestination.dashboard:
+                    // Login is always at app root; optional ?next=/asistente
+                    // resumes the admin chat without a second login hop.
+                    final next = MerchantDeepLink.consumeNext();
+                    if (next == '/asistente') {
+                      return const BusinessAssistantScreen();
+                    }
                     // Pending /panel/conversaciones/{id} is opened by
                     // AdminDashboardScreen via MerchantDeepLink.
                     return const AdminDashboardScreen();
@@ -841,12 +848,20 @@ class _AuthScreenState extends State<AuthScreen> {
         normalized.contains('504');
   }
 
-  String _translateAuthError(String message) {
+  String _translateAuthError(String message, {String? statusCode}) {
     final normalized = message.trim().toLowerCase();
-    if (normalized.isEmpty) {
+    final code = (statusCode ?? '').trim().toLowerCase();
+    if (normalized.isEmpty && code.isEmpty) {
       return 'No se pudo completar la solicitud. Intentalo nuevamente.';
     }
-    if (normalized.contains('invalid login credentials')) {
+    // GoTrue often returns error_code "invalid_credentials" (or empty msg + 400)
+    // instead of the older "Invalid login credentials" sentence.
+    final looksInvalidCredentials =
+        normalized.contains('invalid login credentials') ||
+        normalized.contains('invalid_credentials') ||
+        code == 'invalid_credentials' ||
+        ((normalized.isEmpty || normalized == 'null') && code == '400');
+    if (looksInvalidCredentials) {
       return 'Correo o contraseña incorrectos.';
     }
     if (normalized.contains('invalid email')) {
@@ -927,7 +942,13 @@ class _AuthScreenState extends State<AuthScreen> {
             await Future<void>.delayed(Duration(milliseconds: 350 * attempt));
             continue;
           }
-          _showSnack(_translateAuthError(error.message), isError: true);
+          _showSnack(
+            _translateAuthError(
+              error.message,
+              statusCode: error.statusCode,
+            ),
+            isError: true,
+          );
           return;
         } catch (error) {
           final canRetry =

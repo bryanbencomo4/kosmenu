@@ -1,0 +1,36 @@
+{
+ "scenarioId": "G-HANDOFF-GEMINI",
+ "outcome": "falló",
+ "finishedAt": "2026-11-28T01:28:44.973Z",
+ "checks": [
+  {
+   "name": "mint+canje con items qty",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "saludo retoma hamburguesas",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  },
+  {
+   "name": "post-traspaso habla delivery/envío sin pedir de nuevo el plato completo",
+   "pass": false,
+   "evidence": ""
+  },
+  {
+   "name": "cambio de tema (refrescos) responde sin romper",
+   "pass": false,
+   "evidence": ""
+  },
+  {
+   "name": "tras cambio de tema aún reconoce 2 hamburguesas del contexto",
+   "pass": false,
+   "evidence": ""
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "leer transcripts; no verificar acciones solo por chat"
+ ]
+}

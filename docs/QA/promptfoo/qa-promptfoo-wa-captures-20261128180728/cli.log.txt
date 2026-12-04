@@ -1,0 +1,53 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Starting evaluation eval-nZ4-2026-11-28T18:07:30
+Running 2 test cases (up to 4 at a time)...
+
+┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐
+│ assista… │ capture… │ capture… │ capture… │ convers… │ coverag… │ expectA… │ expectI… │ expectT… │ forbidI… │ [wa-cap… │
+│          │          │          │          │          │          │          │          │          │          │ offline… │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ business │ cap_fix… │ {"schem… │ C:\User… │ b2c3d4e… │ G-19     │ business │ ["curre… │ ["propo… │ ["propo… │ [PASS]   │
+│          │          │ el peso  │          │          │          │          │          │          │          │ {"assis… │
+│          │          │ a        │          │          │          │          │          │          │          │          │
+│          │          │ 5000","… │          │          │          │          │          │          │          │          │
+├──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┼──────────┤
+│ wa_mast… │ cap_fix… │ {"schem… │ C:\User… │ a1b2c3d… │ G-CONSU… │ wa_mast… │ ["searc… │          │          │ [PASS]   │
+│          │          │ hambur.… │          │          │          │          │          │          │          │ {"assis… │
+│          │          │          │          │          │          │          │          │          │          │ ayudarte │
+│          │          │          │          │          │          │          │          │          │          │ a bu...  │
+└──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘
+Writing output to C:\Users\bryan\Documents\projects\kosmenu_app\docs\QA\promptfoo\qa-promptfoo-wa-captures-20261128180728\promptfoo-raw.json
+========================================================================================================================
+✔ Evaluation complete. ID: eval-nZ4-2026-11-28T18:07:30
+
+» Run promptfoo view to use the local web viewer
+» Do you want to share this with your team? Sign up for free at https://promptfoo.app
+» This project needs your feedback. What's one thing we can improve? https://promptfoo.dev/feedback
+========================================================================================================================
+Token Usage Summary:
+
+  Evaluation:
+    Total: 160
+    Prompt: 120
+    Completion: 40
+
+  Grand Total: 160 tokens
+========================================================================================================================
+Duration: 0s (concurrency: 4)
+Successes: 2
+Failures: 0
+Errors: 0
+Pass Rate: 100.00%
+========================================================================================================================
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+
+---
+exit=0

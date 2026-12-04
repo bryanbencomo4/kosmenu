@@ -642,11 +642,15 @@ export function searchCatalog(
     }
   }
 
-  hits.sort(
-    (a, b) =>
-      b.score - a.score ||
-      fold(a.product.nombre || '').localeCompare(fold(b.product.nombre || '')),
-  );
+  hits.sort((a, b) => {
+    const scoreDiff = b.score - a.score;
+    if (scoreDiff !== 0) return scoreDiff;
+    // On ties, prefer available SKUs so an agotado 1L does not beat a live 2L.
+    const aAvail = a.product.disponible !== false ? 0 : 1;
+    const bAvail = b.product.disponible !== false ? 0 : 1;
+    if (aAvail !== bAvail) return aAvail - bAvail;
+    return fold(a.product.nombre || '').localeCompare(fold(b.product.nombre || ''));
+  });
 
   const top = hits.slice(0, limit);
   const ambiguous =
@@ -655,10 +659,29 @@ export function searchCatalog(
     top[1]!.score / top[0]!.score >= 0.85 &&
     top[0]!.matched_field === top[1]!.matched_field;
 
+  const flavorVariants =
+    top[0]?.matched_option && top.length >= 2
+      ? top.filter(
+          (h) =>
+            h.matched_option &&
+            fold(h.matched_option) === fold(top[0]!.matched_option!) &&
+            h.score / top[0]!.score >= 0.85,
+        )
+      : [];
+  const sameFlavorManyProducts =
+    flavorVariants.length >= 2 &&
+    new Set(flavorVariants.map((h) => h.product.id)).size >= 2;
+
   let note: string | undefined;
   if (top.length === 0 && hasQuery) {
     note =
       'Sin coincidencias en nombre, descripción, categoría ni opciones de este menú. No afirmes que “no existe” si la consulta fue ambigua: ofrece ver el menú o reformular.';
+  } else if (sameFlavorManyProducts) {
+    const flavor = top[0]!.matched_option!;
+    const names = flavorVariants
+      .map((h) => h.product.nombre || '')
+      .filter(Boolean);
+    note = `El sabor «${flavor}» está en varias presentaciones: ${names.join(', ')}. Pregunta cuál (p. ej. 1 L / 1.5 L / 2 L) ANTES de proponer. NUNCA digas que solo hay una.`;
   } else if (ambiguous) {
     note =
       'Varias coincidencias similares: pregunta cuál prefiere el cliente antes de proponer el carrito.';
@@ -670,38 +693,111 @@ export function searchCatalog(
     query_normalized: parsed.normalized,
     query_tokens: parsed.contentTokens,
     searched_options: true,
-    ambiguous,
+    ambiguous: ambiguous || sameFlavorManyProducts,
     note,
   };
 }
 
+/** Bottle/volume tokens that disambiguate multi-SKU flavors (1L vs 2L). */
+export function isVolumeHint(label: string): boolean {
+  const s = fold(label);
+  if (!s) return false;
+  return (
+    /\b\d+([.,]\d+)?\s*(l|lt|lts|litro|litros|ml)\b/.test(s) ||
+    /\b(dos|tres)\s+litros?\b/.test(s) ||
+    /\b(1|2|15|1\.5|1,5)\s*(l|lt)\b/.test(s)
+  );
+}
+
+/** Volume OR pizza-size words (Grande/Normal). Size words are options on one SKU. */
+export function isVolumeOrSizeHint(label: string): boolean {
+  const s = fold(label);
+  if (!s) return false;
+  if (isVolumeHint(label)) return true;
+  return /^(pequeno|pequena|mediano|mediana|grande|familiar|normal|personal)$/.test(
+    s,
+  );
+}
+
+/** Same flavor option on several products (e.g. Coca-Cola on 1L/1.5L/2L). */
+export function sameFlavorProductVariants(
+  result: CatalogSearchResult,
+): CatalogSearchHit[] {
+  const top = result.hits[0];
+  if (!top?.matched_option || result.hits.length < 2) return [];
+  const flavor = fold(top.matched_option);
+  const variants = result.hits.filter(
+    (h) =>
+      h.matched_option &&
+      fold(h.matched_option) === flavor &&
+      (top.score <= 0 || h.score / top.score >= 0.85),
+  );
+  const ids = new Set(variants.map((h) => h.product.id));
+  return ids.size >= 2 ? variants : [];
+}
+
 /** Resolve a product by id or ranked name/option query. */
+/** True when catalog name and asked name refer to the same product (not Campesina vs Hawaiana). */
+export function catalogNamesAgree(catalogName: string, askedName: string): boolean {
+  const a = foldSearchText(catalogName);
+  const b = foldSearchText(askedName);
+  if (!a || !b) return true;
+  if (a === b || a.includes(b) || b.includes(a)) return true;
+  const stop = new Set([
+    'pizza',
+    'pizzas',
+    'de',
+    'la',
+    'el',
+    'los',
+    'las',
+    'una',
+    'un',
+    'con',
+    'sin',
+  ]);
+  const tokensA = a.split(/\s+/).filter((w) => w.length >= 3 && !stop.has(w));
+  const tokensB = b.split(/\s+/).filter((w) => w.length >= 3 && !stop.has(w));
+  if (!tokensB.length) return true;
+  return tokensB.every((w) => tokensA.some((t) => t.includes(w) || w.includes(t)));
+}
+
 export function resolveCatalogProduct(
   menu: LoadedPublicMenu,
   productId?: string | null,
   productName?: string | null,
 ): CatalogSearchHit | null {
   const id = (productId || '').trim();
+  const name = (productName || '').trim();
   const products = (menu.productos as ProductRow[]) || [];
   if (id) {
     const byId = products.find((p) => p.id === id);
     if (byId) {
-      const categories = (menu.categorias as CategoryRow[]) || [];
-      const categoryName =
-        categories.find((c) => c.id === byId.categoria_id)?.nombre ?? null;
-      return {
-        product: byId,
-        score: 1000,
-        matched_field: 'name_exact',
-        matched_option: null,
-        matched_group: null,
-        matched_tokens: [],
-        category_name: categoryName,
-        suggested_option_labels: [],
-      };
+      // Stale id + different name (Hawaiana args, Campesina id) → prefer name (C40).
+      if (name && !catalogNamesAgree(byId.nombre || '', name)) {
+        const byName = searchCatalog(menu, {
+          query: name,
+          limit: 3,
+          available_only: false,
+        }).hits[0];
+        if (byName) return byName;
+      } else {
+        const categories = (menu.categorias as CategoryRow[]) || [];
+        const categoryName =
+          categories.find((c) => c.id === byId.categoria_id)?.nombre ?? null;
+        return {
+          product: byId,
+          score: 1000,
+          matched_field: 'name_exact',
+          matched_option: null,
+          matched_group: null,
+          matched_tokens: [],
+          category_name: categoryName,
+          suggested_option_labels: [],
+        };
+      }
     }
   }
-  const name = (productName || '').trim();
   if (!name) return null;
   const result = searchCatalog(menu, { query: name, limit: 3, available_only: false });
   return result.hits[0] || null;

@@ -1,0 +1,17 @@
+{
+ "id": "qa-base-20261127-201442",
+ "createdAt": "2026-11-27T20:14:58.990Z",
+ "commit": "f1c9cc82cf28b31bc2bf1030c36940ea908b6f4d",
+ "branch": "fix/wa-orchestrator-intent-priority",
+ "dirty": true,
+ "treeSha": "4b3b174db15b08be",
+ "runId": "qa-20261127-201442",
+ "moduleOk": true,
+ "suite": {
+  "passed": 1472,
+  "failed": 0,
+  "skipped": 13
+ },
+ "knownFailing": [],
+ "note": "Versión base identificable. Las regresiones se miden contra esta lista de pruebas que pasaban."
+}

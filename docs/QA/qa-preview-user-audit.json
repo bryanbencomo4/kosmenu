@@ -1,0 +1,30 @@
+{
+  "at": "2026-11-28T16:22:14.468Z",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "serviceFp": "7c2d51b6764c",
+  "distinctFromKnownProdServiceFp": true,
+  "qaShop": {
+    "id": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+    "found": true,
+    "nombre": "QA_CHATBOT_2026 pizzas el trueno",
+    "slug": "qa-chatbot-2026-trueno",
+    "error": null
+  },
+  "truenoInPreviewClone": {
+    "id": "0aa8c53b-07f1-446e-8b88-66c2b7ae89ea",
+    "found": true,
+    "nombre": "pizzas el trueno",
+    "slug": "pizzas-el-trueno"
+  },
+  "qaUser": {
+    "email": "qa-preview-manual-2026@elmenuxfa.test",
+    "found": true,
+    "created": true,
+    "idFp": "a12ea46c4ea0",
+    "emailConfirmed": true,
+    "credentialsFile": "site/.qa-preview-user.local (gitignored)"
+  },
+  "vercelAuth": {
+    "note": "Keep SSO/Vercel Authentication enabled; invite tester as team member (viewer) — see informe"
+  }
+}

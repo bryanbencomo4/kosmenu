@@ -71,6 +71,39 @@ export function resolveVoiceHoldSlide(dx: number, dy: number): VoiceHoldSlide {
   return { intent, cancelProgress, lockProgress };
 }
 
+/** WhatsApp discards recordings shorter than this and shows the "hold to record" hint. */
+export const VOICE_MIN_SEND_MS = 1000;
+
+export type VoiceReleaseAction = 'send' | 'hint' | 'lock';
+
+/**
+ * What happens when the finger lifts while recording (WhatsApp behaviour):
+ *  - held long enough → send right away;
+ *  - too short on a touch screen → discard and show "Mantén presionado para grabar…";
+ *  - too short with a mouse (WhatsApp Web) → a click toggles hands-free recording.
+ */
+export function resolveVoiceRelease(input: {
+  recordedMs: number;
+  movedPx: number;
+  pointerType: string;
+}): VoiceReleaseAction {
+  if (input.recordedMs >= VOICE_MIN_SEND_MS) return 'send';
+  if (input.pointerType === 'mouse' && input.movedPx <= VOICE_TAP_SLOP_PX) return 'lock';
+  return 'hint';
+}
+
+/** Rows of 0..1 bars from raw input levels, resampled to `count` bars for the live waveform. */
+export function resampleVoiceLevels(levels: number[], count: number): number[] {
+  if (count <= 0) return [];
+  if (!levels.length) return Array.from({ length: count }, () => 0.08);
+  const out: number[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const idx = Math.min(levels.length - 1, Math.floor((i / count) * levels.length));
+    out.push(Math.max(0.08, Math.min(1, levels[idx])));
+  }
+  return out;
+}
+
 /** True when a press is short + stationary enough to be a tap (toggle-mode start). */
 export function isVoiceTap(heldMs: number, movedPx: number): boolean {
   return heldMs < VOICE_TAP_MAX_MS && movedPx <= VOICE_TAP_SLOP_PX;
@@ -125,29 +158,71 @@ export function clampReplyPreview(text: string, max = CHAT_REPLY_PREVIEW_MAX): s
 export function buildChatReplyRef(
   message: Pick<
     ChatMessage,
-    'id' | 'role' | 'text' | 'voiceUrl' | 'attachments' | 'location' | 'productCards'
+    | 'id'
+    | 'role'
+    | 'text'
+    | 'voiceUrl'
+    | 'attachments'
+    | 'location'
+    | 'productCards'
+    | 'senderLabel'
   >,
+  authorLabel?: string | null,
 ): ChatReplyRef {
+  const image = message.attachments?.find((a) => a.kind === 'image' && a.url);
+  const file = message.attachments?.find((a) => a.kind === 'file');
+  const hasAudio = Boolean(message.voiceUrl) ||
+    Boolean(message.attachments?.some((a) => a.kind === 'audio'));
+
+  let kind: ChatReplyRef['kind'] = 'text';
   let preview = clampReplyPreview(message.text || '');
-  if (!preview) {
-    const media = message.attachments?.find((a) => a.kind === 'image' || a.kind === 'file');
-    if (message.voiceUrl) preview = '🎤 Nota de voz';
-    else if (media?.kind === 'image') preview = '📷 Imagen';
-    else if (media) preview = '📎 Archivo';
-    else if (message.location) preview = '📍 Ubicación';
-    else if (message.productCards?.[0]?.name) {
+  let thumbUrl: string | null = null;
+
+  if (hasAudio && (!preview || /^🎤/.test(preview))) {
+    kind = 'audio';
+    preview = preview || 'Nota de voz';
+  } else if (image) {
+    kind = 'image';
+    thumbUrl = image.url;
+    if (!preview || /^📷/.test(preview)) preview = 'Foto';
+  } else if (file) {
+    kind = 'file';
+    if (!preview || /^📎/.test(preview)) preview = file.name || 'Archivo';
+  } else if (message.location) {
+    kind = 'location';
+    preview = preview || 'Ubicación';
+  } else if (!preview) {
+    if (message.productCards?.[0]?.name) {
       preview = clampReplyPreview(message.productCards[0].name);
-    } else preview = 'Mensaje';
+    } else {
+      preview = 'Mensaje';
+    }
   }
-  return { messageId: message.id, role: message.role, preview };
+
+  return {
+    messageId: message.id,
+    role: message.role,
+    preview,
+    kind,
+    ...(thumbUrl ? { thumbUrl } : {}),
+    authorLabel:
+      authorLabel ??
+      message.senderLabel ??
+      (message.role === 'user' ? 'Tú' : null),
+  };
 }
 
 export const CHAT_API_TEXT_MAX = 2000;
+
+/** Matches the model-only reply prefix leaked into stored consumer bodies. */
+export const REPLY_CONTEXT_PREFIX_RE =
+  /^\(Respondiendo a \[([^\]]+)\]: "([\s\S]*?)"\)\s*/;
 
 /**
  * Context line prepended to the API copy of a user's reply, e.g.
  * `(Respondiendo a [assistant]: "La Hawaiana…")\n`. Prefers the text found in
  * history (by messageId) over the client preview; falls back to the preview.
+ * Never persist this prefix in supervision `body` — use `replyTo` payload instead.
  */
 export function buildReplyContextLine(
   reply: ChatReplyRef,
@@ -169,4 +244,38 @@ export function prefixTextWithReplyContext(
 ): string {
   if (!reply) return text;
   return `${buildReplyContextLine(reply, history)}${text}`.slice(0, maxLength);
+}
+
+/** Strip model-only reply prefix from a stored body (display / persistence). */
+export function stripReplyContextPrefix(text: string): string {
+  return (text || '').replace(REPLY_CONTEXT_PREFIX_RE, '').trimStart();
+}
+
+/**
+ * Recover a display reply quote from a leaked prefix when `payload.replyTo`
+ * was never stored (older turns).
+ */
+export function recoverReplyToFromPrefixedBody(
+  body: string,
+): { cleanText: string; replyTo: ChatReplyRef | null } {
+  const raw = body || '';
+  const match = REPLY_CONTEXT_PREFIX_RE.exec(raw);
+  if (!match) return { cleanText: raw, replyTo: null };
+  const roleRaw = (match[1] || '').trim();
+  const role =
+    roleRaw === 'user' || roleRaw === 'assistant' || roleRaw === 'system'
+      ? roleRaw
+      : 'assistant';
+  const preview = clampReplyPreview((match[2] || '').replace(/'/g, '"') || 'Mensaje');
+  const cleanText = raw.slice(match[0].length).trimStart();
+  return {
+    cleanText: cleanText || ' ',
+    replyTo: {
+      messageId: `recovered_${role}_${preview.slice(0, 24)}`,
+      role,
+      preview,
+      authorLabel:
+        role === 'user' ? 'Cliente' : role === 'system' ? 'Sistema' : 'Asistente',
+    },
+  };
 }

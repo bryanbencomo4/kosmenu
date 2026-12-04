@@ -1,0 +1,1345 @@
+{
+  "total": 503,
+  "verified": 45,
+  "verifiedIds": [
+    "A001",
+    "A008",
+    "A010",
+    "A011",
+    "A244",
+    "A245",
+    "A246",
+    "A249",
+    "A251",
+    "A254",
+    "A255",
+    "A256",
+    "A257",
+    "A258",
+    "A259",
+    "A260",
+    "A261",
+    "A262",
+    "A263",
+    "A267",
+    "A268",
+    "A269",
+    "A270",
+    "A272",
+    "A274",
+    "A275",
+    "A276",
+    "A278",
+    "A279",
+    "A283",
+    "A468",
+    "A469",
+    "A470",
+    "A471",
+    "A472",
+    "A474",
+    "A483",
+    "A484",
+    "A485",
+    "A487",
+    "A488",
+    "A491",
+    "A492",
+    "A502",
+    "A503"
+  ],
+  "pending": 458,
+  "byExpected": {
+    "web_only": 41,
+    "ui_only": 138,
+    "guided": 206,
+    "bot_capability": 21,
+    "redirect": 52
+  },
+  "byAssist": {
+    "business": 253,
+    "discovery": 56,
+    "commerce_chatbot": 102,
+    "wa_master": 47
+  },
+  "byPri": {
+    "1": 46,
+    "2": 76,
+    "3": 71,
+    "4": 12,
+    "5": 57,
+    "6": 47,
+    "7": 22,
+    "8": 7,
+    "9": 120
+  },
+  "byAssistExpected": {
+    "business|web_only": 17,
+    "business|ui_only": 17,
+    "business|guided": 200,
+    "business|bot_capability": 19,
+    "discovery|ui_only": 51,
+    "commerce_chatbot|ui_only": 70,
+    "commerce_chatbot|redirect": 32,
+    "wa_master|redirect": 20,
+    "wa_master|web_only": 19,
+    "wa_master|bot_capability": 2,
+    "wa_master|guided": 6,
+    "discovery|web_only": 5
+  },
+  "areasTop": [
+    [
+      "Productos",
+      33
+    ],
+    [
+      "Landing / directorio",
+      33
+    ],
+    [
+      "Checkout",
+      32
+    ],
+    [
+      "Pedidos",
+      27
+    ],
+    [
+      "Catálogo / carrito",
+      27
+    ],
+    [
+      "Chatbot del restaurante",
+      26
+    ],
+    [
+      "Asistente descubrimiento /asistente",
+      18
+    ],
+    [
+      "Navegación / shell",
+      17
+    ],
+    [
+      "Menú público · home",
+      17
+    ],
+    [
+      "Branding / apariencia",
+      15
+    ],
+    [
+      "Delivery (tarifas)",
+      15
+    ],
+    [
+      "Inicio / onboarding",
+      14
+    ],
+    [
+      "Negocio (perfil)",
+      14
+    ],
+    [
+      "Asistente de negocio (chat)",
+      14
+    ],
+    [
+      "Plan / facturación",
+      12
+    ],
+    [
+      "Seguimiento de pedidos",
+      12
+    ],
+    [
+      "Herramientas de venta",
+      11
+    ],
+    [
+      "Invite repartidor",
+      11
+    ],
+    [
+      "Operación / WhatsApp",
+      10
+    ],
+    [
+      "Tasas / cobros",
+      10
+    ],
+    [
+      "Categorías",
+      10
+    ],
+    [
+      "Enlaces cortos",
+      8
+    ],
+    [
+      "Kit Portamenú /kit",
+      8
+    ],
+    [
+      "Auth / sesión",
+      7
+    ],
+    [
+      "Métodos de pago",
+      7
+    ],
+    [
+      "Menú digital / QR",
+      7
+    ],
+    [
+      "Conversaciones (supervisión)",
+      7
+    ],
+    [
+      "Horarios",
+      5
+    ],
+    [
+      "Staff / usuarios",
+      5
+    ],
+    [
+      "Legal",
+      5
+    ],
+    [
+      "Estadísticas",
+      4
+    ],
+    [
+      "Marketing / navegación",
+      4
+    ],
+    [
+      "Clientes",
+      3
+    ],
+    [
+      "Cuenta",
+      3
+    ],
+    [
+      "Notificaciones",
+      3
+    ],
+    [
+      "WhatsApp Master (central)",
+      2
+    ],
+    [
+      "App Android",
+      2
+    ]
+  ],
+  "pendingBot": [
+    {
+      "id": "A082",
+      "action": "Abrir / cerrar cada día (toggle)",
+      "assistant": "business",
+      "area": "Horarios",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A083",
+      "action": "Definir hora de inicio / fin por franja",
+      "assistant": "business",
+      "area": "Horarios",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A084",
+      "action": "Agregar franja horaria",
+      "assistant": "business",
+      "area": "Horarios",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A085",
+      "action": "Quitar franja horaria",
+      "assistant": "business",
+      "area": "Horarios",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A086",
+      "action": "Guardar horario semanal",
+      "assistant": "business",
+      "area": "Horarios",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A247",
+      "action": "Ver métricas del día",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A248",
+      "action": "Ver clientes recientes",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A250",
+      "action": "Subir foto de producto (picker/cámara)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A252",
+      "action": "Cambiar tema claro/oscuro del chat",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A253",
+      "action": "Ir a inicio del panel",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A264",
+      "action": "Proponer/aplicar badge upsell / destacado (set_upsell_badge)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A265",
+      "action": "Proponer/aplicar imagen de producto (set_product_image)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A266",
+      "action": "Proponer/aplicar quitar imagen (clear_product_image)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A271",
+      "action": "Proponer/aplicar sync de métodos (sync_payment_methods)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A273",
+      "action": "Proponer/aplicar opciones de producto (set_product_options)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A277",
+      "action": "Proponer/aplicar perfil del negocio (update_business_profile)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A280",
+      "action": "Compartir enlace/QR del menú desde el chat",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A281",
+      "action": "Registrar / crear otro negocio (flujo guiado)",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A282",
+      "action": "Escalar a soporte humano",
+      "assistant": "business",
+      "area": "Asistente de negocio (chat)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "app_flutter"
+    },
+    {
+      "id": "A473",
+      "action": "Abrir enlaces cortos de pedido / calificación / repetición enviados por WA",
+      "assistant": "wa_master",
+      "area": "WhatsApp Master (central)",
+      "gap": "web_o_code_existe_wa_master_no_emite_en_discovery",
+      "channel": "whatsapp"
+    },
+    {
+      "id": "A475",
+      "action": "Enviar comprobante de pago / imagen al bot central",
+      "assistant": "wa_master",
+      "area": "WhatsApp Master (central)",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "channel": "whatsapp"
+    }
+  ],
+  "pendingGuidedByArea": {
+    "Inicio / onboarding": 14,
+    "Negocio (perfil)": 14,
+    "Branding / apariencia": 15,
+    "Operación / WhatsApp": 10,
+    "Tasas / cobros": 10,
+    "Métodos de pago": 7,
+    "Productos": 33,
+    "Categorías": 10,
+    "Pedidos": 27,
+    "Delivery (tarifas)": 15,
+    "Menú digital / QR": 7,
+    "Clientes": 3,
+    "Estadísticas": 4,
+    "Herramientas de venta": 11,
+    "Staff / usuarios": 5,
+    "Cuenta": 3,
+    "Plan / facturación": 12,
+    "App Android": 2,
+    "Marketing / navegación": 4
+  },
+  "pendingRedirectByArea": {
+    "Checkout": 32,
+    "Seguimiento de pedidos": 12,
+    "Kit Portamenú /kit": 8
+  },
+  "pendingWebByArea": {
+    "Auth / sesión": 7,
+    "Notificaciones": 3,
+    "Conversaciones (supervisión)": 7,
+    "Enlaces cortos": 8,
+    "Invite repartidor": 11,
+    "Legal": 5
+  },
+  "pendingUiByArea": {
+    "Navegación / shell": 17,
+    "Landing / directorio": 33,
+    "Menú público · home": 17,
+    "Catálogo / carrito": 27,
+    "Chatbot del restaurante": 26,
+    "Asistente descubrimiento /asistente": 18
+  },
+  "pendingGuidedSample": {
+    "Inicio / onboarding": [
+      "A029:Tomar / crear pedido asistido",
+      "A030:Agregar producto (atajo)",
+      "A031:Editar / gestionar menú (atajo)",
+      "A032:Compartir / generar QR (atajo)",
+      "A033:Mejorar fotos con IA / ver créditos IA"
+    ],
+    "Negocio (perfil)": [
+      "A043:Editar nombre del negocio",
+      "A044:Editar / reservar slug (URL pública)",
+      "A045:Elegir sector (Restaurante, Café, Panadería…)",
+      "A046:Subir logo (galería / cámara / handoff móvil)",
+      "A047:Recortar / editar logo"
+    ],
+    "Branding / apariencia": [
+      "A057:Elegir tema del menú claro/oscuro",
+      "A058:Elegir tipografía",
+      "A059:Editar colores (principal, acento, superficie, tex",
+      "A060:Elegir paleta (Uva, Café, Oliva, Océano o personal",
+      "A061:Elegir layout del menú (Tarjetas)"
+    ],
+    "Operación / WhatsApp": [
+      "A072:Configurar WhatsApp (país + número)",
+      "A073:Elegir modo: Gestionar desde ElMenúXFA",
+      "A074:Elegir modo: Gestionar manualmente por WhatsApp",
+      "A075:Elegir formato WA: Resumen + enlace",
+      "A076:Elegir formato WA: Comanda detallada"
+    ],
+    "Tasas / cobros": [
+      "A087:Seleccionar monedas aceptadas (USD, VES, COP, EUR)",
+      "A088:Elegir moneda principal / de checkout",
+      "A089:Elegir modo de tasa Manual",
+      "A090:Elegir modo de tasa Automática",
+      "A091:Elegir fuente de tasa (BCV / P2P / otras)"
+    ],
+    "Métodos de pago": [
+      "A097:Configurar Efectivo (notas)",
+      "A098:Configurar Transferencia (cuenta, banco, campos)",
+      "A099:Agregar campos de transferencia (etiqueta / valor)",
+      "A100:Marcar campo como “Número de teléfono”",
+      "A101:Eliminar campos / métodos gestionados"
+    ],
+    "Productos": [
+      "A104:Crear producto",
+      "A105:Editar producto (nombre, descripción, categoría, p",
+      "A106:Guardar / crear producto",
+      "A107:Eliminar producto",
+      "A108:Ocultar producto del menú (agotado/no disponible)"
+    ],
+    "Categorías": [
+      "A137:Crear categoría",
+      "A138:Editar categoría (nombre)",
+      "A139:Activar / desactivar categoría",
+      "A140:Eliminar categoría",
+      "A141:Reordenar categorías (drag)"
+    ],
+    "Pedidos": [
+      "A147:Filtrar por estado (pendiente/confirmado/en camino",
+      "A148:Filtrar fulfillment: todos / delivery / pickup",
+      "A149:Filtrar por moneda",
+      "A150:Filtrar por fecha (hoy / ayer / 7 días / mes / per",
+      "A151:Buscar pedidos"
+    ],
+    "Delivery (tarifas)": [
+      "A174:Activar delivery (tarifas)",
+      "A175:Elegir moneda de tarifas",
+      "A176:Elegir cálculo: fijo / distancia / intervalos / zo",
+      "A177:Definir precio fijo",
+      "A178:Definir precio base, km incluidos, costo extra/km"
+    ],
+    "Menú digital / QR": [
+      "A189:Copiar URL pública del menú",
+      "A190:Abrir menú público",
+      "A191:Descargar QR",
+      "A192:Compartir QR (imagen)",
+      "A193:Copiar enlace del QR"
+    ],
+    "Clientes": [
+      "A196:Ver listado de clientes",
+      "A197:Abrir perfil de cliente",
+      "A198:Abrir pedidos recientes del cliente"
+    ],
+    "Estadísticas": [
+      "A199:Ver ventas / ticket / series / top productos / hor",
+      "A200:Filtrar ventana/moneda del gráfico de ventas",
+      "A201:Ir a productos / agregar producto desde stats",
+      "A202:Sembrar filtros de Pedidos desde el gráfico"
+    ],
+    "Herramientas de venta": [
+      "A203:Activar / desactivar herramientas de venta globale",
+      "A204:Abrir Venta sugerida (pre-checkout)",
+      "A205:Activar venta sugerida",
+      "A206:Clasificar categorías para sugerencias",
+      "A207:Aprobar / guardar sugerencias automáticas"
+    ],
+    "Staff / usuarios": [
+      "A214:Invitar usuario por correo",
+      "A215:Elegir rol: Administrador / Caja / Cocina / Market",
+      "A216:Reenviar invitación",
+      "A217:Revocar miembro o invitación",
+      "A218:Recargar lista del equipo"
+    ],
+    "Cuenta": [
+      "A219:Cambiar correo (con confirmación)",
+      "A220:Cambiar contraseña",
+      "A221:Enviar enlace “olvidé contraseña” desde cuenta"
+    ],
+    "Plan / facturación": [
+      "A222:Ver plan actual",
+      "A223:Elegir plan mensual / anual",
+      "A224:Continuar checkout (crypto Zeno / Pago Móvil / man",
+      "A225:Reabrir checkout crypto",
+      "A226:Confirmar pago"
+    ],
+    "App Android": [
+      "A476:Descargar APK vía /api/app/android-download",
+      "A477:Consultar metadata pública /api/app/android-releas"
+    ],
+    "Marketing / navegación": [
+      "A486:Ir al panel si ya hay sesión (“Ir al panel”)",
+      "A489:Ver demo (#demo)",
+      "A490:Abrir redes (Instagram / TikTok / Facebook)",
+      "A493:Volver a la landing desde el kit"
+    ]
+  },
+  "pendingRedirectIdsByArea": {
+    "Checkout": [
+      "A361",
+      "A362",
+      "A363",
+      "A364",
+      "A365",
+      "A366",
+      "A367",
+      "A368",
+      "A369",
+      "A370",
+      "A371",
+      "A372",
+      "A373",
+      "A374",
+      "A375",
+      "A376",
+      "A377",
+      "A378",
+      "A379",
+      "A380",
+      "A381",
+      "A382",
+      "A383",
+      "A384",
+      "A385",
+      "A386",
+      "A387",
+      "A388",
+      "A389",
+      "A390",
+      "A391",
+      "A392"
+    ],
+    "Seguimiento de pedidos": [
+      "A437",
+      "A438",
+      "A439",
+      "A440",
+      "A441",
+      "A442",
+      "A443",
+      "A444",
+      "A445",
+      "A446",
+      "A447",
+      "A448"
+    ],
+    "Kit Portamenú /kit": [
+      "A494",
+      "A495",
+      "A496",
+      "A497",
+      "A498",
+      "A499",
+      "A500",
+      "A501"
+    ]
+  },
+  "pendingWebIdsByArea": {
+    "Auth / sesión": [
+      "A002",
+      "A003",
+      "A004",
+      "A005",
+      "A006",
+      "A007",
+      "A009"
+    ],
+    "Notificaciones": [
+      "A234",
+      "A235",
+      "A236"
+    ],
+    "Conversaciones (supervisión)": [
+      "A237",
+      "A238",
+      "A239",
+      "A240",
+      "A241",
+      "A242",
+      "A243"
+    ],
+    "Enlaces cortos": [
+      "A449",
+      "A450",
+      "A451",
+      "A452",
+      "A453",
+      "A454",
+      "A455",
+      "A456"
+    ],
+    "Invite repartidor": [
+      "A457",
+      "A458",
+      "A459",
+      "A460",
+      "A461",
+      "A462",
+      "A463",
+      "A464",
+      "A465",
+      "A466",
+      "A467"
+    ],
+    "Legal": [
+      "A478",
+      "A479",
+      "A480",
+      "A481",
+      "A482"
+    ]
+  },
+  "authPending": [
+    {
+      "id": "A002",
+      "surface": "app",
+      "area": "Auth / sesión",
+      "action": "Registrarse con correo y contraseña",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "web_only",
+      "priority": "8",
+      "gap": "guiar_a_web_sin_ejecutar",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,no_permission"
+    },
+    {
+      "id": "A003",
+      "surface": "app",
+      "area": "Auth / sesión",
+      "action": "Iniciar sesión con Google",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "web_only",
+      "priority": "8",
+      "gap": "guiar_a_web_sin_ejecutar",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,no_permission"
+    },
+    {
+      "id": "A004",
+      "surface": "app",
+      "area": "Auth / sesión",
+      "action": "Iniciar sesión con Apple",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "web_only",
+      "priority": "8",
+      "gap": "guiar_a_web_sin_ejecutar",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,no_permission"
+    },
+    {
+      "id": "A005",
+      "surface": "app",
+      "area": "Auth / sesión",
+      "action": "Recuperar / restablecer contraseña",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "web_only",
+      "priority": "8",
+      "gap": "guiar_a_web_sin_ejecutar",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,no_permission"
+    },
+    {
+      "id": "A006",
+      "surface": "app",
+      "area": "Auth / sesión",
+      "action": "Guardar nueva contraseña (flujo recovery)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "web_only",
+      "priority": "8",
+      "gap": "guiar_a_web_sin_ejecutar",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,no_permission"
+    },
+    {
+      "id": "A007",
+      "surface": "app",
+      "area": "Auth / sesión",
+      "action": "Aceptar invitación de staff (/invite?t=…)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "web_only",
+      "priority": "8",
+      "gap": "guiar_a_web_sin_ejecutar",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,no_permission"
+    },
+    {
+      "id": "A009",
+      "surface": "app",
+      "area": "Auth / sesión",
+      "action": "Cambiar de comercio activo desde Perfil",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "web_only",
+      "priority": "8",
+      "gap": "guiar_a_web_sin_ejecutar",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,no_permission"
+    },
+    {
+      "id": "A012",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Inicio",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A013",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Pedidos",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A014",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Menú digital",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A015",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Productos",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A016",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Clientes",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A017",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Estadísticas",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A018",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Herramientas de venta",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A019",
+      "surface": "app",
+      "area": "Navegación / shell",
+      "action": "Abrir Configuración",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "ui_only",
+      "priority": "9",
+      "gap": "solo_ui_flutter_web",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    }
+  ],
+  "businessChatPending": [
+    {
+      "id": "A247",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Ver métricas del día",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A248",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Ver clientes recientes",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A250",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Subir foto de producto (picker/cámara)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A252",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Cambiar tema claro/oscuro del chat",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A253",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Ir a inicio del panel",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A264",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Proponer/aplicar badge upsell / destacado (set_upsell_badge)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A265",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Proponer/aplicar imagen de producto (set_product_image)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A266",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Proponer/aplicar quitar imagen (clear_product_image)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A271",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Proponer/aplicar sync de métodos (sync_payment_methods)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A273",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Proponer/aplicar opciones de producto (set_product_options)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A277",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Proponer/aplicar perfil del negocio (update_business_profile)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A280",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Compartir enlace/QR del menú desde el chat",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A281",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Registrar / crear otro negocio (flujo guiado)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    },
+    {
+      "id": "A282",
+      "surface": "app",
+      "area": "Asistente de negocio (chat)",
+      "action": "Escalar a soporte humano",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "bot_capability",
+      "priority": "5",
+      "gap": "capacidad_bot_faltante_o_parcial",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant,owner_1633,no_permission"
+    }
+  ],
+  "kitPending": [
+    {
+      "id": "A194",
+      "surface": "app",
+      "area": "Menú digital / QR",
+      "action": "Generar kit PDF imprimible del QR",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "guided",
+      "priority": "9",
+      "gap": "guia_paso_a_paso",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A229",
+      "surface": "app",
+      "area": "Plan / facturación",
+      "action": "Elegir entrega del kit (Zoom / soporte / manual)",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "guided",
+      "priority": "9",
+      "gap": "guia_paso_a_paso",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A232",
+      "surface": "app",
+      "area": "Plan / facturación",
+      "action": "Guardar dirección/datos de envío del kit",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "guided",
+      "priority": "9",
+      "gap": "guia_paso_a_paso",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A233",
+      "surface": "app",
+      "area": "Plan / facturación",
+      "action": "Contactar por WhatsApp sobre el kit / facturación",
+      "assistant": "business",
+      "channel": "app_flutter",
+      "expected": "guided",
+      "priority": "9",
+      "gap": "guia_paso_a_paso",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "merchant"
+    },
+    {
+      "id": "A493",
+      "surface": "consumer",
+      "area": "Marketing / navegación",
+      "action": "Volver a la landing desde el kit",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "guided",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A494",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Elegir cantidad de extras de portamenú",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A495",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Completar datos de destinatario (nombre, teléfono, email, CI, estado, ciudad)",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A496",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Indicar oficina Zoom",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A497",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Copiar datos de pago al portapapeles",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A498",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Escribir referencia y monto declarado",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A499",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Adjuntar comprobante de pago (si hay extras)",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A500",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Enviar pedido del kit",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A501",
+      "surface": "consumer",
+      "area": "Kit Portamenú /kit",
+      "action": "Ver código/estado de pedido exitoso",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "redirect",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    }
+  ],
+  "marketingPending": [
+    {
+      "id": "A486",
+      "surface": "consumer",
+      "area": "Marketing / navegación",
+      "action": "Ir al panel si ya hay sesión (“Ir al panel”)",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "guided",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A489",
+      "surface": "consumer",
+      "area": "Marketing / navegación",
+      "action": "Ver demo (#demo)",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "guided",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A490",
+      "surface": "consumer",
+      "area": "Marketing / navegación",
+      "action": "Abrir redes (Instagram / TikTok / Facebook)",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "guided",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    },
+    {
+      "id": "A493",
+      "surface": "consumer",
+      "area": "Marketing / navegación",
+      "action": "Volver a la landing desde el kit",
+      "assistant": "wa_master",
+      "channel": "whatsapp",
+      "expected": "guided",
+      "priority": "4",
+      "gap": "pendiente",
+      "web_exists": "true",
+      "veredicto": "pendiente",
+      "personas": "prospect"
+    }
+  ]
+}

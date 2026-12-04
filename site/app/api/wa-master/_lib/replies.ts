@@ -1,0 +1,202 @@
+import type { WaMasterConfig } from './config';
+import { formatPublishedPricing } from './knowledge/platform';
+import { greetingForIdentity } from './personality';
+import type {
+  WaMasterIdentity,
+  WaMasterIntent,
+  WaMasterMemory,
+  WaMasterSpecialist,
+} from './types';
+
+export function buildDeterministicReplies(params: {
+  intents: WaMasterIntent[];
+  specialist: WaMasterSpecialist;
+  identity: WaMasterIdentity;
+  memory: WaMasterMemory;
+  config: WaMasterConfig;
+  text: string;
+}): { replies: string[]; escalateHuman: boolean; toolsUsed: string[]; askedFields: string[] } {
+  const { intents, identity, config, memory } = params;
+  const names = identity.comercios.map((c) => c.publicName);
+  const askedFields: string[] = [];
+  const toolsUsed: string[] = [];
+  let escalateHuman = false;
+
+  const primary =
+    intents.find((i) => i !== 'multi' && i !== 'greeting') || intents[0] || 'unknown';
+
+  if (intents.includes('support.human')) {
+    escalateHuman = true;
+    // User-facing copy is applied in process.ts only after registration succeeds.
+    return {
+      replies: [],
+      escalateHuman,
+      toolsUsed: ['escalate_human'],
+      askedFields,
+    };
+  }
+
+  if (intents.includes('support.question') || /\btengo una pregunta\b/i.test(params.text)) {
+    return {
+      replies: ['¡Hola! 😊 Claro, dime, ¿en qué puedo ayudarte?'],
+      escalateHuman,
+      toolsUsed: ['open_question'],
+      askedFields,
+    };
+  }
+
+  if (primary === 'greeting' || (intents.length === 1 && intents[0] === 'greeting')) {
+    // Avoid rigid numbered menus — invite the real question.
+    if (/\bpregunta\b/i.test(params.text)) {
+      return {
+        replies: ['¡Hola! 😊 Claro, dime, ¿en qué puedo ayudarte?'],
+        escalateHuman,
+        toolsUsed: ['open_question'],
+        askedFields,
+      };
+    }
+    return {
+      replies: [greetingForIdentity(identity.role, names)],
+      escalateHuman,
+      toolsUsed,
+      askedFields,
+    };
+  }
+
+  if (primary === 'clarify_role' || primary === 'commercial.info') {
+    // If they already clarified by stating a need, callers should route to specialists.
+    if (memory.summary.askedFields.includes('role_clarify')) {
+      return {
+        replies: [
+          `¿Buscas restaurantes para pedir o quieres crear el menú de tu negocio? Dímelo con tus palabras.`,
+        ],
+        escalateHuman,
+        toolsUsed: ['handoff_links'],
+        askedFields,
+      };
+    }
+    askedFields.push('role_clarify');
+    return {
+      replies: [
+        'Disculpa, no te entendí del todo. ¿Buscas comida para pedir o quieres gestionar el menú de tu negocio? Explícame un poquito más, porfa.',
+      ],
+      escalateHuman,
+      toolsUsed,
+      askedFields,
+    };
+  }
+
+  if (primary.startsWith('consumer')) {
+    toolsUsed.push('consumer_guidance');
+    // Deterministic fallback only — live path uses consumer specialist CTAs.
+    return {
+      replies: [
+        [
+          '¡Claro! 🛵 Para pedir delivery o explorar locales, entra a *elmenuxfa.com*:',
+          '',
+          '*Hablar con el asistente*',
+          'https://elmenuxfa.com/asistente',
+          '',
+          '*Explorar restaurantes*',
+          'https://elmenuxfa.com',
+          '',
+          'Ahí eliges zona, ves menús y pides con delivery cuando el local lo tenga activo.',
+        ].join('\n'),
+      ],
+      escalateHuman,
+      toolsUsed,
+      askedFields,
+    };
+  }
+
+  if (primary.startsWith('commercial')) {
+    toolsUsed.push('commercial_guidance');
+    if (primary === 'commercial.register' || primary === 'commercial.resume_signup') {
+      return {
+        replies: [
+          '¡Excelente! 🙌 Con elmenuxfa.com puedes tener tu menú digital para que tus clientes exploren productos y pidan más fácil.\n\n¿Tu negocio ya está funcionando o estás por abrirlo?\n\nCuando quieras crear la cuenta (sin compartir contraseñas por WhatsApp):\n' +
+            config.businessRegisterUrl,
+        ],
+        escalateHuman,
+        toolsUsed,
+        askedFields,
+      };
+    }
+    if (primary === 'commercial.pricing') {
+      return {
+        replies: [formatPublishedPricing(config.businessLandingUrl)],
+        escalateHuman,
+        toolsUsed,
+        askedFields,
+      };
+    }
+  }
+
+  if (primary.startsWith('admin')) {
+    toolsUsed.push('admin_propose_only');
+    if (!identity.comercios.length) {
+      return {
+        replies: [
+          'Para cambios en un menú necesito verificar que este WhatsApp esté vinculado al negocio. Si ya tienes cuenta, gestiona desde el panel:\n' +
+            config.businessManageUrl,
+        ],
+        escalateHuman,
+        toolsUsed,
+        askedFields,
+      };
+    }
+    if (identity.comercios.length > 1 && !memory.summary.selectedComercioId) {
+      askedFields.push('comercio_select');
+      const list = identity.comercios.map((c) => `• ${c.publicName}`).join('\n');
+      return {
+        replies: [
+          `Puedo ayudarte con estos negocios:\n${list}\n\n¿Cuál quieres gestionar? (Aún no aplico cambios: primero confirmamos identidad y el ajuste.)`,
+        ],
+        escalateHuman,
+        toolsUsed,
+        askedFields,
+      };
+    }
+    const shop = identity.comercios.find((c) => c.comercioId === memory.summary.selectedComercioId)
+      || identity.comercios[0];
+    return {
+      replies: [
+        `Entiendo el cambio que quieres en *${shop.publicName}*. Por seguridad, el número de WhatsApp identifica el negocio pero no autoriza solo modificaciones.\n\nPor ahora puedo preparar la propuesta; la ejecución segura irá al panel:\n${config.businessManageUrl}\n\nCuando activemos administración por chat, te pediré confirmación explícita antes de cualquier cambio.`,
+      ],
+      escalateHuman,
+      toolsUsed,
+      askedFields,
+    };
+  }
+
+  if (primary === 'privacy.delete' || primary === 'privacy.rectify') {
+    return {
+      replies: [
+        'Claro. Puedes pedir corregir o eliminar datos que hayamos guardado de esta conversación. Un humano del equipo de elmenuxfa.com lo revisará. Escribe *humano* si quieres atención personal ahora.',
+      ],
+      escalateHuman: false,
+      toolsUsed: ['privacy_request'],
+      askedFields,
+    };
+  }
+
+  if (primary === 'support.issue' || primary === 'consumer.complaint') {
+    return {
+      replies: [
+        'Lamento el inconveniente. Cuéntame qué pasó (sin datos de tarjetas). Si es un pedido de un restaurante, el local atiende su operación; si es de la plataforma elmenuxfa.com, te ayudo o te paso con una persona.',
+      ],
+      escalateHuman: false,
+      toolsUsed,
+      askedFields,
+    };
+  }
+
+  return {
+    replies: [
+      'Disculpa, no te entendí. Explícame mejor qué necesitas, porfa. ¿Buscas comida o quieres gestionar tu negocio?',
+    ],
+    escalateHuman,
+    toolsUsed,
+    askedFields,
+  };
+}

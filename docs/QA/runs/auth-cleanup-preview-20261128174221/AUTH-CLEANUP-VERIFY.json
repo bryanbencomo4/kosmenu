@@ -1,0 +1,71 @@
+{
+  "at": "2026-11-28T17:42:48.643Z",
+  "mode": "post_cleanup_verify_readonly",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "serviceFp": "7c2d51b6764c",
+  "authUserCount": 6,
+  "buckets": {
+    "synthetic": 4,
+    "personal_provider": 0,
+    "other_domain": 2,
+    "unknown": 0
+  },
+  "remainingUserIdFps": [
+    "3e27e9e020f7",
+    "4d0d6731ef3b",
+    "679ff08be62c",
+    "7456ec7f76c7",
+    "a12ea46c4ea0",
+    "f34cb76cd584"
+  ],
+  "deletedStillPresent": [],
+  "keepMissing": [],
+  "unexpectedRemaining": [],
+  "qaShopOwnerIntact": true,
+  "qaShopOwnerFp": "a12ea46c4ea0",
+  "tableCounts": {
+    "comercios": {
+      "count": 20,
+      "error": null
+    },
+    "pedidos": {
+      "count": 12,
+      "error": null
+    },
+    "chat_conversations": {
+      "count": 1,
+      "error": null
+    },
+    "chat_messages": {
+      "count": 8,
+      "error": null
+    }
+  },
+  "baselineReference": {
+    "comercios": 20,
+    "pedidos": 11,
+    "chat_conversations": 1,
+    "chat_messages": 8
+  },
+  "countsUnchangedHint": {
+    "comercios": true,
+    "chat_conversations": true,
+    "chat_messages": true
+  },
+  "qaLogin": {
+    "ok": true,
+    "error": null,
+    "userIdFp": "a12ea46c4ea0",
+    "isCanonicalQa": true
+  },
+  "expectations": {
+    "authUserCount6": true,
+    "synthetic4": true,
+    "otherDomain2": true,
+    "personalProvider0": true,
+    "deletedGone": true,
+    "keepPresent": true,
+    "noUnexpected": true
+  },
+  "allPass": true
+}

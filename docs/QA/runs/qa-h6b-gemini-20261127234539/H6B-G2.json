@@ -1,0 +1,23 @@
+{
+ "scenarioId": "H6B-G2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:45:47.271Z",
+ "checks": [
+  {
+   "name": "proposal o clarify upsell",
+   "pass": true,
+   "evidence": "Dime el producto a destacar (nombre literal del menú)."
+  },
+  {
+   "name": "confirm aplica si hubo proposal",
+   "pass": true,
+   "evidence": "n/a"
+  },
+  {
+   "name": "share URL oficial",
+   "pass": true,
+   "evidence": "Enlace oficial del menú de *Arepera QA Merchant*:\nhttps://elmenuxfa.com/v/arepera-qa-merchant\nQR: usa ese mismo enlace (slug `arepera-qa-merchant`). No invento "
+  }
+ ],
+ "model": "gemini-3.1-flash-lite"
+}

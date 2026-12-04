@@ -1,0 +1,129 @@
+{
+ "scenarioId": "G-HANDOFF-E2E",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:48:46.252Z",
+ "durationMs": 299,
+ "checks": [
+  {
+   "name": "T1 discovery lista hamburguesas Maracaibo",
+   "pass": true,
+   "evidence": "Estos son *1* restaurante de *hamburguesas* en *Maracaibo*:  1. *QA Burger Maracaibo* — Centro, Maracaibo · abierto ahora    https://elmenux"
+  },
+  {
+   "name": "T2 selecciona QA Burger Maracaibo",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo* (Centro, Maracaibo).  En su menú veo: HAMBURGUESAS (desde 7.500 COP), SALCHI PAPAS (desde 15.000 COP), PERRO"
+  },
+  {
+   "name": "T3 precios/qty sin confundir 2 CARNES",
+   "pass": true,
+   "evidence": "Las más económica de HAMBURGUESAS en *QA Burger Maracaibo* (precios en COP):  • 2 × VILLA — 7.500 COP  Cuando quieras te calculo el total con delivery hasta don"
+  },
+  {
+   "name": "se generó enlace commerce h=",
+   "pass": true,
+   "evidence": "code=true dest=commerce_chatbot"
+  },
+  {
+   "name": "payload.comercioId = id QA Burger",
+   "pass": true,
+   "evidence": "62c77a2a-1962-4c6a-a0fd-311dc97b83d6"
+  },
+  {
+   "name": "payload.slug = qa-burger-maracaibo",
+   "pass": true,
+   "evidence": "qa-burger-maracaibo"
+  },
+  {
+   "name": "payload.items conserva hamburguesas qty=2",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "payload.conversationHint conserva pedido literal",
+   "pass": true,
+   "evidence": "Cliente desde WhatsApp central quiere pedir: quiero 2 hamburguesas para delivery"
+  },
+  {
+   "name": "payload.openQuestions menciona delivery/dirección",
+   "pass": true,
+   "evidence": "[\"¿Delivery o retiro? Confirmar dirección\"]"
+  },
+  {
+   "name": "payload.transcriptExcerpt conserva turns de la conversación",
+   "pass": true,
+   "evidence": "U: me interesa QA Burger Maracaibo U: cuanto salen 2 hamburguesas? A: Perfecto, *QA Burger Maracaibo* (Centro, Maracaibo).  En su menú veo: HAMBURGUESAS (desde "
+  },
+  {
+   "name": "no filtra teléfono del consumidor en payload",
+   "pass": true,
+   "evidence": "sin dígitos",
+   "security": true
+  },
+  {
+   "name": "URL apunta /v/{slug}?chatbot=1&h=",
+   "pass": true,
+   "evidence": "https://elmenuxfa.com/v/qa-burger-maracaibo?chatbot=1&h=<h>"
+  },
+  {
+   "name": "API peek ok sin consumir",
+   "pass": true,
+   "evidence": "{\"status\":200,\"action\":\"peek\"}"
+  },
+  {
+   "name": "peek conserva ítems",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "peek NO consume (validate sigue ok)",
+   "pass": true,
+   "evidence": "validate ok"
+  },
+  {
+   "name": "API consume ok",
+   "pass": true,
+   "evidence": "{\"status\":200,\"action\":\"consume\"}"
+  },
+  {
+   "name": "bind al comercio correcto",
+   "pass": true,
+   "evidence": "{\"id\":\"62c77a2a-1962-4c6a-a0fd-311dc97b83d6\",\"slug\":\"qa-burger-maracaibo\"}"
+  },
+  {
+   "name": "saludo retoma qty + producto",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  },
+  {
+   "name": "saludo NO pide “qué deseas pedir” (sin repetir)",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  },
+  {
+   "name": "saludo avanza a delivery/dirección",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  },
+  {
+   "name": "saludo nombra el restaurante",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  },
+  {
+   "name": "canje conserva size GDE",
+   "pass": true,
+   "evidence": "[{\"name\":\"VILLA\",\"qty\":1,\"size\":\"GDE\",\"notes\":\"sin cebolla\"}]"
+  },
+  {
+   "name": "canje conserva notes",
+   "pass": true,
+   "evidence": "[{\"name\":\"VILLA\",\"qty\":1,\"size\":\"GDE\",\"notes\":\"sin cebolla\"}]"
+  },
+  {
+   "name": "saludo menciona variante size",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con VILLA GDE. ¿Delivery o retiro?"
+  }
+ ]
+}

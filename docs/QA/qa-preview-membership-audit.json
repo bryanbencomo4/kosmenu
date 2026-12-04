@@ -1,0 +1,18 @@
+{
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "qaEmail": "qa-preview-manual-2026@elmenuxfa.test",
+  "userIdFp": "a12ea46c4ea0",
+  "shopId": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+  "actions": [
+    {
+      "op": "set_owner",
+      "ok": true,
+      "err": null
+    },
+    {
+      "op": "insert_member",
+      "ok": false,
+      "err": "new row for relation \"comercio_members\" violates check constraint \"comercio_members_role_check\""
+    }
+  ]
+}

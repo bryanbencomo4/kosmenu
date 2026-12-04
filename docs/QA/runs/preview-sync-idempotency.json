@@ -1,0 +1,14 @@
+{
+    "geminiCalls":  0,
+    "priorRuns":  [
+                      "qa-promptfoo-wa-captures-20261128190419",
+                      "qa-promptfoo-wa-captures-20261128191413",
+                      "qa-promptfoo-wa-captures-20261128193733"
+                  ],
+    "pullNew":  0,
+    "at":  "2026-11-28T19:38:07.4285978Z",
+    "pullSkipped":  3,
+    "note":  "Second sync: all 3 Preview captures skipped as duplicates; no new Promptfoo eval",
+    "message":  "Nada nuevo que sincronizar",
+    "incrementsVerificadas":  false
+}

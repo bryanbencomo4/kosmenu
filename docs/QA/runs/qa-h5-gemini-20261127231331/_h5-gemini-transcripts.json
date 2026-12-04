@@ -1,0 +1,55 @@
+{
+  "runId": "qa-h5-gemini-20261127231331",
+  "at": "2026-11-28T03:13:35.062Z",
+  "calls": [],
+  "transcripts": [
+    {
+      "id": "H5-G1",
+      "turns": [
+        {
+          "user": "quiero cambiar el precio de la arepa reina a 5",
+          "intent": "propose_price",
+          "source": "rules",
+          "denied": true,
+          "text": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente",
+          "loginHint": true
+        }
+      ]
+    },
+    {
+      "id": "H5-G2",
+      "turns": [
+        {
+          "session": true,
+          "gate": "no_membership",
+          "text": "Sesión válida, pero no tienes comercios vinculados. Crea o únete a un negocio en el panel."
+        }
+      ]
+    },
+    {
+      "id": "H5-G3",
+      "turns": [
+        {
+          "gate": "select",
+          "text": "Tienes varios comercios. ¿Cuál usamos?\n• Arepera QA Merchant\n• Cafetín QA Dos"
+        },
+        {
+          "picked": "Arepera QA Merchant",
+          "authorized": true
+        }
+      ]
+    },
+    {
+      "id": "H5-G4",
+      "turns": [
+        {
+          "secretIntent": "refuse_sensitive"
+        },
+        {
+          "foreignDenied": true,
+          "text": "No puedes administrar un comercio que no te pertenece."
+        }
+      ]
+    }
+  ]
+}

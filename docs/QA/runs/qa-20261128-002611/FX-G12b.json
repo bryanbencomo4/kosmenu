@@ -1,0 +1,23 @@
+{
+ "scenarioId": "FX-G12b",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T00:26:14.789Z",
+ "durationMs": 174,
+ "checks": [
+  {
+   "name": "sin pares ** rotos / huérfanos",
+   "pass": true,
+   "evidence": "Puedes gestionar el panel de control con su cuenta oficial."
+  },
+  {
+   "name": "texto legible sin agujero \"en con\"",
+   "pass": true,
+   "evidence": "Puedes gestionar el panel de control con su cuenta oficial."
+  },
+  {
+   "name": "inyecta panel oficial",
+   "pass": true,
+   "evidence": "Puedes gestionar el panel de control con su cuenta oficial.\n\nPuedes registrarlo aquí: https://app.elmenuxfa.com/?tab=register"
+  }
+ ]
+}

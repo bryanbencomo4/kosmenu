@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_com001",
+  "conversationId": "d4e5f67890123456",
+  "coverageId": "G-HANDOFF-E2E",
+  "assistant": "commerce_chatbot",
+  "at": "2026-11-28T18:12:00.000Z",
+  "latencyMs": 410,
+  "tokensIn": 80,
+  "tokensOut": 35,
+  "userMessage": "quiero dos hamburguesas clásicas",
+  "assistantReply": "Perfecto, agregué 2× Hamburguesa clásica. ¿Algo más o pasamos a confirmar?",
+  "intentDetected": "add_to_cart",
+  "intents": ["add_to_cart"],
+  "toolUsed": "cart_add",
+  "toolsUsed": ["cart_add"],
+  "operationResult": "ok",
+  "handoffs": [],
+  "asserts": [],
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "deadbeef2001"
+  }
+}

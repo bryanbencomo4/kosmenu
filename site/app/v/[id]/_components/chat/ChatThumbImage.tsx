@@ -17,15 +17,20 @@ import {
 import {
   autoRetryDelayMs,
   IMAGE_MAX_AUTO_RETRIES,
-  IMAGE_PHASE_TIMEOUT_MS,
   IMAGE_TOTAL_BUDGET_MS,
   initialPhase,
   nextPhase,
-  shouldAdvanceAfterFailure,
   urlForPhase,
   type ImageCascadeUrls,
   type ImageLoadPhase,
 } from '../../_lib/kiosk-image-load';
+
+/** Chat thumbs: fail cold/hot faster and always fall through to original. */
+const CHAT_PHASE_TIMEOUT_MS: Record<ImageLoadPhase, number> = {
+  cold: 4_000,
+  hot: 5_000,
+  original: 8_000,
+};
 
 type ChatThumbImageProps = {
   /** Preferred display URL (often cold WebP). */
@@ -104,6 +109,29 @@ export function ChatThumbImage({
   const [sharpReady, setSharpReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [activeSrc, setActiveSrc] = useState('');
+  // Off-screen thumbs (e.g. later cards in a horizontal carousel) must not run the
+  // failure timers before the browser even starts fetching them.
+  const hostRef = useRef<HTMLSpanElement | null>(null);
+  const [inView, setInView] = useState(
+    () => priority || typeof IntersectionObserver === 'undefined',
+  );
+
+  useEffect(() => {
+    if (inView) return;
+    const node = hostRef.current;
+    if (!node) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [inView]);
 
   const letter = (fallbackLetter || '?').trim().charAt(0).toUpperCase() || '?';
   const shown = Boolean(activeSrc) && !failed && sharpReady;
@@ -145,7 +173,7 @@ export function ChatThumbImage({
 
   function phaseWaitMs(phase: ImageLoadPhase, elapsedMs: number): number {
     const remaining = Math.max(0, IMAGE_TOTAL_BUDGET_MS - elapsedMs);
-    return Math.min(IMAGE_PHASE_TIMEOUT_MS[phase], remaining);
+    return Math.min(CHAT_PHASE_TIMEOUT_MS[phase], remaining);
   }
 
   function armPhaseTimer(gen: number, currentPhase: ImageLoadPhase) {
@@ -167,13 +195,12 @@ export function ChatThumbImage({
   function advanceOrFail(
     gen: number,
     fromPhase: ImageLoadPhase,
-    why: 'error' | 'timeout',
+    _why: 'error' | 'timeout',
   ) {
     if (gen !== loadGenRef.current) return;
-    if (!shouldAdvanceAfterFailure(why)) {
-      finalizeFailure(gen);
-      return;
-    }
+    // Always try the next URL in chat. Cold WebP variants are often missing or
+    // slow; the original Storage object usually loads. (Kiosk keeps the stricter
+    // "timeout does not advance" rule — chat must stay resilient.)
     const urls = urlsRef.current;
     const upcoming = nextPhase(urls, fromPhase);
     if (upcoming) {
@@ -266,6 +293,7 @@ export function ChatThumbImage({
   }
 
   useLayoutEffect(() => {
+    if (!inView) return;
     beginCascade(true);
     return () => {
       clearPhaseTimer();
@@ -273,7 +301,7 @@ export function ChatThumbImage({
       loadGenRef.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- remount cascade only when identity inputs change
-  }, [src, sourceUrl, displayWidth]);
+  }, [src, sourceUrl, displayWidth, inView]);
 
   useEffect(
     () => () => {
@@ -284,16 +312,45 @@ export function ChatThumbImage({
   );
 
   function handleManualRetry(event: MouseEvent | PointerEvent) {
-    event.preventDefault();
+    // Do NOT preventDefault on pointerdown — that cancels the synthetic click
+    // on touch/mobile and made "Reintentar" appear dead.
     event.stopPropagation();
+    if ('preventDefault' in event && event.type === 'click') {
+      event.preventDefault();
+    }
     autoRetriesRef.current = 0;
     beginCascade(true);
+  }
+
+  if (!inView) {
+    return (
+      <span ref={hostRef} className="relative block h-full w-full" data-chat-thumb="pending">
+        <span
+          className="absolute inset-0 animate-pulse bg-[color-mix(in_srgb,var(--chat-text-muted)_18%,var(--chat-input))]"
+          aria-hidden
+        />
+      </span>
+    );
+  }
+
+  // A dish that never had a photo has nothing to retry: just the letter tile, no button.
+  if (!(src || '').trim() && !(sourceUrl || '').trim()) {
+    return (
+      <span
+        className="relative z-20 flex h-full w-full items-center justify-center bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
+        data-chat-thumb="empty"
+      >
+        <span className="text-xl font-semibold leading-none" aria-hidden>
+          {letter}
+        </span>
+      </span>
+    );
   }
 
   if (failed || !activeSrc) {
     return (
       <span
-        className="relative flex h-full w-full flex-col items-center justify-center gap-1 bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
+        className="relative z-20 flex h-full w-full flex-col items-center justify-center gap-1 bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
         data-chat-thumb="error"
       >
         <span className="text-xl font-semibold leading-none" aria-hidden>
@@ -302,10 +359,15 @@ export function ChatThumbImage({
         <button
           type="button"
           data-chat-thumb-retry="1"
+          data-chat-no-swipe="1"
+          data-chat-no-drag="1"
           aria-label="Reintentar carga de imagen"
-          className="inline-flex items-center gap-1 rounded-full bg-[var(--chat-send)] px-2 py-0.5 text-[10px] font-bold text-[var(--chat-send-fg)] shadow-sm"
+          className="relative z-30 inline-flex items-center gap-1 rounded-full bg-[var(--chat-send)] px-2.5 py-1 text-[10px] font-bold text-[var(--chat-send-fg)] shadow-sm pointer-events-auto"
           onClick={handleManualRetry}
-          onPointerDown={(event) => event.stopPropagation()}
+          onPointerDown={(event) => {
+            event.stopPropagation();
+          }}
+          onPointerUp={(event) => event.stopPropagation()}
         >
           <RefreshCw className="h-3 w-3" strokeWidth={2.4} aria-hidden />
           Reintentar
@@ -328,7 +390,7 @@ export function ChatThumbImage({
         src={activeSrc}
         alt={alt}
         className={`${className} ${shown ? 'opacity-100' : 'opacity-0'} transition-opacity duration-200`}
-        loading={priority ? 'eager' : 'lazy'}
+        loading="eager"
         decoding="async"
         fetchPriority={priority ? 'high' : 'auto'}
         draggable={false}

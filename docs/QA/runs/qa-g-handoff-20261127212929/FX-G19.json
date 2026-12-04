@@ -1,0 +1,18 @@
+{
+ "scenarioId": "FX-G19",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:48.969Z",
+ "durationMs": 214,
+ "checks": [
+  {
+   "name": "currency=VES",
+   "pass": true,
+   "evidence": "{\"kind\":\"currency\",\"setValue\":5000,\"currency\":\"VES\"}"
+  },
+  {
+   "name": "value=5000",
+   "pass": true,
+   "evidence": "{\"kind\":\"currency\",\"setValue\":5000,\"currency\":\"VES\"}"
+  }
+ ]
+}

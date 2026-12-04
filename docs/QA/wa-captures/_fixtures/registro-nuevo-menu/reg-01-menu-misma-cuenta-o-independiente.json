@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_reg001",
+  "conversationId": "reg0000000000001",
+  "coverageId": "REG-01",
+  "assistant": "wa_master",
+  "at": "2026-11-30T21:00:00.000Z",
+  "latencyMs": 0,
+  "tokensIn": null,
+  "tokensOut": null,
+  "userMessage": "6",
+  "assistantReply": "➕ ¡Claro! Te guío para registrar otro menú, igual que en la web.\n\nPuede ser:\n• *En tu misma cuenta*: un segundo negocio junto a *Pizzas El Trueno*. Puede usar este mismo WhatsApp u otro para los pedidos.\n• *Independiente*: otro número u otra cuenta, por ejemplo el negocio de otra persona. Queda totalmente separado.\n\n¿Cuál prefieres?\n\n1️⃣ Otro menú en mi misma cuenta 🏪\n2️⃣ Un negocio independiente (otro número) 🆕\n3️⃣ Hablar con una persona 🙋\n0️⃣ Menú principal\n\n_Responde con un número o escríbeme lo que prefieras._",
+  "intentDetected": "unknown",
+  "intents": [
+    "unknown"
+  ],
+  "toolUsed": "quick_option",
+  "toolsUsed": [
+    "brain",
+    "quick_option"
+  ],
+  "operationResult": "brain",
+  "handoffs": [],
+  "asserts": [],
+  "expects": {
+    "expectReplyIncludes": "Otro menú en mi misma cuenta",
+    "expectToolAny": [],
+    "forbidToolAny": [
+      "handoff_business"
+    ]
+  },
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "reg1"
+  }
+}

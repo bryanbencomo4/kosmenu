@@ -1,0 +1,46 @@
+{
+  "at": "2026-11-28T19:37:24.554Z",
+  "host": "kosmenu-1jk91dznc-bryanbencomo4s-projects.vercel.app",
+  "ssoDisabled": false,
+  "bypassFingerprint": "15338f6a9e8e",
+  "tokenLen": 43,
+  "bare": {
+    "label": "bare",
+    "http": 401,
+    "contentType": "application/json",
+    "looksLikeSsoBlock": true,
+    "error": {
+      "message": "Protected deployment",
+      "code": "401"
+    },
+    "ok": false,
+    "count": null,
+    "captureIds": [],
+    "hasPhoneLike": false,
+    "hasEmail": false,
+    "retentionDays": null
+  },
+  "noToken": {
+    "http": 401,
+    "error": "unauthorized",
+    "looksLikeSsoBlock": false
+  },
+  "badToken": {
+    "http": 401,
+    "error": "unauthorized"
+  },
+  "goodToken": {
+    "http": 200,
+    "ok": true,
+    "count": 3,
+    "captureIds": [
+      "cap_synth_3b1e73738b3c",
+      "cap_synth_45c4e171c587",
+      "cap_synth_87e9cb8f77c3"
+    ],
+    "hasPhoneLike": false,
+    "hasEmail": false,
+    "retentionDays": 14
+  },
+  "layersOk": true
+}

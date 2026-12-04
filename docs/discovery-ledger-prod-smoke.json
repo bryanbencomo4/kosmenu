@@ -1,0 +1,121 @@
+{
+  "target": "qqhberaayhohxlbbhdyi.supabase.co",
+  "ok": true,
+  "steps": [
+    {
+      "name": "reserve_first",
+      "ok": true,
+      "data": {
+        "period": {
+          "agent": "discovery",
+          "model": "prod-ledger-smoke",
+          "errors": 0,
+          "requests": 1,
+          "updated_at": "2026-11-23T18:50:25.208786+00:00",
+          "period_month": "2099-11",
+          "tokens_input": 0,
+          "tokens_output": 0,
+          "estimated_cost": null
+        },
+        "session": {
+          "requests": 1,
+          "session_id": "prod-ledger-smoke-1795459825352",
+          "updated_at": "2026-11-23T18:50:25.208786+00:00"
+        },
+        "idempotent": false,
+        "request_id": "r_prodLedAmwtmf7pk"
+      }
+    },
+    {
+      "name": "reserve_idempotent",
+      "ok": true,
+      "idempotent": true,
+      "monthRequests": 1
+    },
+    {
+      "name": "concurrency_same_id",
+      "ok": true,
+      "okCount": 20,
+      "sessionRequests": 1
+    },
+    {
+      "name": "tokens_after_reserve",
+      "ok": true,
+      "data": {
+        "agent": "discovery",
+        "period_month": "2099-11",
+        "requests": 3,
+        "tokens_input": 100,
+        "tokens_output": 40,
+        "estimated_cost": 0.0001,
+        "errors": 0,
+        "model": "prod-ledger-smoke",
+        "updated_at": "2026-11-23T18:50:26.10888+00:00"
+      }
+    },
+    {
+      "name": "tokens_idempotent",
+      "ok": true,
+      "mid": {
+        "tokens_input": 100,
+        "tokens_output": 40
+      },
+      "after": {
+        "tokens_input": 100,
+        "tokens_output": 40
+      }
+    },
+    {
+      "name": "tokens_without_reserve",
+      "ok": true,
+      "error": "discovery request not reserved"
+    },
+    {
+      "name": "anon_rpc_denied",
+      "ok": true,
+      "error": "permission denied for function reserve_ai_discovery_quota"
+    },
+    {
+      "name": "anon_table_denied",
+      "ok": true,
+      "error": "permission denied for table ai_discovery_request_ledger"
+    },
+    {
+      "name": "chatbot_unchanged",
+      "ok": true,
+      "before": [
+        {
+          "period_month": "2026-11",
+          "requests": 111,
+          "tokens_input": 725390,
+          "tokens_output": 6457
+        }
+      ],
+      "after": [
+        {
+          "period_month": "2026-11",
+          "requests": 111,
+          "tokens_input": 725390,
+          "tokens_output": 6457
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "chatbotBefore": [
+    {
+      "period_month": "2026-11",
+      "requests": 111,
+      "tokens_input": 725390,
+      "tokens_output": 6457
+    }
+  ],
+  "chatbotAfter": [
+    {
+      "period_month": "2026-11",
+      "requests": 111,
+      "tokens_input": 725390,
+      "tokens_output": 6457
+    }
+  ]
+}

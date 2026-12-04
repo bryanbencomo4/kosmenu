@@ -35,6 +35,15 @@ describe('formatChatText (WhatsApp-like)', () => {
     expect(out.match(/data-chat-paragraph/g)).toHaveLength(2);
   });
 
+  it('keeps the last paragraph inline so the bubble time can share its line', () => {
+    const out = html('uno\n\ndos');
+    const paras = out.match(/<span class="[^"]*"[^>]*data-chat-paragraph="1"/g) || [];
+    expect(paras).toHaveLength(2);
+    expect(paras[0]).toMatch(/\bblock\b/);
+    expect(paras[1]).toMatch(/\binline\b/);
+    expect(paras[1]).not.toMatch(/\bblock\b/);
+  });
+
   it('escapes HTML (no raw injection)', () => {
     const out = html('<img src=x onerror=alert(1)> *ok*');
     expect(out).not.toContain('<img');
@@ -49,6 +58,13 @@ describe('formatChatText (WhatsApp-like)', () => {
     expect(out).not.toContain('<em>');
     expect(out).not.toContain('<s>');
     expect(out).not.toContain('<strong>');
+  });
+
+  it('does not swallow sentence punctuation or bold markers into URL hrefs', () => {
+    const dot = html('Regístrate aquí: https://app.elmenuxfa.com/?tab=register.');
+    expect(dot).toContain('href="https://app.elmenuxfa.com/?tab=register"');
+    const bold = html('Info en https://business.elmenuxfa.com/**.');
+    expect(bold).toContain('href="https://business.elmenuxfa.com/"');
   });
 
   it('linkifies phones and emails like WhatsApp', () => {

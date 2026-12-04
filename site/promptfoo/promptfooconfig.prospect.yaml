@@ -1,0 +1,20 @@
+# Offline signup-intent grading — same Promptfoo lab, no Gemini and no WhatsApp.
+description: 'QA lab · prospect signup intent (deterministic)'
+
+prompts:
+  - '{{text}}'
+
+providers:
+  - id: file://providers/prospect-intent.mjs
+    label: prospect-intent
+
+tests: file://suites/prospect-intent.yaml
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://asserts/prospect-intent-checks.mjs
+
+evaluateOptions:
+  maxConcurrency: 2
+  showProgressBar: false

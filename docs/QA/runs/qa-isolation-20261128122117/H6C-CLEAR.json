@@ -1,0 +1,43 @@
+{
+ "scenarioId": "H6C-CLEAR",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:22:06.897Z",
+ "durationMs": 40,
+ "checks": [
+  {
+   "name": "tiene foto",
+   "pass": true,
+   "evidence": "https://cdn.elmenuxfa.test/qa-fixtures/arepa-reina.jpg"
+  },
+  {
+   "name": "proposal clear",
+   "pass": true,
+   "evidence": "clear_product_image"
+  },
+  {
+   "name": "aún con foto",
+   "pass": true,
+   "evidence": "https://cdn.elmenuxfa.test/qa-fixtures/arepa-reina.jpg"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Foto quitada de *Arepa Reina* (fixture)."
+  },
+  {
+   "name": "sin foto",
+   "pass": true,
+   "evidence": "null"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "ya vacío"
+  },
+  {
+   "name": "informa",
+   "pass": true,
+   "evidence": "*Arepa Domino* ya no tiene foto en el fixture."
+  }
+ ]
+}

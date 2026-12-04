@@ -1,0 +1,126 @@
+{
+  "at": "2026-11-28T17:30:12.630Z",
+  "mode": "read_only",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "serviceFp": "7c2d51b6764c",
+  "tables": {
+    "pedidos_trueno": {
+      "count": 0,
+      "error": null,
+      "exists": true
+    },
+    "pedidos_qa": {
+      "count": 1,
+      "error": null,
+      "exists": true
+    },
+    "clientes_trueno": {
+      "count": null,
+      "error": null,
+      "exists": true
+    },
+    "kit_shipments_all": {
+      "count": null,
+      "error": null,
+      "exists": true
+    },
+    "bdv_checkout_orders_all": {
+      "count": null,
+      "error": null,
+      "exists": true
+    },
+    "chat_conversations_all": {
+      "count": 1,
+      "error": null,
+      "exists": true
+    },
+    "chat_messages_all": {
+      "count": 8,
+      "error": null,
+      "exists": true
+    },
+    "wa_entry_sessions_all": {
+      "count": null,
+      "error": null,
+      "exists": true
+    },
+    "wa_master_profiles_all": {
+      "count": null,
+      "error": "",
+      "exists": true
+    },
+    "order_service_ratings_all": {
+      "count": null,
+      "error": null,
+      "exists": true
+    },
+    "comprobantes_all": {
+      "count": null,
+      "error": null,
+      "exists": true
+    },
+    "kit_shipments_anon_probe": {
+      "rowCount": 0,
+      "denied": true,
+      "errorCode": "PGRST205"
+    },
+    "bdv_checkout_orders_anon_probe": {
+      "rowCount": 0,
+      "denied": true,
+      "errorCode": "PGRST205"
+    },
+    "chat_messages_anon_probe": {
+      "rowCount": 0,
+      "denied": true,
+      "errorCode": "42501"
+    },
+    "clientes_anon_probe": {
+      "rowCount": 0,
+      "denied": true,
+      "errorCode": "PGRST205"
+    }
+  },
+  "authUsers": {
+    "total": 12,
+    "qaEmailPresent": true,
+    "classHist": {
+      "synthetic": 4,
+      "likely_personal_provider": 6,
+      "other_domain": 2,
+      "empty": 0,
+      "unknown": 0
+    },
+    "domainHistRedacted": {
+      "elmenuxfa.test": 2,
+      "fp:591bfe88c880": 6,
+      "fp:18fe13b947c2": 1,
+      "fp:58b76489d016": 1,
+      "example.com": 2
+    }
+  },
+  "qaOrderClass": {
+    "error": "select_failed"
+  },
+  "truenoCommerceContact": null,
+  "residualRisks": [
+    "Auth users include likely personal email providers in Preview — treat Auth directory as sensitive; do not browse users in dashboard during manual QA"
+  ],
+  "otherCommercesSampled": [
+    {
+      "idFp": "e19c346dd777",
+      "slugLooksQa": false,
+      "slugLen": 10
+    },
+    {
+      "idFp": "1f8eac454e79",
+      "slugLooksQa": false,
+      "slugLen": 13
+    },
+    {
+      "idFp": "77f49679dfe9",
+      "slugLooksQa": false,
+      "slugLen": 24
+    }
+  ],
+  "otherCommercesCount": 20
+}

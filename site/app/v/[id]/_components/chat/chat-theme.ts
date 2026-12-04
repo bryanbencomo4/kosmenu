@@ -1,16 +1,24 @@
 /**
- * Chat UI theme — closely matches WhatsApp light/dark messaging colors
- * (bubbles, composer, link blue) without copying WhatsApp branding assets.
+ * Chat UI theme — WhatsApp Desktop messaging colors (bubbles, composer,
+ * sidebar, link cyan) without copying WhatsApp branding assets.
+ *
+ * Dark tokens match WhatsApp Desktop dark (bluish charcoal, not pure black).
  */
 
 export type ChatThemeMode = 'light' | 'dark';
 
 const STORAGE_KEY = 'elmenuxfa:chat-theme-v1';
 
+/** WhatsApp Desktop / Windows stack. */
+export const CHAT_FONT_STACK =
+  'Segoe UI, "Helvetica Neue", Helvetica, Arial, sans-serif';
+
 export const CHAT_THEME_LIGHT = {
+  /** Left chat-list / inbox pane */
+  sidebar: '#FFFFFF',
   bg: '#EFEAE2',
-  header: '#F0F2F5',
-  headerBorder: 'rgba(0,0,0,0.06)',
+  header: '#FFFFFF',
+  headerBorder: '#E9EDEF',
   bubbleIn: '#FFFFFF',
   bubbleOut: '#D9FDD3',
   text: '#111B21',
@@ -21,31 +29,37 @@ export const CHAT_THEME_LIGHT = {
   input: '#FFFFFF',
   send: '#00A884',
   sendFg: '#FFFFFF',
-  system: 'rgba(255,255,255,0.82)',
+  system: 'rgba(255,255,255,0.88)',
   card: '#FFFFFF',
-  cardBorder: 'rgba(0,0,0,0.08)',
+  cardBorder: '#E9EDEF',
   pattern: 'rgba(0,0,0,0.03)',
 } as const;
 
+/** WhatsApp Desktop dark — exact reference palette. */
 export const CHAT_THEME_DARK = {
+  /** Left chat-list / inbox pane */
+  sidebar: '#111B21',
+  /** Chat pane wallpaper base (bluish, not pure black) */
   bg: '#0B141A',
-  header: '#1F2C34',
-  headerBorder: 'rgba(255,255,255,0.06)',
+  /** Headers, top bars, composer chrome */
+  header: '#202C33',
+  headerBorder: '#2A3942',
   bubbleIn: '#202C33',
-  /** Official WA dark outgoing green */
   bubbleOut: '#005C4B',
   text: '#E9EDEF',
   textMuted: '#8696A0',
   /** WhatsApp dark link cyan */
   link: '#53BDEB',
-  composer: '#1F2C34',
+  composer: '#202C33',
+  /** Search fields, secondary surfaces */
   input: '#2A3942',
+  /** Buttons / presence / send */
   send: '#00A884',
   sendFg: '#FFFFFF',
-  system: 'rgba(32,44,51,0.92)',
-  card: '#202C33',
-  cardBorder: 'rgba(255,255,255,0.08)',
-  pattern: 'rgba(255,255,255,0.03)',
+  system: 'rgba(24, 34, 41, 0.95)',
+  card: '#2A3942',
+  cardBorder: '#2A3942',
+  pattern: 'rgba(255,255,255,0.04)',
 } as const;
 
 export function resolvePreferredChatTheme(
@@ -84,6 +98,7 @@ export function saveChatTheme(mode: ChatThemeMode) {
 export function chatThemeVars(mode: ChatThemeMode): Record<string, string> {
   const t = mode === 'dark' ? CHAT_THEME_DARK : CHAT_THEME_LIGHT;
   return {
+    '--chat-sidebar': t.sidebar,
     '--chat-bg': t.bg,
     '--chat-header': t.header,
     '--chat-header-border': t.headerBorder,
@@ -100,5 +115,8 @@ export function chatThemeVars(mode: ChatThemeMode): Record<string, string> {
     '--chat-card': t.card,
     '--chat-card-border': t.cardBorder,
     '--chat-pattern': t.pattern,
+    '--chat-font': CHAT_FONT_STACK,
+    // Applied when the vars object is spread into a React `style` prop.
+    fontFamily: CHAT_FONT_STACK,
   };
 }

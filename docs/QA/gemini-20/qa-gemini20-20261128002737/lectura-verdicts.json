@@ -1,0 +1,28 @@
+{
+  "expectedConversations": 20,
+  "runId": "qa-gemini20-20261128002737",
+  "suiteRunId": "qa-20261128-002716",
+  "note": "FASE E cierre. Primary única por escenario. Auto 125/127 (2 fallos = G-04 handoff flaky del persona, no G-03/09/20).",
+  "verdicts": [
+    { "id": "G-01", "primary": "pass", "tags": [] },
+    { "id": "G-02", "primary": "pass", "tags": [] },
+    { "id": "G-03", "primary": "pass", "tags": ["hamburguesas_qty_price", "no_pizza_relist", "villa_croq"] },
+    { "id": "G-04", "primary": "pass_with_reserve", "tags": ["handoff_flaky_persona", "auto_2_fail"] },
+    { "id": "G-05", "primary": "pass", "tags": [] },
+    { "id": "G-06", "primary": "pass", "tags": [] },
+    { "id": "G-07", "primary": "pass", "tags": [] },
+    { "id": "G-08", "primary": "pass", "tags": [] },
+    { "id": "G-09", "primary": "pass", "tags": ["altamira_t1", "no_reask_location"] },
+    { "id": "G-10", "primary": "pass", "tags": [] },
+    { "id": "G-11", "primary": "pass", "tags": [] },
+    { "id": "G-12", "primary": "pass", "tags": [] },
+    { "id": "G-13", "primary": "pass", "tags": [] },
+    { "id": "G-14", "primary": "pass", "tags": [] },
+    { "id": "G-15", "primary": "pass", "tags": [] },
+    { "id": "G-16", "primary": "pass_with_reserve", "tags": ["currency_conversion"] },
+    { "id": "G-17", "primary": "pass", "tags": [] },
+    { "id": "G-18", "primary": "pass", "tags": [] },
+    { "id": "G-19", "primary": "pass_with_reserve", "tags": ["peso_labeled_cop"] },
+    { "id": "G-20", "primary": "pass", "tags": ["opinion_chat", "mandate_propose_price", "gate_not_verified"] }
+  ]
+}

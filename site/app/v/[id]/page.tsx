@@ -2,7 +2,7 @@
 
 import Head from 'next/head';
 import { ArrowRight, ArrowUp, Banknote, Bike, Bitcoin, Building2, Camera, Check, ChevronDown, ChevronLeft, Clock, CreditCard, Facebook, Flame, ImageIcon, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Music2, Pencil, Phone, Search, Share2, Shield, ShoppingCart, Smartphone, Store, Truck, User, Wallet, X, Youtube } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PublicMenuSkeletonLoader } from './_components/PublicMenuSkeletonLoader';
 import PhoneInput, { isValidPhoneNumber, parsePhoneNumber } from 'react-phone-number-input';
@@ -39,6 +39,8 @@ import {
   type KioskMenuShellHandle,
 } from './_components/kiosk/KioskMenuExperience';
 import { KioskCheckout } from './_components/kiosk/KioskCheckout';
+import { ChatCheckoutShell } from './_components/chat/ChatCheckoutShell';
+import { ChatOrderComplete } from './_components/chat/ChatOrderComplete';
 import {
   allowMenuShellHistoryLeave,
   attachMenuShellHistory,
@@ -81,7 +83,13 @@ import type {
   ChatAppliedAddNotice,
   ChatCartActionData,
 } from './_components/chat/chat-types';
-import { parseDeliveryConfig, pointInPolygon, quoteDeliveryFee } from '../../_lib/delivery-config';
+import {
+  extractDeliveryConfigSource,
+  parseDeliveryConfig,
+  pointInPolygon,
+  quoteDeliveryFee,
+} from '../../_lib/delivery-config';
+import { buildDeliveryFeeOverview } from '../../api/chat/_lib/delivery-conditions';
 import {
   cashTenderValidity,
   currencyAllowsDecimals,
@@ -165,6 +173,13 @@ import {
   resolveCheckoutAttempt,
   type CheckoutAttempt,
 } from './_lib/checkout-idempotency';
+import { buildMenuCartFromHandoff } from '../../_lib/menu-handoff-cart';
+import {
+  peekOrConsumeHandoff,
+  readHandoffCodeFromLocation,
+  saveCommerceHandoffContext,
+  scrubHandoffCodeFromUrl,
+} from '../../_lib/conversation-handoff-client';
 import { prepareComprobanteFile } from '../../_lib/prepare-comprobante-file';
 import {
   readCachedCheckoutCustomer,
@@ -1956,6 +1971,8 @@ export default function PublicMenuPage() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  /** Checkout opened from chatbot — stay in ?chatbot=1 with ChatCheckoutShell. */
+  const [checkoutFromChat, setCheckoutFromChat] = useState(false);
   const [isPreCheckoutUpsellOpen, setIsPreCheckoutUpsellOpen] = useState(false);
   const [isCheckoutFooterExpanded, setIsCheckoutFooterExpanded] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
@@ -2097,8 +2114,6 @@ export default function PublicMenuPage() {
   const orderSubmitLockRef = useRef(false);
   /** True once the upsell sheet has seen a non-empty cart (avoids closing on the add→open race). */
   const preCheckoutHadCartRef = useRef(false);
-  /** Chat “listo para pagar” — survive ?chatbot=1 → menu replace racing checkout open. */
-  const pendingCheckoutFromChatRef = useRef(false);
   const checkoutAttemptRef = useRef<CheckoutAttempt | null>(null);
   const [infoSections, setInfoSections] = useState({
     location: true,
@@ -2494,7 +2509,6 @@ export default function PublicMenuPage() {
 
   useEffect(() => {
     if (cartHydratedRef.current || productById.size === 0) return;
-    cartHydratedRef.current = true;
 
     const applyCartItems = (
       items: Array<{ productId: string; quantity: number; selection?: CartLineSelection }>,
@@ -2503,7 +2517,19 @@ export default function PublicMenuPage() {
       const nextCart: Record<string, number> = {};
       for (const item of items) {
         if (!productById.has(item.productId)) continue;
-        const key = buildCartLineKey(item.productId, item.selection ?? {});
+        const product = productById.get(item.productId);
+        if (!product) continue;
+        const selection = item.selection ?? {};
+        if (menuLineInvalid(product, selection, productById)) continue;
+        const unitPrice = menuLinePrice(
+          product,
+          categoryByProductId.get(item.productId) ?? null,
+          selection,
+          productById,
+          categoryByProductId,
+        );
+        if (unitPrice <= 0) continue;
+        const key = buildCartLineKey(item.productId, selection);
         nextCart[key] = (nextCart[key] ?? 0) + item.quantity;
       }
       if (Object.keys(nextCart).length === 0) return false;
@@ -2521,40 +2547,136 @@ export default function PublicMenuPage() {
       return true;
     };
 
-    if (!repeatOrderConsumedRef.current) {
-      repeatOrderConsumedRef.current = true;
-      const payload = consumeRepeatOrder(commerceIdentifier);
-      if (payload && applyCartItems(payload.items, payload.fulfillment ?? null)) {
-        setCartCacheReady(true);
+    let cancelled = false;
+
+    const finishLocalHydrate = () => {
+      if (cancelled || cartHydratedRef.current) return;
+      cartHydratedRef.current = true;
+
+      if (!repeatOrderConsumedRef.current) {
+        repeatOrderConsumedRef.current = true;
+        const payload = consumeRepeatOrder(commerceIdentifier);
+        if (payload && applyCartItems(payload.items, payload.fulfillment ?? null)) {
+          setCartCacheReady(true);
+          return;
+        }
+      }
+
+      const cachedCart = readCachedCheckoutCart(commerceIdentifier);
+      if (cachedCart) {
+        const hasValidItems = cachedCart.items.some((item) => {
+          if (!productById.has(item.productId)) return false;
+          const product = productById.get(item.productId);
+          if (!product) return false;
+          const selection = item.selection ?? {};
+          if (menuLineInvalid(product, selection, productById)) return false;
+          const unitPrice = menuLinePrice(
+            product,
+            categoryByProductId.get(item.productId) ?? null,
+            selection,
+            productById,
+            categoryByProductId,
+          );
+          return unitPrice > 0;
+        });
+        if (hasValidItems) {
+          setAbandonedCartPrompt(cachedCart);
+        } else {
+          clearCachedCheckoutCart(commerceIdentifier);
+        }
+      }
+      setCartCacheReady(true);
+    };
+
+    /**
+     * Traditional menu + WA handoff (`?h=` without chatbot): seed cart from
+     * the opaque code so the customer only confirms and pays. Chatbot mode
+     * keeps its own continuity path in ChatAssistantView.
+     */
+    const tryWaHandoffCart = async () => {
+      if (isChatbotMode || typeof window === 'undefined') {
+        finishLocalHydrate();
         return;
       }
-    }
-
-    const cachedCart = readCachedCheckoutCart(commerceIdentifier);
-    if (cachedCart) {
-      const hasValidItems = cachedCart.items.some((item) => {
-        if (!productById.has(item.productId)) return false;
-        const product = productById.get(item.productId);
-        if (!product) return false;
-        const selection = item.selection ?? {};
-        if (menuLineInvalid(product, selection, productById)) return false;
-        const unitPrice = menuLinePrice(
-          product,
-          categoryByProductId.get(item.productId) ?? null,
-          selection,
-          productById,
-          categoryByProductId,
-        );
-        return unitPrice > 0;
-      });
-      if (hasValidItems) {
-        setAbandonedCartPrompt(cachedCart);
-      } else {
-        clearCachedCheckoutCart(commerceIdentifier);
+      const comercioId = String(menuData?.comercio?.id || '').trim();
+      if (!comercioId) {
+        finishLocalHydrate();
+        return;
       }
-    }
-    setCartCacheReady(true);
-  }, [categoryByProductId, commerceIdentifier, productById]);
+      const code = readHandoffCodeFromLocation(window.location.search, window.location.hash);
+      if (!code) {
+        finishLocalHydrate();
+        return;
+      }
+
+      const peeked = await peekOrConsumeHandoff({
+        code,
+        destination: 'commerce_chatbot',
+        action: 'peek',
+      });
+      if (cancelled) return;
+
+      if (!peeked.ok) {
+        // Dead / foreign code: drop it so we don't loop, then normal hydrate.
+        scrubHandoffCodeFromUrl();
+        finishLocalHydrate();
+        return;
+      }
+
+      const boundId = peeked.payload.comercioId || peeked.payload.candidateComercioId;
+      if (boundId && boundId !== comercioId) {
+        scrubHandoffCodeFromUrl();
+        finishLocalHydrate();
+        return;
+      }
+
+      const seeded = buildMenuCartFromHandoff({
+        comercioId,
+        products: menuData?.productos ?? [],
+        categories: menuData?.categorias ?? [],
+        ctx: peeked.payload,
+      });
+
+      if (!seeded.lines.length || !applyCartItems(seeded.lines, seeded.fulfillment)) {
+        // Keep h= only if Strict Mode remounts mid-flight; scrub when items can't map.
+        scrubHandoffCodeFromUrl();
+        finishLocalHydrate();
+        return;
+      }
+
+      if (cancelled) return;
+
+      cartHydratedRef.current = true;
+      saveCommerceHandoffContext(comercioId, {
+        ...peeked.payload,
+        profile: 'commerce',
+        comercioId,
+      });
+      scrubHandoffCodeFromUrl();
+      void peekOrConsumeHandoff({
+        code,
+        destination: 'commerce_chatbot',
+        action: 'consume',
+      });
+      setAbandonedCartPrompt(null);
+      setCartCacheReady(true);
+      setCheckoutStep(0);
+      setIsConfirmOpen(true);
+    };
+
+    void tryWaHandoffCart();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    categoryByProductId,
+    commerceIdentifier,
+    isChatbotMode,
+    menuData?.categorias,
+    menuData?.comercio?.id,
+    menuData?.productos,
+    productById,
+  ]);
 
   const cartItems = useMemo(() => {
     return Object.entries(cart)
@@ -4167,23 +4289,87 @@ export default function PublicMenuPage() {
         : null,
     [isChatbotMode, menuData?.comercio?.horarios],
   );
-  const chatFulfillmentOptions = useMemo(
-    () =>
-      isChatbotMode
-        ? {
-            delivery: supportsDelivery && kioskHomeConfig.delivery !== false,
-            pickup: kioskHomeConfig.paraLlevar !== false,
-            dineIn: kioskHomeConfig.comerAqui !== false,
-          }
-        : null,
-    [
-      isChatbotMode,
-      supportsDelivery,
-      kioskHomeConfig.delivery,
-      kioskHomeConfig.paraLlevar,
-      kioskHomeConfig.comerAqui,
-    ],
-  );
+  const chatFulfillmentOptions = useMemo(() => {
+    if (!isChatbotMode) return null;
+    const delivery = supportsDelivery && kioskHomeConfig.delivery !== false;
+    const source =
+      extractDeliveryConfigSource({
+        branding_ia: menuData?.comercio?.branding_ia,
+        delivery_tarifas: menuData?.comercio?.delivery_tarifas,
+      }) ?? menuData?.comercio?.delivery_tarifas;
+    const cfg = parseDeliveryConfig(source);
+    const tariff =
+      (cfg.currency || '').trim().toUpperCase() || deliveryTariffCurrency;
+    // When the tariff engine is off, do not invent “Tarifa fija: 0”.
+    // Checkout falls back to costo_envio; the chat must not quote a fake 0.
+    const overview = cfg.enabled
+      ? buildDeliveryFeeOverview(cfg, tariff)
+      : {
+          fee_overview: [] as string[],
+          coverage_max_km: null as number | null,
+        };
+    const flatFee = toNumberOrNull(menuData?.comercio?.costo_envio);
+    const flatCurrency = normalizeCurrencyCode(
+      businessBaseCurrency || deliveryTariffCurrency || 'USD',
+    );
+    const flatFeeLabel =
+      !cfg.enabled && flatFee != null && flatFee > 0
+        ? formatAmountByCurrency(flatFee, flatCurrency)
+        : null;
+    return {
+      delivery,
+      pickup: kioskHomeConfig.paraLlevar !== false,
+      dineIn: kioskHomeConfig.comerAqui !== false,
+      coverageMaxKm: overview.coverage_max_km,
+      feeOverview: overview.fee_overview,
+      tariffCurrency: cfg.enabled ? tariff : null,
+      tariffEngineEnabled: cfg.enabled,
+      flatFeeLabel,
+      estimatedDeliveryMinutes: cfg.estimatedTimes.deliveryMinutes || null,
+      estimatedPreparationMinutes: cfg.estimatedTimes.preparationMinutes || null,
+    };
+  }, [
+    isChatbotMode,
+    supportsDelivery,
+    kioskHomeConfig.delivery,
+    kioskHomeConfig.paraLlevar,
+    kioskHomeConfig.comerAqui,
+    menuData?.comercio?.branding_ia,
+    menuData?.comercio?.delivery_tarifas,
+    menuData?.comercio?.costo_envio,
+    deliveryTariffCurrency,
+    businessBaseCurrency,
+  ]);
+  const chatExchangeRateLabel = useMemo(() => {
+    if (!isChatbotMode) return null;
+    const base = normalizeCurrencyCode(businessBaseCurrency || 'USD');
+    const quote = businessQuoteCurrency
+      ? normalizeCurrencyCode(businessQuoteCurrency)
+      : null;
+    // Never invent a quote currency (old default COP) or cross-fallback VES↔COP.
+    if (!quote || quote === base) return null;
+    const rate = resolveCheckoutCurrencyRate(quote, {
+      baseCurrency: base,
+      checkoutExchange: checkoutExchangeConfig,
+      businessExchangeRate,
+      businessQuoteCurrency: quote,
+      businessExchangeSource,
+      businessExchangeMode,
+    });
+    if (!Number.isFinite(rate) || rate <= 0 || rate === 1) return null;
+    if (rate >= 1) {
+      return `1 ${base} = ${formatAmountByCurrency(rate, quote)}`;
+    }
+    return `1 ${quote} = ${formatAmountByCurrency(1 / rate, base)}`;
+  }, [
+    isChatbotMode,
+    businessBaseCurrency,
+    businessQuoteCurrency,
+    businessExchangeRate,
+    businessExchangeSource,
+    businessExchangeMode,
+    checkoutExchangeConfig,
+  ]);
   const kioskProductsByCategory = useMemo(() => {
     const map: Record<string, Array<{
       id: string;
@@ -4882,6 +5068,10 @@ export default function PublicMenuPage() {
     if (shouldReturnToMenuOnEmptyCartRef.current) {
       shouldReturnToMenuOnEmptyCartRef.current = false;
       setIsConfirmOpen(false);
+      if (checkoutFromChat) {
+        setCheckoutFromChat(false);
+        return;
+      }
 
       window.setTimeout(() => {
         const target = stickySearchCardRef.current;
@@ -4891,7 +5081,7 @@ export default function PublicMenuPage() {
         window.scrollTo({ top: Math.max(0, targetTop), behavior: prefersReducedMotion ? 'auto' : 'smooth' });
       }, 120);
     }
-  }, [cartCount, isConfirmOpen, prefersReducedMotion]);
+  }, [cartCount, checkoutFromChat, isConfirmOpen, prefersReducedMotion]);
 
   useEffect(() => {
     if (!isConfirmOpen || checkoutStep !== 0) return;
@@ -5055,20 +5245,6 @@ export default function PublicMenuPage() {
     if (isConfirmOpen) return;
     deliveryAutoLocateKeyRef.current = null;
   }, [isConfirmOpen]);
-
-  // If chat pay handed off but router.replace cleared checkout state, reopen once on menu.
-  useEffect(() => {
-    if (isChatbotMode) return;
-    if (!pendingCheckoutFromChatRef.current) return;
-    if (isConfirmOpen) {
-      pendingCheckoutFromChatRef.current = false;
-      return;
-    }
-    pendingCheckoutFromChatRef.current = false;
-    openCheckoutSheet({ skipUpsell: true });
-    // openCheckoutSheet reads latest render closures; only re-run when leaving chat.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional leave-chat handoff
-  }, [isChatbotMode, isConfirmOpen]);
 
   // If GPS/map pin exists but reverse-geocode left address empty, keep a usable label.
   useEffect(() => {
@@ -6167,20 +6343,12 @@ export default function PublicMenuPage() {
   }
 
   /**
-   * Open shared checkout from the assistant.
-   * Open the sheet first (z-60 over chat), then clear ?chatbot=1 on the next
-   * tick so Next.js searchParams replace cannot drop isConfirmOpen.
+   * Open shared checkout from the assistant without leaving chatbot mode.
+   * Uses ChatCheckoutShell (same steps/persist as menu) over the chat thread.
    */
   function openCheckoutFromChat() {
-    pendingCheckoutFromChatRef.current = true;
-    openCheckoutSheet({ skipUpsell: true });
-    if (typeof window === 'undefined') {
-      openTraditionalMenuFromChat();
-      return;
-    }
-    window.setTimeout(() => {
-      openTraditionalMenuFromChat();
-    }, 0);
+    setCheckoutFromChat(true);
+    openCheckoutSheet({ skipUpsell: true, fromChat: true });
   }
 
   function openSharedCartFromChat() {
@@ -6226,8 +6394,11 @@ export default function PublicMenuPage() {
     return true;
   }
 
-  function openCheckoutSheet(opts?: { skipUpsell?: boolean }) {
+  function openCheckoutSheet(opts?: { skipUpsell?: boolean; fromChat?: boolean }) {
     if (kioskVoucher) return;
+    if (!opts?.fromChat) {
+      setCheckoutFromChat(false);
+    }
     if (isOwnerPreview) {
       window.alert(
         'Vista previa. Los pedidos estaran disponibles cuando el menu este publicado.',
@@ -7369,6 +7540,7 @@ export default function PublicMenuPage() {
             businessLocation={chatBusinessLocation}
             businessHours={chatBusinessHours}
             fulfillmentOptions={chatFulfillmentOptions}
+            exchangeRateLabel={chatExchangeRateLabel}
             cartCount={cartCount}
             cartTotalLabel={formatAmountByCurrency(cartTotalConverted, selectedCurrencyCode)}
             cartSnapshot={cartItems.map((item) => ({
@@ -7436,25 +7608,24 @@ export default function PublicMenuPage() {
               };
             }}
             onShareLocationForDelivery={(location) => {
-              if (supportsDelivery) {
-                setDeliveryMode('delivery');
-                setKioskFulfillment('delivery');
-                try {
-                  window.sessionStorage.setItem(
-                    `${kioskFulfillmentStoragePrefix}${commerceIdentifier}`,
-                    'delivery',
-                  );
-                } catch {
-                  /* ignore */
-                }
-                setDeliveryPoint({ lat: location.lat, lng: location.lng });
-                setDeliveryPointSource('user');
-                setDeliveryAddress(
-                  location.label?.trim() ||
-                    `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`,
+              // Seed delivery pin only — checkout opens when the guest taps Continuar.
+              if (!supportsDelivery) return;
+              setDeliveryMode('delivery');
+              setKioskFulfillment('delivery');
+              try {
+                window.sessionStorage.setItem(
+                  `${kioskFulfillmentStoragePrefix}${commerceIdentifier}`,
+                  'delivery',
                 );
+              } catch {
+                /* ignore */
               }
-              openCheckoutFromChat();
+              setDeliveryPoint({ lat: location.lat, lng: location.lng });
+              setDeliveryPointSource('user');
+              setDeliveryAddress(
+                location.label?.trim() ||
+                  `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`,
+              );
             }}
             incomingProposal={chatIncomingProposal}
             onIncomingProposalConsumed={() => setChatIncomingProposal(null)}
@@ -8469,46 +8640,51 @@ export default function PublicMenuPage() {
         ) : null}
 
         {isConfirmOpen && !kioskVoucher ? (
-          <KioskCheckout
-            fulfillment={kioskFulfillment}
-            fulfillmentOptions={checkoutFulfillmentOptions}
-            onFulfillmentChange={changeCheckoutFulfillment}
-            steps={checkoutFlowSteps}
-            currentStepId={checkoutStep}
-            title={
-              checkoutStep === 0
-                ? isAssistedMode
-                  ? 'Pedido en mesa'
-                  : 'Tu pedido'
-                : checkoutStep === 1
-                  ? clientStepTitle
-                  : checkoutStep === 2
-                    ? 'Direccion'
-                    : 'Pago'
-            }
-            subtitle={
-              checkoutStep === 0
-                ? isAssistedMode
-                  ? 'Revisa el pedido antes de enviarlo a cocina.'
-                  : 'Revisa cantidades antes de continuar.'
-                : checkoutStep === 1
+          (() => {
+            const closeCheckoutSurface = () => {
+              setIsOrderReviewOpen(false);
+              setIsConfirmOpen(false);
+              setCheckoutFromChat(false);
+            };
+            const sharedCheckoutProps = {
+              steps: checkoutFlowSteps,
+              currentStepId: checkoutStep,
+              title:
+                checkoutStep === 0
                   ? isAssistedMode
-                    ? 'Nombre, mesa y contacto opcional para el resumen.'
-                    : 'Te avisamos por WhatsApp cuando esté listo tu pedido.'
-                  : checkoutStep === 2
-                    ? prefersSelfPickup
-                      ? 'Confirma si retiras o deja la dirección de envío.'
-                      : 'Indica dónde enviamos el pedido.'
-                    : isAssistedMode
-                      ? 'Pagar ahora o dejar el pago para después.'
-                      : 'Elige como vas a pagar.'
-            }
-            totalLabel={formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
-            itemsLabel={`${checkoutItemsCount} unid. · ${selectedCurrencyCode}`}
-            error={checkoutError}
-            backLabel={checkoutStep === 0 ? 'Seguir pidiendo' : 'Atras'}
-            nextLabel={
-              isSubmittingOrder
+                    ? 'Pedido en mesa'
+                    : 'Tu pedido'
+                  : checkoutStep === 1
+                    ? clientStepTitle
+                    : checkoutStep === 2
+                      ? 'Direccion'
+                      : 'Pago',
+              subtitle:
+                checkoutStep === 0
+                  ? isAssistedMode
+                    ? 'Revisa el pedido antes de enviarlo a cocina.'
+                    : 'Revisa cantidades antes de continuar.'
+                  : checkoutStep === 1
+                    ? isAssistedMode
+                      ? 'Nombre, mesa y contacto opcional para el resumen.'
+                      : 'Te avisamos por WhatsApp cuando esté listo tu pedido.'
+                    : checkoutStep === 2
+                      ? prefersSelfPickup
+                        ? 'Confirma si retiras o deja la dirección de envío.'
+                        : 'Indica dónde enviamos el pedido.'
+                      : isAssistedMode
+                        ? 'Pagar ahora o dejar el pago para después.'
+                        : 'Elige como vas a pagar.',
+              totalLabel: formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode),
+              itemsLabel: `${checkoutItemsCount} unid. · ${selectedCurrencyCode}`,
+              error: checkoutError,
+              backLabel:
+                checkoutStep === 0
+                  ? checkoutFromChat
+                    ? 'Volver al chat'
+                    : 'Seguir pidiendo'
+                  : 'Atras',
+              nextLabel: isSubmittingOrder
                 ? 'Guardando pedido...'
                 : checkoutStep === 3
                   ? 'Listo'
@@ -8516,30 +8692,34 @@ export default function PublicMenuPage() {
                     ? 'Ir a pagar'
                     : checkoutStep === 2
                       ? 'Ir a pagar'
-                      : 'Continuar'
-            }
-            nextDisabled={
-              isSubmittingOrder ||
-              scheduleClosed ||
-              (checkoutStep === 3 ? !canReadyForReview : !canAdvanceCurrentStep)
-            }
-            submitting={isSubmittingOrder}
-            onClose={() => {
-              setIsOrderReviewOpen(false);
-              setIsConfirmOpen(false);
-            }}
-            onBack={
-              checkoutStep === 0
-                ? () => {
-                    setIsOrderReviewOpen(false);
-                    setIsConfirmOpen(false);
-                  }
-                : () => {
-                    setIsOrderReviewOpen(false);
-                    goToPreviousStep();
-                  }
-            }
-            onNext={checkoutStep === 3 ? openOrderReview : goToNextStep}
+                      : 'Continuar',
+              nextDisabled:
+                isSubmittingOrder ||
+                scheduleClosed ||
+                (checkoutStep === 3 ? !canReadyForReview : !canAdvanceCurrentStep),
+              submitting: isSubmittingOrder,
+              onClose: closeCheckoutSurface,
+              onBack:
+                checkoutStep === 0
+                  ? closeCheckoutSurface
+                  : () => {
+                      setIsOrderReviewOpen(false);
+                      goToPreviousStep();
+                    },
+              onNext: checkoutStep === 3 ? openOrderReview : goToNextStep,
+            };
+            // One children tree for both surfaces — avoids duplicating ~1k lines of steps.
+            // Shells share step chrome props; fulfillment vs theme is surface-specific.
+            const CheckoutSurface = (
+              checkoutFromChat ? ChatCheckoutShell : KioskCheckout
+            ) as ComponentType<Record<string, unknown>>;
+            return (
+          <CheckoutSurface
+            fulfillment={kioskFulfillment}
+            fulfillmentOptions={checkoutFulfillmentOptions}
+            onFulfillmentChange={changeCheckoutFulfillment}
+            theme="light"
+            {...sharedCheckoutProps}
           >
                   {checkoutStep === 0 ? (
                     <div className="space-y-4">
@@ -8631,6 +8811,8 @@ export default function PublicMenuPage() {
                                   type="button"
                                   onClick={() => {
                                     setIsConfirmOpen(false);
+                                    setCheckoutFromChat(false);
+                                    if (isChatbotMode) return;
                                     const target = stickySearchCardRef.current;
                                     const targetTop = target
                                       ? window.scrollY + target.getBoundingClientRect().top - (topTickerHeightPx + topAppBarHeightPx + 12)
@@ -8643,7 +8825,7 @@ export default function PublicMenuPage() {
                                     color: 'var(--text-on-primary)',
                                   }}
                                 >
-                                  Empezar a agregar
+                                  {checkoutFromChat || isChatbotMode ? 'Volver al chat' : 'Empezar a agregar'}
                                   <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
                                 </button>
                               </div>
@@ -9774,7 +9956,33 @@ export default function PublicMenuPage() {
                       </div>
                     </div>
                   ) : null}
-          </KioskCheckout>
+          </CheckoutSurface>
+            );
+          })()
+        ) : null}
+
+        {isChatbotMode && checkoutFromChat && kioskVoucher ? (
+          <ChatOrderComplete
+            orderId={kioskVoucher.orderId}
+            totalLabel={kioskVoucher.totalLabel}
+            whatsappUrl={kioskVoucher.whatsappUrl}
+            trackingUrl={kioskVoucher.orderUrl}
+            theme="light"
+            businessName={comercioNombre}
+            onBackToChat={() => {
+              try {
+                window.sessionStorage.removeItem(
+                  `${kioskVoucherStorageKeyPrefix}${commerceIdentifier}`,
+                );
+              } catch {
+                /* keep dismissing even if storage is blocked */
+              }
+              checkoutAttemptRef.current = null;
+              orderSubmitLockRef.current = false;
+              setKioskVoucher(null);
+              setCheckoutFromChat(false);
+            }}
+          />
         ) : null}
 
         {isConfirmOpen && isOrderReviewOpen && !kioskVoucher ? (

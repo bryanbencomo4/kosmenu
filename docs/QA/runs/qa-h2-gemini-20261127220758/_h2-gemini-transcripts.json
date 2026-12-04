@@ -1,0 +1,104 @@
+{
+  "runId": "qa-h2-gemini-20261127220758",
+  "at": "2026-11-28T02:08:02.361Z",
+  "calls": [
+    {
+      "purpose": "business_nlu",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 907,
+      "tokIn": 1334,
+      "tokOut": 76
+    },
+    {
+      "purpose": "business_nlu",
+      "model": "gemini-3.1-flash-lite",
+      "status": 200,
+      "ms": 813,
+      "tokIn": 1375,
+      "tokOut": 67
+    }
+  ],
+  "transcripts": [
+    {
+      "id": "H2-G1",
+      "turns": [
+        {
+          "user": "cambia el presio…",
+          "source": "gemini",
+          "intent": "update_product",
+          "text": "No encontré ese producto para modificar. Dime el nombre exacto."
+        }
+      ]
+    },
+    {
+      "id": "H2-G2",
+      "turns": [
+        {
+          "user": "jugo a 3",
+          "intent": "propose_price",
+          "needsClarification": true,
+          "text": "Varios productos parecidos:\n• Jugo de Melón\n• Jugo de Patilla\n\nEscribe el nombre exacto."
+        },
+        {
+          "user": "categorías",
+          "intent": "list_categories",
+          "text": "Categorías de *Arepera QA Merchant*:\n• Arepas\n• Bebidas\n• Extras"
+        }
+      ]
+    },
+    {
+      "id": "H2-G3",
+      "turns": [
+        {
+          "user": "crea categoría Postres",
+          "intent": "create_category",
+          "proposal": "create_category",
+          "text": "¿Creamos la categoría *Postres*? Confirma."
+        },
+        {
+          "confirm": "create_category",
+          "applied": true,
+          "text": "Categoría creada ✅ *Postres*"
+        },
+        {
+          "user": "agrégame una arepa pabellón a 6",
+          "intent": "add_product",
+          "proposal": "create_product",
+          "text": "¿Creamos este producto?\n\n• *arepa pabellón*\n• Precio: *6* USD\n• Categoría: *Arepas*\n\nConfirma."
+        },
+        {
+          "confirm": "create_product",
+          "applied": true,
+          "text": "¡Producto creado! ✅ *arepa pabellón* a *6* USD"
+        },
+        {
+          "user": "marca arepa domino como agotada",
+          "intent": "propose_availability",
+          "proposal": "set_availability",
+          "text": "¿Marcamos *Arepa Domino* como agotado? Confirma."
+        },
+        {
+          "confirm": "set_availability",
+          "applied": true,
+          "text": "Listo ⏸️ *Arepa Domino* marcado como agotado."
+        }
+      ]
+    },
+    {
+      "id": "H2-G4",
+      "turns": [
+        {
+          "case": "no_perm",
+          "denied": true,
+          "text": "Tu rol (*caja*) no puede administrar el catálogo en *Arepera QA Merchant*."
+        },
+        {
+          "case": "foreign",
+          "denied": true,
+          "text": "No puedes administrar un comercio que no te pertenece."
+        }
+      ]
+    }
+  ]
+}

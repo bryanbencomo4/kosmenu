@@ -1,0 +1,10 @@
+/** Centered day chip, the same mark WhatsApp puts between messages of different days. */
+export function ChatDayChip({ label }: { label: string }) {
+  return (
+    <div className="my-2 flex w-full justify-center" data-chat-day={label}>
+      <span className="rounded-lg bg-[var(--chat-system)] px-3 py-[5px] text-[12.5px] leading-none text-[var(--chat-text-muted)] shadow-[0_1px_0.5px_rgba(0,0,0,0.18)]">
+        {label}
+      </span>
+    </div>
+  );
+}

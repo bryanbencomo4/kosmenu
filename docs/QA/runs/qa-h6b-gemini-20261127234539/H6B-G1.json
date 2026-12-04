@@ -1,0 +1,26 @@
+{
+ "scenarioId": "H6B-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:45:47.240Z",
+ "checks": [
+  {
+   "name": "metrics o customers",
+   "pass": true,
+   "evidence": "gemini:home_metrics"
+  },
+  {
+   "name": "usa cifras fixture",
+   "pass": true,
+   "evidence": "Hoy (*fixture*): ventas *128.5 USD* en *Arepera QA Merchant*."
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "consulta"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "tokensIn": 1349,
+ "tokensOut": 75,
+ "msAvg": 1603
+}

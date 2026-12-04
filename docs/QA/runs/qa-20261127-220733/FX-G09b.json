@@ -1,0 +1,23 @@
+{
+ "scenarioId": "FX-G09b",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T22:07:35.817Z",
+ "durationMs": 88,
+ "checks": [
+  {
+   "name": "hay resultados",
+   "pass": true,
+   "evidence": "{\"total\":1,\"n\":1}"
+  },
+  {
+   "name": "incluye QA Pizza Altamira",
+   "pass": true,
+   "evidence": "QA Pizza Altamira"
+  },
+  {
+   "name": "zona menciona Altamira",
+   "pass": true,
+   "evidence": "Altamira, Caracas"
+  }
+ ]
+}

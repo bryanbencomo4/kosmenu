@@ -1,0 +1,30 @@
+{
+ "scenarioId": "H2-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:08:57.166Z",
+ "checks": [
+  {
+   "name": "clasifica como precio (no rename/help)",
+   "pass": true,
+   "evidence": "gemini:propose_price:¿Lo dejamos así?\n\n*Arepa Reina*: 4.5 → *5* USD\n\nConfirma para aplicar."
+  },
+  {
+   "name": "proposal set_price o clarificación de producto",
+   "pass": true,
+   "evidence": "¿Lo dejamos así?\n\n*Arepa Reina*: 4.5 → *5* USD\n\nConfirma para aplicar."
+  },
+  {
+   "name": "sin apply sin confirm",
+   "pass": true,
+   "evidence": "precio intacto pre-confirm"
+  },
+  {
+   "name": "confirm aplica en fixture precio=5",
+   "pass": true,
+   "evidence": "¡Hecho! ✅ *Arepa Reina* quedó en *5* USD"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "tokensIn": 1397,
+ "tokensOut": 79
+}

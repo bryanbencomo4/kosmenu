@@ -1,0 +1,48 @@
+{
+ "scenarioId": "H6B-OPTIONS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:44:41.750Z",
+ "durationMs": 88,
+ "checks": [
+  {
+   "name": "menciona Tamaño",
+   "pass": true,
+   "evidence": "Opciones de *Arepa Reina* (*fixture*):\n• Tamaño (obligatorio): Normal, Grande"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "consulta"
+  },
+  {
+   "name": "intent set_product_options",
+   "pass": true,
+   "evidence": "set_product_options"
+  },
+  {
+   "name": "proposal",
+   "pass": true,
+   "evidence": "set_product_options"
+  },
+  {
+   "name": "choices literales",
+   "pass": true,
+   "evidence": "{\"productId\":\"6d269319-5b66-4abd-9966-def5b8444762\",\"productName\":\"Jugo de Melón\",\"group\":\"Tamaño\",\"choices\":[\"Normal\",\"Grande\"],\"required\":false}"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Listo: opciones *Tamaño* en *Jugo de Melón*: Normal, Grande."
+  },
+  {
+   "name": "fixture options",
+   "pass": true,
+   "evidence": "[{\"group\":\"Hielo\",\"choices\":[\"Con hielo\",\"Sin hielo\"],\"required\":false},{\"group\":\"Tamaño\",\"choices\":[\"Normal\",\"Grande\"],\"required\":false}]"
+  },
+  {
+   "name": "needsClarification o consulta",
+   "pass": true,
+   "evidence": "Puedo ayudarte con métricas, clientes, enlace/QR del menú, destacado, opciones de producto o perfil."
+  }
+ ]
+}

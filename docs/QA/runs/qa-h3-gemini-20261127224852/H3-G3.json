@@ -1,0 +1,17 @@
+{
+ "scenarioId": "H3-G3",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:48:55.848Z",
+ "checks": [
+  {
+   "name": "al menos 1 apply",
+   "pass": true,
+   "evidence": "applied=1"
+  },
+  {
+   "name": "fixture refleja cambio",
+   "pass": true,
+   "evidence": "1002=confirmado; fee=3"
+  }
+ ]
+}

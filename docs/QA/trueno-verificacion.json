@@ -1,0 +1,23 @@
+{
+  "verifiedAt": "2026-11-27T21:22:03.691Z",
+  "method": "consulta REST de solo lectura (GET) al host autorizado",
+  "host": "qqhberaayhohxlbbhdyi.supabase.co",
+  "expectedId": "0aa8c53b-07f1-446e-8b88-66c2b7ae89ea",
+  "found": {
+    "id": "0aa8c53b-07f1-446e-8b88-66c2b7ae89ea",
+    "nombre": "pizzas el trueno",
+    "slug": "pizzas-el-trueno",
+    "en_linea": true,
+    "moneda": "USD",
+    "whatsapp": "+•••••••••633",
+    "owner_id": "193d1381-eedb-488a-ae69-8227f0600371",
+    "created_at": "2026-09-10T03:29:42.771082+00:00",
+    "direccion": "Palmira, Táchira\nReferencia: En el local 20 del centro artesanal, 2do piso"
+  },
+  "counts": {
+    "productos": 35,
+    "categorias": 3,
+    "pedidos": "no disponible (conteo rechazado (401) en pedidos)"
+  },
+  "nameLooksLikeTrueno": true
+}

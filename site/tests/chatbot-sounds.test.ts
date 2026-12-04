@@ -32,21 +32,25 @@ describe('chat sound assets + manager', () => {
     expect(Object.keys(map)).toHaveLength(6);
     expect(map.messageSent).toBe('/sounds/chat/message-sent.mp3');
     expect(map.messageReceived).toBe('/sounds/chat/message-received.mp3');
-    expect(map.recordingStart).toBe('/sounds/chat/recording-start.mp3');
+    expect(map.recordingStart).toBe('/sounds/chat/recording-start.wav');
     expect(map.recordingStop).toBe('/sounds/chat/recording-stop.mp3');
     expect(map.voiceSent).toBe('/sounds/chat/voice-sent.mp3');
     expect(map.recordingCancel).toBe('/sounds/chat/recording-cancel.mp3');
-    for (const url of Object.values(map)) {
+    for (const [event, url] of Object.entries(map)) {
       expect(url.startsWith('data:')).toBe(false);
-      expect(url.endsWith('.mp3')).toBe(true);
+      if (event === 'recordingStart') {
+        expect(url.endsWith('.wav')).toBe(true);
+      } else {
+        expect(url.endsWith('.mp3')).toBe(true);
+      }
     }
   });
 
-  it('ships wired MP3 files and documents efecto sources', () => {
+  it('ships wired sound files and documents efecto sources', () => {
     for (const name of [
       'message-sent.mp3',
       'message-received.mp3',
-      'recording-start.mp3',
+      'recording-start.wav',
       'recording-stop.mp3',
       'voice-sent.mp3',
       'recording-cancel.mp3',
@@ -59,11 +63,19 @@ describe('chat sound assets + manager', () => {
     );
     expect(manifest.events.messageSent.source).toBe('efecto-05.mp3');
     expect(manifest.events.messageReceived.source).toBe('efecto-04.mp3');
-    expect(manifest.events.recordingStart.source).toBe('efecto-05.mp3');
+    expect(manifest.events.recordingStart.file).toBe('recording-start.wav');
+    expect(manifest.events.recordingStart.source).toBe('generated-ptt-arm-wav');
     expect(manifest.events.recordingStop.source).toBe('efecto-03.mp3');
     expect(manifest.events.voiceSent.source).toBe('efecto-06.mp3');
     expect(manifest.events.recordingCancel.source).toBe('efecto-07.mp3');
     expect(manifest.unused?.[0]?.source).toBe('efecto-04.mp3');
+  });
+
+  it('recording-start cue is not a duplicate of message-sent', () => {
+    const start = readFileSync(join(publicChatSounds, 'recording-start.wav'));
+    const sent = readFileSync(join(publicChatSounds, 'message-sent.mp3'));
+    expect(start.equals(sent)).toBe(false);
+    expect(start.length).not.toBe(sent.length);
   });
 
   it('default gain is ~20%', () => {

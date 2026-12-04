@@ -1,0 +1,21 @@
+{
+  "cols": [
+    "id",
+    "conversation_id",
+    "comercio_id",
+    "seq",
+    "role",
+    "sender_user_id",
+    "body",
+    "client_message_id",
+    "payload",
+    "created_at"
+  ],
+  "err": null,
+  "rows": 8,
+  "agg": {
+    "possiblePii": 8,
+    "qaish": 0,
+    "opaque": 0
+  }
+}

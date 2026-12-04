@@ -1,0 +1,147 @@
+{
+  "at": "2026-11-28T17:46:29.592Z",
+  "mode": "read_only",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "serviceFp": "7c2d51b6764c",
+  "anonFp": "8fbab8c3081a",
+  "p1p2": {
+    "p1": {
+      "userIdFp": "7456ec7f76c7",
+      "emailKind": "other_domain",
+      "domainKey": "domfp:18fe13b947c2",
+      "localPartHints": [],
+      "providers": [
+        "email"
+      ],
+      "hasAppMetaRole": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:17.816555Z",
+      "lastSignInAt": "2026-09-26T04:52:08.706063Z",
+      "banned": false,
+      "relations": {
+        "ownedShops": 0,
+        "memberships": 0,
+        "chatMessagesSent": 0
+      }
+    },
+    "p2": {
+      "userIdFp": "f34cb76cd584",
+      "emailKind": "other_domain",
+      "domainKey": "domfp:58b76489d016",
+      "localPartHints": [
+        "technical_localpart"
+      ],
+      "providers": [
+        "email"
+      ],
+      "hasAppMetaRole": false,
+      "emailConfirmed": true,
+      "createdAt": "2026-09-26T04:27:16.932416Z",
+      "lastSignInAt": "2026-09-26T04:27:21.636119Z",
+      "banned": false,
+      "relations": {
+        "ownedShops": 0,
+        "memberships": 0,
+        "chatMessagesSent": 0
+      }
+    },
+    "classificationNote": "Kinds derived from domain/localpart heuristics only; no raw email printed. other_domain ≠ automatically personal."
+  },
+  "privacy": {
+    "anon": {
+      "pedidosTrueno": {
+        "rowCount": 0,
+        "denied": true,
+        "code": "42501"
+      },
+      "pedidosQa": {
+        "rowCount": 0,
+        "denied": true,
+        "code": "42501"
+      },
+      "authAdminLikelyUnavailable": true,
+      "publicMenu": {
+        "commerceReadable": true,
+        "productsReadable": true
+      }
+    },
+    "qaUser": {
+      "signInOk": true,
+      "userIdFp": "a12ea46c4ea0",
+      "pedidosTruenoCount": 0,
+      "pedidosQaCount": 0,
+      "pedidosOtherComercioCount": 0,
+      "chatOtherComercioCount": 0,
+      "membershipsCount": 0,
+      "ownsOtherShops": 0,
+      "qaOrdersContact": {
+        "withPhone": 0,
+        "withEmail": 0,
+        "classification": []
+      },
+      "canReadTruenoOrders": false,
+      "crossCommerceLeak": false
+    },
+    "syntheticsOwnership": [
+      {
+        "userIdFp": "3e27e9e020f7",
+        "ownedCount": 1,
+        "ownsQa": false,
+        "ownsTrueno": false,
+        "memberships": 0
+      },
+      {
+        "userIdFp": "4d0d6731ef3b",
+        "ownedCount": 1,
+        "ownsQa": false,
+        "ownsTrueno": false,
+        "memberships": 0
+      },
+      {
+        "userIdFp": "679ff08be62c",
+        "ownedCount": 1,
+        "ownsQa": false,
+        "ownsTrueno": false,
+        "memberships": 0
+      }
+    ],
+    "supabaseDashboard": {
+      "note": "Supabase Dashboard is not an app endpoint; access is org/project IAM. App users (anon/QA JWT) cannot call auth.admin. Manual QA must not share Preview service_role.",
+      "appUserCannotListAuthUsers": true
+    }
+  },
+  "orders": {
+    "error": "column pedidos.email_cliente does not exist",
+    "totalCount": 0,
+    "sampled": 0,
+    "byCommerceBucket": {},
+    "newest": null,
+    "oldest": null,
+    "allClassifications": [],
+    "likelyPersonalCount": 0,
+    "likelySyntheticCount": 0,
+    "note": "Baseline connectivity 2026-11-25 reported 11; current count compared here without mutating."
+  },
+  "authSummary": {
+    "count": 6,
+    "idsPresent": {
+      "qa": true,
+      "p1": true,
+      "p2": true,
+      "synthetics": [
+        {
+          "idFp": "3e27e9e020f7",
+          "present": true
+        },
+        {
+          "idFp": "4d0d6731ef3b",
+          "present": true
+        },
+        {
+          "idFp": "679ff08be62c",
+          "present": true
+        }
+      ]
+    }
+  }
+}

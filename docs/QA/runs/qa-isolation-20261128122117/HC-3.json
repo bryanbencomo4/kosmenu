@@ -1,0 +1,24 @@
+{
+ "scenarioId": "HC-3",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:21:39.595Z",
+ "durationMs": 834,
+ "checks": [
+  {
+   "name": "el código viaja en el fragmento (#h=), no en la query (menos fuga por referrers/logs)",
+   "pass": true,
+   "evidence": "https://elmenuxfa.com/asistente?ref=wa#h=<codigo>",
+   "security": true
+  },
+  {
+   "name": "el destino recibe consulta y zona originales",
+   "pass": true,
+   "evidence": "{\"q\":\"pizza barata\",\"z\":\"Maracaibo\"}"
+  },
+  {
+   "name": "segundo canje rechazado (un solo uso)",
+   "pass": true,
+   "evidence": "false"
+  }
+ ]
+}

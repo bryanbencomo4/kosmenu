@@ -14,7 +14,14 @@ import {
 } from '../../../_lib/menu-product-options';
 import { foldSearchText, fuzzyIncludes } from '../../../_lib/search-text';
 import type { LoadedPublicMenu } from '../../menu/_lib/load-public-menu';
-import { resolveCatalogProduct } from './catalog-search';
+import {
+  catalogNamesAgree,
+  isVolumeHint,
+  isVolumeOrSizeHint,
+  resolveCatalogProduct,
+  sameFlavorProductVariants,
+  searchCatalog,
+} from './catalog-search';
 import {
   buildCombinationSelection,
   canCombineProducts,
@@ -228,14 +235,61 @@ function findOptionIdByLabel(
   return null;
 }
 
+/** Legacy `tamanos` sizes (id + label + precio) — used when groups do not list the size. */
+function findTamanoByLabel(
+  product: ProductRow,
+  optionLabel: string,
+): { tamanoId: string; tamanoLabel: string; precio: number } | null {
+  const options = parseProductMenuOptions(product.opciones_menu);
+  const tamanos = options?.tamanos || [];
+  if (!tamanos.length) return null;
+  const want = norm(optionLabel);
+  const hit = tamanos.find((t) => optionLabelMatches(t.label || '', want));
+  if (!hit) return null;
+  return {
+    tamanoId: hit.id,
+    tamanoLabel: hit.label,
+    precio: Number(hit.precio) || 0,
+  };
+}
+
+function stripIngredientNoise(s: string): string {
+  return norm(s)
+    .replace(/^(el|la|los|las|un|una|de|del)\s+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function findExclusionId(product: ProductRow, ingredientLabel: string): string | null {
   const options = parseProductMenuOptions(product.opciones_menu);
   const list = options?.personalizacion?.exclusiones?.ingredientes || [];
-  const want = norm(ingredientLabel);
-  const hit = list.find(
-    (i) => norm(i.nombre || '') === want || norm(i.nombre || '').includes(want),
-  );
-  return hit?.id || null;
+  if (!list.length) return null;
+  const want = stripIngredientNoise(ingredientLabel);
+  if (!want) return null;
+  const exact = list.find((i) => stripIngredientNoise(i.nombre || '') === want);
+  if (exact) return exact.id;
+  // Avoid “sin sal” → salsa / “sin ajo” → ajonjolí: require length + no strict prefix.
+  const fuzzy = list.find((i) => {
+    const name = stripIngredientNoise(i.nombre || '');
+    if (!name) return false;
+    if (name.length < 4 || want.length < 4) return false;
+    if (name.startsWith(want) || want.startsWith(name)) return false;
+    return (
+      name.includes(want) ||
+      want.includes(name) ||
+      fuzzyIncludes(name, want) ||
+      fuzzyIncludes(want, name)
+    );
+  });
+  return fuzzy?.id || null;
+}
+
+/** Removable ingredients configured on the product (empty ⇒ chat must not invent removals). */
+export function listRemovableIngredients(product: ProductRow): string[] {
+  const options = parseProductMenuOptions(product.opciones_menu);
+  return (options?.personalizacion?.exclusiones?.ingredientes || [])
+    .map((i) => String(i.nombre || '').trim())
+    .filter(Boolean);
 }
 
 export function buildProductCard(
@@ -302,6 +356,8 @@ export type PrepareCartLineInput = {
   combine_with_product_name?: string;
   /** Client-supplied absolute price — always rejected */
   client_unit_price?: number;
+  /** Latest user utterance — grounds qty ("una" ≠ 3) when the model hallucinates. */
+  user_utterance?: string;
 };
 
 export type PrepareCartLineResult =
@@ -359,17 +415,96 @@ export function prepareCartLineProposal(
     };
   }
 
-  const resolved = resolveProductWithHints(
+  // Fold VOLUME hints (2 litros / 1L) into the resolve query so
+  // prepare(product_name="Coca-Cola", option_labels=["2 litros"]) hits Refresco 2L.
+  // Do NOT fold Grande/Normal — those are options on the same SKU; folding them
+  // made "Hawaiana Grande" tie with other products that also have a Grande option
+  // (including agotados) and wrongly return unavailable.
+  const optionLabelsAll = [
+    ...(input.option_labels || []),
+    ...(input.option_choices || []).map((c) => c.option),
+  ];
+  const volumeHints = optionLabelsAll.filter((label) => isVolumeHint(label));
+  const resolveName = [input.product_name, ...volumeHints]
+    .map((s) => (s || '').trim())
+    .filter(Boolean)
+    .join(' ');
+
+  // Flavor-only queries that hit several bottle sizes must ask which presentation.
+  // Also blocks a stale product_id (e.g. auto-picked 1L) when the name is still a bare flavor.
+  const flavorQuery = (input.product_name || resolveName || '').trim();
+  if (flavorQuery && volumeHints.length === 0) {
+    const found = searchCatalog(menu, {
+      query: flavorQuery,
+      limit: 6,
+      available_only: true,
+    });
+    const variants = sameFlavorProductVariants(found);
+    const lockedId = (input.product_id || '').trim();
+    const lockedIsVariant =
+      !lockedId || variants.some((h) => h.product.id === lockedId);
+    if (variants.length >= 2 && lockedIsVariant) {
+      const flavor = variants[0]!.matched_option || flavorQuery;
+      const choices = variants
+        .map((h) => h.product.nombre || '')
+        .filter(Boolean);
+      return {
+        status: 'needs_options',
+        product_card: buildProductCard(menu, variants[0]!.product),
+        missing_groups: [
+          {
+            id: '__catalog_variants__',
+            name: 'Presentación / tamaño',
+            required: true,
+            choices,
+          },
+        ],
+        ask_attribute_only: true,
+        message: `«${flavor}» está en: ${choices.join(', ')}. ¿Cuál prefieres?`,
+      };
+    }
+  }
+
+  // Volume hints beat a stale product_id (1L). Name/id disagreement also drops id (C40).
+  const wantName = (input.product_name || resolveName || '').trim();
+  let useId = volumeHints.length > 0 ? null : input.product_id;
+  if (useId && wantName) {
+    const byIdOnly = resolveProductWithHints(menu, useId, null)?.product;
+    if (byIdOnly && !catalogNamesAgree(byIdOnly.nombre || '', wantName)) {
+      useId = null;
+    }
+  }
+  let resolved = resolveProductWithHints(
     menu,
-    input.product_id,
-    input.product_name,
+    useId,
+    resolveName || input.product_name,
   );
+  if (!resolved?.product && input.product_id?.trim() && !wantName) {
+    resolved = resolveProductWithHints(menu, input.product_id, null);
+  }
   const product = resolved?.product ?? null;
   if (!product) {
     return { status: 'not_found', message: 'Producto no encontrado en este menú.' };
   }
   if (!asProducts(menu).some((p) => p.id === product.id)) {
     return { status: 'foreign_product', message: 'Producto no autorizado.' };
+  }
+  // Final belt: resolved SKU must agree with the asked name (never Hawaiana prose + Campesina id).
+  // Flavor-as-option (Coca-Cola → Refresco 2L) is OK when matched_option agrees with product_name.
+  const flavorAsk = (input.product_name || '').trim();
+  const flavorViaOption =
+    Boolean(resolved?.matched_option) &&
+    Boolean(flavorAsk) &&
+    catalogNamesAgree(resolved!.matched_option!, flavorAsk);
+  if (
+    wantName &&
+    !catalogNamesAgree(product.nombre || '', wantName) &&
+    !flavorViaOption
+  ) {
+    return {
+      status: 'not_found',
+      message: `Pediste «${wantName}» pero el catálogo resolvió «${product.nombre}». Reformula el producto.`,
+    };
   }
   if (product.disponible === false) {
     return {
@@ -380,8 +515,18 @@ export function prepareCartLineProposal(
   }
 
   const qtyRaw = Number(input.quantity);
-  const quantity =
+  let quantity =
     Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.min(99, Math.floor(qtyRaw)) : 1;
+  // Ground absurd qty when the ask is clearly singular ("una hawaiana" ≠ 3).
+  const utter = String(input.user_utterance || '').toLowerCase();
+  if (
+    quantity > 1 &&
+    utter &&
+    /\b(una|un)\b/.test(utter) &&
+    !/\b(dos|tres|cuatro|cinco|\d{1,2})\b/.test(utter.replace(/\buna?\b/g, ' '))
+  ) {
+    quantity = 1;
+  }
 
   // Resolve optional combination partner (traditional-menu combinación).
   let partner: ProductRow | null = null;
@@ -435,15 +580,26 @@ export function prepareCartLineProposal(
 
   for (const choice of choices) {
     const hit = findOptionIdByLabel(product, choice.group || null, choice.option);
-    if (!hit) {
-      return {
-        status: 'invalid_options',
-        message: `La opción «${choice.option}» no existe para ${product.nombre}.`,
-        product_card: buildProductCard(menu, product),
-      };
+    if (hit) {
+      selection.grupos = selection.grupos || {};
+      selection.grupos[hit.groupId] = [hit.optionId];
+      continue;
     }
-    selection.grupos = selection.grupos || {};
-    selection.grupos[hit.groupId] = [hit.optionId];
+    const tamano = findTamanoByLabel(product, choice.option);
+    if (tamano) {
+      selection.tamanoId = tamano.tamanoId;
+      selection.tamanoLabel = tamano.tamanoLabel;
+      continue;
+    }
+    // "2 litros" / "familiar" may only disambiguate which parent SKU — not an option row.
+    if (isVolumeOrSizeHint(choice.option)) {
+      continue;
+    }
+    return {
+      status: 'invalid_options',
+      message: `La opción «${choice.option}» no existe para ${product.nombre}.`,
+      product_card: buildProductCard(menu, product),
+    };
   }
 
   for (const ing of input.exclude_ingredients || []) {
@@ -468,6 +624,18 @@ export function prepareCartLineProposal(
       required: true,
       choices: (g.opciones || []).map((o) => o.nombre),
     }));
+  if (
+    !selection.tamanoId &&
+    (optionsParsed?.tamanos?.length || 0) > 0 &&
+    !(optionsParsed?.grupos || []).some((g) => /tamano|tamaño|size/i.test(g.nombre || ''))
+  ) {
+    missing_groups.push({
+      id: '__tamanos__',
+      name: 'Tamaño',
+      required: true,
+      choices: (optionsParsed?.tamanos || []).map((t) => t.label),
+    });
+  }
   if (missing_groups.length > 0) {
     const sizeGroup = missing_groups.find((g) =>
       /tamano|tamaño|size/i.test(g.name),
@@ -791,6 +959,9 @@ export function summarizeCartSnapshot(
   item_count: number;
   subtotal: number;
   subtotal_label: string;
+  /** Force the model to say subtotal, not “total del pedido”. */
+  wording_hint: string;
+  note: string;
   lines: Array<{
     cart_key: string;
     product_id: string;
@@ -803,6 +974,10 @@ export function summarizeCartSnapshot(
   errors: string[];
 } {
   const currency = resolveMenuCurrency(menu);
+  const wording_hint =
+    'Di “subtotal de productos” (no “total del pedido”). Envío/recargos, si aplican, se suman en «Tu pedido».';
+  const note =
+    'Este monto es solo productos del carrito compartido; no incluye delivery ni cargos de checkout.';
   if (menu.resolvedComercioId !== commerceId) {
     return {
       ok: false,
@@ -810,6 +985,8 @@ export function summarizeCartSnapshot(
       item_count: 0,
       subtotal: 0,
       subtotal_label: moneyLabel(0, currency),
+      wording_hint,
+      note,
       lines: [],
       errors: ['Tenant mismatch'],
     };
@@ -897,6 +1074,8 @@ export function summarizeCartSnapshot(
     item_count: out.reduce((s, l) => s + l.quantity, 0),
     subtotal,
     subtotal_label: moneyLabel(subtotal, currency),
+    wording_hint,
+    note,
     lines: out,
     errors,
   };

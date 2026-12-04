@@ -10,9 +10,9 @@ export type ChatHoursSnapshot = {
   days: BusinessScheduleDayRow[];
 };
 
-/** "horario", "a qué hora abren", "están abiertos", "cierran"… */
+/** "horario", "a qué hora abren", "están abiertos", "cierran", "tiempo de retiro"… */
 export const HOURS_INTENT_RE =
-  /\b(horario|horarios|estan abiertos?|esta abierto|abren|cierran|a que hora|que hora(s)? (abren|cierran|atienden)|cuando abren|cuando cierran|abierto (hoy|ahora)|cerrado (hoy|ahora))\b/i;
+  /\b(horario|horarios|estan abiertos?|esta abierto|abren|cierran|a que hora|que hora(s)? (abren|cierran|atienden)|cuando abren|cuando cierran|abierto (hoy|ahora)|cerrado (hoy|ahora)|atienden (hoy|ahora)|abiertos ahora|tiempo de (retiro|preparacion|espera)|cuanto (tarda|tardaria|demora)( el)? (retiro|pedido|preparacion))\b/i;
 
 function fold(value: string): string {
   return value
@@ -29,8 +29,27 @@ export function matchHoursIntent(text: string | null | undefined): boolean {
   if (!raw) return false;
   const norm = fold(raw);
   if (!norm) return false;
-  if (norm.split(' ').length > 14) return false;
-  return HOURS_INTENT_RE.test(norm);
+  if (norm.split(' ').length > 28) return false;
+  if (!HOURS_INTENT_RE.test(norm)) return false;
+  const hoursEvidence =
+    /\b(horario|abren|cierran|abiertos?|cerrados?|atienden?|a que hora|tiempo de|tarda|demora)\b/i.test(
+      norm,
+    );
+  // Don't steal pure delivery-coverage / city questions for the hours card.
+  if (
+    /\b(delivery|domicilio|envio|envío|san cristobal|ciudad)\b/i.test(norm) &&
+    !hoursEvidence
+  ) {
+    return false;
+  }
+  // Pure pickup ("¿puedo recoger?") is fulfillment; hours+pickup stays hours.
+  if (
+    /\b(pasar a (retirar|recoger)|para llevar|retirar|recoger)\b/i.test(norm) &&
+    !hoursEvidence
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function buildChatHoursSnapshot(

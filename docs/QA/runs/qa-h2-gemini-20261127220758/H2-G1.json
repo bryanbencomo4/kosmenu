@@ -1,0 +1,20 @@
+{
+ "scenarioId": "H2-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:08:01.530Z",
+ "checks": [
+  {
+   "name": "entiende precio pese a typos",
+   "pass": true,
+   "evidence": "No encontré ese producto para modificar. Dime el nombre exacto."
+  },
+  {
+   "name": "sin apply inventado",
+   "pass": true,
+   "evidence": "precio intacto sin confirm"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "tokensIn": 1334,
+ "tokensOut": 76
+}

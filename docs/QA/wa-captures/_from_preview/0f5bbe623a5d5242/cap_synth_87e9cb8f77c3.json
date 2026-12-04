@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-28T19:36:32.241Z",
+  "meta": {
+    "source": "manual",
+    "isolation": true,
+    "vercelEnv": "preview",
+    "messageIdHash": "d00be377b78a"
+  },
+  "asserts": [
+    {
+      "name": "synthetic_seed",
+      "pass": true
+    }
+  ],
+  "expects": {
+    "expectAssistant": "wa_master",
+    "expectIntentAny": [
+      "search_food"
+    ]
+  },
+  "intents": [
+    "search_food"
+  ],
+  "handoffs": [],
+  "tokensIn": null,
+  "toolUsed": null,
+  "assistant": "wa_master",
+  "captureId": "cap_synth_87e9cb8f77c3",
+  "latencyMs": 321,
+  "tokensOut": null,
+  "toolsUsed": [],
+  "coverageId": "SYNTH-PREVIEW-3",
+  "userMessage": "hola, quiero arepas de prueba QA automatica",
+  "schemaVersion": 1,
+  "assistantReply": "Puedo ayudarte a buscar. ¿En qué zona estás?",
+  "conversationId": "0f5bbe623a5d5242",
+  "intentDetected": "search_food",
+  "operationResult": "ok"
+}

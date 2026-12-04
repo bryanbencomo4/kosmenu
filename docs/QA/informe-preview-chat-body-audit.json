@@ -1,0 +1,11 @@
+{
+  "error": null,
+  "count": 8,
+  "byComercio": {
+    "qa": 8
+  },
+  "bodyHasEmail": 0,
+  "bodyHasPhone": 0,
+  "bodyHasQaMarker": 0,
+  "neitherPhoneNorEmail": 8
+}

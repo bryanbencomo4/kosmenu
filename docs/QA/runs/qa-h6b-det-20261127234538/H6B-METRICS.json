@@ -1,0 +1,43 @@
+{
+ "scenarioId": "H6B-METRICS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:45:42.398Z",
+ "durationMs": 72,
+ "checks": [
+  {
+   "name": "intent home_metrics",
+   "pass": true,
+   "evidence": "home_metrics"
+  },
+  {
+   "name": "incluye ventas fixture",
+   "pass": true,
+   "evidence": "Resumen de hoy (*fixture*) — *Arepera QA Merchant*:\n• Ventas: *128.5 USD*\n• Pedidos: *17*\n• Clientes: *12*"
+  },
+  {
+   "name": "incluye pedidos 17",
+   "pass": true,
+   "evidence": "Resumen de hoy (*fixture*) — *Arepera QA Merchant*:\n• Ventas: *128.5 USD*\n• Pedidos: *17*\n• Clientes: *12*"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "consulta"
+  },
+  {
+   "name": "sin mutar",
+   "pass": true,
+   "evidence": "128.5"
+  },
+  {
+   "name": "focus customers",
+   "pass": true,
+   "evidence": "home_metrics"
+  },
+  {
+   "name": "12 clientes",
+   "pass": true,
+   "evidence": "Hoy (*fixture*): *12* clientes en *Arepera QA Merchant*."
+  }
+ ]
+}

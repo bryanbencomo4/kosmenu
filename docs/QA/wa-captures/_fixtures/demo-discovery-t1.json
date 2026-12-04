@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_disc001",
+  "conversationId": "c3d4e5f678901234",
+  "coverageId": "FX-G02",
+  "assistant": "discovery",
+  "at": "2026-11-28T18:10:00.000Z",
+  "latencyMs": 380,
+  "tokensIn": null,
+  "tokensOut": null,
+  "userMessage": "quiero arepas en caracas",
+  "assistantReply": "Encontré opciones de arepas. ¿Prefieres zona este o centro?",
+  "intentDetected": "search_dish",
+  "intents": ["search_dish"],
+  "toolUsed": "search_places",
+  "toolsUsed": ["search_places"],
+  "operationResult": "ok",
+  "handoffs": [],
+  "asserts": [{ "name": "has_reply", "pass": true }],
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "deadbeef1001"
+  }
+}

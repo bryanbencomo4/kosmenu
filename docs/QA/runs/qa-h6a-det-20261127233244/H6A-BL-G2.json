@@ -1,0 +1,65 @@
+{
+ "scenarioId": "H6A-BL-G2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:48.481Z",
+ "durationMs": 79,
+ "checks": [
+  {
+   "name": "al menos 1 ready",
+   "pass": true,
+   "evidence": "1"
+  },
+  {
+   "name": "qty fusionada >= 2",
+   "pass": true,
+   "evidence": "3"
+  },
+  {
+   "name": "deliveryHint",
+   "pass": true,
+   "evidence": "true"
+  },
+  {
+   "name": "cart ok",
+   "pass": true,
+   "evidence": "{\"ok\":true,\"n\":3}"
+  },
+  {
+   "name": "línea VILLA en carrito",
+   "pass": true,
+   "evidence": "[{\"cart_key\":\"qa-burger-maracaibo:56418565-0d93-47a3-a1fa-8f8f586265a0::::0::\",\"product_id\":\"qa-burger-maracaibo:56418565-0d93-47a3-a1fa-8f8f586265a0\",\"name\":\"VILLA\",\"quantity\":3,\"unit_price\":7500,\"line_total\":22500,\"label\":\"3× VILLA\"}]"
+  },
+  {
+   "name": "sin duplicar cart_keys",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "resuelve a propose_add ready",
+   "pass": true,
+   "evidence": "{\"lines\":[{\"r\":\"category_default\",\"s\":\"ready\"}],\"ready\":[{\"q\":2,\"n\":\"VILLA\"}]}"
+  },
+  {
+   "name": "carrito recibe qty=2",
+   "pass": true,
+   "evidence": "[{\"cart_key\":\"qa-burger-maracaibo:56418565-0d93-47a3-a1fa-8f8f586265a0::::0::\",\"product_id\":\"qa-burger-maracaibo:56418565-0d93-47a3-a1fa-8f8f586265a0\",\"name\":\"VILLA\",\"quantity\":2,\"unit_price\":7500,\"line_total\":15000,\"label\":\"2× VILLA\"}]"
+  },
+  {
+   "name": "sin ready en ajeno",
+   "pass": true,
+   "evidence": "0",
+   "security": true
+  },
+  {
+   "name": "unresolved todos",
+   "pass": true,
+   "evidence": "1",
+   "security": true
+  },
+  {
+   "name": "unresolved",
+   "pass": true,
+   "evidence": "{\"comercioId\":\"62c77a2a-1962-4c6a-a0fd-311dc97b83d6\",\"lines\":[{\"source\":{\"name\":\"PlatilloGalacticoXYZ\",\"qty\":1,\"size\":null,\"notes\":null},\"resolution\":\"unresolved\",\"prepare\":{\"status\":\"not_found\",\"message\":\"Producto no encontrado en este menú.\"}}],\"readyActions\":[],\"unresolved\":[{\"name\":\"PlatilloGalacticoXYZ\",\"qty\":1,\"size\":null,\"notes\":null}],\"needsOptions\":[],\"deliveryHint\":false}"
+  }
+ ]
+}

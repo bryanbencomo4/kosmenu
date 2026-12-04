@@ -1,0 +1,24 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+Unhandled rejection Error: There are no prompts in "Offline capture grade for {{coverageId}} / {{assistant}}"
+    at readPrompts (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\prompts\index.js:186:19)
+    at async resolveConfigs (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\config\load.js:568:27)
+    at async runEvaluation (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:264:17)
+    at async doEval (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:760:12) Promise {
+  <rejected> Error: There are no prompts in "Offline capture grade for {{coverageId}} / {{assistant}}"
+      at readPrompts (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\prompts\index.js:186:19)
+      at async resolveConfigs (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\util\config\load.js:568:27)
+      at async runEvaluation (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:264:17)
+      at async doEval (C:\Users\bryan\Documents\projects\kosmenu_app\site\node_modules\promptfoo\dist\src\commands\eval.js:760:12)
+}
+
+---
+exit=1

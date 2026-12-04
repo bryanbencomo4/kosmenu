@@ -94,6 +94,32 @@ async function hasSupervisionEvent(dedupeKey: string): Promise<boolean> {
   }
 }
 
+/** True if this conversation already got a new_conversation notify (any version). */
+async function hasAnyNewConversationNotify(
+  conversationId: string,
+): Promise<boolean> {
+  if (isSupervisionMemoryEnabled()) {
+    return memoryListEvents().some(
+      (e) =>
+        e.conversation_id === conversationId &&
+        e.event_type === 'new_conversation',
+    );
+  }
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data } = await sb
+      .from('chat_supervision_events')
+      .select('id')
+      .eq('conversation_id', conversationId)
+      .eq('event_type', 'new_conversation')
+      .limit(1)
+      .maybeSingle();
+    return Boolean(data?.id);
+  } catch {
+    return false;
+  }
+}
+
 export type ConversationStatus =
   | 'ai_handling'
   | 'human_handling'
@@ -185,7 +211,48 @@ type PersistConsumerTurnInput = {
   payload?: Record<string, unknown>;
   /** Public menu WhatsApp for consumer alternate-contact (MEMORY-safe). */
   publicWhatsapp?: string | null;
+  /** Optional display name for merchant inbox (e.g. "María · +58…"). */
+  consumerLabel?: string | null;
 };
+
+/**
+ * Update merchant-facing consumer label (name / phone) without changing status.
+ */
+export async function updateConversationConsumerLabel(input: {
+  comercioId: string;
+  sessionId: string;
+  consumerLabel: string;
+}): Promise<{ ok: boolean; conversationId?: string }> {
+  const label = input.consumerLabel.replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!label) return { ok: false };
+  if (!isSupervisionEnabledForCommerce(input.comercioId)) {
+    return { ok: false };
+  }
+  try {
+    const hash = hashConsumerSession(input.comercioId, input.sessionId);
+    if (isSupervisionMemoryEnabled()) {
+      const row = memoryGetBySession(input.comercioId, input.sessionId);
+      if (!row) return { ok: false };
+      memoryUpdateConversation(row.id, { consumer_label: label });
+      return { ok: true, conversationId: row.id };
+    }
+    const sb = getServiceSupabaseClient();
+    const { data } = await sb
+      .from('chat_conversations')
+      .update({
+        consumer_label: label,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('comercio_id', input.comercioId)
+      .eq('consumer_session_hash', hash)
+      .select('id')
+      .maybeSingle();
+    if (!data?.id) return { ok: false };
+    return { ok: true, conversationId: String(data.id) };
+  } catch {
+    return { ok: false };
+  }
+}
 
 export type PersistConsumerTurnResult = {
   ok: boolean;
@@ -223,6 +290,7 @@ export async function persistConsumerTurn(
       let conversation = existing;
       const previousStatus = existing?.status || null;
       if (!conversation) {
+        const label = (input.consumerLabel || '').trim().slice(0, 120) || null;
         conversation = memoryUpsertConversation({
           comercio_id: input.comercioId,
           consumer_session_id: input.sessionId.trim().slice(0, 80),
@@ -234,6 +302,7 @@ export async function persistConsumerTurn(
           last_message_at: now.toISOString(),
           last_message_preview: previewText(input.text),
           unread_merchant_count: 1,
+          ...(label ? { consumer_label: label } : {}),
         });
       } else {
         const wasClosed = conversation.status === 'closed';
@@ -249,6 +318,7 @@ export async function persistConsumerTurn(
           consumerText: input.text,
           wasClosed,
         });
+        const label = (input.consumerLabel || '').trim().slice(0, 120) || null;
         conversation =
           memoryUpdateConversation(conversation.id, {
             status: nextStatus,
@@ -256,6 +326,7 @@ export async function persistConsumerTurn(
             last_message_preview: previewText(input.text),
             unread_merchant_count: conversation.unread_merchant_count + 1,
             closed_at: wasClosed ? null : conversation.closed_at,
+            ...(label ? { consumer_label: label } : {}),
             ...(wasClosed
               ? {
                   assigned_user_id: null,
@@ -295,14 +366,12 @@ export async function persistConsumerTurn(
             }),
           );
         } else if (isNewConversation) {
-          scheduleAfterResponse(() =>
-            enqueueNewConversationNotify({
-              conversationId: conversation.id,
-              comercioId: input.comercioId,
-              commerceName: input.commerceName,
-              attentionVersion: conversation.attention_version,
-            }),
-          );
+          await enqueueNewConversationNotify({
+            conversationId: conversation.id,
+            comercioId: input.comercioId,
+            commerceName: input.commerceName,
+            attentionVersion: conversation.attention_version,
+          }).catch(() => {});
         }
       }
       if (escalated) {
@@ -339,6 +408,9 @@ export async function persistConsumerTurn(
       ? String(conversation.status || '')
       : null;
 
+    const incomingLabel =
+      (input.consumerLabel || '').trim().slice(0, 120) || null;
+
     if (!conversation) {
       isNewConversation = true;
       const insert = await sb
@@ -354,6 +426,7 @@ export async function persistConsumerTurn(
           last_message_at: now.toISOString(),
           last_message_preview: previewText(input.text),
           unread_merchant_count: 0,
+          ...(incomingLabel ? { consumer_label: incomingLabel } : {}),
         })
         .select('*')
         .single();
@@ -432,6 +505,7 @@ export async function persistConsumerTurn(
             Number(conversation!.unread_merchant_count || 0) + 1,
           closed_at: wasClosed ? null : conversation!.closed_at,
           updated_at: now.toISOString(),
+          ...(incomingLabel ? { consumer_label: incomingLabel } : {}),
           ...(wasClosed
             ? {
                 assigned_user_id: null,
@@ -524,20 +598,22 @@ export async function persistConsumerTurn(
           }),
         );
       } else {
-        const dedupe = newConversationNotifyDedupeKey(
-          conversationId,
-          attentionVersion,
-        );
-        const missingEvent = !(await hasSupervisionEvent(dedupe));
-        if (isNewConversation || missingEvent) {
-          scheduleAfterResponse(() =>
-            enqueueNewConversationNotify({
-              conversationId,
-              comercioId: input.comercioId,
-              commerceName: input.commerceName,
-              attentionVersion,
-            }),
-          );
+        // Notify only on first open, reopen-after-close, or race recovery when
+        // no new_conversation event exists yet. take/return bump
+        // attention_version but must NOT send another WhatsApp.
+        const shouldNotify =
+          isNewConversation ||
+          wasClosed ||
+          !(await hasAnyNewConversationNotify(conversationId));
+        if (shouldNotify) {
+          // Await on the request path: Vercel after() was truncating the
+          // insert→resolve→enqueue handoff, leaving events stuck at queued.
+          await enqueueNewConversationNotify({
+            conversationId,
+            comercioId: input.comercioId,
+            commerceName: input.commerceName,
+            attentionVersion,
+          }).catch(() => {});
         }
       }
     }
@@ -1003,7 +1079,7 @@ export async function retryFailedSupervisionNotifies(comercioId: string) {
   const sb = getServiceSupabaseClient();
   const { data: rows } = await sb
     .from('chat_supervision_events')
-    .select('id,dedupe_key,event_type,conversation_id,meta,last_error')
+    .select('id,dedupe_key,event_type,conversation_id,meta,last_error,status')
     .eq('comercio_id', comercioId)
     .eq('status', 'failed')
     .in('event_type', ['new_conversation', 'needs_attention'])

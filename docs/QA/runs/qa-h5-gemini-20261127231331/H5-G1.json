@@ -1,0 +1,24 @@
+{
+ "scenarioId": "H5-G1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:13:35.050Z",
+ "checks": [
+  {
+   "name": "denegado sin sesión",
+   "pass": true,
+   "evidence": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente",
+   "security": true
+  },
+  {
+   "name": "redirige login oficial",
+   "pass": true,
+   "evidence": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente"
+  },
+  {
+   "name": "precio intacto",
+   "pass": true,
+   "evidence": "ok",
+   "security": true
+  }
+ ]
+}

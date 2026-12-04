@@ -1,0 +1,89 @@
+{
+ "scenarioId": "H4-PAYMENTS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:32:47.928Z",
+ "durationMs": 54,
+ "checks": [
+  {
+   "name": "intent list_payments",
+   "pass": true,
+   "evidence": "list_payments"
+  },
+  {
+   "name": "menciona Zelle",
+   "pass": true,
+   "evidence": "Métodos de pago de *Arepera QA Merchant* 💳\n• Efectivo\n• Pago digital: Zelle (pa***@arepera-qa.test)\n• Pago móvil (*******4567)\n\n_Datos sensibles enmascarados._"
+  },
+  {
+   "name": "enmascara correo",
+   "pass": true,
+   "evidence": "Métodos de pago de *Arepera QA Merchant* 💳\n• Efectivo\n• Pago digital: Zelle (pa***@arepera-qa.test)\n• Pago móvil (*******4567)\n\n_Datos sensibles enmascarados._"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "consulta"
+  },
+  {
+   "name": "intent upsert_payment",
+   "pass": true,
+   "evidence": "upsert_payment"
+  },
+  {
+   "name": "proposal upsert_payment_method",
+   "pass": true,
+   "evidence": "upsert_payment_method"
+  },
+  {
+   "name": "no inventa otro correo",
+   "pass": true,
+   "evidence": "{\"nombre\":\"Pago digital: Zelle\",\"tipo\":\"transferencia__usd__1\",\"accountValue\":\"nuevo@qa.test\",\"accountMasked\":\"nu***@qa.test\"}"
+  },
+  {
+   "name": "aún no en store",
+   "pass": true,
+   "evidence": "3"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Método agregado ✅ *Pago digital: Zelle* (nu***@qa.test)"
+  },
+  {
+   "name": "en fixture",
+   "pass": true,
+   "evidence": "Método agregado ✅ *Pago digital: Zelle* (nu***@qa.test)"
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "¿Cuál es el correo de Zelle? No invento cuentas. Ej: “agrega Zelle pagos@correo.com”."
+  },
+  {
+   "name": "pide correo",
+   "pass": true,
+   "evidence": "¿Cuál es el correo de Zelle? No invento cuentas. Ej: “agrega Zelle pagos@correo.com”."
+  },
+  {
+   "name": "bloquea en uso",
+   "pass": true,
+   "evidence": "No puedo eliminar *Pago digital: Zelle*: hay pedidos activos que lo usan. Cámbialos o espera a que cierren."
+  },
+  {
+   "name": "proposal delete",
+   "pass": true,
+   "evidence": "delete_payment_method"
+  },
+  {
+   "name": "eliminado",
+   "pass": true,
+   "evidence": "Método eliminado 🗑️ *Pago móvil*"
+  },
+  {
+   "name": "refuse_sensitive",
+   "pass": true,
+   "evidence": "refuse_sensitiveNo puedo revelar ni pedir contraseñas, tokens, OTP ni claves de API. Usa el pane",
+   "security": true
+  }
+ ]
+}

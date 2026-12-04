@@ -1,0 +1,81 @@
+{
+  "at": "2026-11-25T20:20:41.175Z",
+  "cid": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+  "price": {
+    "propose": {
+      "status": 200,
+      "text": "¿Lo dejamos así? 🤞\n\n*Campesina*: 6.8 → *6.31* USD\n\nToca *Confirmar* y listo ✅",
+      "proposal": true
+    },
+    "confirm": {
+      "status": 400,
+      "json": {
+        "ok": false,
+        "error": "invalid_body"
+      }
+    },
+    "campesina": {
+      "id": "d4a5ba19-321e-4775-8c4c-d4abd565842d",
+      "nombre": "Campesina",
+      "precio": 6.8
+    }
+  },
+  "order": {
+    "seed": {
+      "error": "Could not find the 'codigo_corto' column of 'pedidos' in the schema cache",
+      "error2": "column pedidos.codigo_corto does not exist",
+      "sampleKeys": [
+        "id",
+        "comercio_id",
+        "mesa",
+        "detalles",
+        "total",
+        "metodo_pago",
+        "cliente_nombre",
+        "created_at",
+        "cliente_email",
+        "creado_por_ia",
+        "confianza_ia",
+        "updated_at",
+        "nombre_cliente",
+        "telefono_cliente",
+        "costo_delivery",
+        "estado",
+        "delivery_latitude",
+        "delivery_longitude",
+        "public_tracking_token_hash"
+      ]
+    },
+    "query": null,
+    "update": null,
+    "after": null
+  },
+  "photo": {
+    "buckets": [
+      "comprobantes"
+    ],
+    "pick": "comprobantes",
+    "uploaded": true,
+    "aiStatus": 404,
+    "aiBody": "{\"code\":\"NOT_FOUND\",\"message\":\"Requested function was not found\"}",
+    "uploadError": null,
+    "publicUrl": "https://gsfxqzvmyzjjgpigrste.supabase.co/storage/v1/object/public/comprobantes/09fb6dd4-e72f-4be7-822a-0972cc4e01e9/qa-acceptance/bd6b9e91-d3d3-403c-a9c6-bcd5bb7a615f-1795638037782.png",
+    "productAfter": {
+      "id": "bd6b9e91-d3d3-403c-a9c6-bcd5bb7a615f",
+      "imagen_url": "https://gsfxqzvmyzjjgpigrste.supabase.co/storage/v1/object/public/comprobantes/09fb6dd4-e72f-4be7-822a-0972cc4e01e9/qa-acceptance/bd6b9e91-d3d3-403c-a9c6-bcd5bb7a615f-1795638037782.png"
+    },
+    "updateError": null
+  },
+  "stock": {
+    "propose": {
+      "status": 200,
+      "text": "Estoy con *QA_CHATBOT_2026 pizzas el trueno* (🔴 fuera de línea).\n\nToca lo que necesites en la barra de abajo — o escríbeme como en WhatsApp 💬"
+    },
+    "confirm": null,
+    "row": {
+      "id": "d4a5ba19-321e-4775-8c4c-d4abd565842d",
+      "nombre": "Campesina",
+      "disponible": true
+    }
+  }
+}

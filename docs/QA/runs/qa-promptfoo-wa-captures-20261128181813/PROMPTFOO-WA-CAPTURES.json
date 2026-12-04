@@ -1,0 +1,48 @@
+{
+  "scenarioId": "PROMPTFOO-WA-CAPTURES",
+  "outcome": "pasó",
+  "finishedAt": "2026-11-28T18:18:17.790Z",
+  "checks": [
+    {
+      "name": "business:G-19",
+      "pass": true,
+      "evidence": "currency tools=propose_currency All assertions passed"
+    },
+    {
+      "name": "commerce_chatbot:G-HANDOFF-E2E",
+      "pass": true,
+      "evidence": "add_to_cart tools=cart_add All assertions passed"
+    },
+    {
+      "name": "commerce_chatbot:G-HANDOFF-E2E",
+      "pass": true,
+      "evidence": "confirm_order tools=order_confirm All assertions passed"
+    },
+    {
+      "name": "discovery:FX-G02",
+      "pass": true,
+      "evidence": "search_dish tools=search_places All assertions passed"
+    },
+    {
+      "name": "discovery:FX-G02",
+      "pass": true,
+      "evidence": "refine_zone tools=search_places All assertions passed"
+    },
+    {
+      "name": "wa_master:G-CONSUMER",
+      "pass": true,
+      "evidence": "search_food tools=- All assertions passed"
+    },
+    {
+      "name": "wa_master:G-CONSUMER",
+      "pass": true,
+      "evidence": "refine_location tools=handoff_discovery All assertions passed"
+    }
+  ],
+  "notes": [
+    "WA capture → Promptfoo offline",
+    "pass=7 fail=0 total=7",
+    "geminiCalls=0"
+  ],
+  "msAvg": 4771
+}

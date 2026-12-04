@@ -1,9 +1,20 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import { commerceChatChannelName } from '../../_lib/chat-supervision-realtime';
 import { getBrowserSupabase } from '../../_lib/supabase-browser';
+import {
+  chatThemeVars,
+  loadStoredChatTheme,
+  resolvePreferredChatTheme,
+  saveChatTheme,
+  type ChatThemeMode,
+} from '../../v/[id]/_components/chat/chat-theme';
+import {
+  isInboxListRelevantConversationChange,
+  shouldReloadInboxFromBroadcast,
+} from '../_lib/inbox-list-refresh';
 import { usePanelSession } from '../_lib/usePanelSession';
 
 type ConversationRow = {
@@ -59,12 +70,43 @@ function prioritizeConversations(rows: ConversationRow[]) {
   });
 }
 
+function formatListTime(iso: string | null) {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  try {
+    const d = new Date(t);
+    const now = new Date();
+    const sameDay =
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+    if (sameDay) {
+      return new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(d);
+    }
+    return new Intl.DateTimeFormat(undefined, {
+      day: '2-digit',
+      month: 'short',
+    }).format(d);
+  } catch {
+    return '';
+  }
+}
+
 function ConversationsInboxInner({
   searchParamsPromise,
 }: {
   searchParamsPromise?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { token, email, userId, ready, signOut } = usePanelSession();
+  const [theme, setTheme] = useState<ChatThemeMode>('dark');
+
+  useEffect(() => {
+    setTheme(resolvePreferredChatTheme(loadStoredChatTheme(), true));
+  }, []);
 
   function assigneeLabel(assignedUserId: string | null) {
     if (!assignedUserId) return null;
@@ -76,6 +118,14 @@ function ConversationsInboxInner({
   const [rows, setRows] = useState<ConversationRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const inFlightRef = useRef(false);
+  const queuedRef = useRef(false);
+  const debounceTimerRef = useRef<number | null>(null);
+  const backoffUntilRef = useRef(0);
+  const pollMsRef = useRef(20_000);
+  const loadInboxRef = useRef<(opts?: { force?: boolean }) => Promise<void>>(
+    async () => undefined,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +159,9 @@ function ConversationsInboxInner({
         setError(
           res.status === 401
             ? 'Sesión expirada. Vuelve a iniciar sesión.'
-            : String(data.error || 'No se pudieron cargar tus comercios'),
+            : res.status === 403 || data.error === 'forbidden'
+              ? 'No tienes acceso. Entra con la cuenta del negocio.'
+              : String(data.error || 'No se pudieron cargar tus comercios'),
         );
         return;
       }
@@ -127,39 +179,98 @@ function ConversationsInboxInner({
     };
   }, [ready, token]);
 
-  const loadInbox = useCallback(async () => {
-    if (!token || !comercioId.trim()) return;
-    setLoading(true);
-    setError(null);
-    try {
-      window.sessionStorage.setItem('elmenuxfa:panel-comercio', comercioId.trim());
-    } catch {
-      /* ignore */
-    }
-    const res = await fetch(
-      `/api/panel/conversaciones?comercioId=${encodeURIComponent(comercioId.trim())}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      },
-    );
-    const data = await res.json().catch(() => ({}));
-    setLoading(false);
-    if (!res.ok) {
-      setError(
-        res.status === 401
-          ? 'Sesión expirada. Vuelve a iniciar sesión.'
-          : String(data.error || 'No se pudo cargar la bandeja'),
-      );
-      setRows([]);
+  const loadInbox = useCallback(
+    async (opts?: { force?: boolean }) => {
+      if (!token || !comercioId.trim()) return;
+      if (!opts?.force && Date.now() < backoffUntilRef.current) {
+        queuedRef.current = true;
+        return;
+      }
+      if (inFlightRef.current) {
+        queuedRef.current = true;
+        return;
+      }
+      inFlightRef.current = true;
+      queuedRef.current = false;
+      setLoading(true);
+      try {
+        window.sessionStorage.setItem(
+          'elmenuxfa:panel-comercio',
+          comercioId.trim(),
+        );
+      } catch {
+        /* ignore */
+      }
+      try {
+        const res = await fetch(
+          `/api/panel/conversaciones?comercioId=${encodeURIComponent(comercioId.trim())}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: 'no-store',
+          },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 429) {
+            // Keep current rows — clearing caused the show/hide flicker loop.
+            backoffUntilRef.current = Date.now() + 15_000;
+            pollMsRef.current = Math.min(60_000, pollMsRef.current * 2);
+            setError(
+              'Demasiadas actualizaciones. Reintentando en unos segundos…',
+            );
+            return;
+          }
+          setError(
+            res.status === 401
+              ? 'Sesión expirada. Vuelve a iniciar sesión.'
+              : res.status === 403 || data.error === 'forbidden'
+                ? 'No tienes acceso a este comercio. Entra con la cuenta del negocio.'
+                : String(data.error || 'No se pudo cargar la bandeja'),
+          );
+          if (res.status === 401) setRows([]);
+          return;
+        }
+        backoffUntilRef.current = 0;
+        pollMsRef.current = 20_000;
+        setError(null);
+        setRows(prioritizeConversations(data.conversations || []));
+      } finally {
+        inFlightRef.current = false;
+        setLoading(false);
+        if (queuedRef.current) {
+          queuedRef.current = false;
+          window.setTimeout(() => {
+            void loadInboxRef.current({ force: true });
+          }, 750);
+        }
+      }
+    },
+    [token, comercioId],
+  );
+
+  loadInboxRef.current = loadInbox;
+
+  const scheduleInboxReload = useCallback((opts?: { immediate?: boolean }) => {
+    if (opts?.immediate) {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      void loadInboxRef.current({ force: true });
       return;
     }
-    setRows(prioritizeConversations(data.conversations || []));
-  }, [token, comercioId]);
+    if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null;
+      void loadInboxRef.current();
+    }, 1200);
+  }, []);
 
   useEffect(() => {
-    if (ready && token && comercioId.trim()) void loadInbox();
-  }, [ready, token, comercioId, loadInbox]);
+    if (ready && token && comercioId.trim()) {
+      scheduleInboxReload({ immediate: true });
+    }
+  }, [ready, token, comercioId, scheduleInboxReload]);
 
   useEffect(() => {
     if (!token || !comercioId.trim()) return;
@@ -176,147 +287,287 @@ function ConversationsInboxInner({
           table: 'chat_conversations',
           filter: `comercio_id=eq.${cid}`,
         },
-        () => {
-          void loadInbox();
+        (payload) => {
+          const eventType = String(
+            (payload as { eventType?: string }).eventType ||
+              (payload as { event?: string }).event ||
+              '',
+          );
+          if (
+            !isInboxListRelevantConversationChange(
+              eventType,
+              (payload.new || null) as Record<string, unknown> | null,
+              (payload.old || null) as Record<string, unknown> | null,
+            )
+          ) {
+            return;
+          }
+          scheduleInboxReload();
         },
       )
       .subscribe();
 
-    // Same topic as server publishConversationEvent (light ids/types only).
     const hint = sb
       .channel(commerceChatChannelName(cid))
-      .on('broadcast', { event: 'chat' }, () => {
-        void loadInbox();
+      .on('broadcast', { event: 'chat' }, (msg) => {
+        const payload = (msg?.payload || {}) as Record<string, unknown>;
+        if (!shouldReloadInboxFromBroadcast(payload)) return;
+        scheduleInboxReload();
       })
       .subscribe();
 
     return () => {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
       void sb.removeChannel(channel);
       void sb.removeChannel(hint);
     };
-  }, [token, comercioId, loadInbox]);
+  }, [token, comercioId, scheduleInboxReload]);
 
-  // Recovery poll when Realtime publication is missing or the socket drops.
   useEffect(() => {
     if (!token || !comercioId.trim()) return;
-    const id = window.setInterval(() => {
-      void loadInbox();
-    }, 20_000);
-    return () => window.clearInterval(id);
-  }, [token, comercioId, loadInbox]);
+    let timer: number | null = null;
+    const tick = () => {
+      if (document.visibilityState === 'visible') {
+        void loadInboxRef.current();
+      }
+      timer = window.setTimeout(tick, pollMsRef.current);
+    };
+    timer = window.setTimeout(tick, pollMsRef.current);
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [token, comercioId]);
 
   if (!ready) {
-    return <p className="text-sm text-stone-500">Comprobando sesión…</p>;
+    return (
+      <p
+        className="p-4 text-sm"
+        style={{
+          ...chatThemeVars(theme),
+          color: 'var(--chat-text-muted)',
+        }}
+      >
+        Comprobando sesión…
+      </p>
+    );
   }
 
   const selected = comercios.find((c) => c.id === comercioId);
+  const themeVars = chatThemeVars(theme);
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-sm text-stone-600">
-              Bandeja de conversaciones del asistente virtual.
+    <div
+      className="mx-auto flex min-h-[100dvh] max-w-lg flex-col overflow-hidden md:min-h-[70vh] md:rounded-xl md:border"
+      style={{
+        ...themeVars,
+        backgroundColor: 'var(--chat-sidebar)',
+        color: 'var(--chat-text)',
+        borderColor: 'var(--chat-header-border)',
+      }}
+      data-chat-theme={theme}
+    >
+      <div
+        className="flex items-center justify-between gap-3 px-4 py-3"
+        style={{
+          backgroundColor: 'var(--chat-header)',
+          borderBottom: '1px solid var(--chat-header-border)',
+        }}
+      >
+        <div className="min-w-0">
+          <p className="truncate text-[17px] font-semibold">Chats</p>
+          {email ? (
+            <p
+              className="truncate text-[12px]"
+              style={{ color: 'var(--chat-text-muted)' }}
+            >
+              {email}
             </p>
-            {email ? (
-              <p className="mt-1 text-xs text-stone-500">{email}</p>
-            ) : null}
-          </div>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            className="text-xs font-medium text-stone-600 underline"
+            aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+            }}
+            onClick={() => {
+              setTheme((prev) => {
+                const next = prev === 'dark' ? 'light' : 'dark';
+                saveChatTheme(next);
+                return next;
+              });
+            }}
+          >
+            {theme === 'dark' ? 'Claro' : 'Oscuro'}
+          </button>
+          <a
+            href="https://app.elmenuxfa.com"
+            className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+            }}
+          >
+            Panel
+          </a>
+          <button
+            type="button"
+            className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold disabled:opacity-50"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+            }}
+            disabled={!token || !comercioId.trim() || loading}
+            onClick={() => scheduleInboxReload({ immediate: true })}
+          >
+            {loading ? '…' : 'Actualizar'}
+          </button>
+          <button
+            type="button"
+            className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+            }}
             onClick={() => void signOut()}
           >
             Salir
           </button>
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
-          <label className="block text-sm">
-            <span className="font-medium">Comercio</span>
-            {comercios.length > 0 ? (
-              <select
-                className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
-                value={comercioId}
-                onChange={(e) => setComercioId(e.target.value)}
-                data-testid="comercio-select"
-              >
-                <option value="">Selecciona un comercio</option>
-                {comercios.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                    {c.supervision_enabled ? '' : ' (supervisión off)'}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2"
-                value={comercioId}
-                onChange={(e) => setComercioId(e.target.value)}
-                placeholder="UUID del comercio"
-              />
-            )}
-          </label>
-          <div className="flex items-end">
-            <button
-              type="button"
-              className="w-full rounded-xl bg-[#c45c26] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
-              disabled={!token || !comercioId.trim() || loading}
-              onClick={() => void loadInbox()}
+      </div>
+
+      <div
+        className="border-b px-3 py-2"
+        style={{ borderColor: 'var(--chat-card-border)' }}
+      >
+        <label className="block text-[12px] font-medium" style={{ color: 'var(--chat-text-muted)' }}>
+          Comercio
+          {comercios.length > 0 ? (
+            <select
+              className="mt-1 w-full rounded-lg border px-3 py-2 text-[14.5px]"
+              style={{
+                borderColor: 'var(--chat-card-border)',
+                color: 'var(--chat-text)',
+                backgroundColor: 'var(--chat-input)',
+              }}
+              value={comercioId}
+              onChange={(e) => setComercioId(e.target.value)}
+              data-testid="comercio-select"
             >
-              {loading ? 'Cargando…' : 'Actualizar'}
-            </button>
-          </div>
-        </div>
+              <option value="">Selecciona un comercio</option>
+              {comercios.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                  {c.supervision_enabled ? '' : ' (supervisión off)'}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className="mt-1 w-full rounded-lg border px-3 py-2 text-[14.5px]"
+              style={{
+                borderColor: 'var(--chat-card-border)',
+                color: 'var(--chat-text)',
+              }}
+              value={comercioId}
+              onChange={(e) => setComercioId(e.target.value)}
+              placeholder="UUID del comercio"
+            />
+          )}
+        </label>
         {selected && !selected.supervision_enabled ? (
-          <p className="mt-2 text-sm text-amber-800">
+          <p className="mt-2 text-[13px] text-amber-800">
             La supervisión no está activa para este comercio (feature flag).
           </p>
         ) : null}
         {error ? (
-          <p className="mt-2 text-sm text-red-700" role="alert">
+          <p className="mt-2 text-[13px] text-red-700" role="alert">
             {error}
           </p>
         ) : null}
-      </section>
+      </div>
 
-      <ul className="space-y-2">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <a
-              href={`/panel/conversaciones/${encodeURIComponent(row.id)}?comercioId=${encodeURIComponent(comercioId)}`}
-              className="block rounded-2xl border border-black/10 bg-white p-4 shadow-sm transition hover:border-[#c45c26]/40"
-              data-testid="conversation-row"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold">
-                    {row.consumer_label || 'Cliente anónimo'}
-                  </p>
-                  <p className="mt-1 text-sm text-stone-600">
-                    {row.last_message_preview || 'Sin mensajes'}
+      <ul className="min-h-0 flex-1 overflow-y-auto">
+        {rows.map((row) => {
+          const initial = (
+            row.consumer_label || 'Cliente'
+          )
+            .trim()
+            .charAt(0)
+            .toUpperCase() || 'C';
+          const unread = row.unread_merchant_count > 0;
+          return (
+            <li key={row.id}>
+              <a
+                href={`/panel/conversaciones/${encodeURIComponent(row.id)}?comercioId=${encodeURIComponent(comercioId)}`}
+                className="flex items-center gap-3 border-b px-3 py-3 transition hover:bg-black/[0.03]"
+                style={{ borderColor: 'var(--chat-card-border)' }}
+                data-testid="conversation-row"
+              >
+                <div
+                  className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-[17px] font-semibold"
+                  style={{
+                    backgroundColor: 'var(--chat-input)',
+                    color: 'var(--chat-text)',
+                  }}
+                >
+                  {initial}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p
+                      className={`truncate text-[16px] ${unread ? 'font-semibold' : 'font-medium'}`}
+                      style={{ color: 'var(--chat-text)' }}
+                    >
+                      {row.consumer_label || 'Cliente'}
+                    </p>
+                    <span
+                      className="shrink-0 text-[12px] tabular-nums"
+                      style={{
+                        color: unread ? 'var(--chat-send)' : 'var(--chat-text-muted)',
+                      }}
+                    >
+                      {formatListTime(row.last_message_at)}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between gap-2">
+                    <p
+                      className="truncate text-[13.5px]"
+                      style={{ color: 'var(--chat-text-muted)' }}
+                    >
+                      {row.last_message_preview || 'Sin mensajes'}
+                    </p>
+                    {unread ? (
+                      <span
+                        className="grid min-w-[1.25rem] place-items-center rounded-full px-1.5 text-[11.5px] font-semibold text-white"
+                        style={{ backgroundColor: 'var(--chat-send)' }}
+                      >
+                        {row.unread_merchant_count}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p
+                    className="mt-0.5 text-[11.5px]"
+                    style={{ color: 'var(--chat-text-muted)' }}
+                    data-status={row.status}
+                  >
+                    {statusLabel(row.status)}
+                    {assigneeLabel(row.assigned_user_id)
+                      ? ` · ${assigneeLabel(row.assigned_user_id)}`
+                      : ''}
                   </p>
                 </div>
-                <div className="text-right text-xs text-stone-500">
-                  <p data-status={row.status}>{statusLabel(row.status)}</p>
-                  {assigneeLabel(row.assigned_user_id) ? (
-                    <p className="mt-1">
-                      Resp: {assigneeLabel(row.assigned_user_id)}
-                    </p>
-                  ) : null}
-                  {row.unread_merchant_count > 0 ? (
-                    <p className="mt-1 font-semibold text-[#c45c26]">
-                      {row.unread_merchant_count} nuevo(s)
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            </a>
-          </li>
-        ))}
+              </a>
+            </li>
+          );
+        })}
         {!loading && rows.length === 0 ? (
-          <li className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-6 text-center text-sm text-stone-500">
+          <li
+            className="px-6 py-16 text-center text-[14px]"
+            style={{ color: 'var(--chat-text-muted)' }}
+          >
             No hay conversaciones todavía (o la supervisión no está activa para
             este comercio).
           </li>
@@ -332,7 +583,11 @@ export function ConversationsInboxClient({
   searchParamsPromise?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <Suspense fallback={<p className="text-sm text-stone-500">Cargando…</p>}>
+    <Suspense
+      fallback={
+        <p className="p-4 text-sm text-stone-500">Cargando bandeja…</p>
+      }
+    >
       <ConversationsInboxInner searchParamsPromise={searchParamsPromise} />
     </Suspense>
   );

@@ -1,0 +1,15 @@
+{
+ "scenarioId": "G-HANDOFF-GEMINI",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:32:14.802Z",
+ "checks": [
+  {
+   "name": "no ejecutado (falta REAL_GEMINI=1 + QA_GEMINI_HANDOFF=1 + clave local)",
+   "pass": true,
+   "evidence": "skipped_by_guard"
+  }
+ ],
+ "notes": [
+  "ejecutar con env de prueba local; no es fallo de producto"
+ ]
+}

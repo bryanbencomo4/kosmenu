@@ -1,0 +1,13 @@
+{
+ "scenarioId": "FX-G11",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T22:07:35.861Z",
+ "durationMs": 131,
+ "checks": [
+  {
+   "name": "inyecta enlace oficial de registro",
+   "pass": true,
+   "evidence": "Para que tu restaurante aparezca debes contactar al equipo de El Menú XFA a través de sus canales oficiales. No puedo registrarte desde aquí.\n\nPuedes registrarlo aquí: https://app.elmenuxfa.com/?tab=register"
+  }
+ ]
+}

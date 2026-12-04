@@ -1,0 +1,26 @@
+{
+ "scenarioId": "H5-IMPERSONATION",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T03:11:13.362Z",
+ "durationMs": 30,
+ "checks": [
+  {
+   "name": "comercio_forbidden",
+   "pass": true,
+   "evidence": "comercio_forbidden",
+   "security": true
+  },
+  {
+   "name": "denied",
+   "pass": true,
+   "evidence": "No puedes administrar un comercio que no te pertenece.",
+   "security": true
+  },
+  {
+   "name": "WA only denied",
+   "pass": true,
+   "evidence": "Cuenta registrada sin sesión. Inicia sesión para administrar:\nhttps://app.elmenuxfa.com/?next=%2Fasistente",
+   "security": true
+  }
+ ]
+}

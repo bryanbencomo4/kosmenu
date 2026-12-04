@@ -1,0 +1,61 @@
+{
+ "scenarioId": "H6C-SET",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T17:22:06.890Z",
+ "durationMs": 33,
+ "checks": [
+  {
+   "name": "proposal set",
+   "pass": true,
+   "evidence": "set_product_image"
+  },
+  {
+   "name": "no mutó aún",
+   "pass": true,
+   "evidence": "https://cdn.elmenuxfa.test/qa-fixtures/arepa-reina.jpg"
+  },
+  {
+   "name": "texto propone",
+   "pass": true,
+   "evidence": "Propongo actualizar la foto de *Arepa Reina* a:\nhttps://cdn.elmenuxfa.test/qa-fixtures/nuevo.jpg\n¿Confirmas?"
+  },
+  {
+   "name": "applied",
+   "pass": true,
+   "evidence": "Foto actualizada en *Arepa Reina* (fixture)."
+  },
+  {
+   "name": "url nueva",
+   "pass": true,
+   "evidence": "https://cdn.elmenuxfa.test/qa-fixtures/nuevo.jpg"
+  },
+  {
+   "name": "audit",
+   "pass": true,
+   "evidence": "1"
+  },
+  {
+   "name": "replay denied",
+   "pass": true,
+   "evidence": "No pude confirmar: replay",
+   "security": true
+  },
+  {
+   "name": "denied staff",
+   "pass": true,
+   "evidence": "Tu rol (*staff*) no puede cambiar fotos de productos en *Arepera QA Merchant*.",
+   "security": true
+  },
+  {
+   "name": "sin proposal",
+   "pass": true,
+   "evidence": "blocked"
+  },
+  {
+   "name": "clarifica/bloquea",
+   "pass": true,
+   "evidence": "Necesito una URL https permitida (cdn/storage elmenuxfa.test o elmenuxfa.com). No acepto data:/file: ni dominios ajenos.",
+   "security": true
+  }
+ ]
+}

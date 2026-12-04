@@ -11,10 +11,13 @@ import {
 } from './public-directory-featured';
 import { resolveBusinessScheduleStatus } from './business-hours';
 import {
+  buildDirectoryCategoryStats,
   categoryChipMatches,
+  dishMatchesDirectoryCategory,
   DIRECTORY_REGIONS,
   directoryEntryMatchesRegion,
   distanceKm,
+  isUsableVenueCoord,
   toFiniteCoord,
 } from './public-directory-geo';
 import {
@@ -24,7 +27,10 @@ import {
 import { tokenizeSearchText } from '../../_lib/search-text';
 import { loadPromoStatsWindow } from './directory-promo-events';
 import { rankPromotedDelivery } from './directory-promo-rank';
-import { pickRotatedShowcaseDishes } from './public-directory-showcase';
+import {
+  pickCategoryMatchedDishes,
+  pickRotatedShowcaseDishes,
+} from './public-directory-showcase';
 import { normalizeDirectoryQuery } from './public-directory-text';
 import { deriveDirectoryPaymentFacets } from './public-directory-payment-facets';
 import { getServiceSupabaseClient } from './supabase-server';
@@ -54,6 +60,8 @@ export type DirectoryShowcaseDish = {
   imageUrl: string;
   price: number;
   compareAtPrice: number | null;
+  /** Menu category label when known (e.g. “Hamburguesas”). */
+  categoryName?: string | null;
 };
 
 export type ClientDirectoryBusiness = PublicDirectoryBusiness & {
@@ -141,10 +149,15 @@ const PRODUCT_NAMES_PER_BUSINESS = 48;
 const SHOWCASE_DISHES_PER_BUSINESS = 4;
 /** Candidates pulled per commerce before beverage filter + rotation. */
 const SHOWCASE_DISHES_CANDIDATE_CAP = 20;
+/** Wider pool when resolving dishes for a specific discovery category. */
+const CATEGORY_DISHES_CANDIDATE_CAP = 48;
+const CATEGORY_DISHES_PER_BUSINESS = 8;
 
 function mergeProductNames(base: string[], extra: string[]) {
-  const out = [...base];
-  for (const name of extra) {
+  // Query hits go first: on big menus they would otherwise fall past the per-business cap
+  // and the restaurant would look like it does NOT sell what was searched.
+  const out: string[] = [];
+  for (const name of [...extra, ...base]) {
     if (!name || out.includes(name)) continue;
     if (out.length >= PRODUCT_NAMES_PER_BUSINESS) break;
     out.push(name);
@@ -162,6 +175,18 @@ function buildSearchIlikePatterns(rawQuery: string, normalizedQuery: string) {
   // Token patterns catch dish hits when the full phrase isn't in a single field.
   for (const token of tokenizeSearchText(normalizedQuery)) {
     if (token.length >= 3) add(token);
+  }
+  // People type "tequenos" for "Tequeños": ILIKE is accent-sensitive for ñ, so also try the ñ spelling.
+  for (const term of [...patterns]) {
+    const base = term.replace(/%/g, '');
+    if (!/n[aeiou]/.test(base) || base.includes('ñ')) continue;
+    let made = 0;
+    for (let i = 0; i < base.length - 1 && made < 4; i += 1) {
+      if (base[i] === 'n' && /[aeiou]/.test(base[i + 1])) {
+        add(`${base.slice(0, i)}ñ${base.slice(i + 1)}`);
+        made += 1;
+      }
+    }
   }
   return [...patterns];
 }
@@ -341,6 +366,108 @@ async function loadShowcaseDishes(comercioIds: string[]) {
 
   for (const [id, list] of candidates) {
     dishes.set(id, pickRotatedShowcaseDishes(list, id, SHOWCASE_DISHES_PER_BUSINESS));
+  }
+
+  return dishes;
+}
+
+/**
+ * For a discovery category chip, pull dishes that match by product name OR
+ * menu category name (not the generic showcase rotation).
+ */
+async function loadCategoryMatchedDishes(
+  comercioIds: string[],
+  categoryId: string,
+) {
+  const dishes = new Map<string, DirectoryShowcaseDish[]>();
+  if (comercioIds.length === 0 || !categoryId) return dishes;
+
+  const supabase = getServiceSupabaseClient();
+  const candidates = new Map<
+    string,
+    Array<{
+      name: string;
+      imageUrl: string;
+      price: number;
+      compareAtPrice: number | null;
+      categoryName: string | null;
+      categoryRole: string | null;
+    }>
+  >();
+
+  const BATCH = 16;
+  for (let offset = 0; offset < comercioIds.length; offset += BATCH) {
+    const chunk = comercioIds.slice(offset, offset + BATCH);
+    let rows: Array<{
+      comercio_id?: string | null;
+      nombre?: string | null;
+      imagen_url?: string | null;
+      precio?: number | string | null;
+      precio_comparacion?: number | string | null;
+      disponible?: boolean | null;
+      categorias?: ShowcaseCategoryJoin | ShowcaseCategoryJoin[];
+    }> | null = null;
+
+    const withCategory = await supabase
+      .from('productos')
+      .select(
+        'comercio_id,nombre,imagen_url,precio,precio_comparacion,disponible,orden,categorias(nombre,rol)',
+      )
+      .in('comercio_id', chunk)
+      .not('imagen_url', 'is', null)
+      .order('orden', { ascending: true })
+      .limit(CATEGORY_DISHES_CANDIDATE_CAP * chunk.length);
+
+    if (!withCategory.error && withCategory.data) {
+      rows = withCategory.data as typeof rows;
+    } else {
+      const fallback = await supabase
+        .from('productos')
+        .select('comercio_id,nombre,imagen_url,precio,precio_comparacion,disponible,orden')
+        .in('comercio_id', chunk)
+        .not('imagen_url', 'is', null)
+        .order('orden', { ascending: true })
+        .limit(CATEGORY_DISHES_CANDIDATE_CAP * chunk.length);
+      if (fallback.error || !fallback.data) continue;
+      rows = fallback.data as typeof rows;
+    }
+
+    for (const row of rows ?? []) {
+      if (row.disponible === false) continue;
+      const id = (row.comercio_id ?? '').toString().trim();
+      const name = (row.nombre ?? '').toString().trim();
+      const imageUrl = (row.imagen_url ?? '').toString().trim();
+      const price = Number(row.precio);
+      if (!id || !name || !imageUrl || !Number.isFinite(price) || price <= 0) continue;
+      const list = candidates.get(id) ?? [];
+      if (list.length >= CATEGORY_DISHES_CANDIDATE_CAP) continue;
+      const compareRaw = Number(row.precio_comparacion);
+      const compareAtPrice =
+        Number.isFinite(compareRaw) && compareRaw > price ? compareRaw : null;
+      const categoryRaw = Array.isArray(row.categorias) ? row.categorias[0] : row.categorias;
+      list.push({
+        name,
+        imageUrl,
+        price,
+        compareAtPrice,
+        categoryName: (categoryRaw?.nombre ?? '').toString().trim() || null,
+        categoryRole: (categoryRaw?.rol ?? '').toString().trim() || null,
+      });
+      candidates.set(id, list);
+    }
+  }
+
+  for (const [id, list] of candidates) {
+    dishes.set(
+      id,
+      pickCategoryMatchedDishes(
+        list,
+        id,
+        categoryId,
+        dishMatchesDirectoryCategory,
+        CATEGORY_DISHES_PER_BUSINESS,
+      ),
+    );
   }
 
   return dishes;
@@ -753,8 +880,9 @@ function withDistances(
   entries: ClientDirectoryCached[],
   origin: { lat: number; lng: number } | null,
 ): ClientDirectoryCached[] {
+  const originOk = origin != null && isUsableVenueCoord(origin.lat, origin.lng);
   return entries.map((entry) => {
-    if (origin && entry.lat != null && entry.lng != null) {
+    if (originOk && entry.lat != null && entry.lng != null && isUsableVenueCoord(entry.lat, entry.lng)) {
       return {
         ...entry,
         distanceKm: Math.round(distanceKm(origin.lat, origin.lng, entry.lat, entry.lng) * 10) / 10,
@@ -785,7 +913,10 @@ function sortClientDirectory(
     if (right.ratingCount !== left.ratingCount) {
       return right.ratingCount - left.ratingCount;
     }
-    return left.nombre.localeCompare(right.nombre, 'es');
+    const byName = left.nombre.localeCompare(right.nombre, 'es');
+    if (byName !== 0) return byName;
+    // Stable pagination: same filters/order never reshuffle across offset pages.
+    return left.id.localeCompare(right.id);
   });
 }
 
@@ -833,7 +964,9 @@ function sortByDiscoveryRelevance(
     .sort((left, right) => {
       if (left._openRank !== right._openRank) return left._openRank - right._openRank;
       if (right._rank !== left._rank) return right._rank - left._rank;
-      return left.nombre.localeCompare(right.nombre, 'es');
+      const byName = left.nombre.localeCompare(right.nombre, 'es');
+      if (byName !== 0) return byName;
+      return left.id.localeCompare(right.id);
     })
     .map(({ _rank: _ignored, _openRank: _openIgnored, ...entry }) => entry);
 }
@@ -862,8 +995,14 @@ export async function listClientDirectory(options: {
   lat?: number;
   lng?: number;
   limit?: number;
+  /** 0-based index into the filtered/sorted pool (not inventable client-side alone). */
+  offset?: number;
 }) {
   const limit = Math.min(Math.max(options.limit ?? 48, 1), 120);
+  const offset = Math.min(
+    Math.max(Number.isFinite(options.offset as number) ? Math.floor(options.offset as number) : 0, 0),
+    10_000,
+  );
   const normalizedQuery = normalizeDirectoryQuery(options.query ?? '');
   const region = normalizeDirectoryQuery(options.region ?? '');
   const category = (options.category ?? '').trim().toLowerCase();
@@ -915,6 +1054,20 @@ export async function listClientDirectory(options: {
     );
   }
 
+  // Rank real cuisine supply before applying the active category filter.
+  const categories = buildDirectoryCategoryStats(
+    entries.map((entry) => ({
+      id: entry.id,
+      nombre: entry.nombre,
+      slug: entry.slug,
+      categoria: entry.categoria,
+      productNames: entry.productNames,
+      coverUrl: entry.coverUrl,
+      logoUrl: entry.logoUrl,
+      showcaseDishes: entry.showcaseDishes,
+    })),
+  );
+
   if (category && category !== 'mas') {
     entries = entries.filter(
       (entry) =>
@@ -965,12 +1118,41 @@ export async function listClientDirectory(options: {
     })
     .slice(0, 12);
 
+  const total = publicResults.length;
+  let page = publicResults.slice(offset, offset + limit);
+
+  // Category browse: replace generic showcase with dishes that match by
+  // product name OR menu category (hamburguesa / burger / …).
+  if (category && category !== 'mas' && page.length > 0) {
+    try {
+      const matched = await loadCategoryMatchedDishes(
+        page.map((entry) => entry.id),
+        category,
+      );
+      page = page.map((entry) => {
+        const dishes = matched.get(entry.id);
+        if (!dishes || dishes.length === 0) return entry;
+        return {
+          ...entry,
+          showcaseDishes: dishes,
+          coverUrl: dishes[0]?.imageUrl ?? entry.coverUrl,
+        };
+      });
+    } catch {
+      // Keep cached showcase if category dish lookup fails.
+    }
+  }
+
   return {
-    results: publicResults.slice(0, limit),
+    results: page,
     promoted: promoted.slice(0, 12),
     topRated,
-    total: publicResults.length,
+    total,
     regions,
+    categories,
+    offset,
+    limit,
+    hasMore: offset + page.length < total,
   };
 }
 

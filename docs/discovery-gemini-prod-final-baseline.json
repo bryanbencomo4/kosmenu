@@ -1,0 +1,22 @@
+{
+  "snappedAt": "2026-11-23T18:50:50.213Z",
+  "deployment": "dpl_5Fag29wspN79hHUrnQzz6UYDcAkt",
+  "commit": "20c4e9b",
+  "liveGemini": false,
+  "discoveryMonth": [],
+  "chatbot": [
+    {
+      "period_month": "2026-11",
+      "requests": 111,
+      "tokens_input": 725390,
+      "tokens_output": 6457
+    }
+  ],
+  "ledgerCount": 0,
+  "httpBudgetPeriod": [],
+  "httpBudgetSession": [],
+  "pedidos": {
+    "table": "pedidos",
+    "count": 376
+  }
+}

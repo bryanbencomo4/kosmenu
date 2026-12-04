@@ -1,15 +1,9 @@
 'use client';
 
-import { Reply } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
+import { FileText, Mic } from 'lucide-react';
 
+import { ChatBubbleInteractionShell } from './ChatBubbleInteractionShell';
+import { ChatMediaPendingOverlay } from './ChatMediaPendingOverlay';
 import { ChatCartActionCard } from './ChatCartActionCard';
 import { ChatCategoryCarousel } from './ChatCategoryCarousel';
 import { ChatCloseSaleCard } from './ChatCloseSaleCard';
@@ -18,172 +12,30 @@ import { ChatHoursCard } from './ChatHoursCard';
 import { ChatPaymentMethodsCard } from './ChatPaymentMethodsCard';
 import { ChatProductCard } from './ChatProductCard';
 import { ChatProductCarousel } from './ChatProductCarousel';
-import { ChatReceiptTicks } from './ChatReceiptTicks';
-import { ChatVoiceNote } from './ChatVoiceNote';
-import { formatChatText } from './chat-format';
-import { staticMapPreviewUrl } from './chat-location';
 import {
-  REPLY_LONG_PRESS_MS,
-  REPLY_SWIPE_SLOP_PX,
-  REPLY_SWIPE_THRESHOLD_PX,
-  classifyReplySwipe,
-  isReplyGestureBlockedTarget,
-  isReplySwipeArmed,
-  replySwipeOffset,
-} from './chat-gestures';
+  CHAT_VOICE_TRANSCRIPT_CLASS,
+  ChatVoiceNote,
+  formatVoiceTranscriptQuote,
+} from './ChatVoiceNote';
+import {
+  ChatBubbleMetaRow,
+  ChatBubbleTail,
+  ChatBubbleTextWithMeta,
+  chatBubbleRadius,
+  formatChatClock,
+} from './chat-bubble-parts';
+import { formatChatText } from './chat-format';
+import { mapEmbedUrl } from './chat-location';
 import type { ChatCartActionData, ChatMessage } from './chat-types';
 
-type ReplyGestureState = {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  phase: 'pending' | 'swipe' | 'dead';
-  dx: number;
-};
-
-/**
- * Swipe-right (and touch long-press) to reply on a bubble.
- * - `touch-action: pan-y` (set by the caller) keeps vertical chat scroll native;
- *   if the browser starts scrolling it sends pointercancel and we bail out.
- * - Pointer capture is taken ONLY once the gesture is a confirmed horizontal swipe.
- * - Gestures starting on controls / `[data-chat-h-scroll]` are ignored.
- * Handlers are React props, so nothing leaks past unmount; the long-press timer is
- * cleared in an effect cleanup.
- */
-function useReplyGesture(enabled: boolean, onTrigger: () => void) {
-  const [offset, setOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const stateRef = useRef<ReplyGestureState | null>(null);
-  const longPressRef = useRef<number | null>(null);
-  const longPressFiredRef = useRef(false);
-  const triggerRef = useRef(onTrigger);
-  triggerRef.current = onTrigger;
-
-  const clearLongPress = useCallback(() => {
-    if (longPressRef.current !== null) {
-      window.clearTimeout(longPressRef.current);
-      longPressRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => clearLongPress, [clearLongPress]);
-
-  const reset = useCallback(() => {
-    clearLongPress();
-    stateRef.current = null;
-    setDragging(false);
-    setOffset(0);
-  }, [clearLongPress]);
-
-  const onPointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
-      if (!enabled) return;
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      if (isReplyGestureBlockedTarget(event.target as Element | null)) return;
-      longPressFiredRef.current = false;
-      stateRef.current = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        phase: 'pending',
-        dx: 0,
-      };
-      clearLongPress();
-      // Long-press is touch/pen only (a mouse "hold" is just text selection).
-      if (event.pointerType !== 'mouse') {
-        longPressRef.current = window.setTimeout(() => {
-          longPressRef.current = null;
-          const st = stateRef.current;
-          if (!st || st.phase !== 'pending') return;
-          longPressFiredRef.current = true;
-          st.phase = 'dead';
-          try {
-            window.getSelection()?.removeAllRanges();
-          } catch {
-            /* ignore */
-          }
-          try {
-            navigator.vibrate?.(8);
-          } catch {
-            /* ignore */
-          }
-          triggerRef.current();
-        }, REPLY_LONG_PRESS_MS);
-      }
-    },
-    [enabled, clearLongPress],
-  );
-
-  const onPointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
-      const st = stateRef.current;
-      if (!st || st.pointerId !== event.pointerId || st.phase === 'dead') return;
-      const dx = event.clientX - st.startX;
-      const dy = event.clientY - st.startY;
-      if (st.phase === 'pending') {
-        const verdict = classifyReplySwipe(dx, dy);
-        if (verdict === 'pending') return;
-        // Any real movement cancels the long-press (it's a scroll or swipe).
-        if (Math.abs(dx) > REPLY_SWIPE_SLOP_PX || Math.abs(dy) > REPLY_SWIPE_SLOP_PX) {
-          clearLongPress();
-        }
-        if (verdict === 'ignore') {
-          st.phase = 'dead';
-          return;
-        }
-        st.phase = 'swipe';
-        setDragging(true);
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          /* ignore */
-        }
-      }
-      st.dx = dx;
-      setOffset(replySwipeOffset(dx));
-    },
-    [clearLongPress],
-  );
-
-  const end = useCallback(
-    (event: ReactPointerEvent<HTMLElement>, cancelled: boolean) => {
-      const st = stateRef.current;
-      if (!st || st.pointerId !== event.pointerId) return;
-      const fire = !cancelled && st.phase === 'swipe' && isReplySwipeArmed(st.dx);
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        /* ignore */
-      }
-      reset();
-      if (fire) triggerRef.current();
-    },
-    [reset],
-  );
-
-  const onPointerUp = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => end(event, false),
-    [end],
-  );
-  const onPointerCancel = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => end(event, true),
-    [end],
-  );
-  const onContextMenu = useCallback((event: ReactMouseEvent<HTMLElement>) => {
-    // Suppress the native touch callout right after our long-press fired.
-    if (longPressFiredRef.current) event.preventDefault();
-  }, []);
-
-  return {
-    offset,
-    dragging,
-    armed: dragging && offset >= REPLY_SWIPE_THRESHOLD_PX,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onContextMenu },
-  };
-}
-
-function replyRoleLabel(role: ChatMessage['role']) {
-  return role === 'user' ? 'Tú' : 'Asistente';
+function replyAuthorLabel(
+  reply: NonNullable<ChatMessage['replyTo']>,
+  fallbackRole: ChatMessage['role'],
+) {
+  if (reply.authorLabel?.trim()) return reply.authorLabel.trim();
+  if (fallbackRole === 'user' || reply.role === 'user') return 'Tú';
+  if (reply.role === 'system') return 'Sistema';
+  return 'Asistente';
 }
 
 type ChatMessageBubbleProps = {
@@ -193,11 +45,15 @@ type ChatMessageBubbleProps = {
    * Parent should set composer reply state (see `buildChatReplyRef`).
    */
   onReply?: (message: ChatMessage) => void;
+  /** Long-press reaction picker (WhatsApp). Swipe still replies. */
+  onReact?: (message: ChatMessage, emoji: string) => void;
   groupedWithPrev?: boolean;
   groupedWithNext?: boolean;
   confirmedProposalIds?: Set<string>;
   onConfirmCartAction?: (action: ChatCartActionData) => void;
   onDismissCartAction?: (action: ChatCartActionData) => void;
+  /** Merchant panel: render cart proposals without client CTAs. */
+  cartActionsReadOnly?: boolean;
   onConfigureProduct?: (productId: string) => void;
   onAddSimpleProduct?: (productId: string) => void;
   cartActionBusy?: boolean;
@@ -213,65 +69,127 @@ type ChatMessageBubbleProps = {
   onCloseSaleReadyToPay?: (messageId: string) => void;
   /** Full-screen image viewer (product / attachment / avatar). */
   onOpenImage?: (src: string, alt: string) => void;
+  /** Cancel an in-flight media upload / voice transcription. */
+  onCancelUpload?: (message: ChatMessage) => void;
   /** Avatar for incoming WhatsApp-like voice notes. */
   voiceAvatarUrl?: string | null;
   voiceAvatarLetter?: string;
 };
 
-function formatChatTime(ts: number) {
-  if (!Number.isFinite(ts) || ts <= 0) return null;
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(ts));
-  } catch {
-    return null;
-  }
+function ChatLocationCard({
+  location,
+}: {
+  location: NonNullable<ChatMessage['location']>;
+}) {
+  const mapsHref =
+    location.mapsUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${location.lat},${location.lng}`,
+    )}`;
+  const title =
+    location.kind === 'business'
+      ? '📍 Ubicación del local'
+      : '📍 Ubicación para delivery';
+  const subtitle =
+    location.address ||
+    location.label ||
+    `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
+
+  return (
+    <div
+      className="mb-1 w-full max-w-[16.5rem] overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--chat-text)_6%,transparent)]"
+      data-chat-location="1"
+      data-chat-location-kind={location.kind || 'customer'}
+    >
+      <div
+        className="relative h-[120px] w-full overflow-hidden"
+        data-chat-location-map="1"
+      >
+        <iframe
+          title={title}
+          src={mapEmbedUrl(location.lat, location.lng)}
+          className="h-full w-full border-0"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+        />
+      </div>
+      <div className="px-2.5 py-2 text-[13px]">
+        <p className="font-semibold leading-snug text-[var(--chat-text)]">
+          {title}
+        </p>
+        <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[var(--chat-text-muted)]">
+          {subtitle}
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+          <a
+            className="text-[12px] font-semibold text-[var(--chat-send)] underline-offset-2 hover:underline"
+            href={mapsHref}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Abrir en Maps
+          </a>
+          {location.directionsUrl ? (
+            <a
+              className="text-[12px] font-semibold text-[var(--chat-send)] underline-offset-2 hover:underline"
+              href={location.directionsUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Cómo llegar
+            </a>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function ChatMessageBubble({
   message,
   groupedWithPrev = false,
-  groupedWithNext = false,
   confirmedProposalIds,
   onConfirmCartAction,
   onDismissCartAction,
+  cartActionsReadOnly = false,
   onConfigureProduct,
   onAddSimpleProduct,
   cartActionBusy = false,
   onReply,
+  onReact,
   onSelectCategory,
   onSeeAllCatalog,
   onOpenCheckout,
   onCloseSaleWantMore,
   onCloseSaleReadyToPay,
   onOpenImage,
+  onCancelUpload,
   voiceAvatarUrl = null,
   voiceAvatarLetter = '?',
 }: ChatMessageBubbleProps) {
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
-  const timeLabel = formatChatTime(message.createdAt);
+  const timeLabel = formatChatClock(message.createdAt);
   const replyEnabled = Boolean(onReply) && !isSystem;
+  const reactEnabled = Boolean(onReact) && !isSystem;
   const paymentMethods = message.paymentMethods || [];
   const hoursSchedule = message.hoursSchedule || null;
   const contactCard = message.contactCard || null;
-  // Hooks must run before the system-message early return below.
-  const replyGesture = useReplyGesture(replyEnabled, () => onReply?.(message));
 
   if (isSystem) {
     const cards = message.productCards || [];
     return (
       <div
-        className="flex flex-col items-center gap-1.5 px-3 py-1"
+        className="flex flex-col items-center gap-1.5 px-4 py-1.5"
         role="status"
         data-chat-role="system"
         data-chat-applied={cards.length ? '1' : '0'}
       >
         <p
-          className="max-w-[min(100%,18rem)] rounded-md px-2.5 py-1 text-center text-[11.5px] font-medium leading-snug text-[var(--chat-text-muted)] shadow-sm"
+          className="max-w-[min(100%,22rem)] rounded-lg px-3 py-1.5 text-center text-[12px] font-medium leading-snug text-[var(--chat-text-muted)] shadow-sm"
           style={{ backgroundColor: 'var(--chat-system)' }}
+          data-chat-system-notice="1"
         >
           {message.text}
         </p>
@@ -305,132 +223,139 @@ export function ChatMessageBubble({
     catalogProducts.length > 0 &&
     (!closeSale || closeSale.status === 'answered_more');
   const hasCartActions = Boolean(message.cartActions?.length);
-  const hasVoice = Boolean(message.voiceUrl);
+  const hasVoice = Boolean(message.voiceUrl || message.voiceTtsText);
   const hasLocation = Boolean(message.location);
-  const hasText = Boolean(message.text.trim());
+  // While a voice note is still uploading, keep the bubble to audio+clock (no stub text).
+  const hasText = Boolean(message.text.trim()) && !message.voicePending;
 
-  const radius = isUser
-    ? [
-        'rounded-2xl',
-        groupedWithPrev ? 'rounded-tr-md' : 'rounded-tr-2xl',
-        groupedWithNext ? 'rounded-br-md' : 'rounded-br-md',
-      ].join(' ')
-    : [
-        'rounded-2xl',
-        groupedWithPrev ? 'rounded-tl-md' : 'rounded-tl-2xl',
-        groupedWithNext ? 'rounded-bl-md' : 'rounded-bl-md',
-      ].join(' ');
-
-  const meta = (
-    <span className="mt-0.5 flex items-center justify-end gap-0.5 self-end pl-2 text-[10.5px] tabular-nums leading-none text-[var(--chat-text-muted)]">
-      {timeLabel ? <span>{timeLabel}</span> : null}
-      {isUser ? <ChatReceiptTicks status={message.deliveryStatus || 'sent'} /> : null}
-    </span>
-  );
+  const radius = chatBubbleRadius(isUser, groupedWithPrev);
+  const ticks = isUser ? message.deliveryStatus || 'sent' : null;
 
   return (
     <div
-      className={`flex w-full flex-col px-3 ${isUser ? 'items-end' : 'items-start'} ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
+      className={`flex w-full flex-col ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
       data-chat-role={message.role}
     >
       {hasText || hasVoice || hasLocation || mediaAttachments.length > 0 ? (
-        <div
+        <ChatBubbleInteractionShell
+          isUser={isUser}
           className={[
-            'group relative max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm',
+            'max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
             radius,
             isUser
               ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
               : 'bg-[var(--chat-bubble-in)] text-[var(--chat-text)]',
-            replyEnabled ? 'touch-pan-y' : '',
-            replyGesture.dragging ? 'select-none' : '',
-            replyGesture.dragging ? '' : 'transition-transform duration-150 ease-out',
           ].join(' ')}
-          style={
-            replyGesture.offset > 0
-              ? { transform: `translateX(${replyGesture.offset}px)` }
-              : undefined
-          }
-          data-chat-bubble="1"
-          data-chat-reply-armed={replyGesture.armed ? '1' : undefined}
-          {...(replyEnabled ? replyGesture.handlers : {})}
+          onReply={replyEnabled ? () => onReply?.(message) : undefined}
+          onReact={reactEnabled ? (emoji) => onReact?.(message, emoji) : undefined}
+          reactions={message.reactions}
         >
-          {replyEnabled ? (
-            <>
-              {/* Swipe affordance, revealed to the left of the bubble while dragging. */}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute right-full top-1/2 mr-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)]"
-                style={{
-                  opacity: Math.min(1, replyGesture.offset / REPLY_SWIPE_THRESHOLD_PX),
-                  transform: `translateY(-50%) scale(${replyGesture.armed ? 1.15 : 0.7 + 0.3 * Math.min(1, replyGesture.offset / REPLY_SWIPE_THRESHOLD_PX)})`,
-                  backgroundColor: replyGesture.armed
-                    ? 'color-mix(in srgb, var(--chat-send) 22%, transparent)'
-                    : 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
-                  color: replyGesture.armed ? 'var(--chat-send)' : undefined,
-                }}
-                data-chat-reply-icon="1"
-              >
-                <Reply className="h-4 w-4" strokeWidth={2.1} />
-              </span>
-              {/* Non-gesture path: keyboard / screen reader / desktop hover. */}
-              <button
-                type="button"
-                aria-label={`Responder al mensaje de ${replyRoleLabel(message.role).toLowerCase()}`}
-                className={[
-                  // Invisible + click-through until hover/focus so it never eats stray touches.
-                  'pointer-events-none absolute top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-[var(--chat-text-muted)] opacity-0 transition-opacity hover:bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--chat-send)] group-hover:pointer-events-auto group-hover:opacity-100',
-                  isUser ? 'right-full' : 'left-full',
-                ].join(' ')}
-                onClick={() => onReply?.(message)}
-                data-chat-reply-button="1"
-              >
-                <Reply className="h-4 w-4" strokeWidth={2.1} aria-hidden />
-              </button>
-            </>
+          {groupedWithPrev ? null : <ChatBubbleTail isUser={isUser} />}
+          {!isUser && message.senderLabel ? (
+            <p
+              className="mb-0.5 text-[12.5px] font-semibold leading-tight"
+              style={{
+                color:
+                  message.senderLabel === 'Cliente'
+                    ? 'var(--chat-link)'
+                    : 'var(--chat-send)',
+              }}
+              data-chat-sender-label="1"
+            >
+              {message.senderLabel}
+            </p>
           ) : null}
           {message.replyTo ? (
             <div
-              className="mb-1 max-w-full overflow-hidden rounded-md border-l-[3px] border-[var(--chat-send)] bg-[color-mix(in_srgb,var(--chat-text)_7%,transparent)] px-2 py-1"
+              className="mb-1 flex max-w-full items-stretch gap-2 overflow-hidden rounded-md border-l-[3px] border-[var(--chat-send)] bg-[color-mix(in_srgb,var(--chat-text)_7%,transparent)] py-1 pl-2 pr-1"
               data-chat-reply-quote="1"
+              data-chat-reply-kind={message.replyTo.kind || 'text'}
             >
-              <p className="text-[11.5px] font-semibold leading-tight text-[var(--chat-send)]">
-                {replyRoleLabel(message.replyTo.role)}
-              </p>
-              <p className="line-clamp-2 break-words text-[12.5px] leading-snug text-[var(--chat-text-muted)]">
-                {message.replyTo.preview}
-              </p>
+              <div className="min-w-0 flex-1 py-0.5">
+                <p className="text-[11.5px] font-semibold leading-tight text-[var(--chat-send)]">
+                  {replyAuthorLabel(message.replyTo, message.replyTo.role)}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 line-clamp-2 break-words text-[12.5px] leading-snug text-[var(--chat-text-muted)]">
+                  {message.replyTo.kind === 'audio' ? (
+                    <Mic className="h-3 w-3 shrink-0" aria-hidden />
+                  ) : null}
+                  {message.replyTo.kind === 'file' ? (
+                    <FileText className="h-3 w-3 shrink-0" aria-hidden />
+                  ) : null}
+                  <span className="min-w-0 truncate">{message.replyTo.preview}</span>
+                </p>
+              </div>
+              {message.replyTo.kind === 'image' && message.replyTo.thumbUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={message.replyTo.thumbUrl}
+                  alt=""
+                  className="h-11 w-11 shrink-0 rounded object-cover"
+                  data-chat-reply-thumb="1"
+                />
+              ) : null}
             </div>
           ) : null}
           {hasVoice ? (
-            <div className="mb-1">
+            <div className={hasText ? 'mb-0.5' : undefined}>
               <ChatVoiceNote
                 src={message.voiceUrl}
+                ttsText={message.voiceTtsText}
                 durationMs={message.voiceDurationMs}
                 pending={message.voicePending}
+                uploadProgress={message.uploadProgress}
+                byteSize={
+                  message.attachments?.find((a) => a.kind === 'audio')?.size || 0
+                }
+                onCancel={
+                  message.voicePending && onCancelUpload
+                    ? () => onCancelUpload(message)
+                    : undefined
+                }
                 incoming={!isUser}
                 avatarUrl={voiceAvatarUrl}
                 avatarLetter={voiceAvatarLetter}
+                time={timeLabel}
+                ticks={ticks}
               />
             </div>
           ) : null}
           {mediaAttachments.map((att) =>
             att.kind === 'image' ? (
               att.url ? (
-                <button
+                <div
                   key={att.id}
-                  type="button"
-                  className="mb-1 block w-full overflow-hidden rounded-lg text-left"
+                  className="relative mb-1 w-full overflow-hidden rounded-lg"
                   data-chat-media-image="1"
-                  onClick={() => onOpenImage?.(att.url, att.name)}
-                  aria-label={`Ver ${att.name}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={att.url}
-                    alt={att.name}
-                    className="max-h-48 w-full object-cover"
-                  />
-                </button>
+                  <button
+                    type="button"
+                    className="block w-full text-left"
+                    onClick={() => {
+                      if (message.mediaPending) return;
+                      onOpenImage?.(att.url, att.name);
+                    }}
+                    aria-label={`Ver ${att.name}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={att.url}
+                      alt={att.name}
+                      className={[
+                        'max-h-48 w-full object-cover',
+                        message.mediaPending ? 'brightness-[0.85]' : '',
+                      ].join(' ')}
+                    />
+                  </button>
+                  {message.mediaPending ? (
+                    <ChatMediaPendingOverlay
+                      progress={message.uploadProgress}
+                      onCancel={
+                        onCancelUpload ? () => onCancelUpload(message) : undefined
+                      }
+                    />
+                  ) : null}
+                </div>
               ) : (
                 <div
                   key={att.id}
@@ -441,16 +366,28 @@ export function ChatMessageBubble({
                 </div>
               )
             ) : att.url ? (
-              <a
-                key={att.id}
-                href={att.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mb-1 flex items-center gap-2 rounded-lg bg-[color-mix(in_srgb,var(--chat-text)_6%,transparent)] px-2.5 py-2 text-[13px] underline-offset-2 hover:underline"
-                data-chat-media-file="1"
-              >
-                📎 {att.name}
-              </a>
+              <div key={att.id} className="relative mb-1">
+                <a
+                  href={message.mediaPending ? undefined : att.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 rounded-lg bg-[color-mix(in_srgb,var(--chat-text)_6%,transparent)] px-2.5 py-2 text-[13px] underline-offset-2 hover:underline"
+                  data-chat-media-file="1"
+                  onClick={(e) => {
+                    if (message.mediaPending) e.preventDefault();
+                  }}
+                >
+                  📎 {att.name}
+                </a>
+                {message.mediaPending ? (
+                  <ChatMediaPendingOverlay
+                    progress={message.uploadProgress}
+                    onCancel={
+                      onCancelUpload ? () => onCancelUpload(message) : undefined
+                    }
+                  />
+                ) : null}
+              </div>
             ) : (
               <div
                 key={att.id}
@@ -462,77 +399,20 @@ export function ChatMessageBubble({
             ),
           )}
           {hasLocation && message.location ? (
-            <div
-              className="mb-1 w-full max-w-[16.5rem] overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--chat-text)_6%,transparent)]"
-              data-chat-location="1"
-              data-chat-location-kind={message.location.kind || 'customer'}
-            >
-              <a
-                href={
-                  message.location.mapsUrl ||
-                  `https://maps.google.com/?q=${message.location.lat},${message.location.lng}`
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="block"
-                data-chat-location-map="1"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={staticMapPreviewUrl(
-                    message.location.lat,
-                    message.location.lng,
-                  )}
-                  alt=""
-                  className="h-[120px] w-full object-cover"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                />
-              </a>
-              <div className="px-2.5 py-2 text-[13px]">
-                <p className="font-semibold leading-snug text-[var(--chat-text)]">
-                  {message.location.kind === 'business'
-                    ? '📍 Ubicación del local'
-                    : '📍 Ubicación para delivery'}
-                </p>
-                <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[var(--chat-text-muted)]">
-                  {message.location.address ||
-                    message.location.label ||
-                    `${message.location.lat.toFixed(5)}, ${message.location.lng.toFixed(5)}`}
-                </p>
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
-                  <a
-                    className="text-[12px] font-semibold text-[var(--chat-send)] underline-offset-2 hover:underline"
-                    href={
-                      message.location.mapsUrl ||
-                      `https://maps.google.com/?q=${message.location.lat},${message.location.lng}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Abrir en Maps
-                  </a>
-                  {message.location.directionsUrl ? (
-                    <a
-                      className="text-[12px] font-semibold text-[var(--chat-send)] underline-offset-2 hover:underline"
-                      href={message.location.directionsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Cómo llegar
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </div>
+            <ChatLocationCard location={message.location} />
           ) : null}
-          {hasText ? (
-            <div className="break-words" data-chat-text="1">
+          {hasText && hasVoice ? (
+            <div className={CHAT_VOICE_TRANSCRIPT_CLASS} data-chat-voice-transcript="1">
+              {formatChatText(formatVoiceTranscriptQuote(message.text))}
+            </div>
+          ) : hasText ? (
+            <ChatBubbleTextWithMeta time={timeLabel} ticks={ticks}>
               {formatChatText(message.text)}
-            </div>
-          ) : null}
-          <div className="mt-1 flex justify-end">{meta}</div>
-        </div>
+            </ChatBubbleTextWithMeta>
+          ) : hasVoice ? null : (
+            <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
+          )}
+        </ChatBubbleInteractionShell>
       ) : null}
 
       {message.sticker ? (
@@ -548,7 +428,7 @@ export function ChatMessageBubble({
 
       {catalogCategories.length > 0 ? (
         <div
-          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
           data-chat-catalog-categories="1"
         >
           <ChatCategoryCarousel
@@ -560,7 +440,7 @@ export function ChatMessageBubble({
 
       {showCatalogProducts || standaloneCards.length > 0 ? (
         <div
-          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)] max-w-5xl"
+          className="-mx-3 mt-1.5 w-[calc(100%+1.5rem)]"
           data-chat-catalog-products="1"
         >
           {showCatalogProducts ? (
@@ -647,6 +527,7 @@ export function ChatMessageBubble({
                 action.proposal_id &&
                   confirmedProposalIds?.has(action.proposal_id),
               )}
+              readOnly={cartActionsReadOnly}
               onConfirm={(a) => onConfirmCartAction?.(a)}
               onDismiss={onDismissCartAction}
               onConfigure={onConfigureProduct}

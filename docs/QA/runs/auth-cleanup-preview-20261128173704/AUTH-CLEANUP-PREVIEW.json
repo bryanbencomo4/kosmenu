@@ -1,0 +1,46 @@
+{
+  "at": "2026-11-28T17:37:01.004Z",
+  "mode": "dry_run",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "serviceFp": "7c2d51b6764c",
+  "aborted": false,
+  "abortReason": null,
+  "results": [
+    {
+      "userId": "d787a6b2-91fb-4bd0-9a54-cac604676f79",
+      "userIdFp": "2fda3e5bd8e6",
+      "ok": true,
+      "action": "would_delete"
+    },
+    {
+      "userId": "d34893dc-aecf-41d3-81a6-f2b9306f445b",
+      "userIdFp": "7955beac4ba5",
+      "ok": true,
+      "action": "would_delete"
+    },
+    {
+      "userId": "bb84d895-c194-4e34-96a2-a18bade74feb",
+      "userIdFp": "b23c46d58dcf",
+      "ok": true,
+      "action": "would_delete"
+    },
+    {
+      "userId": "a061a263-f75b-4ff1-b01d-451b859d867d",
+      "userIdFp": "b859145430f3",
+      "ok": true,
+      "action": "would_delete"
+    },
+    {
+      "userId": "223298bb-3846-4e40-ace2-48dd7c7e82a4",
+      "userIdFp": "d2737223f10c",
+      "ok": true,
+      "action": "would_delete"
+    },
+    {
+      "userId": "0b5f594c-7eae-4957-9a0a-54f47939e09b",
+      "userIdFp": "dc0ed561f7ec",
+      "ok": true,
+      "action": "would_delete"
+    }
+  ]
+}

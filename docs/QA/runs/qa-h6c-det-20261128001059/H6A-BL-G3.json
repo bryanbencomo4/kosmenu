@@ -1,0 +1,48 @@
+{
+ "scenarioId": "H6A-BL-G3",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:06.437Z",
+ "durationMs": 183,
+ "checks": [
+  {
+   "name": "saludo qty+producto",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 VILLA GDE. ¿Me confirmas tu dirección para el delivery?"
+  },
+  {
+   "name": "saludo restaurante",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 VILLA GDE. ¿Me confirmas tu dirección para el delivery?"
+  },
+  {
+   "name": "no cold start",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 VILLA GDE. ¿Me confirmas tu dirección para el delivery?"
+  },
+  {
+   "name": "appendix fija restaurante",
+   "pass": true,
+   "evidence": "Contexto de continuidad (handoff WhatsApp → este chat). NO lo ignores:\n- Restaurante fijado: QA Burger Maracaibo. No ofrezcas ni confundes con otro local.\n- Ped"
+  },
+  {
+   "name": "appendix lista pedido",
+   "pass": true,
+   "evidence": "Contexto de continuidad (handoff WhatsApp → este chat). NO lo ignores:\n- Restaurante fijado: QA Burger Maracaibo. No ofrezcas ni confundes con otro local.\n- Pedido ya acordado: 2× VILLA (GDE). No pidas “qué deseas pedir” de cero; retoma qty/producto.\n- Hint: 2 VILLA delivery\n- Preguntas abiertas: ¿Me confirmas tu dirección para el delivery?\nSi el cliente cambia de tema (bebidas, horario, etc.), re"
+  },
+  {
+   "name": "appendix anti-otro-local",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "prompt incluye continuidad",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "prompt no pierde VILLA",
+   "pass": true,
+   "evidence": "ok"
+  }
+ ]
+}

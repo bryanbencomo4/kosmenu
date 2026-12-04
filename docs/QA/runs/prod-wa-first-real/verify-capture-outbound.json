@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-28T20:01:57.490Z",
+  "expectedConversationId": "09a5b8c105163147",
+  "supabaseProdConfigured": true,
+  "capture": {
+    "recentCount": 1,
+    "matchedPilotConv": true,
+    "captureId": "cap_3f6e25be9da2422f",
+    "conversationId": "09a5b8c105163147",
+    "assistant": "wa_master",
+    "intent": "consumer.search",
+    "userMessage": "Hola, quiero ver el menú",
+    "replyPreview": "¡Claro! Dime el nombre del restaurante y la ciudad donde se encuentra para buscarlo y pasarte el enlace directo a su menú. 🔍",
+    "latencyMs": 2268,
+    "hasPhoneLike": false,
+    "hasEmail": false,
+    "localPath": "docs/QA/wa-captures/_from_prod/09a5b8c105163147/cap_3f6e25be9da2422f.json"
+  },
+  "wasenderSession": {
+    "http": 200,
+    "success": true,
+    "status": "connected"
+  },
+  "outboundHint": null
+}

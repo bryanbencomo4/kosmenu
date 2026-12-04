@@ -1,0 +1,41 @@
+{
+ "scenarioId": "G-HANDOFF-GEMINI",
+ "outcome": "falló",
+ "finishedAt": "2026-11-28T01:31:36.718Z",
+ "checks": [
+  {
+   "name": "mint+canje con items qty",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "saludo retoma hamburguesas",
+   "pass": true,
+   "evidence": "¡Hola! 👋 Ya tengo tu solicitud de *QA Burger Maracaibo*. Vamos con 2 HAMBURGUESAS. ¿Delivery o retiro? Confirmar dirección"
+  },
+  {
+   "name": "tras prefill del pedido el bot retoma 2 hamburguesas (no cold start)",
+   "pass": false,
+   "evidence": "Tenemos varias opciones, ¿cuáles prefieres?\n\n* VILLA ($15.000)\n* CROQ. DE CARNE, LOMITO o MECHADO-CARNE ($21.000 c/u)\n* CHULETA, MECHADO POLLO o MILANESA ($23.000 c/u)\n* 2 CARNES ($28.000)"
+  },
+  {
+   "name": "post-traspaso habla delivery/envío sin pedir de nuevo el plato completo",
+   "pass": true,
+   "evidence": "El costo del *delivery* depende de la zona exacta en el Centro, va desde 5.000 COP hasta 14.000 COP según la distancia.\n\nPara avanzar con tus dos hamburguesas, confírmame cuáles elegiste y procedemos a completar el pedid"
+  },
+  {
+   "name": "cambio de tema (refrescos) responde sin romper",
+   "pass": true,
+   "evidence": "¡Sí! Tenemos estas opciones de refresco:\n\n* Refresco de botella ($3.000)\n* 1 L. ($5.000)\n* 1.5 L. ($7.000)\n* 2 L. ($9.000)\n\n¿Cuál te gustaría agregar y cuáles hamburguesas elegiste finalmente? 🥤"
+  },
+  {
+   "name": "tras cambio de tema aún reconoce el pedido de hamburguesas",
+   "pass": false,
+   "evidence": "¡Excelente! Para anotarlas, ¿cuáles de estas te provoco pedir? 🍔\n\n* VILLA ($15.000)\n* CROQ. DE CARNE, LOMITO o MECHADO-CARNE ($21.000 c/u)\n* CHULETA, MECHADO POLLO o MILANESA ($23.000 c/u)\n* 2 CARNES ($28.000)"
+  }
+ ],
+ "model": "gemini-3.1-flash-lite",
+ "notes": [
+  "leer transcripts; no verificar acciones solo por chat"
+ ]
+}

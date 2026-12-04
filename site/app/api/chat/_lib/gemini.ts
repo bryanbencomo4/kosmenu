@@ -22,6 +22,10 @@ import {
   recordLiveBudgetGeminiHttpCall,
   recordLiveBudgetUsage,
 } from './live-budget';
+import {
+  looksLikeAmbiguousSlangMoney,
+  sanitizeAssistantHonesty,
+} from './food-safety';
 import { buildChatSystemPrompt } from './prompt';
 import { buildThinkingConfigForModel } from './thinking';
 import {
@@ -262,10 +266,35 @@ export async function runChatWithGemini(params: {
   currency?: string | null;
   messages: GeminiChatMessage[];
   requestId: string;
+  /** BL-G3 continuity appendix (handoff items / shop). */
+  handoffContinuityAppendix?: string | null;
 }): Promise<GeminiChatResult> {
   const { config, toolCtx, messages, requestId } = params;
   ensureLiveBudgetBootstrapped();
   beginRequestCallLedger(requestId);
+  const lastUserText =
+    [...messages].reverse().find((m) => m.role === 'user')?.text || '';
+
+  // “20 palos” is slang — never assume USD/20 and recommend a package.
+  if (
+    looksLikeAmbiguousSlangMoney(lastUserText) &&
+    !/\$|usd|d[oó]lares?|bol[ií]vares?|pesos|bs\.?\b/i.test(lastUserText)
+  ) {
+    const ledger = endRequestCallLedger();
+    return {
+      text: '“Palos” puede significar montos distintos según la persona. ¿Me confirmas el presupuesto exacto en la moneda del menú (por ejemplo “20 dólares” o “20 USD”)? Así te armo opciones sin asumir.',
+      model: 'deterministic',
+      tokensInput: 0,
+      tokensOutput: 0,
+      toolCalls: 0,
+      geminiHttpCalls: 0,
+      cartActions: [],
+      productCards: [],
+      categoryCards: [],
+      attribution: publicCallAttribution(ledger),
+      skippedLlm: true,
+    };
+  }
 
   if (!config.geminiApiKey) {
     endRequestCallLedger();
@@ -279,6 +308,7 @@ export async function runChatWithGemini(params: {
           businessName: params.businessName,
           currency: params.currency,
           catalogDigest: buildCatalogDigest(params.toolCtx.menu),
+          handoffContinuityAppendix: params.handoffContinuityAppendix,
         }),
       },
     ],
@@ -436,10 +466,24 @@ export async function runChatWithGemini(params: {
 
       const calls = extractFunctionCalls(json);
       if (calls.length === 0) {
-        const text = extractModelText(json);
-        if (!text) {
+        const rawText = extractModelText(json);
+        if (!rawText) {
           fail(new GeminiChatError('Empty Gemini response', 502, 'gemini_empty'));
         }
+        const pendingActions = [...(toolCtx.pendingActions || [])];
+        const hasPendingCartPropose = pendingActions.some(
+          (a) => a.requires_confirmation === true && a.type === 'propose_add',
+        );
+        const productNames = [
+          ...(toolCtx.pendingCards || []).map((c) => c.name || ''),
+          ...pendingActions
+            .filter((a): a is Extract<ChatCartAction, { type: 'propose_add' }> => a.type === 'propose_add')
+            .map((a) => a.product_card?.name || a.label || ''),
+        ].filter(Boolean);
+        const text = sanitizeAssistantHonesty(rawText, lastUserText, {
+          hasPendingCartPropose,
+          productNames,
+        });
         const ledger = endRequestCallLedger();
         return {
           text,
@@ -448,7 +492,7 @@ export async function runChatWithGemini(params: {
           tokensOutput,
           toolCalls,
           geminiHttpCalls,
-          cartActions: [...(toolCtx.pendingActions || [])],
+          cartActions: pendingActions,
           productCards: dedupeCards(toolCtx.pendingCards || []),
           categoryCards: [...(toolCtx.pendingCategories || [])],
           attribution: publicCallAttribution(ledger),
@@ -498,11 +542,12 @@ export async function runChatWithGemini(params: {
       contents.push({ role: 'user', parts: responseParts });
 
       if (lastToolRound) {
-        // Soft recovery: execute this final tool batch, then return any proposals
-        // instead of discarding them with a bare tool_round_limit 502.
+        // Soft recovery (G-13): never throw a bare tool_round_limit when the turn already did useful
+        // work — return proposals, product cards, or an honest "confirm on screen" message.
         const pending = toolCtx.pendingActions || [];
+        const cards = dedupeCards(toolCtx.pendingCards || []);
+        const ledger = endRequestCallLedger();
         if (pending.length > 0) {
-          const ledger = endRequestCallLedger();
           return {
             text:
               'Listo: preparé propuestas para confirmar en pantalla. Si algo del pedido no está en el menú, lo revisamos después.',
@@ -512,12 +557,39 @@ export async function runChatWithGemini(params: {
             toolCalls,
             geminiHttpCalls,
             cartActions: [...pending],
-            productCards: dedupeCards(toolCtx.pendingCards || []),
+            productCards: cards,
             categoryCards: [...(toolCtx.pendingCategories || [])],
             attribution: publicCallAttribution(ledger),
           };
         }
-        break;
+        if (cards.length > 0) {
+          return {
+            text:
+              'Encontré opciones en el menú. Dime cuál quieres y cuántas, y preparo la propuesta para que confirmes en pantalla.',
+            model,
+            tokensInput,
+            tokensOutput,
+            toolCalls,
+            geminiHttpCalls,
+            cartActions: [],
+            productCards: cards,
+            categoryCards: [...(toolCtx.pendingCategories || [])],
+            attribution: publicCallAttribution(ledger),
+          };
+        }
+        return {
+          text:
+            'Se me acumuló la consulta del menú. ¿Me dices de nuevo el producto y la cantidad? Así armo la propuesta sin rodeos.',
+          model,
+          tokensInput,
+          tokensOutput,
+          toolCalls,
+          geminiHttpCalls,
+          cartActions: [],
+          productCards: [],
+          categoryCards: [...(toolCtx.pendingCategories || [])],
+          attribution: publicCallAttribution(ledger),
+        };
       }
     }
 
@@ -556,9 +628,11 @@ export function runDeterministicCartSummary(params: {
   const text =
     lines.length === 0
       ? 'Tu carrito está vacío. Puedes pedir recomendaciones o abrir el menú.'
-      : `Llevas ${snap.item_count} ítem(s). Subtotal ${snap.subtotal_label}.\n${lines
+      : `Llevas ${snap.item_count} ítem(s).\n*Subtotal de productos:* ${snap.subtotal_label}\n${lines
           .map((l) => `• ${l.label}`)
-          .join('\n')}\n¿Quieres agregar algo más o continuar con el pago?`;
+          .join(
+            '\n',
+          )}\nEl envío y cualquier recargo (si eliges delivery) se suman en «Tu pedido»; ahí verás el total final.\n¿Quieres agregar algo más o continuar con el pago?`;
   const ledger = endRequestCallLedger();
   return {
     text,
@@ -599,6 +673,7 @@ export function runDeterministicDeliveryInfo(params: {
     requires_customer_address?: boolean;
     tariff_currency?: string;
     menu_currency?: string;
+    coverage_max_km?: number | null;
     warning?: string;
     note?: string;
   };
@@ -607,20 +682,43 @@ export function runDeterministicDeliveryInfo(params: {
     text =
       'Por ahora no tenemos delivery habilitado en el menú. Puedes elegir para llevar o comer aquí.';
   } else if (d.exact_fee_label) {
-    text = `Sí, tenemos delivery. Tarifa verificada: ${d.exact_fee_label}. ${d.note || ''}`.trim();
+    text = [
+      `Sí, tenemos delivery. Tarifa verificada: ${d.exact_fee_label}.`,
+      d.menu_currency &&
+      d.tariff_currency &&
+      d.menu_currency !== d.tariff_currency
+        ? `Menú en ${d.menu_currency}; delivery en ${d.tariff_currency} (no se suman sin la tasa del checkout).`
+        : d.tariff_currency
+          ? `Tarifa en ${d.tariff_currency}.`
+          : null,
+      'No confirmo ciudades por nombre: necesito tu dirección o pin.',
+      d.note || null,
+    ]
+      .filter(Boolean)
+      .join(' ');
   } else {
     const overview = (d.fee_overview || []).slice(0, 5).join('; ');
+    const maxKm =
+      typeof d.coverage_max_km === 'number' ? d.coverage_max_km : null;
     text = [
       'Sí, tenemos delivery.',
-      overview ? `Referencia de tarifas (${d.tariff_currency}): ${overview}.` : null,
+      overview
+        ? `Referencia de tarifas (${d.tariff_currency || 'moneda de tarifa'}): ${overview}.`
+        : null,
+      maxKm != null
+        ? `En la tarifa hay distancias de hasta ~${maxKm} km: eso es un tope de configuración, no confirma que lleguemos a tu barrio.`
+        : null,
+      'No aseguro cobertura por ciudad o barrio sin tu dirección o pin; el checkout confirma la zona.',
       d.requires_customer_address
         ? 'El cargo exacto depende de tu dirección/zona y se confirma en el checkout.'
         : null,
       d.menu_currency &&
       d.tariff_currency &&
       d.menu_currency !== d.tariff_currency
-        ? `Menú en ${d.menu_currency}; delivery en ${d.tariff_currency} (no se suman directamente).`
-        : null,
+        ? `Menú en ${d.menu_currency}; delivery en ${d.tariff_currency} (no se suman directamente; el checkout aplica la tasa si hace falta).`
+        : d.tariff_currency
+          ? `Las tarifas están en ${d.tariff_currency}.`
+          : null,
     ]
       .filter(Boolean)
       .join(' ');

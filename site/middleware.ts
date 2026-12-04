@@ -15,6 +15,8 @@ import {
 
 const EXCLUDED_PREFIXES = [
   '/api',
+  '/asistente',
+  '/asistente-negocio',
   '/business',
   '/kit',
   '/d',
@@ -63,6 +65,11 @@ function isOwnerMenuPreviewPath(pathname?: string) {
   return Boolean(pathname && pathname.startsWith('/preview/'));
 }
 
+/** Merchant assistant chat can be embedded by the Flutter shell (app.elmenuxfa.com). */
+function isAssistantEmbedPath(pathname?: string) {
+  return pathname === '/asistente-negocio' || pathname === '/asistente-negocio/';
+}
+
 function applySecurityHeaders(response: NextResponse, pathname?: string) {
   if (process.env.NODE_ENV === 'production') {
     response.headers.set(
@@ -79,7 +86,7 @@ function applySecurityHeaders(response: NextResponse, pathname?: string) {
     'Referrer-Policy',
     pathname && isOrderTrackingPath(pathname) ? 'no-referrer' : 'strict-origin-when-cross-origin',
   );
-  if (isOwnerMenuPreviewPath(pathname)) {
+  if (isOwnerMenuPreviewPath(pathname) || isAssistantEmbedPath(pathname)) {
     // Override catch-all next.config headers so the Flutter app can iframe preview.
     const localPreviewDev = process.env.NODE_ENV !== 'production';
     response.headers.delete('X-Frame-Options');
@@ -373,6 +380,12 @@ export function middleware(request: NextRequest) {
 
   // Business marketing site lives on business.* (local/dev can use /business).
   if (isBusinessHost) {
+    // Alias: business.*/asistente → Next business assistant implementation.
+    if (pathname === '/asistente' || pathname.startsWith('/asistente/')) {
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = '/asistente-negocio';
+      return applySecurityHeaders(NextResponse.rewrite(rewriteUrl), pathname);
+    }
     if (pathname === '/' || pathname === '') {
       const rewriteUrl = request.nextUrl.clone();
       rewriteUrl.pathname = '/business';

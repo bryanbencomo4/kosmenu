@@ -1,0 +1,233 @@
+{
+  "at": "2026-11-28T17:28:50.278Z",
+  "mode": "read_only",
+  "previewRef": "gsfxqzvmyzjjgpigrste",
+  "serviceFp": "7c2d51b6764c",
+  "anonFp": "8fbab8c3081a",
+  "knownIds": {
+    "QA_SHOP": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+    "TRUENO_ID": "0aa8c53b-07f1-446e-8b88-66c2b7ae89ea"
+  },
+  "shops": {
+    "qa": {
+      "found": true,
+      "id": "09fb6dd4-e72f-4be7-822a-0972cc4e01e9",
+      "slug": "qa-chatbot-2026-trueno",
+      "en_linea": false,
+      "nombreLooksQa": true,
+      "nombreContainsTrueno": true,
+      "nombreLen": 32,
+      "hasOwner": true,
+      "ownerIdFp": "a12ea46c4ea0"
+    },
+    "trueno": {
+      "found": true,
+      "id": "0aa8c53b-07f1-446e-8b88-66c2b7ae89ea",
+      "slug": "pizzas-el-trueno",
+      "en_linea": true,
+      "nombreLooksQa": false,
+      "nombreContainsTrueno": true,
+      "nombreLen": 16,
+      "hasOwner": false,
+      "ownerIdFp": null
+    }
+  },
+  "truenoOrders": {
+    "rowCountReported": 0,
+    "rowsSampled": 0,
+    "fieldsPresent": {
+      "withPhone": 0,
+      "withEmail": 0,
+      "withAddress": 0,
+      "withName": 0
+    },
+    "uniquePhoneFingerprints": 0,
+    "createdAtRange": null,
+    "classification": {
+      "counts": {
+        "empty": 0,
+        "likely_synthetic": 0,
+        "mixed_signals": 0,
+        "likely_personal_or_prod_clone": 0,
+        "unknown": 0
+      },
+      "reasonHistogram": {}
+    }
+  },
+  "qaOrders": {
+    "rowCountReported": 1,
+    "rowsSampled": 1,
+    "fieldsPresent": {
+      "withPhone": 0,
+      "withEmail": 0,
+      "withAddress": 0,
+      "withName": 1
+    },
+    "uniquePhoneFingerprints": 0,
+    "createdAtRange": {
+      "oldest": "2026-11-25T19:25:00.824878+00:00",
+      "newest": "2026-11-25T19:25:00.824878+00:00"
+    },
+    "classification": {
+      "counts": {
+        "empty": 0,
+        "likely_synthetic": 1,
+        "mixed_signals": 0,
+        "likely_personal_or_prod_clone": 0,
+        "unknown": 0
+      },
+      "reasonHistogram": {
+        "name_synthetic_pattern": 1
+      }
+    }
+  },
+  "rls": {
+    "note": "Inferred via anon/auth probes + known migrations; no catalog dump of policy bodies.",
+    "migrationsKnown": [
+      "pedidos_emergency_anon_insert dropped (20261122180000)",
+      "pedidos_member_select / owner-scoped policies (merchant panel)",
+      "chat_* member_select policies"
+    ]
+  },
+  "access": {
+    "anon": {
+      "pedidosTrueno": {
+        "ok": false,
+        "rowCount": 0,
+        "errorCode": "42501",
+        "errorHint": "denied_or_error"
+      },
+      "pedidosQa": {
+        "ok": false,
+        "rowCount": 0,
+        "errorCode": "42501"
+      },
+      "comerciosTrueno": {
+        "readable": true,
+        "errorCode": null,
+        "exposesCommerceMetadata": true
+      },
+      "productosTrueno": {
+        "rowCount": 3,
+        "errorCode": null
+      }
+    },
+    "qaUser": {
+      "pedidosTrueno": {
+        "rowCount": 0,
+        "errorCode": null,
+        "canReadTruenoOrders": false
+      },
+      "pedidosQa": {
+        "rowCount": 1,
+        "errorCode": null
+      },
+      "memberships": {
+        "rowCount": 0,
+        "errorCode": null,
+        "includesTrueno": false,
+        "includesQaShop": false,
+        "roles": []
+      },
+      "comerciosTrueno": {
+        "readable": true,
+        "errorCode": null
+      }
+    }
+  },
+  "qaUser": {
+    "credentialsFilePresent": true,
+    "passwordLoaded": true,
+    "signInOk": true,
+    "signInError": null,
+    "userIdFp": "a12ea46c4ea0"
+  },
+  "verdictHints": [
+    "No Trueno order PII exposure detected in probes (or only synthetic patterns)."
+  ],
+  "relatedCounts": {
+    "trueno": {
+      "productos": {
+        "table": "productos",
+        "count": 35,
+        "error": null
+      },
+      "categorias": {
+        "table": "categorias",
+        "count": 3,
+        "error": null
+      },
+      "comercio_members": {
+        "table": "comercio_members",
+        "count": 0,
+        "error": null
+      },
+      "subscriptions": {
+        "table": "subscriptions",
+        "count": null,
+        "error": ""
+      },
+      "clientes": {
+        "table": "clientes",
+        "count": null,
+        "error": null
+      },
+      "comercio_clientes": {
+        "table": "comercio_clientes",
+        "count": null,
+        "error": null
+      },
+      "customers": {
+        "table": "customers",
+        "count": null,
+        "error": null
+      }
+    },
+    "qa": {
+      "productos": {
+        "table": "productos",
+        "count": 36,
+        "error": null
+      },
+      "categorias": {
+        "table": "categorias",
+        "count": 4,
+        "error": null
+      },
+      "comercio_members": {
+        "table": "comercio_members",
+        "count": 0,
+        "error": null
+      },
+      "subscriptions": {
+        "table": "subscriptions",
+        "count": null,
+        "error": ""
+      },
+      "clientes": {
+        "table": "clientes",
+        "count": null,
+        "error": null
+      },
+      "comercio_clientes": {
+        "table": "comercio_clientes",
+        "count": null,
+        "error": null
+      },
+      "customers": {
+        "table": "customers",
+        "count": null,
+        "error": null
+      }
+    }
+  },
+  "dataNatureTruenoOrders": "no_orders",
+  "piiRisk": {
+    "truenoOrdersContainContactFields": false,
+    "anonCanReadTruenoOrders": false,
+    "qaUserCanReadTruenoOrders": false,
+    "anonCanReadTruenoCommerceMetadata": true,
+    "publicMenuProductsReadable": true
+  },
+  "verdict": "GO"
+}

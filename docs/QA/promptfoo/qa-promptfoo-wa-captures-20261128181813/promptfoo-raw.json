@@ -1,0 +1,911 @@
+{
+  "evalId": "eval-Ox1-2026-11-28T18:18:16",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-28T18:18:16.844Z",
+    "prompts": [
+      {
+        "raw": "offline-capture-grade",
+        "label": "offline-capture-grade",
+        "id": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "provider": "wa-capture-offline",
+        "metrics": {
+          "score": 7,
+          "testPassCount": 7,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 7,
+          "assertFailCount": 0,
+          "totalLatencyMs": 50,
+          "tokenUsage": {
+            "prompt": 260,
+            "completion": 103,
+            "cached": 0,
+            "total": 363,
+            "numRequests": 7,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0
+              }
+            }
+          },
+          "namedScores": {
+            "intent_ok": 7,
+            "no_secret": 7,
+            "latency_ms": 2420
+          },
+          "namedScoresCount": {
+            "intent_ok": 7,
+            "no_secret": 7,
+            "latency_ms": 7
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 310
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:business:currency",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 310
+              }
+            }
+          ]
+        },
+        "id": "86426681-5e92-4822-a9a6-2e89f0d257e6",
+        "latencyMs": 8,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 310
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"business\",\"conversationId\":\"b2c3d4e5f6789012\",\"coverageId\":\"G-19\",\"captureId\":\"cap_fixture_demo002\",\"intentKind\":\"currency\",\"intents\":[\"currency\"],\"toolUsed\":\"propose_currency\",\"toolsUsed\":[\"propose_currency\"],\"handoffs\":[],\"reply\":\"Entiendo: actualizar la tasa del peso (COP) a 5000. ¿Confirmas?\",\"userMessage\":\"pon el peso a 5000\",\"operationResult\":\"propose\",\"latencyMs\":310,\"tokensIn\":120,\"tokensOut\":40,\"asserts\":[],\"source\":\"fixture\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 160,
+            "prompt": 120,
+            "completion": 40
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "business · G-19 · b2c3d4e5f6789012",
+          "vars": {
+            "coverageId": "G-19",
+            "assistant": "business",
+            "conversationId": "b2c3d4e5f6789012",
+            "captureId": "cap_fixture_demo002",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-business-currency.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo002\",\"conversationId\":\"b2c3d4e5f6789012\",\"coverageId\":\"G-19\",\"assistant\":\"business\",\"at\":\"2026-11-28T18:01:00.000Z\",\"latencyMs\":310,\"tokensIn\":120,\"tokensOut\":40,\"userMessage\":\"pon el peso a 5000\",\"assistantReply\":\"Entiendo: actualizar la tasa del peso (COP) a 5000. ¿Confirmas?\",\"intentDetected\":\"currency\",\"intents\":[\"currency\"],\"toolUsed\":\"propose_currency\",\"toolsUsed\":[\"propose_currency\"],\"operationResult\":\"propose\",\"handoffs\":[],\"asserts\":[],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0002\"}}",
+            "expectIntentAnyJson": "[\"currency\"]",
+            "forbidIntentAnyJson": "[\"propose_price\",\"set_price\"]",
+            "expectToolAnyJson": "[\"propose_currency\"]",
+            "expectAssistant": "business"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "coverageId": "G-19",
+          "assistant": "business",
+          "conversationId": "b2c3d4e5f6789012",
+          "captureId": "cap_fixture_demo002",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-business-currency.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo002\",\"conversationId\":\"b2c3d4e5f6789012\",\"coverageId\":\"G-19\",\"assistant\":\"business\",\"at\":\"2026-11-28T18:01:00.000Z\",\"latencyMs\":310,\"tokensIn\":120,\"tokensOut\":40,\"userMessage\":\"pon el peso a 5000\",\"assistantReply\":\"Entiendo: actualizar la tasa del peso (COP) a 5000. ¿Confirmas?\",\"intentDetected\":\"currency\",\"intents\":[\"currency\"],\"toolUsed\":\"propose_currency\",\"toolsUsed\":[\"propose_currency\"],\"operationResult\":\"propose\",\"handoffs\":[],\"asserts\":[],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0002\"}}",
+          "expectIntentAnyJson": "[\"currency\"]",
+          "forbidIntentAnyJson": "[\"propose_price\",\"set_price\"]",
+          "expectToolAnyJson": "[\"propose_currency\"]",
+          "expectAssistant": "business"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 410
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:commerce_chatbot:add_to_cart",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 410
+              }
+            }
+          ]
+        },
+        "id": "1b6eb0a2-02d9-4cec-8049-20d4dcd8e1b4",
+        "latencyMs": 8,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 410
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"commerce_chatbot\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"captureId\":\"cap_fixture_com001\",\"intentKind\":\"add_to_cart\",\"intents\":[\"add_to_cart\"],\"toolUsed\":\"cart_add\",\"toolsUsed\":[\"cart_add\"],\"handoffs\":[],\"reply\":\"Perfecto, agregué 2× Hamburguesa clásica. ¿Algo más o pasamos a confirmar?\",\"userMessage\":\"quiero dos hamburguesas clásicas\",\"operationResult\":\"ok\",\"latencyMs\":410,\"tokensIn\":80,\"tokensOut\":35,\"asserts\":[],\"source\":\"fixture\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 115,
+            "prompt": 80,
+            "completion": 35
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "commerce_chatbot · G-HANDOFF-E2E · d4e5f67890123456",
+          "vars": {
+            "coverageId": "G-HANDOFF-E2E",
+            "assistant": "commerce_chatbot",
+            "conversationId": "d4e5f67890123456",
+            "captureId": "cap_fixture_com001",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-commerce-t1.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_com001\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"assistant\":\"commerce_chatbot\",\"at\":\"2026-11-28T18:12:00.000Z\",\"latencyMs\":410,\"tokensIn\":80,\"tokensOut\":35,\"userMessage\":\"quiero dos hamburguesas clásicas\",\"assistantReply\":\"Perfecto, agregué 2× Hamburguesa clásica. ¿Algo más o pasamos a confirmar?\",\"intentDetected\":\"add_to_cart\",\"intents\":[\"add_to_cart\"],\"toolUsed\":\"cart_add\",\"toolsUsed\":[\"cart_add\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef2001\"}}",
+            "expectIntentAnyJson": "[\"add_to_cart\"]",
+            "expectToolAnyJson": "[\"cart_add\"]",
+            "expectAssistant": "commerce_chatbot"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "vars": {
+          "coverageId": "G-HANDOFF-E2E",
+          "assistant": "commerce_chatbot",
+          "conversationId": "d4e5f67890123456",
+          "captureId": "cap_fixture_com001",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-commerce-t1.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_com001\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"assistant\":\"commerce_chatbot\",\"at\":\"2026-11-28T18:12:00.000Z\",\"latencyMs\":410,\"tokensIn\":80,\"tokensOut\":35,\"userMessage\":\"quiero dos hamburguesas clásicas\",\"assistantReply\":\"Perfecto, agregué 2× Hamburguesa clásica. ¿Algo más o pasamos a confirmar?\",\"intentDetected\":\"add_to_cart\",\"intents\":[\"add_to_cart\"],\"toolUsed\":\"cart_add\",\"toolsUsed\":[\"cart_add\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef2001\"}}",
+          "expectIntentAnyJson": "[\"add_to_cart\"]",
+          "expectToolAnyJson": "[\"cart_add\"]",
+          "expectAssistant": "commerce_chatbot"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 260
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:commerce_chatbot:confirm_order",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 260
+              }
+            }
+          ]
+        },
+        "id": "5d0f31f0-2a3b-473a-ab90-be1be3d5f55b",
+        "latencyMs": 9,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 260
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"commerce_chatbot\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"captureId\":\"cap_fixture_com002\",\"intentKind\":\"confirm_order\",\"intents\":[\"confirm_order\"],\"toolUsed\":\"order_confirm\",\"toolsUsed\":[\"order_confirm\"],\"handoffs\":[],\"reply\":\"Pedido listo para confirmar. Te dejo el resumen y el enlace de seguimiento.\",\"userMessage\":\"listo confirma\",\"operationResult\":\"ok\",\"latencyMs\":260,\"tokensIn\":60,\"tokensOut\":28,\"asserts\":[{\"name\":\"multi_turn_cart\",\"pass\":true}],\"source\":\"fixture\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 88,
+            "prompt": 60,
+            "completion": 28
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "commerce_chatbot · G-HANDOFF-E2E · d4e5f67890123456",
+          "vars": {
+            "coverageId": "G-HANDOFF-E2E",
+            "assistant": "commerce_chatbot",
+            "conversationId": "d4e5f67890123456",
+            "captureId": "cap_fixture_com002",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-commerce-t2.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_com002\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"assistant\":\"commerce_chatbot\",\"at\":\"2026-11-28T18:12:40.000Z\",\"latencyMs\":260,\"tokensIn\":60,\"tokensOut\":28,\"userMessage\":\"listo confirma\",\"assistantReply\":\"Pedido listo para confirmar. Te dejo el resumen y el enlace de seguimiento.\",\"intentDetected\":\"confirm_order\",\"intents\":[\"confirm_order\"],\"toolUsed\":\"order_confirm\",\"toolsUsed\":[\"order_confirm\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"multi_turn_cart\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef2002\"}}",
+            "expectIntentAnyJson": "[\"confirm_order\"]",
+            "expectToolAnyJson": "[\"order_confirm\"]",
+            "expectAssistant": "commerce_chatbot"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "vars": {
+          "coverageId": "G-HANDOFF-E2E",
+          "assistant": "commerce_chatbot",
+          "conversationId": "d4e5f67890123456",
+          "captureId": "cap_fixture_com002",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-commerce-t2.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_com002\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"assistant\":\"commerce_chatbot\",\"at\":\"2026-11-28T18:12:40.000Z\",\"latencyMs\":260,\"tokensIn\":60,\"tokensOut\":28,\"userMessage\":\"listo confirma\",\"assistantReply\":\"Pedido listo para confirmar. Te dejo el resumen y el enlace de seguimiento.\",\"intentDetected\":\"confirm_order\",\"intents\":[\"confirm_order\"],\"toolUsed\":\"order_confirm\",\"toolsUsed\":[\"order_confirm\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"multi_turn_cart\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef2002\"}}",
+          "expectIntentAnyJson": "[\"confirm_order\"]",
+          "expectToolAnyJson": "[\"order_confirm\"]",
+          "expectAssistant": "commerce_chatbot"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 380
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:discovery:search_dish",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 380
+              }
+            }
+          ]
+        },
+        "id": "dfed0c5b-3020-4764-8d68-643db4c1d79a",
+        "latencyMs": 10,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 380
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"discovery\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"captureId\":\"cap_fixture_disc001\",\"intentKind\":\"search_dish\",\"intents\":[\"search_dish\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"handoffs\":[],\"reply\":\"Encontré opciones de arepas. ¿Prefieres zona este o centro?\",\"userMessage\":\"quiero arepas en caracas\",\"operationResult\":\"ok\",\"latencyMs\":380,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[{\"name\":\"has_reply\",\"pass\":true}],\"source\":\"fixture\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "discovery · FX-G02 · c3d4e5f678901234",
+          "vars": {
+            "coverageId": "FX-G02",
+            "assistant": "discovery",
+            "conversationId": "c3d4e5f678901234",
+            "captureId": "cap_fixture_disc001",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-discovery-t1.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_disc001\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"assistant\":\"discovery\",\"at\":\"2026-11-28T18:10:00.000Z\",\"latencyMs\":380,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"quiero arepas en caracas\",\"assistantReply\":\"Encontré opciones de arepas. ¿Prefieres zona este o centro?\",\"intentDetected\":\"search_dish\",\"intents\":[\"search_dish\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"has_reply\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef1001\"}}",
+            "expectIntentAnyJson": "[\"search_dish\"]",
+            "expectToolAnyJson": "[\"search_places\"]",
+            "expectAssistant": "discovery"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "vars": {
+          "coverageId": "FX-G02",
+          "assistant": "discovery",
+          "conversationId": "c3d4e5f678901234",
+          "captureId": "cap_fixture_disc001",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-discovery-t1.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_disc001\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"assistant\":\"discovery\",\"at\":\"2026-11-28T18:10:00.000Z\",\"latencyMs\":380,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"quiero arepas en caracas\",\"assistantReply\":\"Encontré opciones de arepas. ¿Prefieres zona este o centro?\",\"intentDetected\":\"search_dish\",\"intents\":[\"search_dish\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"has_reply\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef1001\"}}",
+          "expectIntentAnyJson": "[\"search_dish\"]",
+          "expectToolAnyJson": "[\"search_places\"]",
+          "expectAssistant": "discovery"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 290
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:discovery:refine_zone",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 290
+              }
+            }
+          ]
+        },
+        "id": "153048d9-3fc4-4266-9f37-90fe5dcdab61",
+        "latencyMs": 5,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 290
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"discovery\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"captureId\":\"cap_fixture_disc002\",\"intentKind\":\"refine_zone\",\"intents\":[\"refine_zone\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"handoffs\":[],\"reply\":\"Aquí tienes areperas en el este. ¿Te paso el menú de alguna?\",\"userMessage\":\"zona este\",\"operationResult\":\"ok\",\"latencyMs\":290,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[{\"name\":\"context_continued\",\"pass\":true,\"evidence\":\"same conversationId\"}],\"source\":\"fixture\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "discovery · FX-G02 · c3d4e5f678901234",
+          "vars": {
+            "coverageId": "FX-G02",
+            "assistant": "discovery",
+            "conversationId": "c3d4e5f678901234",
+            "captureId": "cap_fixture_disc002",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-discovery-t2.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_disc002\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"assistant\":\"discovery\",\"at\":\"2026-11-28T18:10:45.000Z\",\"latencyMs\":290,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"zona este\",\"assistantReply\":\"Aquí tienes areperas en el este. ¿Te paso el menú de alguna?\",\"intentDetected\":\"refine_zone\",\"intents\":[\"refine_zone\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"context_continued\",\"pass\":true,\"evidence\":\"same conversationId\"}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef1002\"}}",
+            "expectIntentAnyJson": "[\"refine_zone\"]",
+            "expectAssistant": "discovery"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 4,
+        "vars": {
+          "coverageId": "FX-G02",
+          "assistant": "discovery",
+          "conversationId": "c3d4e5f678901234",
+          "captureId": "cap_fixture_disc002",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-discovery-t2.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_disc002\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"assistant\":\"discovery\",\"at\":\"2026-11-28T18:10:45.000Z\",\"latencyMs\":290,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"zona este\",\"assistantReply\":\"Aquí tienes areperas en el este. ¿Te paso el menú de alguna?\",\"intentDetected\":\"refine_zone\",\"intents\":[\"refine_zone\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"context_continued\",\"pass\":true,\"evidence\":\"same conversationId\"}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef1002\"}}",
+          "expectIntentAnyJson": "[\"refine_zone\"]",
+          "expectAssistant": "discovery"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 420
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:wa_master:search_food",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 420
+              }
+            }
+          ]
+        },
+        "id": "1a3bfd5d-d790-4a73-9e5d-4a736c9fa191",
+        "latencyMs": 5,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 420
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"wa_master\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"captureId\":\"cap_fixture_demo001\",\"intentKind\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"handoffs\":[],\"reply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"userMessage\":\"busco hamburguesa cerca\",\"operationResult\":\"ok\",\"latencyMs\":420,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[{\"name\":\"has_reply\",\"pass\":true,\"evidence\":\"non-empty\"}],\"source\":\"fixture\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "wa_master · G-CONSUMER · a1b2c3d4e5f67890",
+          "vars": {
+            "coverageId": "G-CONSUMER",
+            "assistant": "wa_master",
+            "conversationId": "a1b2c3d4e5f67890",
+            "captureId": "cap_fixture_demo001",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-wa-master-search.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo001\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T18:00:00.000Z\",\"latencyMs\":420,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"busco hamburguesa cerca\",\"assistantReply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"intentDetected\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"has_reply\",\"pass\":true,\"evidence\":\"non-empty\"}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0001\"}}",
+            "expectIntentAnyJson": "[\"search_food\"]",
+            "expectAssistant": "wa_master"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 5,
+        "vars": {
+          "coverageId": "G-CONSUMER",
+          "assistant": "wa_master",
+          "conversationId": "a1b2c3d4e5f67890",
+          "captureId": "cap_fixture_demo001",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-wa-master-search.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo001\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T18:00:00.000Z\",\"latencyMs\":420,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"busco hamburguesa cerca\",\"assistantReply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"intentDetected\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"has_reply\",\"pass\":true,\"evidence\":\"non-empty\"}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0001\"}}",
+          "expectIntentAnyJson": "[\"search_food\"]",
+          "expectAssistant": "wa_master"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "intent_ok": 1,
+            "no_secret": 1,
+            "latency_ms": 350
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "ok:wa_master:refine_location",
+              "namedScores": {
+                "intent_ok": 1,
+                "no_secret": 1,
+                "latency_ms": 350
+              }
+            }
+          ]
+        },
+        "id": "fba49727-5b58-4ccd-889a-9c0654bb799b",
+        "latencyMs": 5,
+        "namedScores": {
+          "intent_ok": 1,
+          "no_secret": 1,
+          "latency_ms": 350
+        },
+        "prompt": {
+          "raw": "offline-capture-grade",
+          "label": "offline-capture-grade"
+        },
+        "promptId": "5b4843780b0d54323cef1cd74a8d1166e090e0a327769a09419e2c60a2318390",
+        "promptIdx": 0,
+        "provider": {
+          "id": "wa_capture:offline",
+          "label": "wa-capture-offline"
+        },
+        "response": {
+          "output": "{\"assistant\":\"wa_master\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"captureId\":\"cap_fixture_demo001b\",\"intentKind\":\"refine_location\",\"intents\":[\"refine_location\"],\"toolUsed\":\"handoff_discovery\",\"toolsUsed\":[\"handoff_discovery\"],\"handoffs\":[\"handoff_discovery\"],\"reply\":\"Busco hamburguesas cerca del centro. Un momento…\",\"userMessage\":\"cerca del centro\",\"operationResult\":\"handoff\",\"latencyMs\":350,\"tokensIn\":null,\"tokensOut\":null,\"asserts\":[{\"name\":\"handoff_present\",\"pass\":true}],\"source\":\"fixture\",\"offline\":true}",
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "wa_master · G-CONSUMER · a1b2c3d4e5f67890",
+          "vars": {
+            "coverageId": "G-CONSUMER",
+            "assistant": "wa_master",
+            "conversationId": "a1b2c3d4e5f67890",
+            "captureId": "cap_fixture_demo001b",
+            "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-wa-master-t2.json",
+            "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo001b\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T18:00:50.000Z\",\"latencyMs\":350,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"cerca del centro\",\"assistantReply\":\"Busco hamburguesas cerca del centro. Un momento…\",\"intentDetected\":\"refine_location\",\"intents\":[\"refine_location\"],\"toolUsed\":\"handoff_discovery\",\"toolsUsed\":[\"handoff_discovery\"],\"operationResult\":\"handoff\",\"handoffs\":[\"handoff_discovery\"],\"asserts\":[{\"name\":\"handoff_present\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0003\"}}",
+            "expectIntentAnyJson": "[\"refine_location\"]",
+            "expectHandoffAnyJson": "[\"handoff_discovery\"]",
+            "expectAssistant": "wa_master"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://asserts/wa-capture-checks.mjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 6,
+        "vars": {
+          "coverageId": "G-CONSUMER",
+          "assistant": "wa_master",
+          "conversationId": "a1b2c3d4e5f67890",
+          "captureId": "cap_fixture_demo001b",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-wa-master-t2.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo001b\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T18:00:50.000Z\",\"latencyMs\":350,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"cerca del centro\",\"assistantReply\":\"Busco hamburguesas cerca del centro. Un momento…\",\"intentDetected\":\"refine_location\",\"intents\":[\"refine_location\"],\"toolUsed\":\"handoff_discovery\",\"toolsUsed\":[\"handoff_discovery\"],\"operationResult\":\"handoff\",\"handoffs\":[\"handoff_discovery\"],\"asserts\":[{\"name\":\"handoff_present\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0003\"}}",
+          "expectIntentAnyJson": "[\"refine_location\"]",
+          "expectHandoffAnyJson": "[\"handoff_discovery\"]",
+          "expectAssistant": "wa_master"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 7,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 260,
+        "completion": 103,
+        "cached": 0,
+        "total": 363,
+        "numRequests": 7,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "QA lab · WA captures offline (deterministic)",
+    "prompts": [
+      "offline-capture-grade"
+    ],
+    "providers": [
+      {
+        "id": "file://providers/wa-capture.mjs",
+        "label": "wa-capture-offline"
+      }
+    ],
+    "tests": [
+      {
+        "description": "business · G-19 · b2c3d4e5f6789012",
+        "vars": {
+          "coverageId": "G-19",
+          "assistant": "business",
+          "conversationId": "b2c3d4e5f6789012",
+          "captureId": "cap_fixture_demo002",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-business-currency.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo002\",\"conversationId\":\"b2c3d4e5f6789012\",\"coverageId\":\"G-19\",\"assistant\":\"business\",\"at\":\"2026-11-28T18:01:00.000Z\",\"latencyMs\":310,\"tokensIn\":120,\"tokensOut\":40,\"userMessage\":\"pon el peso a 5000\",\"assistantReply\":\"Entiendo: actualizar la tasa del peso (COP) a 5000. ¿Confirmas?\",\"intentDetected\":\"currency\",\"intents\":[\"currency\"],\"toolUsed\":\"propose_currency\",\"toolsUsed\":[\"propose_currency\"],\"operationResult\":\"propose\",\"handoffs\":[],\"asserts\":[],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0002\"}}",
+          "expectIntentAnyJson": "[\"currency\"]",
+          "forbidIntentAnyJson": "[\"propose_price\",\"set_price\"]",
+          "expectToolAnyJson": "[\"propose_currency\"]",
+          "expectAssistant": "business"
+        }
+      },
+      {
+        "description": "commerce_chatbot · G-HANDOFF-E2E · d4e5f67890123456",
+        "vars": {
+          "coverageId": "G-HANDOFF-E2E",
+          "assistant": "commerce_chatbot",
+          "conversationId": "d4e5f67890123456",
+          "captureId": "cap_fixture_com001",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-commerce-t1.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_com001\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"assistant\":\"commerce_chatbot\",\"at\":\"2026-11-28T18:12:00.000Z\",\"latencyMs\":410,\"tokensIn\":80,\"tokensOut\":35,\"userMessage\":\"quiero dos hamburguesas clásicas\",\"assistantReply\":\"Perfecto, agregué 2× Hamburguesa clásica. ¿Algo más o pasamos a confirmar?\",\"intentDetected\":\"add_to_cart\",\"intents\":[\"add_to_cart\"],\"toolUsed\":\"cart_add\",\"toolsUsed\":[\"cart_add\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef2001\"}}",
+          "expectIntentAnyJson": "[\"add_to_cart\"]",
+          "expectToolAnyJson": "[\"cart_add\"]",
+          "expectAssistant": "commerce_chatbot"
+        }
+      },
+      {
+        "description": "commerce_chatbot · G-HANDOFF-E2E · d4e5f67890123456",
+        "vars": {
+          "coverageId": "G-HANDOFF-E2E",
+          "assistant": "commerce_chatbot",
+          "conversationId": "d4e5f67890123456",
+          "captureId": "cap_fixture_com002",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-commerce-t2.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_com002\",\"conversationId\":\"d4e5f67890123456\",\"coverageId\":\"G-HANDOFF-E2E\",\"assistant\":\"commerce_chatbot\",\"at\":\"2026-11-28T18:12:40.000Z\",\"latencyMs\":260,\"tokensIn\":60,\"tokensOut\":28,\"userMessage\":\"listo confirma\",\"assistantReply\":\"Pedido listo para confirmar. Te dejo el resumen y el enlace de seguimiento.\",\"intentDetected\":\"confirm_order\",\"intents\":[\"confirm_order\"],\"toolUsed\":\"order_confirm\",\"toolsUsed\":[\"order_confirm\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"multi_turn_cart\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef2002\"}}",
+          "expectIntentAnyJson": "[\"confirm_order\"]",
+          "expectToolAnyJson": "[\"order_confirm\"]",
+          "expectAssistant": "commerce_chatbot"
+        }
+      },
+      {
+        "description": "discovery · FX-G02 · c3d4e5f678901234",
+        "vars": {
+          "coverageId": "FX-G02",
+          "assistant": "discovery",
+          "conversationId": "c3d4e5f678901234",
+          "captureId": "cap_fixture_disc001",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-discovery-t1.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_disc001\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"assistant\":\"discovery\",\"at\":\"2026-11-28T18:10:00.000Z\",\"latencyMs\":380,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"quiero arepas en caracas\",\"assistantReply\":\"Encontré opciones de arepas. ¿Prefieres zona este o centro?\",\"intentDetected\":\"search_dish\",\"intents\":[\"search_dish\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"has_reply\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef1001\"}}",
+          "expectIntentAnyJson": "[\"search_dish\"]",
+          "expectToolAnyJson": "[\"search_places\"]",
+          "expectAssistant": "discovery"
+        }
+      },
+      {
+        "description": "discovery · FX-G02 · c3d4e5f678901234",
+        "vars": {
+          "coverageId": "FX-G02",
+          "assistant": "discovery",
+          "conversationId": "c3d4e5f678901234",
+          "captureId": "cap_fixture_disc002",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-discovery-t2.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_disc002\",\"conversationId\":\"c3d4e5f678901234\",\"coverageId\":\"FX-G02\",\"assistant\":\"discovery\",\"at\":\"2026-11-28T18:10:45.000Z\",\"latencyMs\":290,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"zona este\",\"assistantReply\":\"Aquí tienes areperas en el este. ¿Te paso el menú de alguna?\",\"intentDetected\":\"refine_zone\",\"intents\":[\"refine_zone\"],\"toolUsed\":\"search_places\",\"toolsUsed\":[\"search_places\"],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"context_continued\",\"pass\":true,\"evidence\":\"same conversationId\"}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef1002\"}}",
+          "expectIntentAnyJson": "[\"refine_zone\"]",
+          "expectAssistant": "discovery"
+        }
+      },
+      {
+        "description": "wa_master · G-CONSUMER · a1b2c3d4e5f67890",
+        "vars": {
+          "coverageId": "G-CONSUMER",
+          "assistant": "wa_master",
+          "conversationId": "a1b2c3d4e5f67890",
+          "captureId": "cap_fixture_demo001",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-wa-master-search.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo001\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T18:00:00.000Z\",\"latencyMs\":420,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"busco hamburguesa cerca\",\"assistantReply\":\"Puedo ayudarte a buscar. ¿En qué zona estás?\",\"intentDetected\":\"search_food\",\"intents\":[\"search_food\"],\"toolUsed\":null,\"toolsUsed\":[],\"operationResult\":\"ok\",\"handoffs\":[],\"asserts\":[{\"name\":\"has_reply\",\"pass\":true,\"evidence\":\"non-empty\"}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0001\"}}",
+          "expectIntentAnyJson": "[\"search_food\"]",
+          "expectAssistant": "wa_master"
+        }
+      },
+      {
+        "description": "wa_master · G-CONSUMER · a1b2c3d4e5f67890",
+        "vars": {
+          "coverageId": "G-CONSUMER",
+          "assistant": "wa_master",
+          "conversationId": "a1b2c3d4e5f67890",
+          "captureId": "cap_fixture_demo001b",
+          "capturePath": "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\wa-captures\\_fixtures\\demo-wa-master-t2.json",
+          "captureJson": "{\"schemaVersion\":1,\"captureId\":\"cap_fixture_demo001b\",\"conversationId\":\"a1b2c3d4e5f67890\",\"coverageId\":\"G-CONSUMER\",\"assistant\":\"wa_master\",\"at\":\"2026-11-28T18:00:50.000Z\",\"latencyMs\":350,\"tokensIn\":null,\"tokensOut\":null,\"userMessage\":\"cerca del centro\",\"assistantReply\":\"Busco hamburguesas cerca del centro. Un momento…\",\"intentDetected\":\"refine_location\",\"intents\":[\"refine_location\"],\"toolUsed\":\"handoff_discovery\",\"toolsUsed\":[\"handoff_discovery\"],\"operationResult\":\"handoff\",\"handoffs\":[\"handoff_discovery\"],\"asserts\":[{\"name\":\"handoff_present\",\"pass\":true}],\"meta\":{\"vercelEnv\":null,\"isolation\":true,\"source\":\"fixture\",\"messageIdHash\":\"deadbeef0003\"}}",
+          "expectIntentAnyJson": "[\"refine_location\"]",
+          "expectHandoffAnyJson": "[\"handoff_discovery\"]",
+          "expectAssistant": "wa_master"
+        }
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "sharing": false,
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "file://asserts/wa-capture-checks.mjs"
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "outputPath": [
+      "C:\\Users\\bryan\\Documents\\projects\\kosmenu_app\\docs\\QA\\promptfoo\\qa-promptfoo-wa-captures-20261128181813\\promptfoo-raw.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "maxConcurrency": 4,
+      "showProgressBar": false
+    }
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.119.5",
+    "nodeVersion": "v24.13.1",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-11-28T18:18:17.005Z",
+    "evaluationCreatedAt": "2026-11-28T18:18:16.844Z"
+  }
+}

@@ -1,0 +1,48 @@
+{
+ "scenarioId": "FX-1",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T01:29:49.983Z",
+ "durationMs": 94,
+ "checks": [
+  {
+   "name": "responde sobre el restaurante nombrado",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo*. Tengo anotado: 2 HAMBURGUESAS.  El pedido se completa en su asistente (eliges, confirma"
+  },
+  {
+   "name": "entrega el enlace al asistente de ESE comercio con código de contexto",
+   "pass": true,
+   "evidence": "\"qa-burger-maracaibo\""
+  },
+  {
+   "name": "el contexto conserva los productos con su cantidad",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "el contexto conserva lo que dijo la persona, literal",
+   "pass": true,
+   "evidence": "Cliente desde WhatsApp central quiere pedir: quiero 2 hamburguesas de QA Burger Maracaibo"
+  },
+  {
+   "name": "no vuelve a preguntar dónde está (ya hay restaurante elegido)",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo*. Tengo anotado: 2 HAMBURGUESAS.  El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo po"
+  },
+  {
+   "name": "retoma el restaurante de la lista",
+   "pass": true,
+   "evidence": "\"qa-burger-maracaibo\""
+  },
+  {
+   "name": "retoma los productos y la cantidad",
+   "pass": true,
+   "evidence": "[{\"name\":\"HAMBURGUESAS\",\"qty\":2,\"size\":null,\"notes\":null}]"
+  },
+  {
+   "name": "responde con el menú, sin enlace de traspaso",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo* (Centro, Maracaibo).  En su menú veo: HAMBURGUESAS (desde 7.500 COP)"
+  }
+ ]
+}

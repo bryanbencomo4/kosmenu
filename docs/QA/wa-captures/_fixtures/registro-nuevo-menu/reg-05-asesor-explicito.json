@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_reg005",
+  "conversationId": "reg0000000000005",
+  "coverageId": "REG-05",
+  "assistant": "wa_master",
+  "at": "2026-11-30T21:20:00.000Z",
+  "latencyMs": 0,
+  "tokensIn": null,
+  "tokensOut": null,
+  "userMessage": "3",
+  "assistantReply": "🙋 Listo: registré tu solicitud y un asesor se comunica contigo lo antes posible.\n\nMientras tanto, si quieres seguir con el asistente del negocio, entra aquí: ya tiene todo lo que hablamos, así no tienes que explicarlo de nuevo.\n\nhttps://app.elmenuxfa.com/asistente?h=-oDLHIiYOitWnRmA9qteyC-l",
+  "intentDetected": null,
+  "intents": [],
+  "toolUsed": "quick_option",
+  "toolsUsed": [
+    "brain",
+    "handoff_business",
+    "quick_option"
+  ],
+  "operationResult": "brain",
+  "handoffs": [
+    "handoff_business"
+  ],
+  "asserts": [],
+  "expects": {
+    "expectUrlIncludes": "https://app.elmenuxfa.com/asistente?h=",
+    "expectReplyIncludes": "asesor se comunica",
+    "expectHandoffAny": [
+      "handoff_business"
+    ]
+  },
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "reg5"
+  }
+}

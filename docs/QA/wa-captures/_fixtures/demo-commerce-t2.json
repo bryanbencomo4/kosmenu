@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "captureId": "cap_fixture_com002",
+  "conversationId": "d4e5f67890123456",
+  "coverageId": "G-HANDOFF-E2E",
+  "assistant": "commerce_chatbot",
+  "at": "2026-11-28T18:12:40.000Z",
+  "latencyMs": 260,
+  "tokensIn": 60,
+  "tokensOut": 28,
+  "userMessage": "listo confirma",
+  "assistantReply": "Pedido listo para confirmar. Te dejo el resumen y el enlace de seguimiento.",
+  "intentDetected": "confirm_order",
+  "intents": ["confirm_order"],
+  "toolUsed": "order_confirm",
+  "toolsUsed": ["order_confirm"],
+  "operationResult": "ok",
+  "handoffs": [],
+  "asserts": [{ "name": "multi_turn_cart", "pass": true }],
+  "meta": {
+    "vercelEnv": null,
+    "isolation": true,
+    "source": "fixture",
+    "messageIdHash": "deadbeef2002"
+  }
+}

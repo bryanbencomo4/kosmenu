@@ -1,0 +1,26 @@
+export const QA_DOCS: string;
+export const INVENTORY_PATH: string;
+export const RUNS_DIR: string;
+export const EXPECTED_TOTAL: number;
+export type QaAction = { id: string; surface: 'app' | 'consumer' | 'business'; area: string; action: string; note?: string; key: string };
+export type QaMapped = { assistant: string; channel: string; expected: string; personas: string[]; mappedBy: string };
+export type QaRow = QaAction & Partial<QaMapped> & { testableWithGemini: boolean; scenarios: string[]; state: 'pendiente' | 'cubierta' | 'probada'; verdict: string | null; regression: boolean };
+export function loadInventory(): { _meta: Record<string, unknown>; actions: QaAction[] };
+export function inventorySha(): string;
+export function loadAreaMap(): any;
+export function loadOverrides(): Record<string, any>;
+export function loadRanges(): Array<{ ids: string; expected: string; why?: string }>;
+export function expandIds(spec: string): string[];
+export function loadCoverage(): { scenarios: Record<string, { title: string; actions: string[]; [k: string]: unknown }> };
+export function resolveAction(a: QaAction, areaMap?: any, overrides?: any): QaMapped | null;
+export function validateMatrix(): string[];
+export function loadRuns(): Array<Record<string, any>>;
+export function computeStatus(): {
+  rows: QaRow[];
+  figures: { inventariadas: number; implementadas: number; verificadas: number };
+  summary: Record<string, number>;
+  sha: string;
+  runs: Array<Record<string, any>>;
+  staleRuns: Array<Record<string, any>>;
+  scenarios: Record<string, any>;
+};

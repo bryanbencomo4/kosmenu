@@ -121,20 +121,30 @@ export function convertMenuPrice(
   }
 
   const fx = readBusinessExchange(menu);
-  const converted = convertAmountBetweenCurrencies(
-    amountInMenuCurrency,
-    menuCurrency,
-    target,
-    {
-      baseCurrency: menuCurrency,
-      checkoutExchange: menu.checkoutExchange,
-      businessExchangeRate: fx.businessExchangeRate,
-      businessQuoteCurrency: fx.businessQuoteCurrency,
-      businessExchangeSource: fx.businessExchangeSource,
-      businessExchangeMode: fx.businessExchangeMode,
-      marketRates: menu.marketRates as never,
-    },
-  );
+  const convertOpts = {
+    baseCurrency: menuCurrency,
+    checkoutExchange: menu.checkoutExchange,
+    businessExchangeRate: fx.businessExchangeRate,
+    businessQuoteCurrency: fx.businessQuoteCurrency,
+    businessExchangeSource: fx.businessExchangeSource,
+    businessExchangeMode: fx.businessExchangeMode,
+    marketRates: menu.marketRates as never,
+  };
+  // `convertAmountBetweenCurrencies` silently returns the SAME number when it has no rate (15.000 COP
+  // would be shown as "US$15.000"). Never convert without a verifiable rate: say there is none.
+  // A rate of exactly 1 between two DIFFERENT currencies is the resolver's "unknown" sentinel, unless the
+  // checkout config explicitly says so.
+  const rate = resolveCheckoutCurrencyRate(target, convertOpts);
+  const explicitOne = menu.checkoutExchange?.exchangeRates?.[target] === 1;
+  if (!Number.isFinite(rate) || rate <= 0 || (rate === 1 && !explicitOne)) {
+    return {
+      ok: false,
+      error: `No hay tasa de cambio verificable hacia ${target}.`,
+      currency_menu: menuCurrency,
+      available_currencies: available,
+    };
+  }
+  const converted = convertAmountBetweenCurrencies(amountInMenuCurrency, menuCurrency, target, convertOpts);
 
   if (!Number.isFinite(converted) || converted < 0) {
     return {

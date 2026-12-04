@@ -1,0 +1,32 @@
+{
+  "cols": [
+    "id",
+    "queue_order",
+    "created_at",
+    "available_at",
+    "status",
+    "source",
+    "recipient",
+    "message",
+    "dedupe_key",
+    "comercio_id",
+    "pedido_id",
+    "order_id",
+    "dedup_event_type",
+    "dedup_status_key",
+    "delivery_invitation_id",
+    "delivery_actor",
+    "attempts",
+    "worker_id",
+    "last_error",
+    "sent_at",
+    "session_key"
+  ],
+  "status": "sent",
+  "source": "platform-wa-entry",
+  "recipientMasked": "+XXXXXXXX1633",
+  "created_at": "2026-11-28T20:02:58.897963+00:00",
+  "messagePreview": "¡Claro! Para actualizar la tasa en *pizzas el trueno*, lo más sencillo es que lo hagamos juntos en el asistente del negocio. Inicia sesión e",
+  "dedupe_key": "wa-entry:wa-master:admin:admin.settings:584140821633:AC58ECFF8ED2E84F4EC437D949C1C2CB",
+  "id": "7482b32c-7c6b-41f7-a244-683a70eb0507"
+}

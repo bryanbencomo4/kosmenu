@@ -1,0 +1,158 @@
+{
+ "scenarioId": "H2-PRODUCTS",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T04:11:08.271Z",
+ "durationMs": 124,
+ "checks": [
+  {
+   "name": "intent list_menu",
+   "pass": true,
+   "evidence": "list_menu"
+  },
+  {
+   "name": "lista Arepa Reina",
+   "pass": true,
+   "evidence": "Menú de *Arepera QA Merchant*:\n• Arepa Reina — 4.5 USD\n• Arepa Domino — 3.5 USD\n• Arepa Queso — 2.5 USD (agotado)\n• Jugo de Melón — 2 USD\n• Jugo de Patilla — 2 USD"
+  },
+  {
+   "name": "no inventa productos",
+   "pass": true,
+   "evidence": "Menú de *Arepera QA Merchant*:\n• Arepa Reina — 4.5 USD\n• Arepa Domino — 3.5 USD\n"
+  },
+  {
+   "name": "no aplica sin confirm",
+   "pass": true,
+   "evidence": "undefined"
+  },
+  {
+   "name": "intent propose_price",
+   "pass": true,
+   "evidence": "propose_price"
+  },
+  {
+   "name": "proposal set_price",
+   "pass": true,
+   "evidence": "set_price"
+  },
+  {
+   "name": "precio literal en proposal",
+   "pass": true,
+   "evidence": "{\"productId\":\"21035cc4-39c1-46c8-8879-d9201661dd7b\",\"productName\":\"Arepa Reina\",\"currentPrice\":4.5,\"newPrice\":5.5}"
+  },
+  {
+   "name": "precio NO cambió sin confirm",
+   "pass": true,
+   "evidence": "4.5"
+  },
+  {
+   "name": "applied ok",
+   "pass": true,
+   "evidence": "¡Hecho! ✅ *Arepa Reina* quedó en *5.5* USD"
+  },
+  {
+   "name": "precio en fixture = 5.5",
+   "pass": true,
+   "evidence": "5.5"
+  },
+  {
+   "name": "auditId presente",
+   "pass": true,
+   "evidence": "ba_mwzw7pdl_vkz5v6"
+  },
+  {
+   "name": "intent availability",
+   "pass": true,
+   "evidence": "propose_availability"
+  },
+  {
+   "name": "proposal set_availability available=false",
+   "pass": true,
+   "evidence": "{\"productId\":\"f545ff69-53f4-46ef-ab28-9ce10b77c3f9\",\"productName\":\"Arepa Domino\",\"available\":false}"
+  },
+  {
+   "name": "agotado en fixture",
+   "pass": true,
+   "evidence": "Listo ⏸️ *Arepa Domino* marcado como agotado."
+  },
+  {
+   "name": "intent add_product",
+   "pass": true,
+   "evidence": "add_product"
+  },
+  {
+   "name": "proposal create_product",
+   "pass": true,
+   "evidence": "create_product"
+  },
+  {
+   "name": "nombre y precio literales",
+   "pass": true,
+   "evidence": "{\"nombre\":\"arepa pabellón\",\"precio\":6,\"categoriaId\":\"a1d3ac4e-5805-4cf7-94e8-2d2e970ef6de\"}"
+  },
+  {
+   "name": "aún no en store",
+   "pass": true,
+   "evidence": "5"
+  },
+  {
+   "name": "producto en fixture",
+   "pass": true,
+   "evidence": "¡Producto creado! ✅ *arepa pabellón* a *6* USD"
+  },
+  {
+   "name": "intent update_product",
+   "pass": true,
+   "evidence": "update_product"
+  },
+  {
+   "name": "proposal update_product",
+   "pass": true,
+   "evidence": "update_product"
+  },
+  {
+   "name": "nombre actualizado en fixture",
+   "pass": true,
+   "evidence": "¡Actualizado! ✅ *Arepa de Queso Blanco*"
+  },
+  {
+   "name": "nombre viejo ausente",
+   "pass": true,
+   "evidence": "ok"
+  },
+  {
+   "name": "intent delete_product",
+   "pass": true,
+   "evidence": "delete_product"
+  },
+  {
+   "name": "proposal delete_product",
+   "pass": true,
+   "evidence": "delete_product"
+  },
+  {
+   "name": "eliminado del fixture",
+   "pass": true,
+   "evidence": "Eliminado 🗑️ *Jugo de Melón*"
+  },
+  {
+   "name": "clarificación o match exacto seguro",
+   "pass": true,
+   "evidence": "Varios productos parecidos:\n• Jugo de Melón\n• Jugo de Patilla\n\nEscribe el nombre exacto."
+  },
+  {
+   "name": "menciona candidatos",
+   "pass": true,
+   "evidence": "Varios productos parecidos:\n• Jugo de Melón\n• Jugo de Patilla\n\nEscribe el nombre exacto."
+  },
+  {
+   "name": "sin proposal aún",
+   "pass": true,
+   "evidence": "*arepa pelúa* — ¿a qué precio lo dejamos?"
+  },
+  {
+   "name": "pregunta precio",
+   "pass": true,
+   "evidence": "*arepa pelúa* — ¿a qué precio lo dejamos?"
+  }
+ ]
+}

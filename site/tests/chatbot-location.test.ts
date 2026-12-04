@@ -56,8 +56,9 @@ describe('chat business location', () => {
     const css = readFileSync(path.join(root, 'app/globals.css'), 'utf8');
     expect(view).toMatch(/answerLocationIntent/);
     expect(view).toMatch(/businessLocation/);
-    expect(bubble).toMatch(/staticMapPreviewUrl/);
+    expect(bubble).toMatch(/mapEmbedUrl/);
     expect(bubble).toMatch(/data-chat-location-kind/);
+    expect(bubble).toMatch(/output=embed|mapEmbedUrl/);
     expect(css).toMatch(/data-chat-composer-input-shell/);
     expect(css).toMatch(/#chatbot-composer-input:focus/);
   });

@@ -1,6 +1,5 @@
 'use client';
 
-import { ChevronsDown } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -10,7 +9,10 @@ import {
   type TouchEvent as ReactTouchEvent,
 } from 'react';
 
+import { chatDayKey, chatDayLabel } from '../../../../_lib/conversation-continuity';
+import { ChatDayChip } from './ChatDayChip';
 import { ChatMessageBubble } from './ChatMessageBubble';
+import { ChatJumpToLatest, ChatTypingBubble } from './chat-bubble-parts';
 import type { ChatThemeMode } from './chat-theme';
 import type { ChatCartActionData, ChatMessage } from './chat-types';
 
@@ -38,11 +40,15 @@ type ChatMessageListProps = {
   confirmedProposalIds?: Set<string>;
   onConfirmCartAction?: (action: ChatCartActionData) => void;
   onDismissCartAction?: (action: ChatCartActionData) => void;
+  /** Merchant panel: show proposals without client confirm buttons. */
+  cartActionsReadOnly?: boolean;
   onConfigureProduct?: (productId: string) => void;
   onAddSimpleProduct?: (productId: string) => void;
   cartActionBusy?: boolean;
-  /** Swipe / long-press / button reply on a bubble. */
+  /** Swipe / button reply on a bubble. */
   onReply?: (message: ChatMessage) => void;
+  /** Long-press emoji reaction on a bubble. */
+  onReact?: (message: ChatMessage, emoji: string) => void;
   /** Tap a category card in a welcome/category carousel. */
   onSelectCategory?: (categoryId: string) => void;
   /** "Ver todos" under a product carousel (null = whole catalog). */
@@ -53,11 +59,18 @@ type ChatMessageListProps = {
   onCloseSaleReadyToPay?: (messageId: string) => void;
   /** Full-screen image viewer. */
   onOpenImage?: (src: string, alt: string) => void;
+  /** Cancel in-flight media upload / voice transcription. */
+  onCancelUpload?: (message: ChatMessage) => void;
   /** Pull-to-refresh at the very top (touch). Parent may no-op. */
   onRefresh?: () => void;
   /** Avatar for incoming voice notes (business logo). */
   voiceAvatarUrl?: string | null;
   voiceAvatarLetter?: string;
+  /**
+   * Bumped when the composer gains focus (mobile keyboard).
+   * Forces the thread to the latest message above the keyboard.
+   */
+  composerFocusTick?: number;
 };
 
 export function ChatMessageList({
@@ -68,19 +81,23 @@ export function ChatMessageList({
   confirmedProposalIds,
   onConfirmCartAction,
   onDismissCartAction,
+  cartActionsReadOnly = false,
   onConfigureProduct,
   onAddSimpleProduct,
   cartActionBusy = false,
   onReply,
+  onReact,
   onSelectCategory,
   onSeeAllCatalog,
   onOpenCheckout,
   onCloseSaleWantMore,
   onCloseSaleReadyToPay,
   onOpenImage,
+  onCancelUpload,
   onRefresh,
   voiceAvatarUrl = null,
   voiceAvatarLetter = '?',
+  composerFocusTick = 0,
 }: ChatMessageListProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -131,6 +148,75 @@ export function ChatMessageList({
     nearBottomRef.current = true;
     setShowJumpLatest(false);
   }, []);
+
+  /**
+   * Keyboard / viewport shrink: keep the latest bubbles above the soft keyboard.
+   * Only scroll the list container — never scrollIntoView (that scrolls the
+   * document on iOS and briefly hides the fixed chat header).
+   */
+  const pinBottomForKeyboard = useCallback(() => {
+    const run = () => {
+      const el = scrollRef.current;
+      if (!el) return;
+      el.scrollTop = el.scrollHeight;
+      nearBottomRef.current = true;
+      setShowJumpLatest(false);
+    };
+    run();
+    requestAnimationFrame(() => {
+      run();
+      requestAnimationFrame(run);
+    });
+  }, []);
+
+  // Soft keyboard: list height shrinks with the visual viewport — pin to bottom.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let prevH = el.clientHeight;
+    const onListResize = () => {
+      const h = el.clientHeight;
+      if (h < prevH - 20) {
+        pinBottomForKeyboard();
+      } else if (nearBottomRef.current && Math.abs(h - prevH) > 2) {
+        pinBottomForKeyboard();
+      }
+      prevH = h;
+    };
+    const ro = new ResizeObserver(onListResize);
+    ro.observe(el);
+
+    const vv = window.visualViewport;
+    let prevVvH = vv?.height ?? window.innerHeight;
+    const onVv = () => {
+      const h = vv?.height ?? window.innerHeight;
+      if (h < prevVvH - 24) {
+        pinBottomForKeyboard();
+      } else if (nearBottomRef.current && Math.abs(h - prevVvH) > 8) {
+        pinBottomForKeyboard();
+      }
+      prevVvH = h;
+    };
+    vv?.addEventListener('resize', onVv);
+    vv?.addEventListener('scroll', onVv);
+    return () => {
+      ro.disconnect();
+      vv?.removeEventListener('resize', onVv);
+      vv?.removeEventListener('scroll', onVv);
+    };
+  }, [pinBottomForKeyboard]);
+
+  useEffect(() => {
+    if (!composerFocusTick) return;
+    pinBottomForKeyboard();
+    // iOS often finishes keyboard animation ~250–350ms after focus.
+    const t1 = window.setTimeout(pinBottomForKeyboard, 120);
+    const t2 = window.setTimeout(pinBottomForKeyboard, 320);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [composerFocusTick, pinBottomForKeyboard]);
 
   // --- Bottom-first on mount / empty→nonempty / append ------------------------
   useLayoutEffect(() => {
@@ -304,8 +390,8 @@ export function ChatMessageList({
           backgroundRepeat: 'repeat',
           backgroundPosition: 'top center',
           backgroundSize: '420px auto',
-          // Keep doodles subtle — dense wallpaper looked noisy at higher opacity.
-          opacity: theme === 'dark' ? 0.07 : 0.055,
+          // WhatsApp Desktop doodle wash — low opacity over the bluish chat bg.
+          opacity: theme === 'dark' ? 0.06 : 0.055,
           filter: theme === 'light' ? 'invert(1)' : 'none',
         }}
       />
@@ -329,7 +415,7 @@ export function ChatMessageList({
       ) : null}
       <div
         ref={scrollRef}
-        className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2"
+        className="chat-scrollbar relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-0 py-2"
         // We restore scroll manually when prepending history; native anchoring would double-apply.
         style={{ overflowAnchor: 'none' }}
         role="log"
@@ -345,13 +431,16 @@ export function ChatMessageList({
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
       >
-        <div ref={contentRef} className="mx-auto flex w-full max-w-5xl flex-col pb-1">
+        <div ref={contentRef} className="flex w-full flex-col px-3 pb-2 md:px-4">
           {visible.map((message, index) => {
             const globalIndex = offset + index;
             const prev = messages[globalIndex - 1];
             const next = messages[globalIndex + 1];
+            const dayChanged =
+              !prev || chatDayKey(prev.createdAt) !== chatDayKey(message.createdAt);
             const groupedWithPrev =
               Boolean(prev) &&
+              !dayChanged &&
               prev.role === message.role &&
               message.role !== 'system' &&
               prev.role !== 'system';
@@ -361,27 +450,32 @@ export function ChatMessageList({
               message.role !== 'system' &&
               next.role !== 'system';
             return (
+              <div key={message.id} className="flex w-full flex-col">
+                {dayChanged ? <ChatDayChip label={chatDayLabel(message.createdAt)} /> : null}
               <ChatMessageBubble
-                key={message.id}
                 message={message}
                 groupedWithPrev={groupedWithPrev}
                 groupedWithNext={groupedWithNext}
                 confirmedProposalIds={confirmedProposalIds}
                 onConfirmCartAction={onConfirmCartAction}
                 onDismissCartAction={onDismissCartAction}
+                cartActionsReadOnly={cartActionsReadOnly}
                 onConfigureProduct={onConfigureProduct}
                 onAddSimpleProduct={onAddSimpleProduct}
                 cartActionBusy={cartActionBusy}
                 onReply={onReply}
+                onReact={onReact}
                 onSelectCategory={onSelectCategory}
                 onSeeAllCatalog={onSeeAllCatalog}
                 onOpenCheckout={onOpenCheckout}
                 onCloseSaleWantMore={onCloseSaleWantMore}
                 onCloseSaleReadyToPay={onCloseSaleReadyToPay}
                 onOpenImage={onOpenImage}
+                onCancelUpload={onCancelUpload}
                 voiceAvatarUrl={voiceAvatarUrl}
                 voiceAvatarLetter={voiceAvatarLetter}
               />
+              </div>
             );
           })}
 
@@ -391,13 +485,9 @@ export function ChatMessageList({
               aria-label="El asistente está escribiendo"
               data-chat-typing="1"
             >
-              <div className="rounded-2xl rounded-bl-md bg-[var(--chat-bubble-in)] px-3.5 py-2.5 shadow-sm">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-duration:900ms]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:120ms] [animation-duration:900ms]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--chat-text-muted)] [animation-delay:240ms] [animation-duration:900ms]" />
-                </span>
-              </div>
+              <ChatTypingBubble
+                groupedWithPrev={messages[messages.length - 1]?.role === 'assistant'}
+              />
             </div>
           ) : null}
 
@@ -416,17 +506,7 @@ export function ChatMessageList({
         </div>
       </div>
 
-      {showJumpLatest ? (
-        <button
-          type="button"
-          data-chat-jump-latest="1"
-          aria-label="Ir al mensaje más reciente"
-          onClick={() => scrollToEnd('smooth')}
-          className="absolute bottom-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--chat-card-border)] bg-[var(--chat-card)] text-[var(--chat-text-muted)] shadow-md transition hover:bg-[color-mix(in_srgb,var(--chat-text)_6%,var(--chat-card))] active:scale-95"
-        >
-          <ChevronsDown className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-        </button>
-      ) : null}
+      {showJumpLatest ? <ChatJumpToLatest onClick={() => scrollToEnd('smooth')} /> : null}
     </div>
   );
 }

@@ -1,0 +1,28 @@
+{
+ "scenarioId": "FX-G04",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-27T21:33:02.173Z",
+ "durationMs": 105,
+ "checks": [
+  {
+   "name": "admite que no está en el directorio",
+   "pass": true,
+   "evidence": "No encuentro *Burger Shack* en el directorio de ElMenúXFA, así que no puedo darte su menú ni armar un pedido ahí 🙏  Si me dices qué se te antoja y en qué ciudad estás, te muestro "
+  },
+  {
+   "name": "no inventa \"los dos Burger Shack\"",
+   "pass": true,
+   "evidence": "No encuentro *Burger Shack* en el directorio de ElMenúXFA, así que no puedo darte su menú ni armar un pedido ahí 🙏  Si me dices qué se te antoja y en qué ciudad estás, te muestro "
+  },
+  {
+   "name": "dice 2 HAMBURGUESAS (no 1)",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo*. Tengo anotado: 2 HAMBURGUESAS.  El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo por aquí no tomo pedidos). Te llevo con todo lo que hablamos:  https://elmenuxfa.c"
+  },
+  {
+   "name": "no anota solo 1 HAMBURGUESAS",
+   "pass": true,
+   "evidence": "Perfecto, *QA Burger Maracaibo*. Tengo anotado: 2 HAMBURGUESAS.  El pedido se completa en su asistente (eliges, confirmas y pagas ahí; yo por aquí no tomo pedidos). Te llevo con todo lo que hablamos:  https://elmenuxfa.c"
+  }
+ ]
+}

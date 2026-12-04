@@ -1,0 +1,82 @@
+{
+  "runId": "qa-promptfoo-wa-captures-20261128200327",
+  "mode": "wa-captures-offline",
+  "at": "2026-11-28T20:03:32.744Z",
+  "elapsedMs": 4948,
+  "exitCode": 0,
+  "safeMode": true,
+  "geminiCalls": 0,
+  "incrementsVerificadas": false,
+  "note": "Offline capture sync — no Gemini; no WA; does not increment verificadas.",
+  "pass": 3,
+  "fail": 0,
+  "total": 3,
+  "rows": [
+    {
+      "coverageId": "cap_622e0ac426c34d25",
+      "captureId": "cap_622e0ac426c34d25",
+      "conversationId": "09a5b8c105163147",
+      "assistant": "wa_master",
+      "pass": true,
+      "intentKind": "greeting",
+      "tools": [
+        "brain",
+        "compose"
+      ],
+      "handoffs": [],
+      "latencyMs": 1780,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "cap_65f8d1b02f9849b1",
+      "captureId": "cap_65f8d1b02f9849b1",
+      "conversationId": "09a5b8c105163147",
+      "assistant": "wa_master",
+      "pass": true,
+      "intentKind": "admin.settings",
+      "tools": [
+        "brain",
+        "handoff_business",
+        "compose"
+      ],
+      "handoffs": [
+        "handoff_business"
+      ],
+      "latencyMs": 1889,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    },
+    {
+      "coverageId": "cap_aa8209e02efa4870",
+      "captureId": "cap_aa8209e02efa4870",
+      "conversationId": "09a5b8c105163147",
+      "assistant": "wa_master",
+      "pass": true,
+      "intentKind": "admin.settings",
+      "tools": [
+        "brain",
+        "handoff_business",
+        "compose"
+      ],
+      "handoffs": [
+        "handoff_business"
+      ],
+      "latencyMs": 2025,
+      "tokens": {
+        "total": 0,
+        "prompt": 0,
+        "completion": 0
+      },
+      "reason": "All assertions passed"
+    }
+  ]
+}

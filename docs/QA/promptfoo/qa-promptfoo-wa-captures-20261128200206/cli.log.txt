@@ -1,0 +1,37 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.119.5 is lower than the latest available version 0.126.0.
+
+Please run npx promptfoo@latest or npm install -g promptfoo@latest to update.
+========================================================================================================================
+
+Starting evaluation eval-aXq-2026-11-28T20:02:10
+Running 1 test cases (up to 4 at a time)...
+
+┌───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────┬───────────────┐
+│ assistant     │ captureId     │ captureJson   │ capturePath   │ conversation… │ coverageId    │ expectAssist… │ [wa-capture-… │
+│               │               │               │               │               │               │               │ offline-capt… │
+├───────────────┼───────────────┼───────────────┼───────────────┼───────────────┼───────────────┼───────────────┼───────────────┤
+│ wa_master     │ cap_3f6e25be… │ {"at":"2026-… │ C:\Users\bry… │ 09a5b8c10516… │ cap_3f6e25be… │ wa_master     │ [PASS]        │
+│               │               │               │               │               │               │               │ {"assistant"… │
+└───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────┴───────────────┘
+Writing output to C:\Users\bryan\Documents\projects\kosmenu_app\docs\QA\promptfoo\qa-promptfoo-wa-captures-20261128200206\promptfoo-raw.json
+========================================================================================================================
+✔ Evaluation complete. ID: eval-aXq-2026-11-28T20:02:10
+
+» Run promptfoo view to use the local web viewer
+» Do you want to share this with your team? Sign up for free at https://promptfoo.app
+» This project needs your feedback. What's one thing we can improve? https://promptfoo.dev/feedback
+========================================================================================================================
+Duration: 0s (concurrency: 4)
+Successes: 1
+Failures: 0
+Errors: 0
+Pass Rate: 100.00%
+========================================================================================================================
+
+---
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+
+---
+exit=0

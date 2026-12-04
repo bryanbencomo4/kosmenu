@@ -1,0 +1,28 @@
+{
+ "scenarioId": "FX-G17",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T00:26:14.835Z",
+ "durationMs": 220,
+ "checks": [
+  {
+   "name": "intent es propose_en_linea",
+   "pass": true,
+   "evidence": "{\"kind\":\"propose_en_linea\",\"enLinea\":false}"
+  },
+  {
+   "name": "enLinea=false (cerrar)",
+   "pass": true,
+   "evidence": "{\"kind\":\"propose_en_linea\",\"enLinea\":false}"
+  },
+  {
+   "name": "se reinterpreta como propose_en_linea",
+   "pass": true,
+   "evidence": "{\"kind\":\"propose_en_linea\",\"enLinea\":false}"
+  },
+  {
+   "name": "enLinea=false",
+   "pass": true,
+   "evidence": "{\"kind\":\"propose_en_linea\",\"enLinea\":false}"
+  }
+ ]
+}

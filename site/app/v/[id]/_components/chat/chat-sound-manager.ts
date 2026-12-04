@@ -20,7 +20,12 @@ type ChatSoundSampleEvent = Exclude<ChatSoundEvent, 'cartAdd'>;
 const SOUND_URLS: Record<ChatSoundSampleEvent, string> = {
   messageSent: '/sounds/chat/message-sent.mp3',
   messageReceived: '/sounds/chat/message-received.mp3',
-  recordingStart: '/sounds/chat/recording-start.mp3',
+  /**
+   * Distinct PTT arm cue (WAV). The previous recording-start.mp3 was a
+   * byte-identical copy of message-sent.mp3 — that made record-start sound
+   * like "message sent".
+   */
+  recordingStart: '/sounds/chat/recording-start.wav',
   recordingStop: '/sounds/chat/recording-stop.mp3',
   voiceSent: '/sounds/chat/voice-sent.mp3',
   recordingCancel: '/sounds/chat/recording-cancel.mp3',
@@ -33,7 +38,8 @@ const SYNTH_CUES: Record<
 > = {
   messageSent: { freqs: [880, 1175], durationsMs: [45, 55], type: 'sine' },
   messageReceived: { freqs: [660, 880], durationsMs: [55, 70], type: 'triangle' },
-  recordingStart: { freqs: [520], durationsMs: [70], type: 'sine' },
+  /** Sharp WA-like PTT arm click (distinct from message-sent beep). */
+  recordingStart: { freqs: [1400, 980], durationsMs: [28, 38], type: 'triangle' },
   recordingStop: { freqs: [420], durationsMs: [55], type: 'square' },
   voiceSent: { freqs: [740, 990, 1180], durationsMs: [40, 45, 60], type: 'sine' },
   recordingCancel: { freqs: [300, 220], durationsMs: [70, 90], type: 'triangle' },
@@ -235,11 +241,14 @@ export async function playChatSoundAsync(
     }
 
     if (areChatSoundsLicensed()) {
-      const buf = await loadBuffer(event);
-      if (buf) {
-        startBuffer(ctx, buf);
-        return Math.max(1, Math.round(buf.duration * 1000));
+      // Prefer cached sample for zero-latency; otherwise play synth now and
+      // warm the buffer for the next cue (never block the UI on network/decode).
+      const cached = buffers.get(event as ChatSoundSampleEvent);
+      if (cached) {
+        startBuffer(ctx, cached);
+        return Math.max(1, Math.round(cached.duration * 1000));
       }
+      if (event !== 'cartAdd') void loadBuffer(event);
     }
 
     return playSynthCue(ctx, event);

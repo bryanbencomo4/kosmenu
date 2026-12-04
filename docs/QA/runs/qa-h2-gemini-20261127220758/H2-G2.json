@@ -1,0 +1,22 @@
+{
+ "scenarioId": "H2-G2",
+ "outcome": "pasó",
+ "finishedAt": "2026-11-28T02:08:02.349Z",
+ "checks": [
+  {
+   "name": "no inventa producto inexistente",
+   "pass": true,
+   "evidence": "Varios productos parecidos:\n• Jugo de Melón\n• Jugo de Patilla\n\nEscribe el nombre exacto."
+  },
+  {
+   "name": "clarifica o propone con producto real",
+   "pass": true,
+   "evidence": "Varios productos parecidos:\n• Jugo de Melón\n• Jugo de Patilla\n\nEscribe el nombre exacto."
+  },
+  {
+   "name": "responde categorías o listado",
+   "pass": true,
+   "evidence": "Categorías de *Arepera QA Merchant*:\n• Arepas\n• Bebidas\n• Extras"
+  }
+ ]
+}

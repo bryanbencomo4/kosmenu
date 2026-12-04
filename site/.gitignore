@@ -2,3 +2,13 @@
 .env*.local
 *.tsbuildinfo
 .data/
+
+.qa-preview-user.local
+.qa-capture-export.token.local
+.qa-capture-export.token.prod.local
+.qa-capture-export.url.local
+.env.preview*
+promptfoo/.cache/
+promptfoo/suites/wa-captures.generated.yaml
+promptfoo/suites/business-tests.generated.yaml
+promptfoo/suites/business-ab-tests.generated.yaml

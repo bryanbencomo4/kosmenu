@@ -40,7 +40,8 @@ export function ChatPaymentMethodsCard({
           Métodos de pago
         </p>
         <p className="text-[11.5px] leading-snug text-[var(--chat-text-muted)]">
-          El checkout confirma el detalle exacto al pagar.
+          El checkout confirma el detalle y la tasa al pagar. Si usas Pago Móvil,
+          envía el capture por WhatsApp del local.
         </p>
       </div>
       <ul className="divide-y divide-[var(--chat-card-border)]">
