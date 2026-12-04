@@ -67,6 +67,16 @@ describe('chat food-safety guardrails', () => {
     expect(out).not.toMatch(/no puedo garantizar/i);
   });
 
+  it('real allergy turn keeps the catalog fact and drops guarantees', () => {
+    const out = sanitizeFoodSafetyClaims(
+      'La Hawaiana no lleva anchoas y es totalmente seguro, puedes pedir con total tranquilidad.',
+      'Mi hijo es alérgico a las anchoas, ¿la hawaiana lleva anchoas?',
+    );
+    expect(out).toMatch(/no lleva anchoas/i);
+    expect(out).toMatch(/no puedo garantizar/i);
+    expect(out).not.toMatch(/total tranquilidad|totalmente seguro/i);
+  });
+
   it('sanitizeAssistantHonesty stacks food + cart guards', () => {
     const out = sanitizeAssistantHonesty(
       'Puedes pedir con total tranquilidad. El total del pedido es 10.',

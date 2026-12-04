@@ -30,25 +30,32 @@ export function sanitizeFoodSafetyClaims(
   const allergyTurn = looksLikeAllergyContext(userText) || looksLikeAllergyContext(text);
   if (!allergyTurn) return text;
   if (!UNSAFE_GUARANTEE_RE.test(text)) return text;
-  // Keep catalog facts; strip only the unsafe guarantee phrases (sentence-aware).
-  const kept = text
+  // Strip every guarantee phrase (global), keep product facts, then add caution.
+  let cleaned = text;
+  for (let i = 0; i < 6 && UNSAFE_GUARANTEE_RE.test(cleaned); i += 1) {
+    cleaned = cleaned.replace(UNSAFE_GUARANTEE_RE, ' ');
+  }
+  cleaned = cleaned
+    .replace(/\by\s+es\s*(,|\.|$)/gi, '$1')
+    .replace(/\bpuedes\s+pedir\b[^.!?]*/gi, ' ')
+    .replace(/,\s*,/g, ',')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*\./g, '.')
+    .replace(/\.\s*\./g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  const kept = cleaned
     .split(/\n+|(?<=[.!?])\s+/)
-    .map((l) =>
-      l
-        .replace(UNSAFE_GUARANTEE_RE, '')
-        .replace(/[,\s]+$/g, '')
-        .replace(/\s{2,}/g, ' ')
-        .trim(),
-    )
+    .map((l) => l.replace(/^[,\s]+|[,\s]+$/g, '').trim())
     .filter(
       (l) =>
-        l &&
-        !/^(y|e|o|,|\.)+$/i.test(l) &&
-        !/tranquilidad|sin riesgo|totalmente seguro|cero riesgo|100\s*%\s*(seguro|libre)/i.test(
+        l.length >= 8 &&
+        !/^(y|e|o|\.)+$/i.test(l) &&
+        !/tranquilidad|sin riesgo|totalmente seguro|cero riesgo|100\s*%\s*(seguro|libre)|puedes pedir/i.test(
           l,
         ),
     )
-    .slice(0, 2);
+    .slice(0, 3);
   return [...kept, SAFE_CAUTION].filter(Boolean).join('\n');
 }
 

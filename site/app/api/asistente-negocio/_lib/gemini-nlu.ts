@@ -393,10 +393,34 @@ export function mapGeminiClassifyToTurn(
         const hasOff = /\b(desactiva|desactivar|apaga|apagar|quita|quitar|esconde|esconder)\b/.test(
           u,
         );
+        const isKeeperNear = (re: RegExp) => {
+          const m = re.exec(u);
+          if (!m || m.index == null) return false;
+          const around = u.slice(Math.max(0, m.index - 40), m.index + 28);
+          if (
+            /\b(dejalo|deja(lo)?|ya esta|se queda|no (lo )?toques|esta bien|no (lo )?cambies)\b/.test(
+              around,
+            )
+          ) {
+            return true;
+          }
+          // “pon atención al delivery” is not a toggle of delivery.
+          if (
+            /\bpon(?:er)?\s+atenci[oó]n\b/.test(u) &&
+            /\b(delivery|domicilio|envio)\b/.test(around)
+          ) {
+            return true;
+          }
+          return false;
+        };
         // Same polarity (or a single button): apply enabled to every hit.
         // Mixed on+off without a structured patch → leave empty (read_kiosk).
+        // Skip keeper clauses (“el delivery se queda”).
         if (hits.length === 1 || (hits.length > 1 && !(hasOn && hasOff))) {
-          for (const [key] of hits) patch[key] = raw.enabled;
+          for (const [key, re] of hits) {
+            if (isKeeperNear(re)) continue;
+            patch[key] = raw.enabled;
+          }
         }
       }
       if (Object.keys(patch).length === 0) {

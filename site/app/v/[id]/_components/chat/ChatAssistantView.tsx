@@ -108,15 +108,18 @@ import type { DeliveryQuote } from '../../../../_lib/delivery-config';
 import { findProductImageEl, flyToCart } from './chat-fly-to-cart';
 import {
   buildDeliveryCoverageReplyText,
+  buildDeliveryEtaReplyText,
   buildFulfillmentReplyText,
   buildPlatformPitchText,
   buildRestaurantContactCard,
   matchContactIntent,
   matchDeliveryCoverageIntent,
+  matchDeliveryEtaIntent,
   matchFulfillmentIntent,
   matchPlatformIntent,
   replyContainsWhatsAppLink,
   stripWhatsAppLinksFromText,
+  textAsksFulfillmentNouns,
   type ChatContactCardData,
   type ChatFulfillmentOptions,
 } from './chat-contact';
@@ -1891,8 +1894,9 @@ export function ChatAssistantView({
         ? ' El tiempo exacto de preparación/retiro lo confirma el local al recibir el pedido.'
         : '';
       // Combined “¿abiertos y hacen delivery?” — hours card still answers, add fulfillment line.
+      // Do not use matchFulfillmentIntent (it yields to hours on purpose).
       const alsoFulfillment =
-        matchFulfillmentIntent(text) && fulfillmentOptions
+        textAsksFulfillmentNouns(text) && fulfillmentOptions
           ? ` ${buildFulfillmentReplyText(fulfillmentOptions)}`
           : '';
       const reply = createMessage(
@@ -1994,6 +1998,47 @@ export function ChatAssistantView({
       return true;
     },
     [playAssistantReceivedOnce, mirrorLocalTurn],
+  );
+
+  /** Deterministic ETA — never affirm the customer's minute count. */
+  const answerDeliveryEtaIntent = useCallback(
+    async (text: string, consumerMessageId?: string): Promise<boolean> => {
+      if (!matchDeliveryEtaIntent(text)) return false;
+      const options = fulfillmentOptions ?? {
+        delivery: false,
+        pickup: true,
+        dineIn: false,
+      };
+      const folded = text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      const mentionsPlace =
+        /\b(a|hasta|en|para)\s+(?!(\d+|minutos?|el|la|los|las|hoy|tarde|noche|local|pedido|delivery|domicilio|envio)\b)([a-z]{3,})/i.test(
+          folded,
+        );
+      setIsTyping(true);
+      await sleep(humanLocalReplyMs());
+      const reply = createMessage(
+        'assistant',
+        buildDeliveryEtaReplyText({
+          deliveryEnabled: options.delivery,
+          estimatedDeliveryMinutes: options.estimatedDeliveryMinutes ?? null,
+          estimatedPreparationMinutes: options.estimatedPreparationMinutes ?? null,
+          mentionsPlace,
+        }),
+      );
+      setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+      playAssistantReceivedOnce(reply);
+      mirrorLocalTurn({
+        consumerText: text,
+        consumerMessageId,
+        assistant: reply,
+      });
+      setIsTyping(false);
+      return true;
+    },
+    [fulfillmentOptions, playAssistantReceivedOnce, mirrorLocalTurn],
   );
 
   /** Deterministic delivery / pickup explanation. */
@@ -2930,6 +2975,7 @@ export function ChatAssistantView({
       if (await answerCatalogIntent(text, userMsg.id)) return;
       if (await answerLocationIntent(text, userMsg.id)) return;
       if (await answerDeliveryCoverageIntent(text, userMsg.id)) return;
+      if (await answerDeliveryEtaIntent(text, userMsg.id)) return;
       if (await answerFulfillmentIntent(text, userMsg.id)) return;
       if (await answerHoursIntent(text, userMsg.id)) return;
       if (await answerContactIntent(text, userMsg.id)) return;
@@ -2957,6 +3003,7 @@ export function ChatAssistantView({
       answerContactIntent,
       answerPlatformIntent,
       answerDeliveryCoverageIntent,
+      answerDeliveryEtaIntent,
       answerFulfillmentIntent,
       answerCancelPolicyIntent,
       answerPaymentIntent,
@@ -3223,6 +3270,10 @@ export function ChatAssistantView({
         setIsTyping(false);
         return;
       }
+      if (await answerDeliveryEtaIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
       if (await answerFulfillmentIntent(transcript)) {
         setIsTyping(false);
         return;
@@ -3264,6 +3315,7 @@ export function ChatAssistantView({
       answerContactIntent,
       answerPlatformIntent,
       answerDeliveryCoverageIntent,
+      answerDeliveryEtaIntent,
       answerFulfillmentIntent,
       answerCancelPolicyIntent,
       answerPaymentIntent,

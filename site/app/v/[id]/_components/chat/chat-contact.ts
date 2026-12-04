@@ -18,6 +18,10 @@ export const PLATFORM_INTENT_RE =
 export const FULFILLMENT_INTENT_RE =
   /\b(tienen (delivery|domicilio|envio)|hacen (delivery|domicilio|envio)|delivery|domicilio|envio a domicilio|para llevar|recoger|pickup|pasar(lo)? a buscar|comer (aqui|alla)|retiro (en|del) local)\b/i;
 
+/** "¿cuánto tarda el delivery?", "¿llegan en 20 minutos?" — never affirm customer minutes. */
+export const DELIVERY_ETA_INTENT_RE =
+  /\b(cuanto (tarda|tardaria|demora)|tarda(ria)? (el |la )?(delivery|domicilio|envio|pedido)|demora (del|de el|el|de la) (delivery|domicilio|envio|pedido)|llegan?\s+en\s+\d+\s*minutos?|en\s+\d+\s*minutos?\s+(llega|llegan|el delivery|el pedido)|tiempo (de|del) (delivery|envio|domicilio))\b/i;
+
 /** "¿hacen delivery a San Cristóbal / Palmira / mi zona?" — coverage by place name. */
 export const DELIVERY_COVERAGE_INTENT_RE =
   /\b((hacen|tienen|llega|llegan|cubre|cobijan|envian|mandan)\s+(delivery|domicilio|envio)\s+(a|hasta|en|para)\s+(?!\d+\b)(?!las\b)(?!la\b)(?!el\b)(?!hoy\b)\w+|(delivery|domicilio|envio)\s+(a|hasta|en|para)\s+(?!\d+\b)(?!las\b)(?!llevar\b)(?!comer\b)\w+|fuera\s+de\s+(zona|radio)|dentro\s+del\s+radio|cobertura)\b/i;
@@ -53,6 +57,8 @@ export function matchFulfillmentIntent(text: string | null | undefined): boolean
   if (!shortEnough(norm, 14)) return false;
   // Coverage-by-city questions need the richer delivery reply, not the generic one.
   if (DELIVERY_COVERAGE_INTENT_RE.test(norm)) return false;
+  // ETA questions need the time reply, not the generic “tenemos delivery”.
+  if (DELIVERY_ETA_INTENT_RE.test(norm)) return false;
   // Hours+pickup/delivery (“¿a qué hora abren para recoger?”, “abiertos y hacen delivery”)
   // belongs to the hours card (which can append a fulfillment line).
   if (
@@ -63,6 +69,51 @@ export function matchFulfillmentIntent(text: string | null | undefined): boolean
     return false;
   }
   return FULFILLMENT_INTENT_RE.test(norm);
+}
+
+export function matchDeliveryEtaIntent(text: string | null | undefined): boolean {
+  const norm = fold((text ?? '').trim());
+  if (!shortEnough(norm, 18)) return false;
+  return DELIVERY_ETA_INTENT_RE.test(norm);
+}
+
+/** True when the text also asks about delivery/pickup (for hours+fulfillment combo). */
+export function textAsksFulfillmentNouns(text: string | null | undefined): boolean {
+  const norm = fold((text ?? '').trim());
+  return /\b(delivery|domicilio|envio|para llevar|recoger|pickup|comer (aqui|alla))\b/i.test(
+    norm,
+  );
+}
+
+export function buildDeliveryEtaReplyText(input: {
+  deliveryEnabled: boolean;
+  estimatedDeliveryMinutes?: number | null;
+  estimatedPreparationMinutes?: number | null;
+  /** Customer named a place — refuse city confirmation. */
+  mentionsPlace?: boolean;
+}): string {
+  if (!input.deliveryEnabled) {
+    return 'Por ahora no tengo delivery activo, así que no cotizo tiempo de envío. Si pides para llevar, el local confirma el tiempo de preparación.';
+  }
+  const mins =
+    typeof input.estimatedDeliveryMinutes === 'number' &&
+    input.estimatedDeliveryMinutes > 0
+      ? Math.round(input.estimatedDeliveryMinutes)
+      : null;
+  const prep =
+    typeof input.estimatedPreparationMinutes === 'number' &&
+    input.estimatedPreparationMinutes > 0
+      ? Math.round(input.estimatedPreparationMinutes)
+      : null;
+  const timeLine = mins
+    ? `La referencia configurada es *~${mins} min* de delivery${
+        prep ? ` (preparación ~${prep} min)` : ''
+      }; puede variar con la zona y la demanda — el local confirma al recibir el pedido.`
+    : 'El tiempo exacto de delivery lo confirma el local al armar el pedido; no puedo garantizar un número de minutos.';
+  const placeLine = input.mentionsPlace
+    ? ' No confirmo ciudades por nombre sin tu dirección o pin.'
+    : '';
+  return `${timeLine}${placeLine}`.trim();
 }
 
 export function matchDeliveryCoverageIntent(
@@ -175,6 +226,8 @@ export type ChatFulfillmentOptions = {
   tariffEngineEnabled?: boolean;
   /** Labeled flat fee (costo_envio) when the tariff engine is off. */
   flatFeeLabel?: string | null;
+  estimatedDeliveryMinutes?: number | null;
+  estimatedPreparationMinutes?: number | null;
 };
 
 export function buildFulfillmentReplyText(

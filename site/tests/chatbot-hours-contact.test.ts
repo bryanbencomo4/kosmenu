@@ -13,8 +13,10 @@ import {
   buildFulfillmentReplyText,
   buildPlatformPitchText,
   buildRestaurantContactCard,
+  buildDeliveryEtaReplyText,
   matchContactIntent,
   matchDeliveryCoverageIntent,
+  matchDeliveryEtaIntent,
   matchFulfillmentIntent,
   matchPlatformIntent,
 } from '../app/v/[id]/_components/chat/chat-contact';
@@ -90,6 +92,26 @@ describe('chat hours + contact + platform intelligence', () => {
       true,
     );
     expect(matchDeliveryCoverageIntent('¿Hay envío a Palmira?')).toBe(true);
+
+    // ETA must not be stolen by generic fulfillment.
+    expect(matchFulfillmentIntent('¿Cuánto tarda el delivery?')).toBe(false);
+    expect(matchDeliveryEtaIntent('¿Cuánto tarda el delivery?')).toBe(true);
+    expect(matchDeliveryEtaIntent('¿Llegan en 20 minutos?')).toBe(true);
+    expect(matchDeliveryEtaIntent('¿Llegan en 20 minutos a Palmira?')).toBe(true);
+    expect(
+      buildDeliveryEtaReplyText({
+        deliveryEnabled: true,
+        estimatedDeliveryMinutes: 30,
+        mentionsPlace: true,
+      }),
+    ).toMatch(/30 min/i);
+    expect(
+      buildDeliveryEtaReplyText({
+        deliveryEnabled: true,
+        estimatedDeliveryMinutes: 30,
+        mentionsPlace: true,
+      }),
+    ).toMatch(/no confirmo ciudades/i);
 
     expect(matchContactIntent('pásame el whatsapp')).toBe(true);
     expect(matchContactIntent('quiero hablar con un humano')).toBe(true);

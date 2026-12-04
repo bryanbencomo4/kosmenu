@@ -327,10 +327,11 @@ export function buildBudgetPackage(
       const size = productHasConfiguredSizes(p) ? normalSizeLabel(p) : null;
       const unit = unitPriceForSizeLabel(p, size);
       let score = 0;
+      const text = productText(p);
       for (const w of want) {
-        if (productText(p).includes(w)) score += 50;
+        if (wantTokenHit(text, w)) score += 50;
       }
-      if (/vegetarian|vegetariana|veggie|bocadillo/i.test(productText(p))) {
+      if (/vegetarian|vegetariana|veggie|bocadillo/i.test(text)) {
         score += want.some((w) => /vegetar|veggie|bocadillo/.test(w)) ? 80 : 5;
       }
       return { p, size, unit, score };
@@ -343,8 +344,12 @@ export function buildBudgetPackage(
     .filter((p) => !avoid.some((a) => productText(p).includes(a)))
     .map((p) => {
       let score = 0;
+      const text = productText(p);
       for (const w of want) {
-        if (productText(p).includes(w)) score += 80;
+        if (wantTokenHit(text, w)) score += 80;
+        if (/^(bebida|bebidas|refresco|refrescos|jugo|jugos|gaseosa|soda)$/.test(w)) {
+          score += 40;
+        }
       }
       return {
         p,
@@ -436,12 +441,18 @@ export function buildBudgetPackage(
   }
 
   const fits = estimated > 0 && estimated <= maxTotal + 1e-9;
+  const drinkWant = /^(bebida|bebidas|refresco|refrescos|jugo|jugos|gaseosa|soda|coca|pepsi)$/;
   const wantCovered =
     want.length === 0 ||
     want.every((w) =>
       lines.some((l) => {
         const product = products.find((p) => p.id === l.product_id);
-        return product ? productText(product).includes(w) : fold(l.name).includes(w);
+        const hay = product
+          ? productText(product)
+          : fold(`${l.name || ''} ${l.category || ''}`);
+        if (wantTokenHit(hay, w)) return true;
+        if (drinkWant.test(w) && classifyCategory(l.category) === 'drink') return true;
+        return false;
       }),
     );
   return {
@@ -460,6 +471,13 @@ export function buildBudgetPackage(
 
 function productText(p: ProductRow): string {
   return fold(`${p.nombre || ''} ${p.descripcion || ''}`);
+}
+
+/** Prefer whole-token want hits (ajo ≠ ajonjolí). */
+function wantTokenHit(haystack: string, token: string): boolean {
+  if (!token) return false;
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:[^a-z0-9]|$)`).test(haystack);
 }
 
 function hasIngredient(p: ProductRow, ingredient: string): boolean {

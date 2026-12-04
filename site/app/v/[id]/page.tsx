@@ -4325,6 +4325,8 @@ export default function PublicMenuPage() {
       tariffCurrency: cfg.enabled ? tariff : null,
       tariffEngineEnabled: cfg.enabled,
       flatFeeLabel,
+      estimatedDeliveryMinutes: cfg.estimatedTimes.deliveryMinutes || null,
+      estimatedPreparationMinutes: cfg.estimatedTimes.preparationMinutes || null,
     };
   }, [
     isChatbotMode,
