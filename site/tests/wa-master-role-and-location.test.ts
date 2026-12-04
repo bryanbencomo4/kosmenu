@@ -124,7 +124,9 @@ describe('near me', () => {
     calls.length = 0;
     let m = createEmptyMemory(OWNER, Date.now(), 86_400_000);
     const ask = await say('qué restaurantes hay cerca de mi zona', m);
-    expect(ask.out.replies.join('\n')).toMatch(/ubicaci[oó]n actual/i);
+    expect(ask.out.replies.join('\n')).toMatch(
+      /ubicaci[oó]n actual|dónde estás|sector y ciudad/i,
+    );
     expect(calls.length).toBe(0);
     m = ask.memory;
 

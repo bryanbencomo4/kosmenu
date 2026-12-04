@@ -490,7 +490,17 @@ export function prepareCartLineProposal(
     return { status: 'foreign_product', message: 'Producto no autorizado.' };
   }
   // Final belt: resolved SKU must agree with the asked name (never Hawaiana prose + Campesina id).
-  if (wantName && !catalogNamesAgree(product.nombre || '', wantName)) {
+  // Flavor-as-option (Coca-Cola → Refresco 2L) is OK when matched_option agrees with product_name.
+  const flavorAsk = (input.product_name || '').trim();
+  const flavorViaOption =
+    Boolean(resolved?.matched_option) &&
+    Boolean(flavorAsk) &&
+    catalogNamesAgree(resolved!.matched_option!, flavorAsk);
+  if (
+    wantName &&
+    !catalogNamesAgree(product.nombre || '', wantName) &&
+    !flavorViaOption
+  ) {
     return {
       status: 'not_found',
       message: `Pediste «${wantName}» pero el catálogo resolvió «${product.nombre}». Reformula el producto.`,

@@ -419,6 +419,13 @@ function parseProductReadIntent(raw: string, t: string): BusinessIntent | null {
       t,
     );
   if (mandatesWrite) return null;
+  // Shop profile (“descripción del negocio”) is update_profile, never a product ficha.
+  if (
+    /\b(descripcion|descripción|nombre|whatsapp|logo)\b/.test(t) &&
+    /\b(negocio|local|comercio|tienda|restaurante)\b/.test(t)
+  ) {
+    return null;
+  }
 
   const ficha =
     /\b(ficha|que lleva|qué lleva|ingredientes|composicion|composición)\b/.test(t) ||
@@ -459,7 +466,8 @@ function parseListMenuFilterIntent(raw: string, t: string): BusinessIntent | nul
   if (
     /\b(agotad\w*|poco stock|sin stock|stock bajo|no disponibles?|ocultos?)\b/.test(t) &&
     /\b(producto|productos|que|cual|cuál|lista|ver|hay|tienen|estan|están)\b/.test(t) &&
-    !/\b(agota(r)?|marca(r)?|pon(er)?)\b/.test(t)
+    // Write verbs (incl. pongas/marque) must stay propose_availability, not "list agotados".
+    !/\b(agota(r)?|marc\w*|pon\w*)\b/.test(t)
   ) {
     return { kind: 'list_menu', filter: { agotadosOnly: true } };
   }

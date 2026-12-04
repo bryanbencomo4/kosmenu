@@ -267,6 +267,13 @@ export function looksLikeFxConversion(text: string): boolean {
   ) {
     return false;
   }
+  // “anota/registra venta de 10 dólares” is caja, not FX conversion.
+  if (
+    /\b(anota(r|me)?|registra(r|me)?|apunta(r|me)?|asienta(r|me)?|mete(r|me)?)\b/.test(t) &&
+    /\b(venta|ventas|caja|ingreso|entrada)\b/.test(t)
+  ) {
+    return false;
+  }
   // "N dólares/USD" as an amount (not "tasa a N") → convert, never set_tasa.
   if (
     /\d[\d.,]*\s*(dolares?|usd|dollars?)\b/.test(t) &&

@@ -431,7 +431,21 @@ export async function proposeUpdateProduct(
   // "mueve A, B y C a Boxes": a list of dishes, each of which must match exactly one product.
   const wholeNameIsOneDish =
     match.status === 'exact' && foldText(String(match.product.nombre)) === foldText(productHint);
-  const bulk = hint?.category && !wholeNameIsOneDish ? resolveProductList(products, productHint) : null;
+  const looksLikeDishList =
+    Boolean(hint?.category) &&
+    !wholeNameIsOneDish &&
+    /\s*,\s*|\s+y\s+|\s+e\s+/i.test(productHint);
+  const bulk = looksLikeDishList ? resolveProductList(products, productHint) : null;
+  // Partial list (one dish known, another missing) → ask, never edit only the matched part.
+  if (looksLikeDishList && !bulk) {
+    return {
+      text: whichProductText(
+        'Para mover varios platos necesito que *cada* nombre coincida con uno del menú. Revisa la lista o tócalos abajo ✏️',
+        productHint,
+      ),
+      productsSample: productChips(products),
+    };
+  }
   if (!bulk && match.status === 'ambiguous') {
     const sb = getServiceSupabaseClient();
     const { data: cats } = await sb

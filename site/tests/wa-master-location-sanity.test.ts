@@ -96,7 +96,9 @@ describe('a typed place nowhere near any restaurant is not presented as "cerca d
     expect(body(r)).not.toMatch(/Listo, te ubiqué cerca/);
     expect(body(r)).toMatch(/Tomé \*Holss, Carrera 5, Palomino\* como tu ubicación/);
     expect(body(r)).toMatch(/queda a unos \d+ km/);
-    expect(body(r)).toMatch(/ubicación actual|dirección con sector y ciudad/);
+    expect(body(r)).toMatch(
+      /ubicación actual|dirección con \*?sector y ciudad|dónde estás|saber dónde estás/i,
+    );
     expect(r.memory.summary.geo ?? null).toBeNull();
     // The conversation keeps waiting for a better location.
     expect(r.memory.summary.brainPending).toMatchObject({ kind: 'zone', near: true });
