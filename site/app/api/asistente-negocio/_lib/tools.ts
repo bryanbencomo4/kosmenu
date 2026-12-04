@@ -405,8 +405,18 @@ export async function showProductSheet(
         ? { grupos: { [sizeGroup.id]: [c.id] }, exclusionesIds: [] }
         : { tamanoId: c.id, exclusionesIds: [] };
       const unit = resolveCartLineUnitPrice(
-        match as { precio?: unknown; opciones_menu?: unknown },
-        catRow as { opciones_menu?: unknown } | null,
+        {
+          precio: typeof match.precio === 'number' ? match.precio : Number(match.precio) || null,
+          opciones_menu: match.opciones_menu,
+          nombre: match.nombre != null ? String(match.nombre) : null,
+          id: String(match.id),
+        },
+        catRow
+          ? {
+              nombre: catRow.nombre != null ? String(catRow.nombre) : null,
+              opciones_menu: (catRow as { opciones_menu?: unknown }).opciones_menu,
+            }
+          : null,
         selection,
       );
       sizeLines.push(`• ${c.nombre}: *${unit}*${mon}`);
@@ -597,7 +607,21 @@ export async function proposePrice(
         const selection: CartLineSelection = sizeGroup
           ? { grupos: { [sizeGroup.id]: [choice.id] }, exclusionesIds: [] }
           : { tamanoId: choice.id, exclusionesIds: [] };
-        const unit = resolveCartLineUnitPrice(match, catRow, selection);
+        const unit = resolveCartLineUnitPrice(
+          {
+            precio: typeof match.precio === 'number' ? match.precio : Number(match.precio) || null,
+            opciones_menu: match.opciones_menu,
+            nombre: match.nombre != null ? String(match.nombre) : null,
+            id: String(match.id),
+          },
+          catRow
+            ? {
+                nombre: catRow.nombre != null ? String(catRow.nombre) : null,
+                opciones_menu: (catRow as { opciones_menu?: unknown }).opciones_menu,
+              }
+            : null,
+          selection,
+        );
         shown = `${unit}${mon}`;
         const sizeLabel = wantsGrande ? 'Grande' : 'Normal';
         const priceLine = `*${match.nombre}* (${sizeLabel}) está en *${shown}* 💵`;
