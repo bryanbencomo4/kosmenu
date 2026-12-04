@@ -694,17 +694,22 @@ export function searchCatalog(
   };
 }
 
-/** Volume / bottle / pizza-size tokens that disambiguate parent SKUs. */
-export function isVolumeOrSizeHint(label: string): boolean {
+/** Bottle/volume tokens that disambiguate multi-SKU flavors (1L vs 2L). */
+export function isVolumeHint(label: string): boolean {
   const s = fold(label);
   if (!s) return false;
-  if (
+  return (
     /\b\d+([.,]\d+)?\s*(l|lt|lts|litro|litros|ml)\b/.test(s) ||
     /\b(dos|tres)\s+litros?\b/.test(s) ||
     /\b(1|2|15|1\.5|1,5)\s*(l|lt)\b/.test(s)
-  ) {
-    return true;
-  }
+  );
+}
+
+/** Volume OR pizza-size words (Grande/Normal). Size words are options on one SKU. */
+export function isVolumeOrSizeHint(label: string): boolean {
+  const s = fold(label);
+  if (!s) return false;
+  if (isVolumeHint(label)) return true;
   return /^(pequeno|pequena|mediano|mediana|grande|familiar|normal|personal)$/.test(
     s,
   );

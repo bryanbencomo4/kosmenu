@@ -31,16 +31,21 @@ export function matchHoursIntent(text: string | null | undefined): boolean {
   if (!norm) return false;
   if (norm.split(' ').length > 28) return false;
   if (!HOURS_INTENT_RE.test(norm)) return false;
-  // Don't steal delivery coverage / pickup / city questions for the hours card.
+  const hoursEvidence =
+    /\b(horario|abren|cierran|abiertos?|cerrados?|atienden?|a que hora|tiempo de|tarda|demora)\b/i.test(
+      norm,
+    );
+  // Don't steal pure delivery-coverage / city questions for the hours card.
   if (
-    /\b(delivery|domicilio|envio|envío|san cristobal|ciudad|zona)\b/i.test(norm) &&
-    !/\b(horario|abren|cierran|abierto|cerrado|atienden)\b/i.test(norm)
+    /\b(delivery|domicilio|envio|envío|san cristobal|ciudad)\b/i.test(norm) &&
+    !hoursEvidence
   ) {
     return false;
   }
+  // Pure pickup ("¿puedo recoger?") is fulfillment; hours+pickup stays hours.
   if (
     /\b(pasar a (retirar|recoger)|para llevar|retirar|recoger)\b/i.test(norm) &&
-    !/\b(horario|abren|cierran|abierto|cerrado|tiempo de|tarda|demora)\b/i.test(norm)
+    !hoursEvidence
   ) {
     return false;
   }

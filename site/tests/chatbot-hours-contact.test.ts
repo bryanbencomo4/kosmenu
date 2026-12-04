@@ -74,6 +74,12 @@ describe('chat hours + contact + platform intelligence', () => {
     expect(matchHoursIntent('¿Cuánto tarda el delivery a San Cristóbal?')).toBe(
       false,
     );
+    // Hours + pickup still goes to the schedule card.
+    expect(matchHoursIntent('¿A qué hora abren para recoger?')).toBe(true);
+    expect(matchFulfillmentIntent('¿A qué hora abren para recoger?')).toBe(
+      false,
+    );
+    expect(matchHoursIntent('¿Están abiertos para recoger?')).toBe(true);
 
     expect(matchContactIntent('pásame el whatsapp')).toBe(true);
     expect(matchContactIntent('quiero hablar con un humano')).toBe(true);

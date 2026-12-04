@@ -4308,13 +4308,23 @@ export default function PublicMenuPage() {
           fee_overview: [] as string[],
           coverage_max_km: null as number | null,
         };
+    const flatFee = toNumberOrNull(menuData?.comercio?.costo_envio);
+    const flatCurrency = normalizeCurrencyCode(
+      businessBaseCurrency || deliveryTariffCurrency || 'USD',
+    );
+    const flatFeeLabel =
+      !cfg.enabled && flatFee != null && flatFee > 0
+        ? formatAmountByCurrency(flatFee, flatCurrency)
+        : null;
     return {
       delivery,
       pickup: kioskHomeConfig.paraLlevar !== false,
       dineIn: kioskHomeConfig.comerAqui !== false,
       coverageMaxKm: overview.coverage_max_km,
       feeOverview: overview.fee_overview,
-      tariffCurrency: tariff,
+      tariffCurrency: cfg.enabled ? tariff : null,
+      tariffEngineEnabled: cfg.enabled,
+      flatFeeLabel,
     };
   }, [
     isChatbotMode,
@@ -4324,7 +4334,9 @@ export default function PublicMenuPage() {
     kioskHomeConfig.comerAqui,
     menuData?.comercio?.branding_ia,
     menuData?.comercio?.delivery_tarifas,
+    menuData?.comercio?.costo_envio,
     deliveryTariffCurrency,
+    businessBaseCurrency,
   ]);
   const chatExchangeRateLabel = useMemo(() => {
     if (!isChatbotMode) return null;

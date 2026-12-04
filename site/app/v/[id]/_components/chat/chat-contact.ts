@@ -53,6 +53,14 @@ export function matchFulfillmentIntent(text: string | null | undefined): boolean
   if (!shortEnough(norm, 14)) return false;
   // Coverage-by-city questions need the richer delivery reply, not the generic one.
   if (DELIVERY_COVERAGE_INTENT_RE.test(norm)) return false;
+  // Hours+pickup ("¿a qué hora abren para recoger?") belongs to the hours card.
+  if (
+    /\b(horario|abren|cierran|abiertos?|cerrados?|atienden?|a que hora)\b/i.test(
+      norm,
+    )
+  ) {
+    return false;
+  }
   return FULFILLMENT_INTENT_RE.test(norm);
 }
 
@@ -70,6 +78,9 @@ export function buildDeliveryCoverageReplyText(input: {
   feeOverview?: string[];
   coverageMaxKm?: number | null;
   tariffCurrency?: string | null;
+  /** Flat fallback (costo_envio) when the tariff engine is off. */
+  flatFeeLabel?: string | null;
+  tariffEngineEnabled?: boolean;
 }): string {
   const pickup = input.pickupAvailable !== false;
   const pickupHint = pickup
@@ -77,6 +88,13 @@ export function buildDeliveryCoverageReplyText(input: {
     : '';
   if (!input.deliveryEnabled) {
     return `Por ahora no tengo delivery activo.${pickup ? ' Puedes armar el pedido y pasarlo a recoger.' : ''}`;
+  }
+  const engineOn = input.tariffEngineEnabled !== false;
+  if (!engineOn) {
+    const flat = (input.flatFeeLabel || '').trim();
+    return flat
+      ? `Sí hay delivery. Referencia de envío: *${flat}* (la confirma el checkout con tu dirección).${pickupHint}`
+      : `Sí hay delivery; el cargo de envío se confirma en el checkout con tu dirección.${pickupHint}`;
   }
   const range =
     input.feeOverview && input.feeOverview.length
@@ -152,6 +170,10 @@ export type ChatFulfillmentOptions = {
   feeOverview?: string[];
   /** Currency of delivery fees (may differ from menu). */
   tariffCurrency?: string | null;
+  /** When false, chat must not claim zone validation; use flatFeeLabel. */
+  tariffEngineEnabled?: boolean;
+  /** Labeled flat fee (costo_envio) when the tariff engine is off. */
+  flatFeeLabel?: string | null;
 };
 
 export function buildFulfillmentReplyText(
@@ -159,8 +181,16 @@ export function buildFulfillmentReplyText(
 ): string {
   const parts: string[] = [];
   if (options.delivery) {
+    const feeBits: string[] = [];
+    if (options.tariffEngineEnabled === false && options.flatFeeLabel) {
+      feeBits.push(`referencia de envío *${options.flatFeeLabel}*`);
+    } else if (options.feeOverview?.length) {
+      feeBits.push(`tarifas: ${options.feeOverview.slice(0, 2).join('; ')}`);
+    }
     parts.push(
-      'Tenemos *delivery*: comparte tu ubicación o dirección y te ayudo a cotizar en el checkout.',
+      feeBits.length
+        ? `Tenemos *delivery* (${feeBits.join('; ')}). Comparte tu ubicación o dirección y el checkout confirma.`
+        : 'Tenemos *delivery*: comparte tu ubicación o dirección y te ayudo a cotizar en el checkout.',
     );
   }
   if (options.pickup) {

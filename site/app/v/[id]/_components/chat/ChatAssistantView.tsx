@@ -2052,6 +2052,8 @@ export function ChatAssistantView({
           coverageMaxKm: options.coverageMaxKm ?? null,
           feeOverview: options.feeOverview,
           tariffCurrency: options.tariffCurrency ?? null,
+          tariffEngineEnabled: options.tariffEngineEnabled,
+          flatFeeLabel: options.flatFeeLabel ?? null,
         }),
         options.delivery && onOpenCheckout && cartCount > 0
           ? {

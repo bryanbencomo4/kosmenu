@@ -387,10 +387,16 @@ export function mapGeminiClassifyToTurn(
           ['verMetodosPago', /\b(metodos? de pago|formas? de pago)\b/],
         ];
         const hits = candidates.filter(([, re]) => re.test(u));
-        // One button + enabled is safe. Multiple buttons with a single flag
-        // would flip them all the same way — leave empty and fall to read_kiosk.
-        if (hits.length === 1) {
-          patch[hits[0]![0]] = raw.enabled;
+        const hasOn = /\b(activa|activar|muestra|mostrar|pon|poner|habilita|habilitar)\b/.test(
+          u,
+        );
+        const hasOff = /\b(desactiva|desactivar|apaga|apagar|quita|quitar|esconde|esconder)\b/.test(
+          u,
+        );
+        // Same polarity (or a single button): apply enabled to every hit.
+        // Mixed on+off without a structured patch → leave empty (read_kiosk).
+        if (hits.length === 1 || (hits.length > 1 && !(hasOn && hasOff))) {
+          for (const [key] of hits) patch[key] = raw.enabled;
         }
       }
       if (Object.keys(patch).length === 0) {

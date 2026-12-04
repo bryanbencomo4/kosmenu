@@ -15,6 +15,7 @@ import {
 import { foldSearchText, fuzzyIncludes } from '../../../_lib/search-text';
 import type { LoadedPublicMenu } from '../../menu/_lib/load-public-menu';
 import {
+  isVolumeHint,
   isVolumeOrSizeHint,
   resolveCatalogProduct,
   sameFlavorProductVariants,
@@ -411,14 +412,17 @@ export function prepareCartLineProposal(
     };
   }
 
-  // Fold volume/size hints into the resolve query so
-  // prepare(product_name="Coca-Cola", option_labels=["2 litros"]) hits Refresco 2L
-  // instead of locking onto Refresco 1L alphabetically.
-  const sizeHints = [
+  // Fold VOLUME hints (2 litros / 1L) into the resolve query so
+  // prepare(product_name="Coca-Cola", option_labels=["2 litros"]) hits Refresco 2L.
+  // Do NOT fold Grande/Normal — those are options on the same SKU; folding them
+  // made "Hawaiana Grande" tie with other products that also have a Grande option
+  // (including agotados) and wrongly return unavailable.
+  const optionLabelsAll = [
     ...(input.option_labels || []),
     ...(input.option_choices || []).map((c) => c.option),
-  ].filter((label) => isVolumeOrSizeHint(label));
-  const resolveName = [input.product_name, ...sizeHints]
+  ];
+  const volumeHints = optionLabelsAll.filter((label) => isVolumeHint(label));
+  const resolveName = [input.product_name, ...volumeHints]
     .map((s) => (s || '').trim())
     .filter(Boolean)
     .join(' ');
@@ -426,7 +430,7 @@ export function prepareCartLineProposal(
   // Flavor-only queries that hit several bottle sizes must ask which presentation.
   // Also blocks a stale product_id (e.g. auto-picked 1L) when the name is still a bare flavor.
   const flavorQuery = (input.product_name || resolveName || '').trim();
-  if (flavorQuery && sizeHints.length === 0) {
+  if (flavorQuery && volumeHints.length === 0) {
     const found = searchCatalog(menu, {
       query: flavorQuery,
       limit: 6,
@@ -461,7 +465,7 @@ export function prepareCartLineProposal(
   // Volume hints beat a stale product_id (1L) when the customer said "2 litros".
   let resolved = resolveProductWithHints(
     menu,
-    sizeHints.length > 0 ? null : input.product_id,
+    volumeHints.length > 0 ? null : input.product_id,
     resolveName || input.product_name,
   );
   if (!resolved?.product && input.product_id?.trim()) {

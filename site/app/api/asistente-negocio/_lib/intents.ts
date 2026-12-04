@@ -619,11 +619,15 @@ export function parseBusinessIntent(
     return { kind: 'register' };
   }
 
+  // AI credits wallet — not “cobré a crédito” (payment term) nor a product named crédito.
   if (
-    /\b(credito|crédito|creditos|créditos)\b/.test(t) &&
-    /\b(ia|saldo|comprar|recargar|paquete|paquetes|cuanto|cuánto|cuesta|valen?|precio|necesito|quiero|tengo|queda|quedan|mas|más)\b/.test(
-      t,
-    )
+    /\b(creditos? ia|créditos? ia|creditos de ia|créditos de ia|saldo ia)\b/.test(t) ||
+    /\b(recargar|comprar(me|nos|les)?)\s+(m[aá]s\s+)?(creditos|créditos)\b/.test(t) ||
+    /\b(paquetes? de creditos|paquetes? de créditos)\b/.test(t) ||
+    /\b(cuantos|cuántos|cuanto|cuánto)\s+(creditos|créditos)\b/.test(t) ||
+    (/\b(valen?|cuesta|precio)\b/.test(t) &&
+      /\b(creditos|créditos)\b/.test(t) &&
+      !/\b(a credito|a crédito|fiado)\b/.test(t))
   ) {
     return { kind: 'read_ai_credits' };
   }
@@ -1233,12 +1237,8 @@ export function parseBusinessIntent(
   }
 
   // Price: explicit price language OR "cuánto cuesta X".
-  // Never treat AI-credit price questions as product edits (handled earlier, belt+suspenders).
   if (pendingOp === 'set_fx' && /\d/.test(t)) {
     return { kind: 'currency', setValue: extractFxValue(raw) ?? undefined };
-  }
-  if (/\b(credito|crédito|creditos|créditos)\b/.test(t)) {
-    return { kind: 'read_ai_credits' };
   }
   if (
     (pendingOp === 'edit_price' && /\d/.test(t)) ||

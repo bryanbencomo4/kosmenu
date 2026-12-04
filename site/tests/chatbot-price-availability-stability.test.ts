@@ -181,6 +181,18 @@ describe('price + availability stability (ronda 4)', () => {
     );
   });
 
+  it('Hawaiana + Grande stays on Hawaiana (not agotado via size fold)', () => {
+    const r = prepareCartLineProposal(m, COMMERCE, {
+      product_name: 'Jamón y Queso',
+      option_labels: ['Grande'],
+      quantity: 1,
+    });
+    expect(r.status).toBe('ready');
+    if (r.status !== 'ready') return;
+    expect(r.action.product_card.name).toMatch(/Jam[oó]n y Queso/i);
+    expect(r.action.unit_price).toBeCloseTo(8.76, 2);
+  });
+
   it('prepare Coca-Cola + 2 litros resolves Refresco 2L at 1.75', () => {
     const r = prepareCartLineProposal(m, COMMERCE, {
       product_name: 'Coca-Cola',

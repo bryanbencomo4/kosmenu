@@ -109,7 +109,11 @@ describe('asistente round-2: menu assets + kiosk', () => {
     expect(parseBusinessIntent('¿cuánto valen los créditos?').kind).toBe(
       'read_ai_credits',
     );
-    expect(parseBusinessIntent('necesito créditos').kind).toBe(
+    expect(parseBusinessIntent('necesito créditos IA').kind).toBe(
+      'read_ai_credits',
+    );
+    // Payment slang / product price must NOT become AI credits.
+    expect(parseBusinessIntent('cobré a crédito').kind).not.toBe(
       'read_ai_credits',
     );
   });
