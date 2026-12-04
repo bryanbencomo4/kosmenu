@@ -104,9 +104,9 @@ export function buildDeliveryFeeOverview(
   let coverageMaxKm: number | null = null;
   if (config.pricingType === 'zones' && config.zones.length) {
     coverageMaxKm = Math.max(...config.zones.map((z) => z.maxDistance));
-  } else if (config.pricingType === 'distance') {
-    coverageMaxKm = config.distance.includedKm > 0 ? config.distance.includedKm : null;
   }
+  // Distance "includedKm" is the free/base allowance, NOT the coverage radius.
+  // Leave coverage_max_km null so we never say “radio hasta N km” for included km.
 
   return {
     fee_overview: feeOverview,

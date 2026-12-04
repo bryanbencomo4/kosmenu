@@ -106,6 +106,23 @@ describe('asistente round-2: menu assets + kiosk', () => {
     expect(parseBusinessIntent('paquetes de créditos').kind).toBe(
       'read_ai_credits',
     );
+    expect(parseBusinessIntent('¿cuánto valen los créditos?').kind).toBe(
+      'read_ai_credits',
+    );
+    expect(parseBusinessIntent('necesito créditos').kind).toBe(
+      'read_ai_credits',
+    );
+  });
+
+  it('bare “llevar” does not toggle para llevar on kiosk', () => {
+    const bogus = parseBusinessIntent(
+      'quita el catálogo del kiosk, vamos a llevar solo fotos',
+    );
+    expect(bogus.kind).toBe('set_kiosk_home');
+    if (bogus.kind === 'set_kiosk_home') {
+      expect(bogus.patch.catalogo).toBe(false);
+      expect(bogus.patch.paraLlevar).toBeUndefined();
+    }
   });
 
   it('react-pdf carta renders a real PDF buffer with wrap-friendly rows', async () => {

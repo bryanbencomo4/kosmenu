@@ -241,6 +241,18 @@ describe('price + availability stability (ronda 4)', () => {
     expect(d.variants?.length).toBeGreaterThanOrEqual(3);
   });
 
+  it('convert_menu_price with stale 1L id + 2 litros uses the 2L amount', () => {
+    const hit = executeChatTool(ctx, 'convert_menu_price', {
+      product_id: 'p-1l',
+      product_name: 'Coca-Cola',
+      option_labels: ['2 litros'],
+      target_currency: 'USD',
+    }) as any;
+    expect(hit.ok).toBe(true);
+    expect(Number(hit.amount_menu ?? hit.amount)).toBeCloseTo(1.75, 2);
+    expect(String(hit.size_note || hit.note || '')).toMatch(/2\s*litros/i);
+  });
+
   it('prompt forbids quoting price_max_with_extras as a size', () => {
     const prompt = buildChatSystemPrompt({
       businessName: 'Trueno',

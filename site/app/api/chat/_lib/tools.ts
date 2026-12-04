@@ -618,8 +618,19 @@ export function executeChatTool(
       for (const row of rec.results) {
         const product = asProducts(menu).find((p) => p.id === row.id);
         if (!product) continue;
+        const pkg = row as {
+          package_quantity?: number;
+          package_unit_price?: number;
+          package_line_total?: number;
+        };
         ctx.pendingCards = ctx.pendingCards || [];
-        ctx.pendingCards.push(buildProductCard(menu, product));
+        ctx.pendingCards.push(
+          buildProductCard(menu, product, {
+            unitPrice: pkg.package_unit_price ?? row.price_min,
+            quantity: pkg.package_quantity ?? 1,
+            lineTotal: pkg.package_line_total,
+          }),
+        );
       }
       return {
         ...rec,
@@ -888,9 +899,13 @@ export function executeChatTool(
         }
         productLabel = String(product.nombre || '').trim() || null;
         if (optionLabels.length) {
+          const volumeHint = optionLabels.some((l) =>
+            /\b(\d+(?:[.,]\d+)?\s*(?:l|lt|lts|ml|oz)|litro)/i.test(l),
+          );
           const prep = prepareCartLineProposal(menu, ctx.commerceId, {
-            product_id: product.id,
-            product_name: product.nombre || undefined,
+            // Prefer the caller's name; drop stale id when volume labels can re-resolve SKU.
+            product_id: volumeHint && productName ? undefined : product.id,
+            product_name: productName || product.nombre || undefined,
             quantity: 1,
             option_labels: optionLabels,
           });

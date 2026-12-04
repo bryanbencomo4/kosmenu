@@ -266,8 +266,12 @@ function findExclusionId(product: ProductRow, ingredientLabel: string): string |
   if (!want) return null;
   const exact = list.find((i) => stripIngredientNoise(i.nombre || '') === want);
   if (exact) return exact.id;
+  // Avoid “sin sal” → salsa / “sin ajo” → ajonjolí: require length + no strict prefix.
   const fuzzy = list.find((i) => {
     const name = stripIngredientNoise(i.nombre || '');
+    if (!name) return false;
+    if (name.length < 4 || want.length < 4) return false;
+    if (name.startsWith(want) || want.startsWith(name)) return false;
     return (
       name.includes(want) ||
       want.includes(name) ||

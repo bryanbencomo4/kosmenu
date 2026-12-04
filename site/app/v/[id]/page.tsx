@@ -4300,7 +4300,14 @@ export default function PublicMenuPage() {
     const cfg = parseDeliveryConfig(source);
     const tariff =
       (cfg.currency || '').trim().toUpperCase() || deliveryTariffCurrency;
-    const overview = buildDeliveryFeeOverview(cfg, tariff);
+    // When the tariff engine is off, do not invent “Tarifa fija: 0”.
+    // Checkout falls back to costo_envio; the chat must not quote a fake 0.
+    const overview = cfg.enabled
+      ? buildDeliveryFeeOverview(cfg, tariff)
+      : {
+          fee_overview: [] as string[],
+          coverage_max_km: null as number | null,
+        };
     return {
       delivery,
       pickup: kioskHomeConfig.paraLlevar !== false,

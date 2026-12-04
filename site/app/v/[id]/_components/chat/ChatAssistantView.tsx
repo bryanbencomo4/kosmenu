@@ -2399,13 +2399,24 @@ export function ChatAssistantView({
   const handleCloseSaleReadyToPay = useCallback(
     (messageId: string) => {
       // Allow pending + answered_more (pay stays available after “algo más”).
+      if (cartCount <= 0) {
+        setMessages((prev) => [
+          ...prev,
+          createMessage(
+            'assistant',
+            'Tu carrito está vacío. Agrega algo del menú y después te abro el checkout.',
+          ),
+        ]);
+        return;
+      }
+      let identityAsk: ReturnType<typeof createMessage> | null = null;
       setMessages((prev) => {
         const target = prev.find((m) => m.id === messageId);
         const status = target?.closeSale?.status;
         if (!target?.closeSale || (status !== 'pending' && status !== 'answered_more')) {
           return prev;
         }
-        return [
+        const withAck = [
           ...prev.map((m) =>
             m.id !== messageId
               ? m
@@ -2425,11 +2436,15 @@ export function ChatAssistantView({
             'Perfecto. Te llevo a revisar y pagar tu pedido.',
           ),
         ];
+        const { next, ask } = ensureIdentityAskInThread(withAck);
+        identityAsk = ask;
+        return next;
       });
+      if (identityAsk) playAssistantReceivedOnce(identityAsk);
       setDeclinedComplements(true);
       onOpenCheckout?.();
     },
-    [onOpenCheckout],
+    [onOpenCheckout, cartCount, ensureIdentityAskInThread, playAssistantReceivedOnce],
   );
 
   const dismissCartAction = useCallback((action: ChatCartActionData) => {
@@ -2858,13 +2873,23 @@ export function ChatAssistantView({
       }
 
       // Typed close-sale: go straight to checkout (no menu upsell sheet).
-      if (READY_TO_PAY_RE.test(text) && cartCount > 0 && onOpenCheckout) {
+      if (READY_TO_PAY_RE.test(text) && onOpenCheckout) {
+        if (cartCount <= 0) {
+          const empty = createMessage(
+            'assistant',
+            'Tu carrito está vacío. Agrega algo del menú y después te abro el checkout.',
+          );
+          setMessages([...nextMessages, empty]);
+          playAssistantReceivedOnce(empty);
+          return;
+        }
         setDeclinedComplements(true);
         const ack = createMessage(
           'assistant',
           'Perfecto. Te llevo a revisar y pagar tu pedido.',
         );
-        setMessages([
+        let identityAsk: ReturnType<typeof createMessage> | null = null;
+        const withAck = [
           ...nextMessages.map((m) =>
             m.closeSale?.status === 'pending' ||
             m.closeSale?.status === 'answered_more'
@@ -2878,20 +2903,25 @@ export function ChatAssistantView({
               : m,
           ),
           ack,
-        ]);
+        ];
+        const { next, ask } = ensureIdentityAskInThread(withAck);
+        identityAsk = ask;
+        setMessages(next);
         playAssistantReceivedOnce(ack);
+        if (identityAsk) playAssistantReceivedOnce(identityAsk);
         onOpenCheckout();
         return;
       }
 
-      // Local UX answers first (carousels / location / hours / contact / …), then Gemini.
+      // Local UX answers first (carousels / location / coverage / hours / …), then Gemini.
+      // Coverage + fulfillment before hours so “¿puedo recoger?” / city delivery aren’t stolen.
       if (await answerCatalogIntent(text, userMsg.id)) return;
       if (await answerLocationIntent(text, userMsg.id)) return;
+      if (await answerDeliveryCoverageIntent(text, userMsg.id)) return;
+      if (await answerFulfillmentIntent(text, userMsg.id)) return;
       if (await answerHoursIntent(text, userMsg.id)) return;
       if (await answerContactIntent(text, userMsg.id)) return;
       if (await answerPlatformIntent(text, userMsg.id)) return;
-      if (await answerDeliveryCoverageIntent(text, userMsg.id)) return;
-      if (await answerFulfillmentIntent(text, userMsg.id)) return;
       if (await answerCancelPolicyIntent(text, userMsg.id)) return;
       if (await answerPaymentIntent(text, userMsg.id)) return;
       await runAssistantTurn(text, nextMessages);
@@ -3177,6 +3207,14 @@ export function ChatAssistantView({
         setIsTyping(false);
         return;
       }
+      if (await answerDeliveryCoverageIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
+      if (await answerFulfillmentIntent(transcript)) {
+        setIsTyping(false);
+        return;
+      }
       if (await answerHoursIntent(transcript)) {
         setIsTyping(false);
         return;
@@ -3186,14 +3224,6 @@ export function ChatAssistantView({
         return;
       }
       if (await answerPlatformIntent(transcript)) {
-        setIsTyping(false);
-        return;
-      }
-      if (await answerDeliveryCoverageIntent(transcript)) {
-        setIsTyping(false);
-        return;
-      }
-      if (await answerFulfillmentIntent(transcript)) {
         setIsTyping(false);
         return;
       }

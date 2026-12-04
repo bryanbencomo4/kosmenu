@@ -34,6 +34,8 @@ const sizeGrupos = {
       ingredientes: [
         { id: 'r_jamon', nombre: 'Jamón' },
         { id: 'r_champ', nombre: 'Champiñones' },
+        { id: 'r_salsa', nombre: 'Salsa' },
+        { id: 'r_ajo', nombre: 'Ajonjolí' },
       ],
       pregunta_activada: true,
     },
@@ -101,6 +103,25 @@ describe('chatbot budget package + exclusions', () => {
     expect(r.status).toBe('ready');
     if (r.status !== 'ready') return;
     expect(r.action.selection.exclusionesIds).toContain('r_jamon');
+  });
+
+  it('does not map “sin sal” → Salsa or “sin ajo” → Ajonjolí', () => {
+    const sal = prepareCartLineProposal(menu(), COMMERCE, {
+      product_name: 'Jamón, Queso y Champiñones',
+      option_labels: ['Normal'],
+      exclude_ingredients: ['sal'],
+    });
+    expect(sal.status).toBe('invalid_options');
+    if (sal.status === 'invalid_options') {
+      expect(sal.message).toMatch(/No se puede quitar «sal»/i);
+    }
+
+    const ajo = prepareCartLineProposal(menu(), COMMERCE, {
+      product_name: 'Jamón, Queso y Champiñones',
+      option_labels: ['Normal'],
+      exclude_ingredients: ['ajo'],
+    });
+    expect(ajo.status).toBe('invalid_options');
   });
 
   it('builds a package under max_order_total without inventing drink sizes', () => {

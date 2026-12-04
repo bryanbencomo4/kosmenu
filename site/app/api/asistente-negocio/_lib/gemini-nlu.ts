@@ -373,20 +373,24 @@ export function mapGeminiClassifyToTurn(
       }
       if (Object.keys(patch).length === 0 && typeof raw.enabled === 'boolean') {
         const u = fold(userText || '');
-        if (/\b(delivery|domicilio|envio)\b/.test(u)) patch.delivery = raw.enabled;
-        if (/\b(comer|mesa|dine)\b/.test(u)) patch.comerAqui = raw.enabled;
-        if (/\b(llevar|pickup|takeaway)\b/.test(u)) patch.paraLlevar = raw.enabled;
-        if (/\b(ver menu|ver menú)\b/.test(u)) patch.verMenu = raw.enabled;
-        if (/\b(catalogo|catálogo)\b/.test(u)) patch.catalogo = raw.enabled;
-        if (/\b(calificacion|calificación|reseñas|resenas)\b/.test(u)) {
-          patch.calificacion = raw.enabled;
-        }
-        if (/\b(ubicacion|ubicación|mapa|direccion|dirección)\b/.test(u)) {
-          patch.ubicacion = raw.enabled;
-        }
-        if (/\b(redes|instagram|facebook|social)\b/.test(u)) patch.redes = raw.enabled;
-        if (/\b(metodos? de pago|métodos? de pago|formas? de pago)\b/.test(u)) {
-          patch.verMetodosPago = raw.enabled;
+        const candidates: Array<
+          [keyof typeof patch, RegExp]
+        > = [
+          ['delivery', /\b(delivery|domicilio|envio)\b/],
+          ['comerAqui', /\b(comer aqui|dine.?in)\b/],
+          ['paraLlevar', /\b(para llevar|pickup|takeaway)\b/],
+          ['verMenu', /\b(ver menu)\b/],
+          ['catalogo', /\b(catalogo)\b/],
+          ['calificacion', /\b(calificacion|resenas)\b/],
+          ['ubicacion', /\b(ubicacion|mapa|direccion)\b/],
+          ['redes', /\b(redes|instagram|facebook|social)\b/],
+          ['verMetodosPago', /\b(metodos? de pago|formas? de pago)\b/],
+        ];
+        const hits = candidates.filter(([, re]) => re.test(u));
+        // One button + enabled is safe. Multiple buttons with a single flag
+        // would flip them all the same way — leave empty and fall to read_kiosk.
+        if (hits.length === 1) {
+          patch[hits[0]![0]] = raw.enabled;
         }
       }
       if (Object.keys(patch).length === 0) {

@@ -81,6 +81,50 @@ describe('VE FAQ: coverage, payments, cancel', () => {
     expect(d.warning).toMatch(/San Cristóbal|ciudad/i);
   });
 
+  it('distance includedKm is not sold as coverage radius', () => {
+    const commerceId = '11111111-1111-4111-8111-111111111111';
+    const m = {
+      resolvedComercioId: commerceId,
+      ownerId: 'o',
+      isOnline: true,
+      comercioRow: {
+        branding_ia: {
+          config_negocio: {
+            inicio_menu: { delivery: true },
+            delivery_config: {
+              enabled: true,
+              version: 1,
+              currency: 'USD',
+              pricing_type: 'distance',
+              distance_config: {
+                base_price: 2,
+                included_km: 3,
+                extra_price_per_km: 0.5,
+              },
+              fixed_price: 0,
+              zones: [],
+              min_order: 0,
+              free_delivery: { enabled: false, minimum_order: 0 },
+              estimated_times: { delivery_minutes: 30, preparation_minutes: 20 },
+            },
+          },
+        },
+      },
+      comercio: {
+        nombre: 'Trueno',
+        moneda: 'USD',
+        permite_delivery: true,
+        en_linea: true,
+      } as any,
+      categorias: [],
+      productos: [],
+    } as unknown as LoadedPublicMenu;
+    const d = getDeliveryConditions(m);
+    expect(d.delivery_enabled).toBe(true);
+    expect(d.coverage_max_km).toBeNull();
+    expect((d.fee_overview || []).join(' ')).toMatch(/incluye 3 km/i);
+  });
+
   it('answers Pago Móvil + cash FAQs with rate caveat and vuelto honesty', () => {
     expect(matchPaymentIntent('¿Puedo pagar por Pago Móvil en bolívares?')).toBe(
       true,

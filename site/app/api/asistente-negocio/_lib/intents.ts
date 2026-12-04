@@ -620,7 +620,8 @@ export function parseBusinessIntent(
   }
 
   if (
-    /\b((comprar(me|nos|les)?|recargar)\s+(m[aá]s\s+)?creditos|(comprar(me|nos|les)?|recargar)\s+(m[aá]s\s+)?créditos|creditos ia|créditos ia|creditos de ia|saldo ia|cuantos creditos|cuántos créditos|paquetes? de creditos|paquetes? de créditos)\b/.test(
+    /\b(credito|crédito|creditos|créditos)\b/.test(t) &&
+    /\b(ia|saldo|comprar|recargar|paquete|paquetes|cuanto|cuánto|cuesta|valen?|precio|necesito|quiero|tengo|queda|quedan|mas|más)\b/.test(
       t,
     )
   ) {
@@ -662,8 +663,10 @@ export function parseBusinessIntent(
       };
       const patch: Extract<BusinessIntent, { kind: 'set_kiosk_home' }>['patch'] = {};
       setIf(patch, 'delivery', /\b(delivery|domicilio|envio|envío)\b/);
-      setIf(patch, 'comerAqui', /\b(comer aqui|comer aquí|dine.?in|mesa)\b/);
-      setIf(patch, 'paraLlevar', /\b(para llevar|llevar|pickup|takeaway)\b/);
+      // Avoid bare "mesa"/"comer" alone flipping dine-in from unrelated phrases.
+      setIf(patch, 'comerAqui', /\b(comer aqui|comer aquí|dine.?in)\b/);
+      // Never match bare "llevar" (false+ on “vamos a llevar fotos”).
+      setIf(patch, 'paraLlevar', /\b(para llevar|pickup|takeaway)\b/);
       setIf(patch, 'verMenu', /\b(ver menu|ver menú)\b/);
       setIf(patch, 'catalogo', /\b(catalogo|catálogo)\b/);
       setIf(patch, 'calificacion', /\b(calificacion|calificación|reseñas|resenas)\b/);
@@ -1230,8 +1233,12 @@ export function parseBusinessIntent(
   }
 
   // Price: explicit price language OR "cuánto cuesta X".
+  // Never treat AI-credit price questions as product edits (handled earlier, belt+suspenders).
   if (pendingOp === 'set_fx' && /\d/.test(t)) {
     return { kind: 'currency', setValue: extractFxValue(raw) ?? undefined };
+  }
+  if (/\b(credito|crédito|creditos|créditos)\b/.test(t)) {
+    return { kind: 'read_ai_credits' };
   }
   if (
     (pendingOp === 'edit_price' && /\d/.test(t)) ||

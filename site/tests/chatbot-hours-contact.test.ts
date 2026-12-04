@@ -69,6 +69,11 @@ describe('chat hours + contact + platform intelligence', () => {
       ),
     ).toBe(true);
     expect(matchHoursIntent('quiero una pizza')).toBe(false);
+    // Must not steal pickup / city delivery questions.
+    expect(matchHoursIntent('¿Puedo pasar a recoger?')).toBe(false);
+    expect(matchHoursIntent('¿Cuánto tarda el delivery a San Cristóbal?')).toBe(
+      false,
+    );
 
     expect(matchContactIntent('pásame el whatsapp')).toBe(true);
     expect(matchContactIntent('quiero hablar con un humano')).toBe(true);
