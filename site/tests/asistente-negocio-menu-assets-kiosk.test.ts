@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import React from 'react';
+import { renderToBuffer } from '@react-pdf/renderer';
+
 import {
   publicMenuPlainUrl,
   publicMenuQrUrl,
 } from '../app/api/asistente-negocio/_lib/menu-asset-urls';
+import { MenuCartaDocument } from '../app/api/asistente-negocio/_lib/menu-pdf-docs';
 import { parseBusinessIntent } from '../app/api/asistente-negocio/_lib/intents';
 import { BUSINESS_ALLOWED_OPS } from '../app/api/asistente-negocio/_lib/config';
 import {
@@ -64,4 +68,38 @@ describe('asistente round-2: menu assets + kiosk', () => {
     expect(parseBusinessIntent('exportar menú en pdf').kind).toBe('read_menu_pdf');
     expect(parseBusinessIntent('descargar carta en pdf').kind).toBe('read_menu_pdf');
   });
+
+  it('react-pdf carta renders a real PDF buffer with wrap-friendly rows', async () => {
+    const bytes = await renderToBuffer(
+      React.createElement(MenuCartaDocument, {
+        businessName: 'Pizzas El Trueno',
+        currency: 'USD',
+        menuUrl: publicMenuQrUrl('pizzas-el-trueno'),
+        plainUrl: publicMenuPlainUrl('pizzas-el-trueno'),
+        products: [
+          {
+            name: 'Jamón y Queso con nombre bastante largo para wrap',
+            priceLabel: 'USD 3.51',
+            available: true,
+            category: 'Pizzas',
+          },
+          {
+            name: 'Hawaiana',
+            priceLabel: 'USD 3.50',
+            available: false,
+            category: 'Pizzas',
+          },
+          {
+            name: 'Refresco de 2 Lt.',
+            priceLabel: 'USD 1.75',
+            available: true,
+            category: 'Bebidas',
+          },
+        ],
+      }),
+    );
+    const buf = Buffer.from(bytes);
+    expect(buf.subarray(0, 4).toString('utf8')).toBe('%PDF');
+    expect(buf.length).toBeGreaterThan(500);
+  }, 20000);
 });

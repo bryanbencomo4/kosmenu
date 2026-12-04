@@ -31,11 +31,11 @@
     "qa:pf:lab": "node scripts/qa-pf-lab.mjs"
   },
   "dependencies": {
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/supabase-js": "^2.57.4",
     "libphonenumber-js": "^1.12.41",
     "lucide-react": "^0.542.0",
     "next": "15.5.20",
-    "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
