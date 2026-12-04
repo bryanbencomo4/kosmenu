@@ -2831,6 +2831,50 @@ export function ChatAssistantView({
       const nextMessages = [...messages, userMsg];
       setMessages(nextMessages);
 
+      // Verbal “dale / sí agrégala / confírmala” → apply latest pending propose_add (C41/C31).
+      // Never let Gemini invent “ya agregué” over an empty cart.
+      {
+        const folded = text
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+        const verbalConfirm =
+          /^(dale|ok|okay|si|confirmar|confirma|confirmala|agregala|anadela|listo)[!?.]*$/.test(
+            folded,
+          ) ||
+          /^(si|dale)\s+(agreg|confirm|anad|pon)/.test(folded);
+        if (verbalConfirm) {
+          const pending = [...messages]
+            .reverse()
+            .flatMap((m) => m.cartActions || [])
+            .find(
+              (a) =>
+                a.type === 'propose_add' &&
+                a.proposal_id &&
+                !confirmedProposalIds.has(a.proposal_id),
+            );
+          if (pending) {
+            setMessages((prev) => markLatestUserMessage(prev, 'read'));
+            confirmCartAction(pending);
+            return;
+          }
+          // No pending propose: only short-circuit empty-cart “agrega/dale”; bare
+          // “confirmar” with items may still mean checkout via the normal turn.
+          if (cartCount <= 0 && !/^confirm/.test(folded)) {
+            setIsTyping(true);
+            await sleep(humanLocalReplyMs());
+            const tip = createMessage(
+              'assistant',
+              'No veo una propuesta pendiente. Elige el producto y toca *Confirmar* en la tarjetita para agregarlo al carrito.',
+            );
+            setMessages((prev) => [...markLatestUserMessage(prev, 'read'), tip]);
+            playAssistantReceivedOnce(tip);
+            setIsTyping(false);
+            return;
+          }
+        }
+      }
+
       // Soft identity capture (name / WhatsApp) — non-blocking if they also order.
       const priorIdentity = readChatConsumerIdentity(comercioId);
       const parsedId = parseIdentityReply(text);
@@ -3007,6 +3051,8 @@ export function ChatAssistantView({
       answerFulfillmentIntent,
       answerCancelPolicyIntent,
       answerPaymentIntent,
+      confirmCartAction,
+      confirmedProposalIds,
     ],
   );
 

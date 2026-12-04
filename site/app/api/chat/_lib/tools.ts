@@ -69,6 +69,8 @@ export type ChatToolContext = {
   commerceId: string;
   /** Authoritative cart from the client (shared with PublicMenuPage). */
   cartSnapshot?: ChatCartSnapshotLine[];
+  /** Latest user utterance for this turn (qty / product grounding). */
+  lastUserText?: string;
   /** Accumulated validated proposals for this turn (server → UI). */
   pendingActions?: ChatCartAction[];
   pendingCards?: ChatProductCard[];
@@ -988,6 +990,7 @@ export function executeChatTool(
           String(args.combine_with_product_name ?? '').trim() || undefined,
         client_unit_price:
           typeof args.unit_price === 'number' ? args.unit_price : undefined,
+        user_utterance: ctx.lastUserText,
       });
       if (result.status === 'ready') {
         ctx.pendingActions = ctx.pendingActions || [];

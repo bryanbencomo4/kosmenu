@@ -225,7 +225,10 @@ export async function readBusinessAnalytics(
   });
 
   const lines: string[] = [`📈 *Análisis · ${shop.nombre}*`, ''];
-  const periodLabel = `Últimos ${days} día${days === 1 ? '' : 's'}`;
+  const periodLabel =
+    days === 1
+      ? 'Ayer / últimas ~24 horas (no es un día de calendario exacto)'
+      : `Últimos ${days} días`;
 
   if (sub === 'peak_hours') {
     if (peakHours.length) {

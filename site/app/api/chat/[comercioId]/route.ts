@@ -228,9 +228,14 @@ export async function POST(
     return publicError(403, 'commerce_access_denied');
   }
 
+  const lastUserFromBody =
+    [...(body.messages || [])]
+      .reverse()
+      .find((m) => m.role === 'user')?.text || '';
   const toolCtx: ChatToolContext = {
     menu,
     commerceId,
+    lastUserText: String(lastUserFromBody || '').slice(0, 500),
     cartSnapshot: (body.cart_snapshot || []).map((l) => ({
       productId: l.productId,
       quantity: l.quantity,

@@ -196,6 +196,13 @@ describe('Audit Dec 3 — precio / tasa / multi-consulta', () => {
     expect(isDeterministicBusinessIntent(intent, q)).toBe(true);
     const remapped = mapGeminiClassifyToTurn({ intent: 'list_payments' }, 'tasa de cambio');
     expect(remapped?.intent.kind).toBe('currency');
+    expect(
+      mapGeminiClassifyToTurn({ intent: 'payment_examples' }, 'quiero cambiar la tasa de cambio')
+        ?.intent.kind,
+    ).toBe('currency');
+    expect(
+      mapGeminiClassifyToTurn({ intent: 'list_payments' }, 'quiero cambiar la tasa')?.intent.kind,
+    ).toBe('currency');
   });
 
   it('enlace + horario splits into two read intents', () => {

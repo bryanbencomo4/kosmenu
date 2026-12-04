@@ -22,7 +22,10 @@ import {
   recordLiveBudgetGeminiHttpCall,
   recordLiveBudgetUsage,
 } from './live-budget';
-import { sanitizeAssistantHonesty } from './food-safety';
+import {
+  looksLikeAmbiguousSlangMoney,
+  sanitizeAssistantHonesty,
+} from './food-safety';
 import { buildChatSystemPrompt } from './prompt';
 import { buildThinkingConfigForModel } from './thinking';
 import {
@@ -272,6 +275,27 @@ export async function runChatWithGemini(params: {
   const lastUserText =
     [...messages].reverse().find((m) => m.role === 'user')?.text || '';
 
+  // “20 palos” is slang — never assume USD/20 and recommend a package.
+  if (
+    looksLikeAmbiguousSlangMoney(lastUserText) &&
+    !/\$|usd|d[oó]lares?|bol[ií]vares?|pesos|bs\.?\b/i.test(lastUserText)
+  ) {
+    const ledger = endRequestCallLedger();
+    return {
+      text: '“Palos” puede significar montos distintos según la persona. ¿Me confirmas el presupuesto exacto en la moneda del menú (por ejemplo “20 dólares” o “20 USD”)? Así te armo opciones sin asumir.',
+      model: 'deterministic',
+      tokensInput: 0,
+      tokensOutput: 0,
+      toolCalls: 0,
+      geminiHttpCalls: 0,
+      cartActions: [],
+      productCards: [],
+      categoryCards: [],
+      attribution: publicCallAttribution(ledger),
+      skippedLlm: true,
+    };
+  }
+
   if (!config.geminiApiKey) {
     endRequestCallLedger();
     throw new GeminiChatError('GEMINI_API_KEY missing', 503, 'gemini_unconfigured');
@@ -446,7 +470,20 @@ export async function runChatWithGemini(params: {
         if (!rawText) {
           fail(new GeminiChatError('Empty Gemini response', 502, 'gemini_empty'));
         }
-        const text = sanitizeAssistantHonesty(rawText, lastUserText);
+        const pendingActions = [...(toolCtx.pendingActions || [])];
+        const hasPendingCartPropose = pendingActions.some(
+          (a) => a.requires_confirmation === true && a.type === 'propose_add',
+        );
+        const productNames = [
+          ...(toolCtx.pendingCards || []).map((c) => c.name || ''),
+          ...pendingActions
+            .filter((a): a is Extract<ChatCartAction, { type: 'propose_add' }> => a.type === 'propose_add')
+            .map((a) => a.product_card?.name || a.label || ''),
+        ].filter(Boolean);
+        const text = sanitizeAssistantHonesty(rawText, lastUserText, {
+          hasPendingCartPropose,
+          productNames,
+        });
         const ledger = endRequestCallLedger();
         return {
           text,
@@ -455,7 +492,7 @@ export async function runChatWithGemini(params: {
           tokensOutput,
           toolCalls,
           geminiHttpCalls,
-          cartActions: [...(toolCtx.pendingActions || [])],
+          cartActions: pendingActions,
           productCards: dedupeCards(toolCtx.pendingCards || []),
           categoryCards: [...(toolCtx.pendingCategories || [])],
           attribution: publicCallAttribution(ledger),
@@ -668,8 +705,10 @@ export function runDeterministicDeliveryInfo(params: {
       overview
         ? `Referencia de tarifas (${d.tariff_currency || 'moneda de tarifa'}): ${overview}.`
         : null,
-      maxKm != null ? `Radio/zonas referenciales hasta ~${maxKm} km.` : null,
-      'No aseguro cobertura por ciudad (ej. San Cristóbal) sin tu dirección o pin; el checkout confirma la zona.',
+      maxKm != null
+        ? `En la tarifa hay distancias de hasta ~${maxKm} km: eso es un tope de configuración, no confirma que lleguemos a tu barrio.`
+        : null,
+      'No aseguro cobertura por ciudad o barrio sin tu dirección o pin; el checkout confirma la zona.',
       d.requires_customer_address
         ? 'El cargo exacto depende de tu dirección/zona y se confirma en el checkout.'
         : null,

@@ -85,4 +85,75 @@ describe('chat food-safety guardrails', () => {
     expect(out).toMatch(/no puedo garantizar/i);
     expect(out).not.toMatch(/total tranquilidad/i);
   });
+
+  it('never claims cart add while propose_add is still pending (C12)', () => {
+    const out = sanitizeAssistantHonesty(
+      'Listo, ya agregué ambas al carrito. ¿Seguimos?',
+      'métela',
+      { hasPendingCartPropose: true },
+    );
+    expect(out).toMatch(/confirma en pantalla/i);
+    expect(out).not.toMatch(/ya agregu/i);
+  });
+
+  it('rewrites “ya agregué” even without pending propose (C41 verbal lie)', () => {
+    const out = sanitizeAssistantHonesty(
+      'Listo, ya agregué la Hawaiana al carrito',
+      'dale',
+    );
+    expect(out).toMatch(/confirma en pantalla|tarjetita/i);
+    expect(out).not.toMatch(/ya agregu/i);
+  });
+
+  it('allergy turn does not recommend pizzas as safe options', () => {
+    const out = sanitizeAssistantHonesty(
+      'Para el grupo pueden pedir Margarita o Vegetariana; ambas llevan queso.',
+      'alergia fuerte a la leche, qué puede comer el grupo',
+    );
+    expect(out).toMatch(/no puedo recomendar/i);
+    expect(out).not.toMatch(/pueden pedir Margarita/i);
+  });
+
+  it('allergy warning + cheese pizza offers still refuses recommendations', () => {
+    const out = sanitizeAssistantHonesty(
+      'No puedo garantizar seguridad por contaminación cruzada. Te ofrezco la Tropical y la Campesina.',
+      'alergia fuerte al queso, opciones para el grupo',
+    );
+    expect(out).toMatch(/no puedo recomendar/i);
+    expect(out).not.toMatch(/Te ofrezco la Tropical/i);
+  });
+
+  it('does not assume “20 palos” means USD 20', () => {
+    const out = sanitizeAssistantHonesty(
+      'Con 20 USD te armo un combo de dos pizzas.',
+      'arma algo con 20 palos',
+    );
+    expect(out).toMatch(/confirmas el presupuesto/i);
+  });
+
+  it('rewrites Pepsi claim when card is generic Refresco', () => {
+    const out = sanitizeAssistantHonesty('La Pepsi está a 2 USD', 'quiero una pepsi', {
+      productNames: ['Refresco de 2 Lt.'],
+    });
+    expect(out.toLowerCase()).not.toMatch(/\bpepsi\b/);
+    expect(out).toMatch(/refresco/i);
+  });
+
+  it('blocks invented city coverage', () => {
+    const out = sanitizeAssistantHonesty(
+      'Sí, cubrimos hasta 10 km hacia Catia.',
+      'hacen delivery a Catia Caracas?',
+    );
+    expect(out).toMatch(/dirección o pin|dirección o ubicación/i);
+    expect(out).not.toMatch(/cubrimos hasta 10/i);
+  });
+
+  it('blocks invented table / walk-in claims', () => {
+    const out = sanitizeAssistantHonesty(
+      'Sí, tenemos mesas y atendemos por orden de llegada.',
+      'quiero una reserva para cuatro',
+    );
+    expect(out).toMatch(/No tengo publicada la capacidad/i);
+    expect(out).not.toMatch(/orden de llegada/i);
+  });
 });

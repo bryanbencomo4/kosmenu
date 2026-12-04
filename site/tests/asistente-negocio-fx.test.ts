@@ -25,14 +25,22 @@ vi.mock('../app/api/_lib/supabase-server', () => ({
 }));
 
 import {
+  convertWithShopFx,
+  describeFx,
+  describeFxConsult,
   detectFxCurrency,
   extractFxValue,
+  looksLikeFxConversion,
+  looksLikeFxRateConsult,
+  looksLikeFxRateWrite,
   parseLocaleNumber,
 } from '../app/api/asistente-negocio/_lib/fx';
 import {
   inferFollowUpIntent,
+  isDeterministicBusinessIntent,
   parseBusinessIntent,
 } from '../app/api/asistente-negocio/_lib/intents';
+import { mapGeminiClassifyToTurn } from '../app/api/asistente-negocio/_lib/gemini-nlu';
 import { __resetConfirmNoncesForTests } from '../app/api/asistente-negocio/_lib/confirm';
 import { proposeSetTasa } from '../app/api/asistente-negocio/_lib/propose-extended';
 import { applyConfirm } from '../app/api/asistente-negocio/_lib/tools';
@@ -87,6 +95,161 @@ describe('intents for the screenshot case', () => {
         'quiero cambiar la tasa a 5000',
       ]),
     ).toEqual({ kind: 'currency', setValue: 5000 });
+  });
+});
+
+describe('E94 currency conversion ≠ set_tasa', () => {
+  it('detects conversion questions', () => {
+    expect(looksLikeFxConversion('si el cliente paga 10 dólares en pesos cuánto es')).toBe(true);
+    expect(looksLikeFxConversion('cuánto son 10 dólares en COP')).toBe(true);
+    expect(looksLikeFxConversion('10 dólares a pesos')).toBe(true);
+    expect(looksLikeFxConversion('cuánto es 5 dólares en pesos')).toBe(true);
+    expect(looksLikeFxConversion('pásame 15 dólares a bolívares')).toBe(true);
+    expect(looksLikeFxConversion('pon la tasa a 3200')).toBe(false);
+    expect(looksLikeFxConversion('quiero recibir el peso a 5000')).toBe(false);
+  });
+
+  it('parses conversion intent without setValue', () => {
+    for (const q of [
+      'si el cliente paga 10 dólares en pesos cuánto es',
+      'cuánto es 5 dólares en pesos',
+      'pásame 15 dólares a bolívares',
+      'si cobro 4.8 dólares cuánto pido en cop',
+      'voy a cobrar 10 dólares en pesos',
+    ]) {
+      const intent = parseBusinessIntent(q);
+      expect(intent.kind).toBe('currency');
+      expect((intent as { setValue?: number }).setValue).toBeUndefined();
+      expect((intent as { convertAmount?: number }).convertAmount).toBeGreaterThan(0);
+    }
+  });
+
+  it('does not treat multiply-factor as new rate', () => {
+    const intent = parseBusinessIntent('multiplica la tasa por 2');
+    expect(intent).toEqual({ kind: 'currency' });
+    expect((intent as { setValue?: number }).setValue).toBeUndefined();
+  });
+
+  it('still sets rate on explicit tasa phrases', () => {
+    expect(parseBusinessIntent('pon la tasa a 3200')).toEqual({ kind: 'currency', setValue: 3200 });
+    expect(parseBusinessIntent('quiero recibir el peso a 5000')).toEqual({
+      kind: 'currency',
+      setValue: 5000,
+    });
+  });
+
+  it('“quiero cambiar la tasa” is currency, never payments/cancel', () => {
+    for (const q of [
+      'quiero cambiar la tasa de cambio',
+      'cambiar la tasa',
+      'quiero cambiar la tasa',
+      'actualizar la tasa de cambio',
+    ]) {
+      const intent = parseBusinessIntent(q);
+      expect(intent.kind).toBe('currency');
+      expect(isDeterministicBusinessIntent(intent, q)).toBe(true);
+    }
+    expect(
+      mapGeminiClassifyToTurn({ intent: 'list_payments' }, 'quiero cambiar la tasa de cambio')
+        ?.intent.kind,
+    ).toBe('currency');
+    expect(
+      mapGeminiClassifyToTurn({ intent: 'payment_examples' }, 'cambiar la tasa')?.intent.kind,
+    ).toBe('currency');
+  });
+
+  it('consult rate for bolívares is read-only (no setValue / no write)', () => {
+    const q =
+      'qué tasa aplica al cobrar en bolívares por un precio en dólares, solo para consultar';
+    expect(looksLikeFxRateConsult(q)).toBe(true);
+    expect(looksLikeFxRateWrite(q)).toBe(false);
+    const intent = parseBusinessIntent(q);
+    expect(intent).toEqual({ kind: 'currency' });
+    expect((intent as { setValue?: number }).setValue).toBeUndefined();
+
+    const fx = {
+      primary: 'USD',
+      quote: 'COP',
+      value: 3200,
+      mode: 'manual',
+      rates: { COP: 3200, VES: 1200 },
+      modes: { COP: 'manual', VES: 'manual' },
+      currencies: ['USD', 'COP', 'VES'],
+    };
+    const text = describeFxConsult(fx, 'VES');
+    expect(text).toMatch(/1 USD = 1\.200 VES/);
+    expect(text).toMatch(/Solo consulta|solo consulta/i);
+    expect(text).not.toMatch(/¿La actualizamos/);
+    expect(text).not.toMatch(/3200 \(USD\)/);
+    expect(describeFx(fx)).toMatch(/Menú en \*USD\*/);
+    expect(describeFx(fx)).toMatch(/1 USD = 3\.200 COP/);
+  });
+
+  it('converts with shop fx without mutating', () => {
+    const fx = {
+      primary: 'USD',
+      quote: 'COP',
+      value: 3200,
+      mode: 'manual',
+      rates: { COP: 3200 },
+      modes: { COP: 'manual' },
+      currencies: ['USD', 'COP'],
+    };
+    const out = convertWithShopFx(fx, 10, 'USD', 'COP');
+    expect(out).toMatchObject({ ok: true, result: 32000 });
+  });
+});
+
+describe('order nickname + ambiguous close', () => {
+  it('routes "el de jenni" to order_detail', () => {
+    expect(parseBusinessIntent('el de jenni')).toMatchObject({
+      kind: 'order_detail',
+      hint: 'el de jenni',
+    });
+  });
+
+  it('does not close shop on bare "fuera"', () => {
+    expect(parseBusinessIntent('fuera').kind).not.toBe('propose_en_linea');
+  });
+});
+
+describe('register flow must not trap consult', () => {
+  it('lists shops instead of opening register', () => {
+    expect(parseBusinessIntent('cuántos negocios tengo')).toEqual({ kind: 'list_shops' });
+    expect(parseBusinessIntent('mis negocios')).toEqual({ kind: 'list_shops' });
+  });
+
+  it('cancels register/consult without register intent', () => {
+    expect(parseBusinessIntent('cancela el flujo')).toEqual({ kind: 'cancel_confirm' });
+    expect(parseBusinessIntent('solo quiero consultar')).toEqual({ kind: 'cancel_confirm' });
+    expect(parseBusinessIntent('no abrir el formulario')).toEqual({ kind: 'cancel_confirm' });
+    expect(parseBusinessIntent('no quiero otro negocio')).toEqual({ kind: 'cancel_confirm' });
+    expect(parseBusinessIntent('cancela el registro')).toEqual({ kind: 'cancel_confirm' });
+  });
+
+  it('consult count of shops stays list_shops', () => {
+    expect(parseBusinessIntent('solo consultar cuántos negocios tengo')).toEqual({
+      kind: 'list_shops',
+    });
+  });
+
+  it('agotados / poco stock stays list_menu filter', () => {
+    expect(parseBusinessIntent('¿Qué productos están agotados o con poco stock?')).toEqual({
+      kind: 'list_menu',
+      filter: { agotadosOnly: true },
+    });
+  });
+
+  it('still opens register on explicit create', () => {
+    expect(parseBusinessIntent('registrar otro negocio').kind).toBe('register');
+  });
+
+  it('does not invent weekly sales for calendar dates', () => {
+    expect(parseBusinessIntent('ventas del 3 de diciembre de 2026').kind).toBe('chat');
+    expect(parseBusinessIntent('ventas de ayer')).toMatchObject({
+      kind: 'home_metrics',
+      periodDays: 1,
+    });
   });
 });
 

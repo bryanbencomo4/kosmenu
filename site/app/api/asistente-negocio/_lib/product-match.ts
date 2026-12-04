@@ -8,6 +8,7 @@ export type ProductRow = {
   imagen_url?: unknown;
   categoria_id?: unknown;
   descripcion?: unknown;
+  opciones_menu?: unknown;
 };
 
 export type ProductMatchResult =

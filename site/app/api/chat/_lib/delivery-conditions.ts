@@ -220,9 +220,9 @@ export function getDeliveryConditions(menu: LoadedPublicMenu): DeliveryCondition
     note: requiresAddress
       ? [
           coverageMaxKm != null
-            ? `Cobertura referencial hasta ~${coverageMaxKm} km / zonas listadas.`
+            ? `Tope de distancia en tarifa ~${coverageMaxKm} km (NO digas “sí cubrimos hasta X km” como si fuera cobertura a una ciudad).`
             : 'Hay zonas o distancia configuradas.',
-          'No digas que llega a una ciudad concreta sin pin/dirección.',
+          'Si preguntan por un barrio/ciudad (Catia, Caracas, etc.), pide dirección o pin; no inventes cobertura ni cotices COP/USD de envío sin datos.',
           'El cargo definitivo se confirma en checkout con la ubicación.',
         ].join(' ')
       : 'Puedes indicar la tarifa fija verificada. El checkout sigue siendo la fuente final.',

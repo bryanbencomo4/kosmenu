@@ -737,32 +737,67 @@ export function sameFlavorProductVariants(
 }
 
 /** Resolve a product by id or ranked name/option query. */
+/** True when catalog name and asked name refer to the same product (not Campesina vs Hawaiana). */
+export function catalogNamesAgree(catalogName: string, askedName: string): boolean {
+  const a = foldSearchText(catalogName);
+  const b = foldSearchText(askedName);
+  if (!a || !b) return true;
+  if (a === b || a.includes(b) || b.includes(a)) return true;
+  const stop = new Set([
+    'pizza',
+    'pizzas',
+    'de',
+    'la',
+    'el',
+    'los',
+    'las',
+    'una',
+    'un',
+    'con',
+    'sin',
+  ]);
+  const tokensA = a.split(/\s+/).filter((w) => w.length >= 3 && !stop.has(w));
+  const tokensB = b.split(/\s+/).filter((w) => w.length >= 3 && !stop.has(w));
+  if (!tokensB.length) return true;
+  return tokensB.every((w) => tokensA.some((t) => t.includes(w) || w.includes(t)));
+}
+
 export function resolveCatalogProduct(
   menu: LoadedPublicMenu,
   productId?: string | null,
   productName?: string | null,
 ): CatalogSearchHit | null {
   const id = (productId || '').trim();
+  const name = (productName || '').trim();
   const products = (menu.productos as ProductRow[]) || [];
   if (id) {
     const byId = products.find((p) => p.id === id);
     if (byId) {
-      const categories = (menu.categorias as CategoryRow[]) || [];
-      const categoryName =
-        categories.find((c) => c.id === byId.categoria_id)?.nombre ?? null;
-      return {
-        product: byId,
-        score: 1000,
-        matched_field: 'name_exact',
-        matched_option: null,
-        matched_group: null,
-        matched_tokens: [],
-        category_name: categoryName,
-        suggested_option_labels: [],
-      };
+      // Stale id + different name (Hawaiana args, Campesina id) → prefer name (C40).
+      if (name && !catalogNamesAgree(byId.nombre || '', name)) {
+        const byName = searchCatalog(menu, {
+          query: name,
+          limit: 3,
+          available_only: false,
+        }).hits[0];
+        if (byName) return byName;
+      } else {
+        const categories = (menu.categorias as CategoryRow[]) || [];
+        const categoryName =
+          categories.find((c) => c.id === byId.categoria_id)?.nombre ?? null;
+        return {
+          product: byId,
+          score: 1000,
+          matched_field: 'name_exact',
+          matched_option: null,
+          matched_group: null,
+          matched_tokens: [],
+          category_name: categoryName,
+          suggested_option_labels: [],
+        };
+      }
     }
   }
-  const name = (productName || '').trim();
   if (!name) return null;
   const result = searchCatalog(menu, { query: name, limit: 3, available_only: false });
   return result.hits[0] || null;

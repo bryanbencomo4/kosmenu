@@ -10,7 +10,7 @@ import {
   wantsHideFromMenu,
   wantsPermanentProductDelete,
 } from './intents';
-import { parseLocaleNumber } from './fx';
+import { detectMentionedCurrencies, looksLikeFxConversion, parseLocaleNumber } from './fx';
 
 const fold = (s: string) =>
   s
@@ -95,6 +95,15 @@ function parseListMenuFilterFromModel(raw: GeminiClassifyJson, userText: string)
   const filter: ListMenuFilter = {};
 
   if (mf.includes('no_image') || /\b(sin foto|sin imagen)\b/.test(t)) filter.noImage = true;
+  if (
+    mf.includes('agotad') ||
+    mf.includes('out_of_stock') ||
+    (/\b(agotad\w*|poco stock|sin stock|stock bajo|no disponibles?|ocultos?)\b/.test(t) &&
+      /\b(producto|productos|que|cual|lista|ver|hay|tienen|estan)\b/.test(t) &&
+      !/\b(agota(r)?|marca(r)?|pon(er)?)\s+(como\s+)?agotad/.test(t))
+  ) {
+    filter.agotadosOnly = true;
+  }
   if (mf.includes('price_desc') || /\b(mas caro|más caro)\b/.test(t)) filter.sortPrice = 'desc';
   if (mf.includes('price_asc') || /\b(mas barato|más barato)\b/.test(t)) filter.sortPrice = 'asc';
   if (mf.includes('count') || /\bcuantas?\b/.test(t)) filter.countOnly = true;
@@ -109,6 +118,12 @@ function parseListMenuFilterFromModel(raw: GeminiClassifyJson, userText: string)
   if (mf.includes('search') || /\b(busca|buscar|encuentra)\b/.test(t)) {
     const busca = userText.match(/\b(busca(r)?|encuentra)\s+(.+?)(?:[?.!]|$)/i);
     filter.searchHint = (busca?.[3] || raw.productHint || '').toString().slice(0, 80) || undefined;
+  }
+
+  // Agotados wins over a bogus searchHint like "agotados".
+  if (filter.agotadosOnly) {
+    delete filter.searchHint;
+    delete filter.categoryHint;
   }
 
   if (Object.keys(filter).length === 0) return undefined;
@@ -167,6 +182,7 @@ const ALLOWED = new Set([
   'read_menu_pdf',
   'unsupported',
   'select_comercio',
+  'list_shops',
   'escalate_human',
   'chat',
   'help',
@@ -470,7 +486,38 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'list_categories' }, source: 'gemini' };
     case 'list_promos':
       return { intent: { kind: 'list_promos' }, source: 'gemini' };
-    case 'escalate_human':
+    case 'escalate_human': {
+      const t = fold(userText || '');
+      const explicitAsk =
+        /\b(hablar con|pasar a|asesor|humano|soporte humano|atencion humana|atención humana|persona (de soporte|del equipo)|contactar soporte|me pueden llamar)\b/.test(
+          t,
+        );
+      const venting =
+        /\b(no sirve|no funciona|una mierda|inutil|inútil|pesimo|pésimo|horrible|esto (esta|está) mal|que malo|qué malo)\b/.test(
+          t,
+        );
+      // E14: frustration alone must not open a support ticket.
+      if (venting && !explicitAsk) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              'Entiendo la frustración 🙏 Dime qué intentabas hacer (precio, menú, pedidos, tasa…) y lo vemos aquí. Si quieres persona, escribe “hablar con un asesor”.',
+          },
+          source: 'gemini',
+        };
+      }
+      // B44: translate menu ≠ ticket.
+      if (/\b(traduc\w*|translate)\b/.test(t) && !explicitAsk) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              'No traduzco el menú entero aquí. Puedo ayudarte producto por producto en el panel, o escribe “hablar con un asesor” si quieres persona.',
+          },
+          source: 'gemini',
+        };
+      }
       return {
         intent: {
           kind: 'escalate_human',
@@ -478,6 +525,7 @@ export function mapGeminiClassifyToTurn(
         },
         source: 'gemini',
       };
+    }
     case 'propose_price': {
       // G-20: an opinion/suggestion ("creo que deberían bajar…", "si la ponen a 1$ venden más")
       // is NOT an instruction to change the price.
@@ -525,7 +573,22 @@ export function mapGeminiClassifyToTurn(
             source: 'gemini',
           };
         }
+        // Never close the shop from a bare/ambiguous availability=false (E13 "fuera").
         if (raw.available === false) {
+          const explicitClose =
+            /\b(cerrar|cierra|cierro|cerremos|apagar|offline|fuera de linea|fuera de línea|cerrar caja|cerrar por hoy)\b/.test(
+              t,
+            );
+          if (!explicitClose || /^(fuera|afuera)[!?.]*$/.test(t.trim())) {
+            return {
+              intent: {
+                kind: 'chat',
+                reply:
+                  '¿Quieres *cerrar el local* o agotar un producto? Si es el local, dime “cerrar por hoy”; si es un plato, nómbralo.',
+              },
+              source: 'gemini',
+            };
+          }
           return { intent: { kind: 'propose_en_linea', enLinea: false }, source: 'gemini' };
         }
         if (raw.available === true) {
@@ -563,7 +626,33 @@ export function mapGeminiClassifyToTurn(
         },
         source: 'gemini',
       };
-    case 'propose_en_linea':
+    case 'propose_en_linea': {
+      const t = fold(userText || '');
+      // E13: bare "fuera" is ambiguous — never close the shop on that alone.
+      if (/^(fuera|afuera)[!?.]*$/.test(t.trim())) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              '¿Quieres *cerrar el local* (dejar de recibir pedidos) o era otra cosa? Si es cerrar, dime “cerrar por hoy”.',
+          },
+          source: 'gemini',
+        };
+      }
+      const explicitClose =
+        /\b(cerrar|cierra|cierro|cerremos|apagar|offline|fuera de linea|fuera de línea|cerrar caja|cerrar por hoy|pausar (el )?(local|negocio|pedidos))\b/.test(
+          t,
+        );
+      if (raw.enLinea === false && !explicitClose) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              'Para cerrar el local dime “cerrar por hoy” o “ponerme fuera de línea”. Si era otra cosa, cuéntame.',
+          },
+          source: 'gemini',
+        };
+      }
       return {
         intent: {
           kind: 'propose_en_linea',
@@ -571,6 +660,7 @@ export function mapGeminiClassifyToTurn(
         },
         source: 'gemini',
       };
+    }
     case 'recent_orders': {
       if (userText && looksLikeFinancialAnalytics(userText)) {
         const periodDays = parseAnalyticsPeriodDays(userText);
@@ -668,6 +758,22 @@ export function mapGeminiClassifyToTurn(
         .replace(/[\u0300-\u036f]/g, '');
       if (/\bbolivar(?:es)?\b|\bbs\b|\bves\b/.test(folded)) cur = 'VES';
       else if (/\bpesos?\b|\bcop\b/.test(folded) && !/\bdolar/.test(folded)) cur = cur ?? 'COP';
+      // E94: "10 dólares en pesos cuánto es" is conversion, never set_tasa.
+      if (looksLikeFxConversion(userText || '')) {
+        const mentioned = detectMentionedCurrencies(userText || '');
+        const convertFrom = mentioned[0];
+        const convertTo = mentioned.find((c) => c !== convertFrom);
+        const amount = literalOrUndefined(value, userText);
+        return {
+          intent: {
+            kind: 'currency',
+            ...(amount != null ? { convertAmount: amount } : {}),
+            ...(convertFrom ? { convertFrom } : {}),
+            ...(convertTo ? { convertTo } : {}),
+          },
+          source: 'gemini',
+        };
+      }
       return {
         intent: {
           kind: 'currency',
@@ -791,8 +897,6 @@ export function mapGeminiClassifyToTurn(
       };
     case 'create_category':
     case 'delete_category':
-    case 'upsert_payment':
-    case 'delete_payment':
     case 'create_promo': {
       const t = fold(userText || '');
       if (
@@ -801,6 +905,17 @@ export function mapGeminiClassifyToTurn(
           !/\b(crea|crear|agrega|añade|nueva|nuevo|pon)\b/.test(t))
       ) {
         return { intent: { kind: 'list_promos' }, source: 'gemini' };
+      }
+      // B20/B21: "elimina bebidas" without "categoría" must not delete the category.
+      if (kind === 'delete_category' && !/\bcategor/.test(t)) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              '¿Quieres agotar productos de esa sección o *borrar la categoría*? Si es borrar, escribe “borra la categoría Bebidas”.',
+          },
+          source: 'gemini',
+        };
       }
       return {
         intent: { kind, raw: userText || raw.productHint || raw.nameHint || '' } as BusinessIntent,
@@ -826,11 +941,33 @@ export function mapGeminiClassifyToTurn(
         intent: { kind: 'set_featured', raw: userText || '', clear: raw.enabled === false },
         source: 'gemini',
       };
-    case 'list_payments': {
+    case 'list_payments':
+    case 'payment_examples':
+    case 'upsert_payment':
+    case 'delete_payment': {
       const t = fold(userText || '');
-      // Chip/consulta de tasa must never land on payment methods.
-      if (/\btasa\b/.test(t) && !/\b(pago|zelle|metodo|método|efectivo|transferencia)\b/.test(t)) {
-        return { intent: { kind: 'currency' }, source: 'gemini' };
+      // "tasa de cambio" / "cambiar la tasa" must never land on payment methods.
+      if (
+        (/\btasa\b/.test(t) || /\b(cambi\w*|actualiz\w*|pon(?:er)?)\s+(la\s+)?tasa\b/.test(t)) &&
+        !/\b(pago|zelle|metodo|método|efectivo|transferencia|pago\s*movil)\b/.test(t)
+      ) {
+        const setValue =
+          typeof raw.value === 'number' && Number.isFinite(raw.value) && raw.value > 0
+            ? raw.value
+            : undefined;
+        return {
+          intent: { kind: 'currency', ...(setValue != null ? { setValue } : {}) },
+          source: 'gemini',
+        };
+      }
+      if (kind === 'payment_examples') {
+        return { intent: { kind: 'payment_examples' }, source: 'gemini' };
+      }
+      if (kind === 'upsert_payment') {
+        return { intent: { kind: 'upsert_payment', raw: userText || '' }, source: 'gemini' };
+      }
+      if (kind === 'delete_payment') {
+        return { intent: { kind: 'delete_payment', raw: userText || '' }, source: 'gemini' };
       }
       return { intent: { kind: 'list_payments' }, source: 'gemini' };
     }
@@ -858,9 +995,33 @@ export function mapGeminiClassifyToTurn(
     }
     case 'set_upsell':
       return { intent: { kind: 'set_upsell', enabled: raw.enabled !== false }, source: 'gemini' };
-    case 'payment_examples':
-      return { intent: { kind: 'payment_examples' }, source: 'gemini' };
     case 'set_delivery': {
+      const t = fold(userText || '');
+      // B13: "entrega todos" ≠ activar delivery.
+      if (
+        /\b(entrega(r)?|despacha(r)?)\s+todos\b/.test(t) ||
+        (/\btodos\s+(los\s+)?(pedidos|ordenes|órdenes)\b/.test(t) &&
+          /\b(entrega|despach|marca)\w*\b/.test(t))
+      ) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              'No marco todos los pedidos a la vez. Indica uno (ej. “el de jenni, entregado”) o usa el panel.',
+          },
+          source: 'gemini',
+        };
+      }
+      if (!/\b(delivery|domicilio|envio|envío|zona|tarifa)\b/.test(t) && /\bentrega/.test(t)) {
+        return {
+          intent: {
+            kind: 'chat',
+            reply:
+              'Si hablas de *estado de pedidos*, nómbralo. Si quieres *activar delivery*, dime “activa el delivery”.',
+          },
+          source: 'gemini',
+        };
+      }
       const fee =
         typeof raw.value === 'number' && Number.isFinite(raw.value) && raw.value >= 0 ? raw.value : undefined;
       return {
@@ -872,6 +1033,40 @@ export function mapGeminiClassifyToTurn(
         },
         source: 'gemini',
       };
+    }
+    case 'list_shops':
+      return { intent: { kind: 'list_shops' }, source: 'gemini' };
+    case 'register': {
+      const t = fold(userText || '');
+      // Negation / cancel must never reopen the Nuevo negocio form (only when there is user text).
+      if (t) {
+        if (
+          /\b(no\s+quiero|cancela|olvid|solo\s+consult|no\s+abras|no\s+gracias)\b/.test(t) ||
+          /\b(cuant[oa]s?\s+negocios?|negocios?\s+tengo|mis negocios)\b/.test(t)
+        ) {
+          if (/\b(cuant[oa]s?\s+negocios?|negocios?\s+tengo|mis negocios)\b/.test(t)) {
+            return { intent: { kind: 'list_shops' }, source: 'gemini' };
+          }
+          return { intent: { kind: 'cancel_confirm' }, source: 'gemini' };
+        }
+        if (
+          /\b(otros? tipos?|sirve para|puedo usar|funciona|ayuda con otros)\b/.test(t) &&
+          !/\b(crear|crea|registrar|registra|abrir|nuevo negocio)\b/.test(t)
+        ) {
+          return {
+            intent: {
+              kind: 'chat',
+              reply:
+                'Sí sirve para varios tipos de restaurante; cada uno con su menú y plan. Si quieres *registrar otro negocio*, dímelo así.',
+            },
+            source: 'gemini',
+          };
+        }
+        if (!/\b(crear|crea|registrar|registra|abrir|nuevo|otro|segundo)\b/.test(t)) {
+          return { intent: { kind: 'list_shops' }, source: 'gemini' };
+        }
+      }
+      return { intent: { kind: 'register' }, source: 'gemini' };
     }
     case 'membership':
       return { intent: { kind: 'membership' }, source: 'gemini' };
@@ -889,8 +1084,6 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'share_menu' }, source: 'gemini' };
     case 'refuse_sensitive':
       return { intent: { kind: 'refuse_sensitive' }, source: 'gemini' };
-    case 'register':
-      return { intent: { kind: 'register' }, source: 'gemini' };
     case 'add_product':
       return { intent: { kind: 'add_product' }, source: 'gemini' };
     case 'unsupported': {
@@ -945,9 +1138,10 @@ function buildSystemPrompt(
     shopContext ? `Contexto del negocio:\n${shopContext}` : '',
     'Devuelve SOLO un JSON compacto (sin markdown) con:',
     '{"intent":"...","productHint":"?","newPrice":?,"precioTachado":?,"descripcion":"?","categoria":"?","value":?,"currency":"?","enabled":?,"available":?,"enLinea":?,"hoursText":"?","nameHint":"?","mode":"?","patch":{"delivery":true,"catalogo":false},"reply":"?"}',
-    'intents válidos: list_menu, read_product, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, list_promos, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, add_product, propose_cash_sale, read_ai_credits, read_kiosk, set_kiosk_home, read_notifications, read_menu_pdf, unsupported, select_comercio, escalate_human, chat, help',
+    'intents válidos: list_menu, read_product, list_categories, propose_price, propose_availability, change_image, read_hours, propose_hours, propose_en_linea, recent_orders, home_metrics, customers, order_detail, currency, update_product, delete_product, create_category, update_category, delete_category, list_payments, upsert_payment, delete_payment, read_delivery, set_delivery, list_promos, create_promo, toggle_promo, delete_promo, set_order_status, list_staff, invite_staff, revoke_staff, set_product_options, set_featured, set_upsell, payment_examples, update_profile, membership, account, share_menu, refuse_sensitive, register, list_shops, add_product, propose_cash_sale, read_ai_credits, read_kiosk, set_kiosk_home, read_notifications, read_menu_pdf, unsupported, select_comercio, escalate_human, chat, help',
     'Eres capaz de hacer en este chat TODO lo que el panel permite: precios, disponibilidad, horarios, abrir/cerrar, productos y categorías, métodos de pago, delivery, promos, equipo, pedidos, tasas de cambio y perfil. Siempre pide confirmación antes de escribir (eso lo hace el sistema, tú solo clasificas).',
-    '- Tasa de cambio / chip "Tasa" / "tasa de cambio" / "ver tasa" → currency (sin value si solo consulta). NUNCA list_payments. "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número normalizado y currency=COP|VES|USD|EUR si lo dicen ("peso"=COP, "bolívar"=VES). NUNCA lo trates como precio de producto ni como métodos de pago.',
+    '- Tasa de cambio / chip "Tasa" / "tasa de cambio" / "ver tasa" / "qué tasa aplica al cobrar en bolívares" / "solo consultar la tasa" → currency SIN value (solo lectura). NUNCA list_payments. "quiero cambiar la tasa" / "cambiar la tasa" → currency (sin value si no dan número; el sistema pregunta el valor). "recibir el peso a 5000" / "el dólar a 45 bolívares" → currency con value=número y currency=COP|VES. NUNCA precio de producto ni métodos de pago.',
+    '- Conversión de monto ≠ cambiar tasa: "si el cliente paga 10 dólares en pesos cuánto es" / "cuánto son 10 USD en COP" / "10 dólares a pesos" → currency SIN value (solo lectura/conversión). NUNCA pongas value ni propongas cambiar la tasa. Consulta informativa de tasa NUNCA es cambiarla.',
     '- Si el usuario responde corto ("5000", "en pesos", "sí") a una pregunta del asistente, usa el HISTORIAL para continuar esa tarea, no cambies de tema.',
     '- delivery: set_delivery (enabled true/false, value=tarifa fija) o read_delivery; métodos de pago: list_payments / upsert_payment / delete_payment; promos: list_promos (solo "promos"/"promociones"/"ver promos") / create_promo (solo con verbo crear + nombre distinto de "promos") / toggle_promo (enabled) / delete_promo; equipo: list_staff / invite_staff / revoke_staff; categorías: list_categories / create_category / update_category / delete_category; renombrar producto → update_product; estado de un pedido: set_order_status; destacar producto: set_featured (enabled=false para quitar); variantes/opciones: set_product_options.',
     '- unsupported SOLO si de verdad no encaja en nada anterior (mode=promo|variations).',
@@ -971,16 +1165,18 @@ function buildSystemPrompt(
     '- detalle de un pedido → order_detail (hint con id o nombre).',
     '- Membresía / plan / cuánto falta o toca pagar / fecha de corte / renovar → membership (NO escalate; NO invites a humano si ya respondiste).',
     '- Cambiar email / contraseña / mi cuenta → account (mode: password|email|menu).',
-    '- "crear otro menú / otro negocio / segundo local" → register.',
-    '- escalate_human SOLO si el usuario lo pide explícitamente O si no hay forma de resolver en el chat. Nunca al final de una respuesta ya resuelta.',
-    '- CERRAR o ABRIR EL NEGOCIO (el local, la pizzería, el restaurante, la tienda: "cerrar por hoy", "abrir ya", "pausar los pedidos") → propose_en_linea con enLinea=false (cerrar) o true (abrir). propose_availability es SOLO para UN PRODUCTO (agotar/activar/ocultar un plato) y exige productHint; sin producto nunca uses propose_availability. Cerrar con horas concretas ("cierro a las 8") → propose_hours.',
+    '- "crear otro menú / otro negocio / segundo local" (con verbo crear/registrar) → register. "cuántos negocios tengo" / "mis negocios" / "solo consultar" / "no abrir el formulario" / "cancela el registro" → list_shops o cancel (NUNCA register ni formulario). Si niega o solo consulta cantidad, NUNCA invites a registrar otro.',
+    '- Fechas de ventas: "ayer" → home_metrics periodDays=1. Fecha de calendario ("3 de diciembre") → chat admitiendo que aún no filtra por día concreto (NO inventes semana/hoy).',
+    '- escalate_human SOLO si el usuario lo pide explícitamente (“hablar con un asesor/humano”). Frustración (“esto no sirve”, “no funciona”) → chat/help ofreciendo ayuda, NUNCA ticket ni escalate.',
+    '- CERRAR o ABRIR EL NEGOCIO (el local, la pizzería, el restaurante, la tienda: "cerrar por hoy", "abrir ya", "pausar los pedidos") → propose_en_linea con enLinea=false (cerrar) o true (abrir). La sola palabra "fuera" NO cierra el local (pregunta). propose_availability es SOLO para UN PRODUCTO (agotar/activar/ocultar un plato) y exige productHint; sin producto nunca uses propose_availability. Cerrar con horas concretas ("cierro a las 8") → propose_hours.',
+    '- "el de jenni" / "pedido de maría" / apodo de cliente → order_detail (hint=texto). NUNCA read_product ni ficha de producto.',
     '- Si el usuario quiere escribir (precio/horario/abrir/cerrar/disponibilidad), usa el intent de propuesta correspondiente.',
     '- Preguntar el precio actual de un producto ("¿cuál es el precio de la Campesina?", "cuánto cuesta la margarita") → propose_price con productHint del producto y SIN newPrice (el sistema lee el precio). NUNCA list_menu para eso.',
     '- Cambiar PRECIO (aunque haya typos: "presio", "preico", "arepa reyna") → propose_price con productHint + newPrice.',
     '- Mensaje solo "promos" / "promociones" / "ofertas" → list_promos. NUNCA create_promo con nameHint="promos".',
     '- LEER ficha (sin cambiar): "ficha de la Campesina", "qué lleva…", "descripción de…", "en qué categoría está…" → read_product con productHint. NUNCA update_product si no hay verbo de cambio.',
     '- FICHA DEL PRODUCTO — ESCRIBIR (igual que el panel) → update_product. Puede llevar varios campos: nameHint, descripcion, categoria, precioTachado, available. productHint = el producto. Solo si el usuario pide CAMBIAR.',
-    '- Inventario: "cuántas pizzas tengo", "solo bebidas", "sin foto", "más caros", "busca Carne Ahumada" → list_menu con menuFilter (count|category|no_image|price_desc|search) y productHint/categoria según el filtro. NUNCA recent_orders ni order_detail para eso.',
+    '- Inventario: "cuántas pizzas tengo", "solo bebidas", "sin foto", "más caros", "busca Carne Ahumada" → list_menu con menuFilter (count|category|no_image|price_desc|search) y productHint/categoria según el filtro. "productos agotados / poco stock / no disponibles" → list_menu menuFilter=agotados (sin search). NUNCA recent_orders ni order_detail para eso.',
     '- "sácala/sacala del menú" (ocultar) → propose_availability con available=false. delete_product SOLO si dice eliminar/borrar para siempre o del catálogo permanentemente.',
     '- Perfil del NEGOCIO (nombre, descripción, WhatsApp, logo) → update_profile (nameHint/descripcion en reply NO; usa campos del JSON). Logo → update_profile o change_image solo si NO es logo del negocio.',
     '- Nombre corto de producto sin "pedido" (ej. "Campesina", "el ahumado") → read_product o propose_price, NUNCA order_detail.',

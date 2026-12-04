@@ -11,7 +11,9 @@ import {
   detectFxCurrency,
   extractFxValue,
   formatRate,
+  looksLikeFxConversion,
   normalizeCurrency,
+  parseFxRateScale,
   rateCurrencies,
   rateSentence,
   resolveFxTarget,
@@ -660,10 +662,36 @@ export async function proposeSetTasa(
   hint?: { value?: number | null; currency?: string | null },
 ): Promise<BusinessToolResult> {
   if (!canManageSettings(shop)) return { text: denied('cambiar la tasa', shop) };
+  // Safety net: conversion / scale phrases never take the raw literal as the new rate (E94/B01–B04).
+  if (looksLikeFxConversion(userText)) {
+    return {
+      text: 'Eso suena a *convertir* un monto con la tasa actual, no a cambiarla. Pregúntame p. ej. “10 dólares en pesos cuánto es” y te hago la cuenta sin tocar la tasa.',
+    };
+  }
+  if (parseFxRateScale(userText) && hint?.value == null) {
+    return {
+      text: 'Para *multiplicar/dividir* la tasa dime p. ej. “multiplica la tasa por 2” y te propongo el valor calculado (no uso el 2 como tasa nueva).',
+    };
+  }
   const fx = await loadShopFx(shop.comercioId);
   if (!fx) return { text: 'No pude leer la configuración de tasas de tu negocio. Intenta de nuevo en un momento 🙏' };
 
-  const value = hint?.value ?? extractFxValue(userText);
+  // Nuclear: "N dólares" in the utterance is an amount, never the new rate value.
+  const rawValue = hint?.value ?? extractFxValue(userText);
+  if (
+    rawValue != null &&
+    /\d[\d.,]*\s*(dolares?|usd|dollars?)\b/i.test(
+      userText.normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+    ) &&
+    !/\b(tasa\s+(a|en)|recib|pon(er)?\s+la\s+tasa)\b/i.test(
+      userText.normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+    )
+  ) {
+    return {
+      text: `Eso parece *convertir ${rawValue} dólares*, no cambiar la tasa.\n\n${describeFx(fx)}\n\nSi sí quieres cambiar la tasa, dime p. ej. “pesos a 4.000”.`,
+    };
+  }
+  const value = rawValue;
   const requested = normalizeCurrency(hint?.currency) || detectFxCurrency(userText, fx.primary);
 
   if (value == null) {
@@ -673,8 +701,15 @@ export async function proposeSetTasa(
         text: `Tu menú solo muestra precios en *${fx.primary}*, así que no hay una tasa que cambiar.\n\nSi quieres mostrar también otra moneda (pesos, bolívares…), dime cuál y te explico cómo activarla.`,
       };
     }
+    // Never show a bare number like “3200 (USD)” — always the pair “1 USD = N COP/VES”.
     return {
-      text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\n(Ejemplo de lectura: *1 USD = N VES* o *1 USD = N COP*, según tu moneda de menú.)\n\nDime el nuevo valor si quieres cambiarla, por ejemplo: “${options[0] === 'COP' ? 'pesos a 4.000' : `${options[0]!.toLowerCase()} a 40`}”.`,
+      text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\nDime el nuevo valor con la moneda, por ejemplo: “${
+        options.includes('VES')
+          ? 'bolívares a 1.200'
+          : options[0] === 'COP'
+            ? 'pesos a 4.000'
+            : `${options[0]!.toLowerCase()} a 40`
+      }”.`,
     };
   }
 
@@ -829,16 +864,21 @@ function friendlyPaymentDetails(raw: unknown): string {
     try {
       parsed = JSON.parse(s);
     } catch {
-      // Plain note — keep short, never look like JSON.
-      if (s.startsWith('{') || s.startsWith('[')) return '';
+      // Plain note — keep short, never look like JSON / tipo codes.
+      if (s.startsWith('{') || s.startsWith('[') || /__/.test(s)) return '';
       return s.length <= 80 ? ` — ${s}` : '';
     }
   }
-  if (!parsed || typeof parsed !== 'object') return '';
-  const obj = parsed as { name?: unknown; fields?: Array<{ label?: unknown; value?: unknown; type?: unknown }> };
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return '';
+  const obj = parsed as {
+    name?: unknown;
+    fields?: Array<{ label?: unknown; value?: unknown; type?: unknown }>;
+  };
   const bits: string[] = [];
   if (typeof obj.name === 'string' && obj.name.trim()) bits.push(obj.name.trim());
-  for (const f of obj.fields || []) {
+  const fields = Array.isArray(obj.fields) ? obj.fields : [];
+  for (const f of fields) {
+    if (!f || typeof f !== 'object') continue;
     const label = typeof f.label === 'string' ? f.label.trim() : '';
     const value = typeof f.value === 'string' ? f.value.trim() : '';
     const type = typeof f.type === 'string' ? f.type.trim().toLowerCase() : '';
@@ -846,6 +886,7 @@ function friendlyPaymentDetails(raw: unknown): string {
     if (label && value) bits.push(`${label}: ${value}`);
     else if (value) bits.push(value);
   }
+  // Never dump raw object keys (formato raro / JSON en el chat).
   if (!bits.length) return '';
   const summary = bits.slice(0, 3).join(' · ');
   return summary.length <= 100 ? ` — ${summary}` : '';
@@ -1226,9 +1267,11 @@ export async function proposePromo(
   userText: string,
 ): Promise<BusinessToolResult> {
   if (!canManageMarketing(shop)) return { text: denied('gestionar promociones', shop) };
-  const name =
-    extractQuotedOrName(userText) ||
-    (/\b2\s*x\s*1|dos\s*por\s*uno\b/i.test(userText) ? '2x1' : '');
+  const pct = userText.match(/(\d+(?:[.,]\d+)?)\s*%/);
+  const name = pct
+    ? `Descuento ${pct[1]!.replace(',', '.')}%${/\ben todo\b/i.test(userText) ? ' en todo' : ''}`
+    : extractQuotedOrName(userText) ||
+      (/\b2\s*x\s*1|dos\s*por\s*uno\b/i.test(userText) ? '2x1' : '');
   if (!name || isGenericPromoName(name)) {
     return listPromoRules(shop);
   }

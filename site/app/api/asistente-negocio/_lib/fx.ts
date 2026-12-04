@@ -137,12 +137,233 @@ export function rateSentence(primary: string, currency: string, value: number): 
   return `1 ${primary} = ${formatRate(value)} ${currency}`;
 }
 
-/** Human summary of the current rates. */
+/** Human summary of the current rates — always as “1 PRIMARY = N QUOTE”, never a bare number. */
 export function describeFx(fx: ShopFx): string {
   const lines = rateCurrencies(fx).map((c) => {
     const rate = fx.rates[c];
     const mode = fx.modes[c] === 'auto' ? 'automática' : fx.modes[c] === 'manual' ? 'manual' : null;
     return `• ${currencyLabel(c)}: ${rate != null ? `*${rateSentence(fx.primary, c, rate)}*` : 'sin tasa cargada'}${mode ? ` (${mode})` : ''}`;
   });
-  return lines.length ? lines.join('\n') : `Ahora el menú solo muestra precios en ${fx.primary}.`;
+  return lines.length
+    ? `Menú en *${fx.primary}*.\n${lines.join('\n')}`
+    : `Ahora el menú solo muestra precios en *${fx.primary}* (sin tasa a otra moneda).`;
+}
+
+/**
+ * True when the merchant wants to *change* the rate (write).
+ * Consults (“qué tasa aplica…”, “solo consultar”) must return false.
+ */
+export function looksLikeFxRateWrite(text: string): boolean {
+  const t = fold(text);
+  if (
+    /\b(solo\s+consult|sin\s+cambi|no\s+(cambies|modifiques|actualices)|unicamente|únicamente)\b/.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  if (
+    /\b(pon(er)?\s+(la\s+)?tasa|cambi(a|ar)\s+(la\s+)?tasa|actualiz\w*\s+(la\s+)?tasa|deja(r)?\s+(la\s+)?tasa|establec\w*\s+(la\s+)?tasa|quiero\s+cambi\w*\s+(la\s+)?tasa|la tasa (a|en)\s*\d|recib(ir|o|e|iendo)\s+(el\s+)?(peso|dolar|bolivar)|cobr(ar|o|e)\s+(el\s+)?(peso|dolar|bolivar)\s+a\s*\d|multiplica(?:r)?(?:\s+la)?\s+tasa|duplica(?:r)?(?:\s+la)?\s+tasa)\b/.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  // Bare number + currency after an assistant asked for the new rate → write (follow-up).
+  if (
+    extractFxValue(text) != null &&
+    /\b(peso|cop|bolivar|ves|dolar|usd|tasa)\b/.test(t) &&
+    /\b(a|en|pon|deja|recib|cobr)\b/.test(t)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Read-only: “qué tasa aplica al cobrar en bolívares”, chip “tasa de cambio”, etc. */
+export function looksLikeFxRateConsult(text: string): boolean {
+  const t = fold(text);
+  if (looksLikeFxRateWrite(text) || looksLikeFxConversion(text) || parseFxRateScale(text)) {
+    return false;
+  }
+  if (
+    /\b(que\s+tasa|qué\s+tasa|cual\s+(es\s+)?(la\s+)?tasa|cuál\s+(es\s+)?(la\s+)?tasa|tasa\s+(aplica|usan|tiene|configurad|actual)|al\s+cobrar|cobrar\s+en|solo\s+consult|tasa de cambio|ver tasa|a como|a cómo)\b/.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  // Mentions tasa / monedas without a new numeric rate → consult.
+  if (
+    /\b(tasa|bolivar(?:es)?|pesos?|divisa)\b/.test(t) &&
+    extractFxValue(text) == null
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Focused read reply for one quote currency, or the full describeFx. */
+export function describeFxConsult(fx: ShopFx, focus?: string | null): string {
+  const code = focus ? normalizeCurrency(focus) : '';
+  if (code && code !== fx.primary) {
+    const rate = fx.rates[code];
+    if (rate != null && rate > 0) {
+      const mode =
+        fx.modes[code] === 'auto' ? 'automática' : fx.modes[code] === 'manual' ? 'manual' : null;
+      return [
+        `Para cobrar en *${currencyLabel(code)}* con precios en *${fx.primary}*, la tasa configurada es:`,
+        `*${rateSentence(fx.primary, code, rate)}*${mode ? ` (${mode})` : ''}`,
+        '',
+        'Solo consulta — no cambié nada. Si quieres otra tasa, dime p. ej. “bolívares a 1.200”.',
+      ].join('\n');
+    }
+    const others = describeFx(fx);
+    return [
+      `No veo una tasa cargada hacia *${currencyLabel(code)}* todavía.`,
+      '',
+      others,
+      '',
+      'Solo consulta — no cambié nada. Si quieres configurarla, dime p. ej. “bolívares a 1.200”.',
+    ].join('\n');
+  }
+  return [
+    `💱 Tasas configuradas (solo consulta):`,
+    describeFx(fx),
+    '',
+    'No cambié nada. Si quieres *actualizar* alguna, dime el valor (ej. “pesos a 4.000” o “bolívares a 1.200”).',
+  ].join('\n');
+}
+
+/** Currencies mentioned in text, in appearance order (USD, COP, VES, EUR). */
+export function detectMentionedCurrencies(text: string): string[] {
+  const t = fold(text);
+  const hits: Array<{ code: string; index: number }> = [];
+  for (const { code, re } of CURRENCY_WORDS) {
+    const m = t.match(re);
+    if (m && m.index != null) hits.push({ code, index: m.index });
+  }
+  hits.sort((a, b) => a.index - b.index);
+  const out: string[] = [];
+  for (const h of hits) {
+    if (!out.includes(h.code)) out.push(h.code);
+  }
+  return out;
+}
+
+/**
+ * True when the merchant is asking to *convert* an amount with the current rate
+ * (e.g. "10 dólares en pesos cuánto es"), not to *change* the rate.
+ */
+export function looksLikeFxConversion(text: string): boolean {
+  const t = fold(text);
+  if (!/\d/.test(t)) return false;
+  if (!CURRENCY_WORDS.some(({ re }) => re.test(t))) return false;
+  // Explicit rate-write → set_tasa (even if they also say "cuánto").
+  if (
+    /\b(pon(er)?\s+(la\s+)?tasa|cambi(a|ar)\s+(la\s+)?tasa|actualiz\w*\s+(la\s+)?tasa|deja(r)?\s+(la\s+)?tasa|establec\w*\s+(la\s+)?tasa|la tasa (a|en)\s*\d|recib(ir|o|e|iendo)\s+(el\s+)?(peso|dolar|bolivar)|cobr(ar|o|e)\s+(el\s+)?(peso|dolar|bolivar)\s+a\s*\d)\b/.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  // "N dólares/USD" as an amount (not "tasa a N") → convert, never set_tasa.
+  if (
+    /\d[\d.,]*\s*(dolares?|usd|dollars?)\b/.test(t) &&
+    !/\b(tasa\s+(a|en|de)|recib|multiplica|duplica|divide)\b/.test(t)
+  ) {
+    return true;
+  }
+  if (
+    /\b(cuant[oa]s?|equival|convert|pas[ae]me|pase a|pasar a|paga|pagan|cobr[oe]|cobrar|pido en|son\s+\d|vale\s+\d)\b/.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  // "10 dólares a pesos" / "10 usd en cop"
+  if (
+    /\d[\d.,]*\s*(dolares?|usd|dollars?|pesos?|cop|bolivar(?:es)?|bs\.?|ves|euros?|eur)\s+(a|en)\s+(pesos?|cop|bolivar(?:es)?|bs\.?|ves|dolares?|usd|dollars?|euros?|eur)\b/.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** "multiplica la tasa por 2" / "duplica la tasa" → scale current rate (never use the factor as the new rate). */
+export function parseFxRateScale(text: string): { op: 'mul' | 'div'; factor: number } | null {
+  const t = fold(text);
+  if (/\bduplica(?:r)?(?:\s+la)?\s+tasa\b/.test(t)) return { op: 'mul', factor: 2 };
+  const mul = t.match(/\bmultiplica(?:r)?(?:\s+la)?\s+tasa\s+(?:por\s+)?(\d[\d.,]*)/);
+  if (mul) {
+    const n = parseLocaleNumber(mul[1]!);
+    if (n != null && n > 0) return { op: 'mul', factor: n };
+  }
+  const div = t.match(/\bdivid(?:e|ir)(?:\s+la)?\s+tasa\s+(?:entre|por)\s+(\d[\d.,]*)/);
+  if (div) {
+    const n = parseLocaleNumber(div[1]!);
+    if (n != null && n > 0) return { op: 'div', factor: n };
+  }
+  return null;
+}
+
+/**
+ * Convert `amount` from `from` into `to` using shop rates.
+ * Rate model: rateCurrencies quote as `1 primary = N quote` (except VES menus quoting USD as `1 USD = N VES`).
+ */
+export function convertWithShopFx(
+  fx: ShopFx,
+  amount: number,
+  from: string,
+  to: string,
+): { ok: true; result: number; rate: number; rateLabel: string } | { ok: false; reason: string } {
+  if (!(amount > 0) || !Number.isFinite(amount)) {
+    return { ok: false, reason: 'amount' };
+  }
+  const a = normalizeCurrency(from);
+  const b = normalizeCurrency(to);
+  if (!a || !b || a === b) return { ok: false, reason: 'same' };
+
+  const findRate = (quote: string): number | null => {
+    const r = fx.rates[quote];
+    return r != null && r > 0 ? r : null;
+  };
+
+  // VES primary quoting USD: stored as 1 USD = N VES
+  if (fx.primary === 'VES' && ((a === 'USD' && b === 'VES') || (a === 'VES' && b === 'USD'))) {
+    const rate = findRate('USD') ?? (fx.quote === 'USD' ? fx.value : null);
+    if (rate == null || rate <= 0) return { ok: false, reason: 'no_rate' };
+    const result = a === 'USD' ? amount * rate : amount / rate;
+    return { ok: true, result, rate, rateLabel: rateSentence(fx.primary, 'USD', rate) };
+  }
+
+  // Standard: 1 primary = N quote
+  if (a === fx.primary) {
+    const rate = findRate(b);
+    if (rate == null) return { ok: false, reason: 'no_rate' };
+    return { ok: true, result: amount * rate, rate, rateLabel: rateSentence(fx.primary, b, rate) };
+  }
+  if (b === fx.primary) {
+    const rate = findRate(a);
+    if (rate == null) return { ok: false, reason: 'no_rate' };
+    return { ok: true, result: amount / rate, rate, rateLabel: rateSentence(fx.primary, a, rate) };
+  }
+
+  // Cross via primary: from→primary→to
+  const rateFrom = findRate(a);
+  const rateTo = findRate(b);
+  if (rateFrom == null || rateTo == null) return { ok: false, reason: 'no_rate' };
+  const inPrimary = amount / rateFrom;
+  return {
+    ok: true,
+    result: inPrimary * rateTo,
+    rate: rateTo / rateFrom,
+    rateLabel: `${rateSentence(fx.primary, a, rateFrom)} · ${rateSentence(fx.primary, b, rateTo)}`,
+  };
+}
+
+export function formatMoneyAmount(n: number): string {
+  return new Intl.NumberFormat('es-VE', { maximumFractionDigits: 2 }).format(n);
 }

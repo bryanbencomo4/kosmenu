@@ -34,12 +34,19 @@ import { applyExtendedOp } from './apply-extended';
 import { BUSINESS_LOGO_TARGET, wantsBusinessLogo, type ListMenuFilter } from './intents';
 import { canManageSettings, denied } from './permissions';
 import {
+  parseProductMenuOptions,
+  resolveCartLineUnitPrice,
+  type CartLineSelection,
+} from '../../../_lib/menu-product-options';
+import {
   NO_PRODUCTS_TEXT,
   productNameWords,
   resolveProductMatch,
   whichProductText,
   type ProductRow,
 } from './product-match';
+import { describeFx } from './fx';
+import { loadShopFx } from './fx-load';
 
 export type { BusinessMenuView, BusinessMenuCategory, BusinessMenuProduct } from './menu-view';
 export type {
@@ -115,7 +122,7 @@ async function loadProducts(comercioId: string, limit: number) {
   const sb = getServiceSupabaseClient();
   const { data, error } = await sb
     .from('productos')
-    .select('id,nombre,descripcion,precio,disponible,categoria_id,imagen_url')
+    .select('id,nombre,descripcion,precio,disponible,categoria_id,imagen_url,opciones_menu')
     .eq('comercio_id', comercioId)
     .order('nombre', { ascending: true })
     .limit(limit);
@@ -230,6 +237,10 @@ function applyMenuFilter(
     rows = rows.filter((p) => !p.imagen_url);
   }
 
+  if (filter.agotadosOnly) {
+    rows = rows.filter((p) => p.disponible === false);
+  }
+
   if (filter.sortPrice === 'desc') {
     rows = [...rows].sort((a, b) => priceOf(b) - priceOf(a));
   } else if (filter.sortPrice === 'asc') {
@@ -275,6 +286,17 @@ export async function listMenu(
           : `*${n}* producto${n === 1 ? '' : 's'} sin foto en *${shop.nombre}* 🖼️\n\nTócalo abajo para subir imagen.`,
       productsSample: mapProductsSample(filtered, 16),
       menuView,
+    };
+  }
+
+  if (opts?.filter?.agotadosOnly) {
+    return {
+      text:
+        n === 0
+          ? `Ahora mismo *ningún* producto está marcado como agotado/oculto en *${shop.nombre}* ✅\n\n(El chat no lleva “poco stock” numérico: solo disponible / agotado.)`
+          : `*${n}* producto${n === 1 ? '' : 's'} agotado${n === 1 ? '' : 's'} u oculto${n === 1 ? '' : 's'} en *${shop.nombre}* 🔴`,
+      productsSample: mapProductsSample(filtered, 16),
+      menuView: n > 0 ? menuView : undefined,
     };
   }
 
@@ -353,6 +375,7 @@ export async function showProductSheet(
 
   const catName =
     categories.find((c) => String(c.id) === String(match.categoria_id))?.nombre ?? '—';
+  const catRow = categories.find((c) => String(c.id) === String(match.categoria_id)) ?? null;
   const disponible =
     match.disponible === false ? 'Agotado / oculto' : match.disponible === true ? 'Disponible' : '—';
   const foto = match.imagen_url ? 'Sí' : 'No';
@@ -360,12 +383,51 @@ export async function showProductSheet(
     match.descripcion != null && String(match.descripcion).trim()
       ? String(match.descripcion).trim()
       : '_Sin descripción cargada._';
+  const mon = shop.moneda ? ` ${shop.moneda}` : '';
+  const hintFold = String(productHint || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const wantsGrande = /\bgrande\b/.test(hintFold);
+  const wantsNormal = /\bnormal\b/.test(hintFold) || /\bpersonal\b/.test(hintFold);
+  const options = parseProductMenuOptions((match as { opciones_menu?: unknown }).opciones_menu);
+  const sizeLines: string[] = [];
+  let priceLine = `• Precio base: *${match.precio ?? '—'}*${mon}`;
+  if (options?.grupos?.length || options?.tamanos?.length) {
+    const sizeGroup =
+      options.grupos?.find((g) => /tamano|tamaño|size/i.test(g.nombre || '')) || null;
+    const choices =
+      sizeGroup?.opciones?.map((o) => ({ id: o.id, nombre: o.nombre, precio: o.precio })) ||
+      options.tamanos?.map((t) => ({ id: t.id, nombre: t.label || t.id, precio: t.precio })) ||
+      [];
+    for (const c of choices) {
+      const selection: CartLineSelection = sizeGroup
+        ? { grupos: { [sizeGroup.id]: [c.id] }, exclusionesIds: [] }
+        : { tamanoId: c.id, exclusionesIds: [] };
+      const unit = resolveCartLineUnitPrice(
+        match as { precio?: unknown; opciones_menu?: unknown },
+        catRow as { opciones_menu?: unknown } | null,
+        selection,
+      );
+      sizeLines.push(`• ${c.nombre}: *${unit}*${mon}`);
+    }
+    if (sizeLines.length) {
+      const pick = wantsGrande
+        ? sizeLines.find((l) => /grande/i.test(l))
+        : wantsNormal
+          ? sizeLines.find((l) => /normal|personal/i.test(l))
+          : null;
+      priceLine = pick
+        ? `• Precio (${wantsGrande ? 'Grande' : 'Normal'}): *${pick.replace(/^•\s*[^:]+:\s*/, '')}*`
+        : `• Precios por tamaño:\n${sizeLines.join('\n')}`;
+    }
+  }
 
   return {
     text: [
       `📋 *Ficha — ${match.nombre}*`,
       '',
-      `• Precio: *${match.precio ?? '—'}*${shop.moneda ? ` ${shop.moneda}` : ''}`,
+      priceLine,
       `• Descripción: ${desc}`,
       `• Categoría: *${catName}*`,
       `• Disponibilidad: ${disponible}`,
@@ -503,10 +565,50 @@ export async function proposePrice(
     const consultOnly =
       /\b(solo consult|sin (cambiar|modificar|mostrarme el men[uú])|no (cambies|modifiques|actualices|realices cambios)|unicamente|únicamente|solo (el )?precio|dime (unicamente|únicamente|solo))\b/i.test(
         hint,
-      ) || /\bcuanto cuesta\b|\bcuánto cuesta\b|\bprecio (de|del|de la)\b/i.test(hint);
-    const priceLine = `*${match.nombre}* está en *${match.precio ?? '—'}*${
-      shop.moneda ? ` ${shop.moneda}` : ''
-    } 💵`;
+      ) ||
+      /\bcuanto cuesta\b|\bcuánto cuesta\b|\bprecio (de|del|de la)\b/i.test(hint) ||
+      /\bgrande\b/i.test(hint) ||
+      /\bnormal\b/i.test(hint);
+    const mon = shop.moneda ? ` ${shop.moneda}` : '';
+    const hintFold = hint
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    const wantsGrande = /\bgrande\b/.test(hintFold);
+    const wantsNormal = /\bnormal\b/.test(hintFold) || /\bpersonal\b/.test(hintFold);
+    const categories = await loadCategories(shop.comercioId);
+    const catRow = categories.find((c) => String(c.id) === String(match.categoria_id)) ?? null;
+    const options = parseProductMenuOptions(match.opciones_menu);
+    let shown = `${match.precio ?? '—'}${mon}`;
+    const sizeGroup =
+      options?.grupos?.find((g) => /tamano|tamaño|size/i.test(g.nombre || '')) || null;
+    const choices =
+      sizeGroup?.opciones?.map((o) => ({ id: o.id, nombre: o.nombre || '', precio: o.precio })) ||
+      options?.tamanos?.map((t) => ({
+        id: t.id,
+        nombre: t.label || t.id,
+        precio: t.precio,
+      })) ||
+      [];
+    if (choices.length && (wantsGrande || wantsNormal)) {
+      const want = wantsGrande ? /grande/i : /normal|personal/i;
+      const choice = choices.find((c) => want.test(c.nombre));
+      if (choice) {
+        const selection: CartLineSelection = sizeGroup
+          ? { grupos: { [sizeGroup.id]: [choice.id] }, exclusionesIds: [] }
+          : { tamanoId: choice.id, exclusionesIds: [] };
+        const unit = resolveCartLineUnitPrice(match, catRow, selection);
+        shown = `${unit}${mon}`;
+        const sizeLabel = wantsGrande ? 'Grande' : 'Normal';
+        const priceLine = `*${match.nombre}* (${sizeLabel}) está en *${shown}* 💵`;
+        if (consultOnly) return { text: priceLine };
+        return {
+          text: `${priceLine}\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
+          productsSample: mapProductsSample([match], 1),
+        };
+      }
+    }
+    const priceLine = `*${match.nombre}* está en *${shown}* 💵`;
     // Consult-only: plain text first — avoid looking like a full-menu dump.
     if (consultOnly) {
       return { text: priceLine };
@@ -905,10 +1007,18 @@ async function readBusinessPanorama(
   if (pending != null) {
     lines.push(`*Pendientes:* ${pending}`);
   }
-  if (shop.tasa) {
-    lines.push(`*Tasa:* ${shop.tasa} ${shop.moneda ?? ''}`.trim());
-  } else {
-    lines.push('*Tasa:* sin cargar — dime el valor si quieres actualizarla.');
+  {
+    const fx = await loadShopFx(shop.comercioId);
+    const hasRate =
+      fx &&
+      Object.entries(fx.rates).some(
+        ([code, rate]) => code !== fx.primary && rate != null && rate > 0,
+      );
+    if (fx && hasRate) {
+      lines.push('*Tasas:*', describeFx(fx).replace(/\*/g, ''));
+    } else {
+      lines.push('*Tasa:* sin cargar — dime p. ej. “bolívares a 1.200” si quieres configurarla.');
+    }
   }
   if (agotados.length) {
     lines.push(`*Agotados:* ${agotados.slice(0, 6).join(', ')}${agotados.length > 6 ? '…' : ''}`);

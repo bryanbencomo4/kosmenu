@@ -958,27 +958,40 @@ export function BusinessAssistantView(props: {
     }
     photoTargetRef.current = json.awaitPhoto ?? null;
     pendingImageRef.current = json.pendingImageUrl ?? null;
-    setMessages((m) => [
-      ...m,
-      {
-        id: newId('a'),
-        role: 'assistant',
-        text: json.text || 'No me llegó respuesta esta vez 😅 Intenta de nuevo en un momento.',
-        createdAt: Date.now(),
-        awaitPhoto: json.awaitPhoto ?? null,
-        proposal: json.proposal ?? null,
-        showAuthCard: wantAuth,
-        showAccountCard: json.showAccountCard ?? null,
-        showBusinessSetup: Boolean(json.showBusinessSetup),
-        showNewBusiness: Boolean(json.showNewBusiness),
-        planPayment: json.showPlanPayment ?? null,
-        menuView: json.menuView ?? null,
-        ordersView: json.ordersView ?? null,
-        metricsView: json.metricsView ?? null,
-        analyticsView: json.analyticsView ?? null,
-        customersView: json.customersView ?? null,
-      },
-    ]);
+    const showNew = Boolean(json.showNewBusiness);
+    const showSetup = Boolean(json.showBusinessSetup);
+    setMessages((m) => {
+      // Cancel / list_shops must hide any stuck “Nuevo negocio” card from prior turns.
+      const cleared =
+        !showNew && !showSetup
+          ? m.map((msg) =>
+              msg.showNewBusiness || msg.showBusinessSetup
+                ? { ...msg, showNewBusiness: false, showBusinessSetup: false }
+                : msg,
+            )
+          : m;
+      return [
+        ...cleared,
+        {
+          id: newId('a'),
+          role: 'assistant',
+          text: json.text || 'No me llegó respuesta esta vez 😅 Intenta de nuevo en un momento.',
+          createdAt: Date.now(),
+          awaitPhoto: json.awaitPhoto ?? null,
+          proposal: json.proposal ?? null,
+          showAuthCard: wantAuth,
+          showAccountCard: json.showAccountCard ?? null,
+          showBusinessSetup: showSetup,
+          showNewBusiness: showNew,
+          planPayment: json.showPlanPayment ?? null,
+          menuView: json.menuView ?? null,
+          ordersView: json.ordersView ?? null,
+          metricsView: json.metricsView ?? null,
+          analyticsView: json.analyticsView ?? null,
+          customersView: json.customersView ?? null,
+        },
+      ];
+    });
   }, [applySelectedShop, mapChips]);
 
   const sendText = useCallback(

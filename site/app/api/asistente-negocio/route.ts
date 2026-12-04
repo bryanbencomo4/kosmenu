@@ -41,7 +41,22 @@ import {
   wantsBusinessLogo,
   type BusinessIntent,
 } from './_lib/intents';
-import { describeFx, rateCurrencies } from './_lib/fx';
+import {
+  convertWithShopFx,
+  describeFx,
+  describeFxConsult,
+  detectMentionedCurrencies,
+  extractFxValue,
+  formatMoneyAmount,
+  formatRate,
+  looksLikeFxConversion,
+  looksLikeFxRateConsult,
+  looksLikeFxRateWrite,
+  normalizeCurrency,
+  parseFxRateScale,
+  rateCurrencies,
+  resolveFxTarget,
+} from './_lib/fx';
 import { loadShopFx } from './_lib/fx-load';
 import type { BusinessShop } from './_lib/auth';
 import { escalateBusinessAssistantToHuman } from './_lib/escalate';
@@ -155,15 +170,146 @@ async function executeBusinessIntent(params: {
       return listCustomers(shop);
     case 'order_detail':
       return readOrderDetail(shop, intent.hint || userText);
-    case 'currency':
-      if (intent.setValue != null) {
+    case 'currency': {
+      // Conversion questions must never propose set_tasa (E94 / B01–B02).
+      let convertAmount =
+        intent.convertAmount != null && intent.convertAmount > 0
+          ? intent.convertAmount
+          : looksLikeFxConversion(userText) && intent.setValue != null && intent.setValue > 0
+            ? intent.setValue
+            : undefined;
+      // Follow-up: “no cambies la tasa, solo dime el monto” → reuse prior convert amount.
+      if (
+        convertAmount == null &&
+        /\b(no cambies|solo (dime |el )?monto|cuanto le digo|cuánto le digo|dime el monto)\b/i.test(
+          userText,
+        )
+      ) {
+        for (const m of [...(history || [])].reverse()) {
+          if (m.role !== 'user') continue;
+          if (
+            looksLikeFxConversion(m.text) ||
+            (/\d/.test(m.text) && /\b(dolar|usd|peso|cop|bolivar)\b/i.test(m.text))
+          ) {
+            const amt = extractFxValue(m.text);
+            if (amt != null && amt > 0) {
+              convertAmount = amt;
+              break;
+            }
+          }
+        }
+      }
+      if (convertAmount != null) {
+        const fx = await loadShopFx(shop.comercioId);
+        if (!fx) {
+          return { text: 'No pude leer la tasa de tu negocio ahora mismo. Intenta de nuevo en un momento 🙏' };
+        }
+        const mentioned = detectMentionedCurrencies(userText);
+        const from =
+          normalizeCurrency(intent.convertFrom) ||
+          mentioned[0] ||
+          (fx.primary !== 'USD' && mentioned.includes('USD') ? 'USD' : fx.primary);
+        const to =
+          normalizeCurrency(intent.convertTo) ||
+          mentioned.find((c) => c !== from) ||
+          rateCurrencies(fx)[0] ||
+          '';
+        if (!to) {
+          return {
+            text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\nDime a qué moneda quieres convertir (pesos, bolívares…).`,
+          };
+        }
+        const converted = convertWithShopFx(fx, convertAmount, from, to);
+        if (!converted.ok) {
+          return {
+            text: `No tengo tasa cargada para pasar *${formatMoneyAmount(convertAmount)} ${from}* a *${to}*.\n\n${describeFx(fx)}\n\nCuando la configures en *Tasas y cobros*, te puedo hacer la cuenta aquí.`,
+          };
+        }
+        return {
+          text: `💱 Con tu tasa actual (*${converted.rateLabel}*):\n\n*${formatMoneyAmount(convertAmount)} ${from}* = *${formatMoneyAmount(converted.result)} ${to}*\n\n(Solo lectura — no cambié la tasa.)`,
+        };
+      }
+      // B04: "multiplica la tasa por 2" → propose current×2, never setValue=2.
+      const scale = parseFxRateScale(userText);
+      if (scale) {
+        const fx = await loadShopFx(shop.comercioId);
+        if (!fx) {
+          return { text: 'No pude leer la tasa de tu negocio ahora mismo. Intenta de nuevo en un momento 🙏' };
+        }
+        const target = resolveFxTarget(fx, intent.currency ? normalizeCurrency(intent.currency) : null);
+        if (target.ok === false) {
+          return {
+            text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\nDime cuál moneda quieres escalar.`,
+          };
+        }
+        const previous = fx.rates[target.currency] ?? null;
+        if (previous == null || !(previous > 0)) {
+          return {
+            text: `No hay tasa cargada para ${target.currency} todavía.\n\n${describeFx(fx)}`,
+          };
+        }
+        const next =
+          scale.op === 'mul' ? previous * scale.factor : previous / scale.factor;
+        if (!(next > 0) || !Number.isFinite(next)) {
+          return { text: 'No pude calcular esa escala de tasa. Dime el valor final (ej. “pesos a 6.400”).' };
+        }
+        return proposeSetTasa(userId, shop, `tasa a ${formatRate(next)}`, {
+          value: next,
+          currency: target.currency,
+        });
+      }
+      if (intent.setValue != null && !looksLikeFxConversion(userText)) {
         return proposeSetTasa(userId, shop, userText, { value: intent.setValue, currency: intent.currency });
       }
+      if (intent.setValue != null && looksLikeFxConversion(userText)) {
+        // Fallback: treat as conversion even if convertAmount path missed.
+        const fx = await loadShopFx(shop.comercioId);
+        if (!fx) {
+          return { text: 'No pude leer la tasa ahora. Intenta de nuevo 🙏' };
+        }
+        const mentioned = detectMentionedCurrencies(userText);
+        const from = mentioned[0] || fx.primary;
+        const to = mentioned.find((c) => c !== from) || rateCurrencies(fx)[0] || '';
+        if (to) {
+          const converted = convertWithShopFx(fx, intent.setValue, from, to);
+          if (converted.ok) {
+            return {
+              text: `💱 Con tu tasa actual (*${converted.rateLabel}*):\n\n*${formatMoneyAmount(intent.setValue)} ${from}* = *${formatMoneyAmount(converted.result)} ${to}*\n\n(Solo lectura — no cambié la tasa.)`,
+            };
+          }
+        }
+        return {
+          text: `Eso parece una *conversión*, no un cambio de tasa.\n\n${describeFxConsult(fx)}\n\nDime p. ej. “cuánto es 10 dólares en pesos”.`,
+        };
+      }
+      // Consult / bare “tasa” → clear pair labels, never a bare “3200 (USD)” nor auto write flow.
+      {
+        const fx = await loadShopFx(shop.comercioId);
+        if (fx) {
+          const mentioned = detectMentionedCurrencies(userText);
+          const focus =
+            mentioned.find((c) => c !== fx.primary) ||
+            (/\bbolivar/.test(
+              userText
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase(),
+            )
+              ? 'VES'
+              : null);
+          if (looksLikeFxRateConsult(userText) || !looksLikeFxRateWrite(userText)) {
+            return { text: describeFxConsult(fx, focus) };
+          }
+          // Explicit “cambiar/actualizar la tasa” without a number → show rates + ask value.
+          return {
+            text: `${describeFxConsult(fx, focus)}\n\n¿A qué valor la dejamos? (ej. “bolívares a 1.200” o “pesos a 4.000”).`,
+          };
+        }
+      }
       return {
-        text: shop.tasa
-          ? `💱 En *${shop.nombre}* la tasa está en *${shop.tasa}* (${shop.moneda ?? 'moneda local'}).\n\n¿La actualizamos? Dime el nuevo valor (ej. “tasa 42.5”).`
-          : `💱 En *${shop.nombre}* aún no veo tasa cargada (${shop.moneda ?? '—'}).\n\nDime el valor (ej. “tasa 42.5”) y la dejamos lista aquí.`,
+        text: `💱 En *${shop.nombre}* aún no veo tasas cargadas (menú en ${shop.moneda ?? '—'}).\n\nSi quieres configurar una, dime p. ej. “bolívares a 1.200” o “pesos a 4.000”.`,
       };
+    }
     case 'membership':
       return readMembership(shop);
     case 'account': {
@@ -912,6 +1058,34 @@ async function handlePost(req: Request) {
     }
   }
 
+  // Hard veto: cancel / solo-consulta de negocios never reopen Nuevo negocio after Gemini.
+  {
+    const veto = parseBusinessIntent(lastUser!.text, { pendingOp: null });
+    if (
+      (veto.kind === 'cancel_confirm' || veto.kind === 'list_shops') &&
+      (intent.kind === 'register' ||
+        intent.kind === 'chat' ||
+        intent.kind === 'help' ||
+        intent.kind === 'unsupported')
+    ) {
+      intent = veto;
+      geminiReply = undefined;
+    }
+    // Tasa de cambio never becomes métodos de pago (Gemini often confuses “cambio” con cobros).
+    if (
+      veto.kind === 'currency' &&
+      (intent.kind === 'list_payments' ||
+        intent.kind === 'payment_examples' ||
+        intent.kind === 'upsert_payment' ||
+        intent.kind === 'delete_payment' ||
+        intent.kind === 'chat' ||
+        intent.kind === 'help')
+    ) {
+      intent = veto;
+      geminiReply = undefined;
+    }
+  }
+
   if (intent.kind === 'confirm_apply') {
     return json(req, {
       ...baseAuth,
@@ -928,9 +1102,28 @@ async function handlePost(req: Request) {
     return json(req, {
       ...baseAuth,
       selectedComercioId: shop.comercioId,
-      text: 'Listo, cancelado ❌ No toqué nada.',
+      text: 'Listo, cancelado ❌ Cerré el flujo (sin registro ni cambios). ¿Qué consultamos?',
       proposal: null,
+      showNewBusiness: false,
+      showBusinessSetup: false,
       chips: suggestBusinessChips({ phase: 'after_cancel', shop }),
+    });
+  }
+  if (intent.kind === 'list_shops') {
+    const names = membership.list.map((c) => c.nombre);
+    const lines =
+      names.length === 0
+        ? 'Aún no tienes negocios en esta cuenta.'
+        : names.length === 1
+          ? `Tienes *1* negocio en esta cuenta:\n• *${names[0]}*`
+          : `Tienes *${names.length}* negocios en esta cuenta:\n${names.map((n) => `• *${n}*`).join('\n')}`;
+    return json(req, {
+      ...baseAuth,
+      selectedComercioId: shop.comercioId,
+      text: `${lines}\n\nEsto es solo consulta — no abrí el formulario de registro. Si quieres *crear otro*, dime “registrar otro negocio”.`,
+      showNewBusiness: false,
+      showBusinessSetup: false,
+      chips: suggestBusinessChips({ phase: 'turn', shop, intent: { kind: 'help' } }),
     });
   }
 

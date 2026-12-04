@@ -255,6 +255,21 @@ describe('Phase 3 §0 attribution + delivery + currency', () => {
 describe('Phase 3 cart proposals (1–14, 18–20, 25)', () => {
   const menu = phase3Menu();
 
+  it('C40: stale Campesina/Margarita id + Hawaiana name → Hawaiana (not wrong SKU)', () => {
+    const r = prepareCartLineProposal(menu, COMMERCE, {
+      product_id: 'p-marg',
+      product_name: 'Hawaiana',
+      quantity: 3,
+      option_labels: ['Normal'],
+      user_utterance: 'una hawaiana normal',
+    });
+    expect(r.status).toBe('ready');
+    if (r.status !== 'ready') return;
+    expect(r.action.product_id).toBe('p-haw');
+    expect(r.action.product_card.name).toMatch(/Hawaiana/i);
+    expect(r.action.quantity).toBe(1);
+  });
+
   it('1. producto simple listo sin opciones', () => {
     const r = prepareCartLineProposal(menu, COMMERCE, {
       product_name: 'Coca-Cola',

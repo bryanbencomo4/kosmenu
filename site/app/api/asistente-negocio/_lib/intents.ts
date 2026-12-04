@@ -1,4 +1,12 @@
-import { extractFxValue, parseLocaleNumber } from './fx';
+import {
+  detectMentionedCurrencies,
+  extractFxValue,
+  looksLikeFxConversion,
+  looksLikeFxRateConsult,
+  looksLikeFxRateWrite,
+  parseFxRateScale,
+  parseLocaleNumber,
+} from './fx';
 import { productNameWords } from './product-match';
 
 /** Filters for inventory / menu browse (not orders). */
@@ -6,6 +14,8 @@ export type ListMenuFilter = {
   categoryHint?: string;
   searchHint?: string;
   noImage?: boolean;
+  /** Only products with disponible === false (agotados / ocultos). */
+  agotadosOnly?: boolean;
   sortPrice?: 'asc' | 'desc';
   countOnly?: boolean;
 };
@@ -59,7 +69,15 @@ export type BusinessIntent =
   | { kind: 'read_menu_pdf' }
   | { kind: 'customers' }
   | { kind: 'order_detail'; hint: string }
-  | { kind: 'currency'; setValue?: number; currency?: string }
+  | {
+      kind: 'currency';
+      setValue?: number;
+      currency?: string;
+      /** Convert this amount with the current rate (never mutates tasa). */
+      convertAmount?: number;
+      convertFrom?: string;
+      convertTo?: string;
+    }
   | { kind: 'membership' }
   | { kind: 'account'; mode?: 'password' | 'email' | 'menu' }
   | { kind: 'share_menu' }
@@ -126,6 +144,8 @@ export type BusinessIntent =
         | 'cash_sale';
     }
   | { kind: 'select_comercio'; nameHint: string }
+  /** How many / which businesses on this account (never opens register form). */
+  | { kind: 'list_shops' }
   | { kind: 'escalate_human'; reason?: string }
   | { kind: 'confirm_apply' }
   | { kind: 'cancel_confirm' }
@@ -185,6 +205,7 @@ const CONTROL_KINDS = new Set([
   'refuse_sensitive',
   'escalate_human',
   'select_comercio',
+  'list_shops',
   'account',
   'register',
   'set_product_image',
@@ -216,13 +237,16 @@ export function isDeterministicBusinessIntent(
 ): boolean {
   if (opts?.fromFollowUp) return true;
   if (CONTROL_KINDS.has(intent.kind)) return true;
+  // Agotados / poco stock: keep code filter — Gemini must not remap to empty search.
+  if (intent.kind === 'list_menu' && intent.filter?.agotadosOnly) return true;
   if (SHORT_READ_KINDS.has(intent.kind)) {
     return foldText(userText).split(/\s+/).filter(Boolean).length <= 4;
   }
-  // "¿Cuál es el precio de la Campesina?" — catalog validators answer; Gemini must not remap to list_menu.
+  // "¿Cuál es el precio de la Campesina?" / "Hawaiana grande" — size-aware catalog price; no Gemini remap.
   if (intent.kind === 'propose_price' && intent.newPrice == null) {
     const t = foldText(userText);
-    const asksPrice = /\b(precio|cuesta|vale|cuanto)\b/.test(t);
+    const asksPrice =
+      /\b(precio|cuesta|vale|cuanto)\b/.test(t) || /\b(grande|normal|personal)\b/.test(t);
     const forbidsWrite =
       /\b(no (cambies|modifiques|actualices|realices)|sin (cambiar|modificar)|solo consult)\b/.test(t);
     const mandatesChange =
@@ -233,7 +257,7 @@ export function isDeterministicBusinessIntent(
       .filter(
         (w) =>
           w.length >= 4 &&
-          !/^(precio|cuesta|vale|cuanto|cual|cuale|producto|plato|menu|carta|quiero|saber|solo|consultalo|consultarlo)$/.test(
+          !/^(precio|cuesta|vale|cuanto|cual|cuale|producto|plato|menu|carta|quiero|saber|solo|consultalo|consultarlo|grande|normal|personal)$/.test(
             w,
           ),
       );
@@ -242,12 +266,33 @@ export function isDeterministicBusinessIntent(
   if (intent.kind === 'read_product' && intent.productHint && intent.productHint.length >= 2) {
     return true;
   }
-  // Chip "Tasa" / "tasa de cambio" must not be remapped by Gemini to list_payments.
-  if (intent.kind === 'currency' && intent.setValue == null) {
+  // "el de jenni" must stay order_detail (not product ficha via Gemini).
+  if (intent.kind === 'order_detail' && intent.hint) {
     const t = foldText(userText);
+    if (/\b(?:el|la|pedido|orden)\s+de\s+[a-z0-9áéíóúüñ]{2,40}\b/.test(t)) return true;
+  }
+  if (intent.kind === 'home_metrics' && intent.periodDays === 1) return true;
+  if (
+    intent.kind === 'chat' &&
+    /\b(traduc\w*.*menu|traduc\w*.*menú|otros? tipos? de|elimina\s+bebidas|borra\s+postres|entrega\s+todos|borra\s+los\s+pedidos)\b/.test(
+      foldText(userText),
+    )
+  ) {
+    return true;
+  }
+  // Chip "Tasa" / "cambiar la tasa" / conversion — never let Gemini remap to list_payments.
+  if (intent.kind === 'currency') {
+    const t = foldText(userText);
+    if (intent.convertAmount != null) return true;
     if (/\btasa\b/.test(t) && !/\b(pago|zelle|metodo|método|efectivo|transferencia)\b/.test(t)) {
       return true;
     }
+    if (
+      /\b(cambi\w*\s+(la\s+)?tasa|actualiz\w*\s+(la\s+)?tasa|pon(er)?\s+(la\s+)?tasa)\b/.test(t)
+    ) {
+      return true;
+    }
+    if (intent.setValue == null && looksLikeFxConversion(userText)) return true;
   }
   // share_menu / read_hours short reads stay deterministic even when Gemini is on.
   if (
@@ -283,6 +328,10 @@ export function looksLikeManualCashSale(text: string): boolean {
   const t = foldText(text);
   if (/\b(cuanto|cuánto)\s+(entro|entr[oó]|entra|vend|vendi)\b/.test(t)) return false;
   if (/\bventa(s)?\s+de\s+hoy\b/.test(t) || /\bresumen\s+de\s+hoy\b/.test(t)) return false;
+  // "cobro 10 dólares en pesos cuánto es" is FX conversion, not a cash sale (B90).
+  if (looksLikeFxConversion(text)) return false;
+  // “qué tasa aplica al cobrar en bolívares…” is FX consult, not caja.
+  if (looksLikeFxRateConsult(text) || /\btasa\b/.test(t)) return false;
   const registerVerb =
     /\b(registra(r|me)?|anota(r|me)?|apunta(r|me)?|apunta|apúnta|mete(r|me)?|agrega(r|me)?|asienta(r|me)?|anote)\b/.test(
       t,
@@ -291,7 +340,8 @@ export function looksLikeManualCashSale(text: string): boolean {
   const cobreSale =
     /\b(cobr[eé]|cobre|cobro|cobrar)\b/.test(t) &&
     (/\b(por|una|un)\b/.test(t) || /\$\s*\d/.test(text)) &&
-    !/\b(pedido|orden|cliente)\s+(numero|número|#)\b/.test(t);
+    !/\b(pedido|orden|cliente)\s+(numero|número|#)\b/.test(t) &&
+    !/\b(pesos?|cop|bolivar(?:es)?|ves|cuant[oa]|pido en|dolar(?:es)?)\b/.test(t);
   return (
     (registerVerb && cashNoun) ||
     cobreSale ||
@@ -406,6 +456,13 @@ function parseListMenuFilterIntent(raw: string, t: string): BusinessIntent | nul
   if (/\b(sin foto|sin imagen|no tienen foto|falta(n)? (la )?foto)\b/.test(t)) {
     return { kind: 'list_menu', filter: { noImage: true } };
   }
+  if (
+    /\b(agotad\w*|poco stock|sin stock|stock bajo|no disponibles?|ocultos?)\b/.test(t) &&
+    /\b(producto|productos|que|cual|cuál|lista|ver|hay|tienen|estan|están)\b/.test(t) &&
+    !/\b(agota(r)?|marca(r)?|pon(er)?)\b/.test(t)
+  ) {
+    return { kind: 'list_menu', filter: { agotadosOnly: true } };
+  }
   if (/\b(mas caro|más caro|mas caros|más caros|precios mas altos|de mayor a menor)\b/.test(t)) {
     return { kind: 'list_menu', filter: { sortPrice: 'desc' } };
   }
@@ -427,7 +484,7 @@ function parseListMenuFilterIntent(raw: string, t: string): BusinessIntent | nul
   );
   const soloWord = soloCat?.[2] ? foldText(soloCat[2]) : '';
   const soloStop =
-    /^(consult\w*|precio|producto|plato|eso|esto|ver|leer|dime|ahora|menu|menú|carta|el|la|los|las)$/;
+    /^(consult\w*|quiero|necesito|precio|producto|plato|eso|esto|ver|leer|dime|ahora|menu|menú|carta|el|la|los|las)$/;
   if (soloCat?.[2] && soloWord && !soloStop.test(soloWord) && !/\b(pedido|cliente)\b/.test(t)) {
     return { kind: 'list_menu', filter: { categoryHint: soloCat[2].trim() } };
   }
@@ -565,7 +622,33 @@ export function parseBusinessIntent(
   if (/^(si|sí|confirmar|confirma|aplicar|dale|ok|okay|acepto)[!?.]*$/.test(t)) {
     return { kind: 'confirm_apply' };
   }
-  if (/^(no|cancelar|cancela|descartar)[!?.]*$/.test(t)) {
+  // Count/list shops beats cancel: "solo consultar cuántos negocios" must answer the count.
+  const asksShopCount =
+    (/\b(cuant[oa]s?\s+negocios?|negocios?\s+(tengo|hay|registrados)|mis negocios|lista de (mis )?negocios|que negocios tengo|qué negocios tengo|solo\s+consult\w*.*\bnegocios?\b)\b/.test(
+      t,
+    ) ||
+      (/\bnegocios\b/.test(t) && /\b(cuant[oa]|tengo|lista|cuantos|consult)\b/.test(t))) &&
+    !/\b(crear|crea|registrar|registra)\b/.test(t);
+  if (asksShopCount) {
+    return { kind: 'list_shops' };
+  }
+  // "Solo consulta" as a read-only qualifier on tasa/precio/horario must NOT cancel.
+  const soloConsultAsCancel =
+    /^(solo\s+(quiero\s+)?consult\w*)[!?.]*$/.test(t) ||
+    (/\b(solo\s+(quiero\s+)?consult\w*)\b/.test(t) &&
+      !/\b(tasa|precio|cuesta|vale|horario|enlace|menu|men[uú]|producto|pedido|ventas|delivery|promos?|categoria|categor[ií]a|ficha|agotad|negocio)\b/.test(
+        t,
+      ));
+  if (
+    /^(no|cancelar|cancela|descartar|olvidalo|ya no|dejalo|dejalo asi|no gracias)[!?.]*$/.test(t) ||
+    /\b(cancela(r)?\s+(el\s+)?(flujo|registro|formulario|eso|invitaci[oó]n|tarjeta)|cierra(r)?\s+(el\s+)?(flujo|registro|formulario)|salir\s+del\s+registro|olvid(a|e)\w*\s+(el\s+)?(registro|flujo|formulario))\b/.test(
+      t,
+    ) ||
+    soloConsultAsCancel ||
+    /\b(no\s+quiero\s+(registrar|crear|abrir|otro|el\s+formulario)|no\s+quiero\s+otro\s+(negocio|menu|men[uú])|no\s+abras?\s+(el\s+)?(formulario|nuevo\s+negocio)|no\s+abrir\s+(el\s+)?(formulario|registro)|no\s+abro\s+registro|deja(r)?\s+(el\s+)?registro|basta\s+(de\s+)?(registro|formulario))\b/.test(
+      t,
+    )
+  ) {
     return { kind: 'cancel_confirm' };
   }
 
@@ -589,6 +672,15 @@ export function parseBusinessIntent(
     return { kind: 'refuse_sensitive' };
   }
 
+  // B44: translate menu ≠ support ticket.
+  if (/\b(traduc\w*|translate|en ingles|en inglés|to english)\b/.test(t) && /\b(menu|menú|carta)\b/.test(t)) {
+    return {
+      kind: 'chat',
+      reply:
+        'No traduzco el menú completo desde este chat. Puedes editar nombres/descripciones en el panel, o pedirme cambios producto por producto. Si necesitas a una persona, escribe “hablar con un asesor”.',
+    };
+  }
+
   if (
     /\b(hablar con (un )?humano|hablar con (un )?asesor|pasar a (un )?asesor|pasar a (un )?humano|soporte humano|atencion humana|atención humana|necesito ayuda humana|necesito un asesor|necesito que soporte|contactar soporte|quiero (un )?asesor|hablar con (una )?persona|atender(me)? (alguien|una persona|un asesor)|prefiero que me atienda|me pueden llamar|persona de soporte|asesor humano|persona del equipo|(un )?asesor (revise|humano)|necesito que (un )?asesor|quiero que (me )?contacten|quiero que una persona|soporte me explique)\b/.test(
       t,
@@ -607,14 +699,33 @@ export function parseBusinessIntent(
     };
   }
 
-  // "otro menú / otro negocio" must NOT fall into list_menu.
+  // Informative “¿sirve para otros restaurantes?” ≠ open register form.
   if (
-    /\b(otro negocio|nueva cuenta|nuevo negocio|segundo negocio|otro local|otra tienda|segunda sucursal|crear(me)? (un )?negocio|registrar(me)?|dos sucursales|cambiar de restaurante|negocios (que )?tengo)\b/.test(
+    /\b(otros? tipos? de (restaurante|negocio|local)|sirve para|puedo usar|funciona (para|con)|ayuda con otros)\b/.test(
       t,
-    ) ||
-    (/\b(menu|menú)\b/.test(t) &&
-      /\b(otro|otra|nuevo|nueva|crear|segundo)\b/.test(t) &&
-      /\b(negocio|local|comercio|tienda|cuenta|cafeteria|pasteleria)\b/.test(t))
+    ) &&
+    !/\b(crear|crea|registrar|registra|abrir|nuevo negocio|otra cuenta)\b/.test(t)
+  ) {
+    return {
+      kind: 'chat',
+      reply:
+        'Sí: el asistente sirve para pizzerías, areperas, cafeterías, hamburgueserías y otros locales con menú digital. Cada negocio tiene su propio menú, pedidos y plan. Si quieres *abrir otro negocio*, dímelo explícito (“registrar otro negocio”) y te guío.',
+    };
+  }
+
+  // "otro menú / otro negocio" must NOT fall into list_menu — only explicit create.
+  // "no quiero otro negocio" is CANCEL, never register (negation before "quiero").
+  if (
+    !/\b(no\s+quiero|no\s+voy|no\s+abras|cancela|olvid)\b/.test(t) &&
+    ((/\b(otro negocio|nueva cuenta|nuevo negocio|segundo negocio|otro local|otra tienda|segunda sucursal|dos sucursales)\b/.test(
+      t,
+    ) &&
+      /\b(crear|crea|registrar|registra|abrir|quiero|necesito|vamos|dame)\b/.test(t)) ||
+      /\b(crear(me)?|registrar(me)?)\s+(un\s+)?(negocio|local|comercio|tienda)\b/.test(t) ||
+      (/\b(menu|menú)\b/.test(t) &&
+        /\b(otro|otra|nuevo|nueva|crear|segundo)\b/.test(t) &&
+        /\b(negocio|local|comercio|tienda|cuenta|cafeteria|pasteleria)\b/.test(t) &&
+        /\b(crear|crea|registrar|abrir)\b/.test(t)))
   ) {
     return { kind: 'register' };
   }
@@ -762,6 +873,19 @@ export function parseBusinessIntent(
     return { kind: 'upsert_payment', raw };
   }
 
+  // "entrega todos" = marcar pedidos entregados, NEVER activar delivery (B13).
+  if (
+    /\b(entrega(r)?|despacha(r)?|marca(r)?)\s+todos\b/.test(t) ||
+    (/\btodos\s+(los\s+)?(pedidos|ordenes|órdenes)\b/.test(t) &&
+      /\b(entrega|despach|marca)\w*\b/.test(t))
+  ) {
+    return {
+      kind: 'chat',
+      reply:
+        'No puedo marcar *todos* los pedidos de un golpe aquí. Dime uno (ej. “el de jenni, márcalo entregado”) o ábrelos en el panel de pedidos.',
+    };
+  }
+
   // Delivery
   if (
     /\b(delivery|domicilio)\b/.test(t) &&
@@ -842,6 +966,9 @@ export function parseBusinessIntent(
   ) {
     return { kind: 'list_promos' };
   }
+  if (/\b\d+([.,]\d+)?\s*%/.test(t) && /\b(descuento|promo|oferta|rebaja)\b/.test(t)) {
+    return { kind: 'create_promo', raw };
+  }
   if (
     /\b(promocion|promoción|promo|2x1|dos por uno|descuento|cupon|cupón|oferta)\b/.test(t) &&
     /\b(agrega|añade|crear|crea|activa|activar|nueva|nuevo|pon)\b/.test(t)
@@ -876,13 +1003,35 @@ export function parseBusinessIntent(
     return { kind: 'invite_staff', raw };
   }
 
-  // Categories
+  // Categories — require the word "categoría" (B20/B21: "elimina bebidas" ≠ borrar categoría).
   if (
     (/\b(categoria|categoría|categorias|categorías)\b/.test(t) &&
       /\b(elimina|eliminar|borra|borrar|quita|quitar)\b/.test(t)) ||
     /\b(elimina|borra)\s+(la\s+)?categor/.test(t)
   ) {
     return { kind: 'delete_category', raw };
+  }
+  if (
+    /\b(elimina|eliminar|borra|borrar)\b/.test(t) &&
+    /\b(bebidas?|postres?|pizzas?|entradas?|combos?|hamburguesas?|arepas?)\b/.test(t) &&
+    !/\b(categoria|categoría|producto|plato|pedido)\b/.test(t)
+  ) {
+    return {
+      kind: 'chat',
+      reply:
+        '¿Quieres *agotar/ocultar productos* de esa sección, o *borrar la categoría* entera? Dime p. ej. “agota las bebidas” o “borra la categoría Bebidas” (esto último es irreversible).',
+    };
+  }
+  if (
+    /\b(borra|borrar|elimina|eliminar)\b/.test(t) &&
+    /\b(pedidos?|ordenes|órdenes)\b/.test(t) &&
+    /\b(cancelad\w*|archiv\w*|viejos|antiguos)\b/.test(t)
+  ) {
+    return {
+      kind: 'chat',
+      reply:
+        'No borro ni cancelo pedidos en lote desde el chat (evita accidentes). En el panel puedes filtrar cancelados. Si quieres cancelar *uno* pendiente, nómbralo (ej. “cancela el de jenni”).',
+    };
   }
   if (
     /\b(categoria|categoría|categorias|categorías)\b/.test(t) &&
@@ -1034,8 +1183,33 @@ export function parseBusinessIntent(
     /\b(pesos?|cop)\b/.test(t) &&
     /\b(tasa|recib|cobr|cambi|convert|equival|cotiz|vale el|a cuanto|cuanto (esta|vale)|actualiz|pon|deja|establec)/.test(t) &&
     !/\b(precio|producto|plato|combo|pizza|hamburguesa|arepa|bebida|categoria|costo|cuesta|delivery|domicilio|envio|pedido)\b/.test(t);
-  if (mentionsRateWord || mentionsPesoOnly) {
-    const setValue = extractFxValue(raw) ?? undefined;
+  if (mentionsRateWord || mentionsPesoOnly || looksLikeFxConversion(raw) || parseFxRateScale(raw)) {
+    // Conversion questions ("10 dólares en pesos cuánto es") must NEVER become set_tasa.
+    if (looksLikeFxConversion(raw)) {
+      const convertAmount = extractFxValue(raw) ?? undefined;
+      const mentioned = detectMentionedCurrencies(raw);
+      const convertFrom = mentioned[0];
+      const convertTo = mentioned.find((c) => c !== convertFrom);
+      return {
+        kind: 'currency',
+        ...(convertAmount != null ? { convertAmount } : {}),
+        ...(convertFrom ? { convertFrom } : {}),
+        ...(convertTo ? { convertTo } : {}),
+      };
+    }
+    // "multiplica la tasa por 2" → currency without setValue; route scales current rate.
+    if (parseFxRateScale(raw)) {
+      return { kind: 'currency' };
+    }
+    // “qué tasa aplica… / solo consultar” → read-only (no setValue, even if a stray digit appears).
+    if (looksLikeFxRateConsult(raw) && !looksLikeFxRateWrite(raw)) {
+      return { kind: 'currency' };
+    }
+    const setValue = looksLikeFxRateWrite(raw) ? extractFxValue(raw) ?? undefined : undefined;
+    // Bare “tasa de cambio” / no number → consult; write phrases without number still currency (ask value).
+    if (setValue == null && !looksLikeFxRateWrite(raw)) {
+      return { kind: 'currency' };
+    }
     return { kind: 'currency', setValue };
   }
   if (
@@ -1078,6 +1252,22 @@ export function parseBusinessIntent(
     )
   ) {
     return { kind: 'order_detail', hint: raw.trim().slice(0, 120) };
+  }
+  // "el de jenni" / "pedido de maría" → pedido por apodo del cliente (no ficha de producto).
+  {
+    const byCustomer = t.match(
+      /\b(?:el|la|pedido|orden)\s+de\s+([a-z0-9áéíóúüñ]{2,40})\b/,
+    );
+    const nick = byCustomer?.[1];
+    const nickStop =
+      /^(queso|pizza|hamburguesa|arepa|bebida|menu|menú|hoy|ayer|semana|mes|local|negocio|linea|línea)$/;
+    if (
+      nick &&
+      !nickStop.test(nick) &&
+      !/\b(producto|plato|precio|categoria|categoría|foto|imagen)\b/.test(t)
+    ) {
+      return { kind: 'order_detail', hint: raw.trim().slice(0, 120) };
+    }
   }
 
   // Names before "clientes" count / metrics.
@@ -1129,6 +1319,37 @@ export function parseBusinessIntent(
 
   if (/\b(que se vendio mas|qué se vendió más|mas vendido|más vendido|top ventas)\b/.test(t)) {
     return { kind: 'home_metrics', focus: 'top_sellers' };
+  }
+  // Calendar date ("3 de diciembre de 2026") — don't lie with "hoy"/semana.
+  if (
+    /\b\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/.test(
+      t,
+    ) &&
+    /\b(venta|ventas|pedido|pedidos|resumen|cuanto|cuánto|vend|analiza|analiz|fecha)\b/.test(t)
+  ) {
+    return {
+      kind: 'chat',
+      reply:
+        'Todavía no puedo filtrar ventas por una *fecha de calendario* concreta aquí. Puedo darte *hoy*, *ayer* o *últimos N días* (ej. “ventas de ayer” / “últimos 7 días”). ¿Cuál prefieres?',
+    };
+  }
+  if (
+    /\b(que fecha|qué fecha|que periodo|qué periodo|que dia|qué día|a que fecha|a qué fecha|de que dia|de qué día)\b/.test(
+      t,
+    )
+  ) {
+    return {
+      kind: 'chat',
+      reply:
+        'Puedo resumir *hoy*, *ayer* (~últimas 24 h) o *últimos N días*. No filtro aún por un día de calendario (ej. 3 de diciembre). Dime cuál de esas opciones quieres.',
+    };
+  }
+  if (
+    /\bayer\b/.test(t) &&
+    /\b(venta|ventas|pedido|pedidos|resumen|cuanto|cuánto|vend|numeros|números|analiza|analiz)\b/.test(t) &&
+    !/\b(compara|comparar)\b/.test(t)
+  ) {
+    return { kind: 'home_metrics', focus: 'analytics', periodDays: 1 };
   }
   if (/\b(compara|comparar)\b/.test(t) && /\b(ayer|con ayer)\b/.test(t)) {
     return { kind: 'home_metrics', focus: 'compare' };
@@ -1240,9 +1461,11 @@ export function parseBusinessIntent(
     return { kind: 'propose_en_linea', enLinea: true };
   }
   if (
-    /\b(cerrar|cierra|apagar|poner offline|fuera de linea|fuera de línea|cerrar caja|cerrar por hoy)\b/.test(
+    (/\b(cerrar|cierra|apagar|poner offline|fuera de linea|fuera de línea|cerrar caja|cerrar por hoy)\b/.test(
       t,
-    ) &&
+    ) ||
+      /\bcierra\s*el\s*local\b/.test(t) ||
+      /^cierraelocal[!?.]*$/.test(t)) &&
     !/\b(producto|plato|item)\b/.test(t)
   ) {
     return { kind: 'propose_en_linea', enLinea: false };

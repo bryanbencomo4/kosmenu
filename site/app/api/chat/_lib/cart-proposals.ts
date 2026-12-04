@@ -15,6 +15,7 @@ import {
 import { foldSearchText, fuzzyIncludes } from '../../../_lib/search-text';
 import type { LoadedPublicMenu } from '../../menu/_lib/load-public-menu';
 import {
+  catalogNamesAgree,
   isVolumeHint,
   isVolumeOrSizeHint,
   resolveCatalogProduct,
@@ -355,6 +356,8 @@ export type PrepareCartLineInput = {
   combine_with_product_name?: string;
   /** Client-supplied absolute price — always rejected */
   client_unit_price?: number;
+  /** Latest user utterance — grounds qty ("una" ≠ 3) when the model hallucinates. */
+  user_utterance?: string;
 };
 
 export type PrepareCartLineResult =
@@ -462,13 +465,21 @@ export function prepareCartLineProposal(
     }
   }
 
-  // Volume hints beat a stale product_id (1L) when the customer said "2 litros".
+  // Volume hints beat a stale product_id (1L). Name/id disagreement also drops id (C40).
+  const wantName = (input.product_name || resolveName || '').trim();
+  let useId = volumeHints.length > 0 ? null : input.product_id;
+  if (useId && wantName) {
+    const byIdOnly = resolveProductWithHints(menu, useId, null)?.product;
+    if (byIdOnly && !catalogNamesAgree(byIdOnly.nombre || '', wantName)) {
+      useId = null;
+    }
+  }
   let resolved = resolveProductWithHints(
     menu,
-    volumeHints.length > 0 ? null : input.product_id,
+    useId,
     resolveName || input.product_name,
   );
-  if (!resolved?.product && input.product_id?.trim()) {
+  if (!resolved?.product && input.product_id?.trim() && !wantName) {
     resolved = resolveProductWithHints(menu, input.product_id, null);
   }
   const product = resolved?.product ?? null;
@@ -477,6 +488,13 @@ export function prepareCartLineProposal(
   }
   if (!asProducts(menu).some((p) => p.id === product.id)) {
     return { status: 'foreign_product', message: 'Producto no autorizado.' };
+  }
+  // Final belt: resolved SKU must agree with the asked name (never Hawaiana prose + Campesina id).
+  if (wantName && !catalogNamesAgree(product.nombre || '', wantName)) {
+    return {
+      status: 'not_found',
+      message: `Pediste «${wantName}» pero el catálogo resolvió «${product.nombre}». Reformula el producto.`,
+    };
   }
   if (product.disponible === false) {
     return {
@@ -487,8 +505,18 @@ export function prepareCartLineProposal(
   }
 
   const qtyRaw = Number(input.quantity);
-  const quantity =
+  let quantity =
     Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.min(99, Math.floor(qtyRaw)) : 1;
+  // Ground absurd qty when the ask is clearly singular ("una hawaiana" ≠ 3).
+  const utter = String(input.user_utterance || '').toLowerCase();
+  if (
+    quantity > 1 &&
+    utter &&
+    /\b(una|un)\b/.test(utter) &&
+    !/\b(dos|tres|cuatro|cinco|\d{1,2})\b/.test(utter.replace(/\buna?\b/g, ' '))
+  ) {
+    quantity = 1;
+  }
 
   // Resolve optional combination partner (traditional-menu combinación).
   let partner: ProductRow | null = null;
