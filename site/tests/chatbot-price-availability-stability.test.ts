@@ -231,6 +231,16 @@ describe('price + availability stability (ronda 4)', () => {
     ).toBe(true);
   });
 
+  it('get_product_details stays ambiguous with stale 1L product_id + bare Coca-Cola', () => {
+    const d = executeChatTool(ctx, 'get_product_details', {
+      product_id: 'p-1l',
+      product_name: 'Coca-Cola',
+    }) as any;
+    expect(d.found).toBe(true);
+    expect(d.ambiguous).toBe(true);
+    expect(d.variants?.length).toBeGreaterThanOrEqual(3);
+  });
+
   it('prompt forbids quoting price_max_with_extras as a size', () => {
     const prompt = buildChatSystemPrompt({
       businessName: 'Trueno',

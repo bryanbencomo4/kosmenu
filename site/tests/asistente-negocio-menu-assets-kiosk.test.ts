@@ -8,7 +8,10 @@ import {
   publicMenuQrUrl,
 } from '../app/api/asistente-negocio/_lib/menu-asset-urls';
 import { MenuCartaDocument } from '../app/api/asistente-negocio/_lib/menu-pdf-docs';
-import { parseBusinessIntent } from '../app/api/asistente-negocio/_lib/intents';
+import {
+  isDeterministicBusinessIntent,
+  parseBusinessIntent,
+} from '../app/api/asistente-negocio/_lib/intents';
 import { BUSINESS_ALLOWED_OPS } from '../app/api/asistente-negocio/_lib/config';
 import {
   kioskHomeConfigToJson,
@@ -39,6 +42,24 @@ describe('asistente round-2: menu assets + kiosk', () => {
     expect(off.kind).toBe('set_kiosk_home');
     if (off.kind !== 'set_kiosk_home') return;
     expect(off.patch.comerAqui).toBe(false);
+
+    const mixed = parseBusinessIntent(
+      'activa delivery y quita comer aquí en el kiosk',
+    );
+    expect(mixed.kind).toBe('set_kiosk_home');
+    if (mixed.kind === 'set_kiosk_home') {
+      expect(mixed.patch.delivery).toBe(true);
+      expect(mixed.patch.comerAqui).toBe(false);
+    }
+
+    const catalog = parseBusinessIntent('activa el catálogo en el kiosk');
+    expect(catalog.kind).toBe('set_kiosk_home');
+    if (catalog.kind === 'set_kiosk_home') {
+      expect(catalog.patch.catalogo).toBe(true);
+      expect(
+        isDeterministicBusinessIntent(catalog, 'activa el catálogo en el kiosk'),
+      ).toBe(true);
+    }
 
     const read = parseBusinessIntent('cómo está el kiosk');
     expect(read.kind).toBe('read_kiosk');
@@ -74,6 +95,9 @@ describe('asistente round-2: menu assets + kiosk', () => {
       'read_ai_credits',
     );
     expect(parseBusinessIntent('quiero comprar créditos').kind).toBe(
+      'read_ai_credits',
+    );
+    expect(parseBusinessIntent('comprar más créditos').kind).toBe(
       'read_ai_credits',
     );
     expect(parseBusinessIntent('recargar créditos de IA').kind).toBe(

@@ -661,14 +661,21 @@ export function executeChatTool(
     case 'get_product_details': {
       const productId = String(args.product_id ?? '').trim();
       const productName = String(args.product_name ?? '').trim();
-      if (!productId && productName) {
+      // Bare flavor names (e.g. "Coca-Cola") must stay ambiguous even if a stale
+      // product_id (1L) was auto-picked — same guard as prepare_cart_line_proposal.
+      if (productName) {
         const found = searchCatalog(menu, {
           query: productName,
           limit: 6,
           available_only: true,
         });
         const variants = sameFlavorProductVariants(found);
-        if (variants.length >= 2) {
+        const bareFlavor = !/\b(\d+(?:[.,]\d+)?\s*(?:l|lt|lts|ml|oz)|litro|botella|lata)\b/i.test(
+          productName,
+        );
+        const idInFamily =
+          !productId || variants.some((h) => h.product.id === productId);
+        if (variants.length >= 2 && bareFlavor && idInFamily) {
           return {
             found: true,
             ambiguous: true,

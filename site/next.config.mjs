@@ -70,6 +70,13 @@ function buildSecurityHeaders({ allowAppFrame = false } = {}) {
 const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Keep DM Sans woff files for server-side @react-pdf menu carta/print-kit.
+  outputFileTracingIncludes: {
+    '/api/asistente-negocio': [
+      './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',
+      './node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff',
+    ],
+  },
   async headers() {
     return [
       // More specific preview route first so iframe embedding from the app works.

@@ -4321,18 +4321,21 @@ export default function PublicMenuPage() {
   ]);
   const chatExchangeRateLabel = useMemo(() => {
     if (!isChatbotMode) return null;
-    const base = (businessBaseCurrency || 'USD').toUpperCase();
-    const quote = (businessQuoteCurrency || 'COP').toUpperCase();
-    if (quote === base) return null;
-    const rate =
-      (Number.isFinite(businessExchangeRate) && (businessExchangeRate as number) > 0
-        ? (businessExchangeRate as number)
-        : null) ??
-      checkoutExchangeConfig.exchangeRates[quote] ??
-      checkoutExchangeConfig.exchangeRates.VES ??
-      checkoutExchangeConfig.exchangeRates.COP ??
-      null;
-    if (rate == null || !Number.isFinite(rate) || rate <= 0) return null;
+    const base = normalizeCurrencyCode(businessBaseCurrency || 'USD');
+    const quote = businessQuoteCurrency
+      ? normalizeCurrencyCode(businessQuoteCurrency)
+      : null;
+    // Never invent a quote currency (old default COP) or cross-fallback VES↔COP.
+    if (!quote || quote === base) return null;
+    const rate = resolveCheckoutCurrencyRate(quote, {
+      baseCurrency: base,
+      checkoutExchange: checkoutExchangeConfig,
+      businessExchangeRate,
+      businessQuoteCurrency: quote,
+      businessExchangeSource,
+      businessExchangeMode,
+    });
+    if (!Number.isFinite(rate) || rate <= 0 || rate === 1) return null;
     if (rate >= 1) {
       return `1 ${base} = ${formatAmountByCurrency(rate, quote)}`;
     }
@@ -4342,7 +4345,9 @@ export default function PublicMenuPage() {
     businessBaseCurrency,
     businessQuoteCurrency,
     businessExchangeRate,
-    checkoutExchangeConfig.exchangeRates,
+    businessExchangeSource,
+    businessExchangeMode,
+    checkoutExchangeConfig,
   ]);
   const kioskProductsByCategory = useMemo(() => {
     const map: Record<string, Array<{

@@ -2000,7 +2000,7 @@ export function ChatAssistantView({
       const reply = createMessage(
         'assistant',
         buildFulfillmentReplyText(options),
-        options.delivery && onOpenCheckout
+        options.delivery && onOpenCheckout && cartCount > 0
           ? {
               cartActions: [
                 {
@@ -2027,6 +2027,7 @@ export function ChatAssistantView({
     [
       fulfillmentOptions,
       onOpenCheckout,
+      cartCount,
       playAssistantReceivedOnce,
       mirrorLocalTurn,
     ],
@@ -2052,7 +2053,7 @@ export function ChatAssistantView({
           feeOverview: options.feeOverview,
           tariffCurrency: options.tariffCurrency ?? null,
         }),
-        options.delivery && onOpenCheckout
+        options.delivery && onOpenCheckout && cartCount > 0
           ? {
               cartActions: [
                 {
@@ -2079,6 +2080,7 @@ export function ChatAssistantView({
     [
       fulfillmentOptions,
       onOpenCheckout,
+      cartCount,
       playAssistantReceivedOnce,
       mirrorLocalTurn,
     ],
@@ -2266,6 +2268,16 @@ export function ChatAssistantView({
       setCartBusy(true);
       try {
         if (action.type === 'open_checkout') {
+          if (cartCount <= 0) {
+            setMessages((prev) => [
+              ...prev,
+              createMessage(
+                'assistant',
+                'Tu carrito está vacío. Agrega algo del menú y después te abro el checkout.',
+              ),
+            ]);
+            return;
+          }
           if (action.proposal_id) {
             setConfirmedProposalIds((prev) => new Set(prev).add(action.proposal_id));
           }
@@ -2343,6 +2355,7 @@ export function ChatAssistantView({
     [
       onApplyCartAction,
       onOpenCheckout,
+      cartCount,
       confirmedProposalIds,
       offerCloseSaleAfterAdd,
       ensureIdentityAskInThread,
@@ -3533,7 +3546,7 @@ export function ChatAssistantView({
       await sleep(humanLocalReplyMs());
       const assistantMsg = createMessage('assistant', result.message, {
         cartActions:
-          result.openCheckout && onOpenCheckout
+          result.openCheckout && onOpenCheckout && cartCount > 0
             ? [
                 {
                   type: 'open_checkout',
@@ -3557,6 +3570,7 @@ export function ChatAssistantView({
       onQuoteDeliveryAt,
       onShareLocationForDelivery,
       onOpenCheckout,
+      cartCount,
       comercioId,
       playAssistantReceivedOnce,
     ],

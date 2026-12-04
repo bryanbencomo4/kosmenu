@@ -653,18 +653,26 @@ export function recommendFromCatalog(
     };
   };
 
-  // When a budget package fits, surface THOSE lines as results so the model
-  // cannot drift to Grande / over-budget SKUs from the generic ranking.
+  // When a budget package fits AND there is no specific product query, surface
+  // package lines as results so the model cannot drift to Grande / over-budget SKUs.
+  // A named query (e.g. "Coca-Cola") keeps ranked hits; suggested_package is still attached.
   let results = top.map(({ hit, reason }) =>
     mapHit(hit, reason, maxOrderTotal != null),
   );
-  if (suggested_package?.fits && suggested_package.lines.length > 0) {
+  const lockToPackage = Boolean(suggested_package?.fits && !q);
+  if (lockToPackage && suggested_package && suggested_package.lines.length > 0) {
     const products = (menu.productos || []) as ProductRow[];
     const categories = (menu.categorias || []) as Array<{
       id: string;
       nombre?: string | null;
     }>;
-    const packageResults = [];
+    const packageResults: Array<
+      ReturnType<typeof mapHit> & {
+        package_quantity: number;
+        package_unit_price: number;
+        package_line_total: number;
+      }
+    > = [];
     const seen = new Set<string>();
     for (const line of suggested_package.lines) {
       if (seen.has(line.product_id)) continue;
@@ -673,24 +681,30 @@ export function recommendFromCatalog(
       if (!product) continue;
       const category_name =
         categories.find((c) => c.id === product.categoria_id)?.nombre ?? null;
-      packageResults.push(
-        mapHit(
-          {
-            product,
-            score: 1000,
-            category_name,
-            suggested_option_labels: line.size_label ? [line.size_label] : [],
-            matched_field: 'name',
-            matched_option: null,
-            matched_group: null,
-            matched_tokens: [],
-          },
-          `Paquete bajo ${suggested_package.max_order_total}: ${line.quantity}×${
-            line.size_label ? ` ${line.size_label}` : ''
-          } @ ${line.unit_price}`,
-          true,
-        ),
+      const base = mapHit(
+        {
+          product,
+          score: 1000,
+          category_name,
+          suggested_option_labels: line.size_label ? [line.size_label] : [],
+          matched_field: 'name',
+          matched_option: null,
+          matched_group: null,
+          matched_tokens: [],
+        },
+        `Paquete bajo ${suggested_package.max_order_total}: ${line.quantity}×${
+          line.size_label ? ` ${line.size_label}` : ''
+        } @ ${line.unit_price}`,
+        true,
       );
+      packageResults.push({
+        ...base,
+        // Prefer the verified package unit (Normal), not generic price_min.
+        price_min: line.unit_price,
+        package_quantity: line.quantity,
+        package_unit_price: line.unit_price,
+        package_line_total: line.line_total,
+      });
     }
     if (packageResults.length) {
       results = packageResults.slice(0, Math.max(limit, packageResults.length));
@@ -699,11 +713,13 @@ export function recommendFromCatalog(
 
   return {
     count: results.length,
-    must_follow_package: Boolean(suggested_package?.fits),
+    must_follow_package: lockToPackage,
     intent_hint: suggested_package
-      ? suggested_package.fits
+      ? lockToPackage
         ? 'OBLIGATORIO: presenta suggested_package (líneas + estimated_total). results ya son del paquete. No ofrezcas Grande ni ítems fuera del presupuesto.'
-        : 'El presupuesto no alcanza un paquete completo: dilo con honesty y ofrece suggested_package parcial / find_cheapest_products. No inventes tamaños.'
+        : suggested_package.fits
+          ? 'Hay suggested_package bajo el tope; priorízalo para el pedido completo. Si el query era un producto concreto, responde ese producto y menciona el paquete como opción de grupo.'
+          : 'El presupuesto no alcanza un paquete completo: dilo con honesty y ofrece suggested_package parcial / find_cheapest_products. No inventes tamaños.'
       : q || want.length || maxPrice != null
         ? 'Mostrar 1 opción principal breve + alternativas si hay empate; no inventes atributos ni tamaños.'
         : 'Pide una preferencia corta o muestra 2–3 opciones variadas del menú.',

@@ -257,6 +257,14 @@ export function isDeterministicBusinessIntent(
     return true;
   }
   if (intent.kind === 'propose_cash_sale') return true;
+  // Rules already built a non-empty kiosk patch — don't let Gemini drop buttons.
+  if (
+    intent.kind === 'set_kiosk_home' &&
+    intent.patch &&
+    Object.keys(intent.patch).length > 0
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -612,7 +620,7 @@ export function parseBusinessIntent(
   }
 
   if (
-    /\b(creditos ia|créditos ia|creditos de ia|saldo ia|cuantos creditos|cuántos créditos|comprar creditos|comprar créditos|recargar creditos|recargar créditos|paquetes? de creditos|paquetes? de créditos)\b/.test(
+    /\b((comprar(me|nos|les)?|recargar)\s+(m[aá]s\s+)?creditos|(comprar(me|nos|les)?|recargar)\s+(m[aá]s\s+)?créditos|creditos ia|créditos ia|creditos de ia|saldo ia|cuantos creditos|cuántos créditos|paquetes? de creditos|paquetes? de créditos)\b/.test(
       t,
     )
   ) {
@@ -628,25 +636,44 @@ export function parseBusinessIntent(
         t,
       );
     if (kioskCtx && wantsToggle) {
-      const on =
-        /\b(activa|activar|muestra|mostrar|pon|poner|habilita|habilitar)\b/.test(t) &&
-        !/\b(desactiva|desactivar|apaga|apagar|quita|quitar|esconde|esconder)\b/.test(t);
+      /** Nearest polarity verb before each button (supports mixed on/off). */
+      const polarityAt = (matchIndex: number): boolean | undefined => {
+        if (matchIndex < 0) return undefined;
+        const before = t.slice(Math.max(0, matchIndex - 56), matchIndex + 1);
+        const verbs = [
+          ...before.matchAll(
+            /\b(desactiva(?:r)?|apaga(?:r)?|quita(?:r)?|esconde(?:r)?|activa(?:r)?|muestra(?:r)?|pon(?:er)?|habilita(?:r)?)\b/g,
+          ),
+        ];
+        const last = verbs[verbs.length - 1]?.[1];
+        if (!last) return undefined;
+        return !/^(desactiva|apaga|quita|esconde)/.test(last);
+      };
+      const setIf = (
+        patch: Extract<BusinessIntent, { kind: 'set_kiosk_home' }>['patch'],
+        key: keyof typeof patch,
+        re: RegExp,
+      ) => {
+        const m = re.exec(t);
+        if (!m || m.index == null) return;
+        const pol = polarityAt(m.index);
+        if (pol === undefined) return;
+        patch[key] = pol;
+      };
       const patch: Extract<BusinessIntent, { kind: 'set_kiosk_home' }>['patch'] = {};
-      if (/\b(delivery|domicilio|envio|envío)\b/.test(t)) patch.delivery = on;
-      if (/\b(comer aqui|comer aquí|dine.?in|mesa)\b/.test(t)) patch.comerAqui = on;
-      if (/\b(para llevar|llevar|pickup|takeaway)\b/.test(t)) patch.paraLlevar = on;
-      if (/\b(ver menu|ver menú)\b/.test(t)) patch.verMenu = on;
-      if (/\b(catalogo|catálogo)\b/.test(t)) patch.catalogo = on;
-      if (/\b(calificacion|calificación|reseñas|resenas)\b/.test(t)) {
-        patch.calificacion = on;
-      }
-      if (/\b(ubicacion|ubicación|mapa|direccion|dirección)\b/.test(t)) {
-        patch.ubicacion = on;
-      }
-      if (/\b(redes|instagram|facebook|social)\b/.test(t)) patch.redes = on;
-      if (/\b(metodos? de pago|métodos? de pago|formas? de pago)\b/.test(t)) {
-        patch.verMetodosPago = on;
-      }
+      setIf(patch, 'delivery', /\b(delivery|domicilio|envio|envío)\b/);
+      setIf(patch, 'comerAqui', /\b(comer aqui|comer aquí|dine.?in|mesa)\b/);
+      setIf(patch, 'paraLlevar', /\b(para llevar|llevar|pickup|takeaway)\b/);
+      setIf(patch, 'verMenu', /\b(ver menu|ver menú)\b/);
+      setIf(patch, 'catalogo', /\b(catalogo|catálogo)\b/);
+      setIf(patch, 'calificacion', /\b(calificacion|calificación|reseñas|resenas)\b/);
+      setIf(patch, 'ubicacion', /\b(ubicacion|ubicación|mapa|direccion|dirección)\b/);
+      setIf(patch, 'redes', /\b(redes|instagram|facebook|social)\b/);
+      setIf(
+        patch,
+        'verMetodosPago',
+        /\b(metodos? de pago|métodos? de pago|formas? de pago)\b/,
+      );
       if (Object.keys(patch).length > 0) {
         return { kind: 'set_kiosk_home', patch };
       }

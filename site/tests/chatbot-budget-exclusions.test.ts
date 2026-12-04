@@ -140,6 +140,20 @@ describe('chatbot budget package + exclusions', () => {
     expect(rec.results.every((r) => !/grande/i.test(r.suggested_option_labels.join(' ')))).toBe(
       true,
     );
+    expect(
+      rec.results.every((r) => (r as { package_unit_price?: number }).package_unit_price != null),
+    ).toBe(true);
+  });
+
+  it('named product query keeps results (does not replace with package-only)', () => {
+    const rec = recommendFromCatalog(menu(), {
+      query: 'Coca-Cola',
+      party_size: 6,
+      max_order_total: 20,
+    });
+    expect(rec.suggested_package?.fits).toBe(true);
+    expect(rec.must_follow_package).toBe(false);
+    expect(rec.results.some((r) => /coca/i.test(r.name))).toBe(true);
   });
 
   it('prompt requires checking removable ingredients and order budget', () => {
