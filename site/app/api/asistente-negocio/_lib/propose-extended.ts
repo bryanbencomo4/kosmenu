@@ -1303,10 +1303,33 @@ async function findPromoRule(shop: BusinessShop, userText: string) {
     .eq('comercio_id', shop.comercioId)
     .order('created_at', { ascending: false })
     .limit(30);
-  const hint = extractQuotedOrName(userText).toLowerCase() || userText.toLowerCase();
+  const afterPromo = userText.match(
+    /\b(?:promo(?:ci[oó]n)?|oferta)\s+(.+?)(?:\s*[.?!]|$)/i,
+  )?.[1]
+    ?.trim()
+    .toLowerCase();
+  const quoted = extractQuotedOrName(userText).toLowerCase();
+  const hint =
+    afterPromo ||
+    (quoted.length >= 2 && !/\b(desactiva|activa|elimina|borra)\b/i.test(quoted)
+      ? quoted
+      : '') ||
+    userText
+      .toLowerCase()
+      .replace(
+        /\b(desactiva|activa|elimina|borra|quita|pausa|reactiva|la|el|las|los|promo|promocion|promoción|oferta)\b/gi,
+        ' ',
+      )
+      .replace(/\s+/g, ' ')
+      .trim();
+  const compact = (s: string) => s.replace(/[^a-z0-9%]/gi, '');
   return (data || []).find((r) => {
     const n = String(r.name || '').toLowerCase();
-    return hint.length >= 2 && (n.includes(hint) || hint.includes(n));
+    if (!n || hint.length < 2) return false;
+    if (n.includes(hint) || hint.includes(n)) return true;
+    const cn = compact(n);
+    const ch = compact(hint);
+    return cn.length >= 2 && ch.length >= 2 && (cn.includes(ch) || ch.includes(cn));
   });
 }
 

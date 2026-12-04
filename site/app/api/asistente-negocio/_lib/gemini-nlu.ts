@@ -643,7 +643,9 @@ export function mapGeminiClassifyToTurn(
         /\b(cerrar|cierra|cierro|cerremos|apagar|offline|fuera de linea|fuera de línea|cerrar caja|cerrar por hoy|pausar (el )?(local|negocio|pedidos))\b/.test(
           t,
         );
-      if (raw.enLinea === false && !explicitClose) {
+      // If there is user text, require an explicit close phrase (avoid false closes).
+      // If userText is empty (classifier JSON only), trust enLinea=false from the model.
+      if (raw.enLinea === false && t && !explicitClose) {
         return {
           intent: {
             kind: 'chat',
