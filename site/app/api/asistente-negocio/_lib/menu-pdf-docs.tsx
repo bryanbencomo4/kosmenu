@@ -12,32 +12,48 @@ import {
   StyleSheet,
 } from '@react-pdf/renderer';
 
+import { ensureMenuPdfFonts } from './menu-pdf-fonts';
+
+ensureMenuPdfFonts();
+
 const colors = {
-  ink: '#1a1a1a',
-  muted: '#5c5c5c',
+  ink: '#141414',
+  muted: '#5a5a5a',
   soft: '#8a8a8a',
-  link: '#2a2a8a',
-  line: '#e5e5e5',
+  link: '#1f4b99',
+  line: '#e8e8e8',
   soldOut: '#8c8c8c',
+  accent: '#e85d04',
+  band: '#fff7f0',
 };
 
 const styles = StyleSheet.create({
   page: {
-    paddingTop: 40,
-    paddingBottom: 40,
-    paddingHorizontal: 40,
-    fontFamily: 'Helvetica',
+    paddingTop: 44,
+    paddingBottom: 48,
+    paddingHorizontal: 42,
+    fontFamily: 'DMSans',
     fontSize: 10,
     color: colors.ink,
   },
+  accentBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 6,
+    backgroundColor: colors.accent,
+  },
   eyebrow: {
-    fontSize: 11,
+    fontSize: 10,
     color: colors.muted,
     marginBottom: 6,
+    letterSpacing: 0.4,
   },
   title: {
-    fontSize: 22,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 24,
+    fontFamily: 'DMSans',
+    fontWeight: 700,
     marginBottom: 6,
   },
   subtitle: {
@@ -54,24 +70,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 18,
+    marginBottom: 20,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
   },
   headerText: {
     flexGrow: 1,
     paddingRight: 16,
   },
   logo: {
-    width: 64,
-    height: 64,
+    width: 68,
+    height: 68,
     objectFit: 'contain',
   },
-  qrWrap: {
-    marginTop: 36,
+  qrBand: {
+    marginTop: 28,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    backgroundColor: colors.band,
+    borderRadius: 8,
     alignItems: 'center',
   },
   qr: {
-    width: 260,
-    height: 260,
+    width: 268,
+    height: 268,
   },
   qrCaption: {
     marginTop: 16,
@@ -80,18 +103,22 @@ const styles = StyleSheet.create({
   },
   footer: {
     position: 'absolute',
-    bottom: 28,
-    left: 40,
-    right: 40,
+    bottom: 26,
+    left: 42,
+    right: 42,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     fontSize: 8,
     color: colors.soft,
   },
   category: {
-    marginTop: 14,
+    marginTop: 16,
     marginBottom: 6,
-    fontSize: 12,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 11,
+    fontFamily: 'DMSans',
+    fontWeight: 700,
     textTransform: 'uppercase',
+    letterSpacing: 0.8,
     color: colors.ink,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
@@ -101,31 +128,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingVertical: 3,
+    paddingVertical: 4,
   },
   productName: {
     flexGrow: 1,
     flexShrink: 1,
     paddingRight: 12,
     fontSize: 10,
+    lineHeight: 1.35,
   },
   productNameSoldOut: {
     flexGrow: 1,
     flexShrink: 1,
     paddingRight: 12,
     fontSize: 10,
+    lineHeight: 1.35,
     color: colors.soldOut,
   },
   price: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
-    width: 90,
+    fontFamily: 'DMSans',
+    fontWeight: 700,
+    width: 92,
     textAlign: 'right',
   },
   note: {
-    marginTop: 18,
+    marginTop: 16,
     fontSize: 8,
     color: colors.soft,
+    lineHeight: 1.4,
   },
 });
 
@@ -135,6 +166,22 @@ export type CartaProductLine = {
   available: boolean;
   category: string;
 };
+
+function PageChrome(props: { plainUrl?: string }) {
+  return (
+    <>
+      <View style={styles.accentBar} fixed />
+      <View style={styles.footer} fixed>
+        <Text>{props.plainUrl || 'elmenuxfa.com'}</Text>
+        <Text
+          render={({ pageNumber, totalPages }) =>
+            `${pageNumber} / ${totalPages}`
+          }
+        />
+      </View>
+    </>
+  );
+}
 
 export function MenuPrintKitDocument(props: {
   businessName: string;
@@ -146,9 +193,10 @@ export function MenuPrintKitDocument(props: {
   return (
     <Document title={`${props.businessName} · QR`} author="elmenuxfa">
       <Page size="A4" style={styles.page}>
+        <PageChrome plainUrl={props.plainUrl} />
         <View style={styles.headerRow}>
           <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>Menú digital · elmenuxfa</Text>
+            <Text style={styles.eyebrow}>MENÚ DIGITAL · ELMENUXFA</Text>
             <Text style={styles.title}>{props.businessName || 'Tu negocio'}</Text>
             <Text style={styles.subtitle}>Escanea para ver el menú</Text>
             <Text style={styles.link}>{props.menuUrl}</Text>
@@ -159,14 +207,12 @@ export function MenuPrintKitDocument(props: {
           ) : null}
         </View>
 
-        <View style={styles.qrWrap}>
+        <View style={styles.qrBand}>
           {/* eslint-disable-next-line jsx-a11y/alt-text */}
           <Image src={props.qrDataUri} style={styles.qr} />
           <Text style={styles.qrCaption}>Escanea para ver el menú</Text>
           <Text style={styles.link}>{props.menuUrl}</Text>
         </View>
-
-        <Text style={styles.footer}>También: {props.plainUrl}</Text>
       </Page>
     </Document>
   );
@@ -190,10 +236,11 @@ export function MenuCartaDocument(props: {
   return (
     <Document title={`${props.businessName} · Carta`} author="elmenuxfa">
       <Page size="A4" style={styles.page} wrap>
-        <Text style={styles.eyebrow}>Carta / menú · elmenuxfa</Text>
+        <PageChrome plainUrl={props.plainUrl} />
+        <Text style={styles.eyebrow}>CARTA / MENÚ · ELMENUXFA</Text>
         <Text style={styles.title}>{props.businessName || 'Menú'}</Text>
         <Text style={styles.subtitle}>
-          Moneda: {props.currency || '—'} · Precios “desde” (mín. válido)
+          Moneda: {props.currency || '—'} · Precios “desde” (configuración mínima)
         </Text>
         <Text style={styles.link}>{props.plainUrl}</Text>
 
@@ -202,7 +249,7 @@ export function MenuCartaDocument(props: {
         ) : (
           Array.from(byCat.entries()).map(([cat, items]) => (
             <View key={cat}>
-              <Text style={styles.category} minPresenceAhead={40}>
+              <Text style={styles.category} minPresenceAhead={48}>
                 {cat}
               </Text>
               {items.map((item, idx) => (

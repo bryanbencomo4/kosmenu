@@ -39,12 +39,13 @@ describe('chat food-safety guardrails', () => {
 
   it('rewrites cart “total del pedido” to subtotal wording', () => {
     const fixed = sanitizeCartTotalWording(
-      'El total del pedido es US$20. El total del carrito quedó listo.',
+      'El total del pedido es US$20. El total del carrito quedó listo. Tu total estimado es 22.',
       'cuánto llevo en el carrito',
     );
     expect(fixed).toMatch(/subtotal de productos/i);
     expect(fixed).not.toMatch(/total del pedido/i);
     expect(fixed).not.toMatch(/total del carrito/i);
+    expect(fixed).toMatch(/subtotal estimado de productos/i);
   });
 
   it('sanitizeAssistantHonesty stacks food + cart guards', () => {

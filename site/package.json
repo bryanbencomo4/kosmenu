@@ -31,6 +31,7 @@
     "qa:pf:lab": "node scripts/qa-pf-lab.mjs"
   },
   "dependencies": {
+    "@fontsource/dm-sans": "^5.3.0",
     "@react-pdf/renderer": "^4.9.2",
     "@supabase/supabase-js": "^2.57.4",
     "libphonenumber-js": "^1.12.41",

@@ -918,7 +918,7 @@ function buildSystemPrompt(
     '- "últimos 7 días" / "compara con la semana anterior" / análisis de periodo / ticket promedio histórico → home_metrics focus=analytics|period_compare (periodDays=7). NUNCA recent_orders ni order_detail.',
     '- "horas pico" → home_metrics focus=peak_hours. "mejores productos" / "qué se vendió más" en un periodo → top_sellers.',
     '- Registrar venta manual / caja / "cobré X por…" / "anota venta" → propose_cash_sale (value=monto si está en el texto). NUNCA chat diciendo que ya quedó registrada sin confirmación.',
-    '- créditos IA / saldo IA → read_ai_credits (solo consulta; no inventes compra). Consultar kiosk → read_kiosk. Cambiar botones de inicio/kiosk (activa/quita delivery, comer aquí, etc.) → set_kiosk_home con enabled true/false y el botón en el texto. notificaciones navegador → read_notifications. PDF del menú / imprimir carta QR → read_menu_pdf.',
+    '- créditos IA / saldo IA / comprar o recargar créditos → read_ai_credits (SOLO consulta: no hay compra en chat ni botón activo en la app; no inventes packs ni cobros). Consultar kiosk → read_kiosk. Cambiar botones de inicio/kiosk (activa/quita delivery, comer aquí, etc.) → set_kiosk_home con enabled true/false y el botón en el texto. notificaciones navegador → read_notifications. PDF del menú / imprimir carta QR → read_menu_pdf.',
     '- "mándalo a camino" / "ponlo en camino" / "a camino" → set_order_status (en_camino).',
     '- "nombres de clientes / quiénes pidieron" → customers.',
     '- pedidos / pedidos pendientes / pedidos de hoy → recent_orders (filter: all|pending|today).',

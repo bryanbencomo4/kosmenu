@@ -65,7 +65,9 @@ export function sanitizeCartTotalWording(
     .replace(/\btotal del pedido\b/gi, 'subtotal de productos')
     .replace(/\btotal del carrito\b/gi, 'subtotal de productos')
     .replace(/\btotal a pagar\b/gi, 'subtotal de productos (sin envío)')
-    .replace(/\bel total (es|seria|sería)\b/gi, 'el subtotal de productos $1');
+    .replace(/\bel total (es|seria|sería)\b/gi, 'el subtotal de productos $1')
+    .replace(/\btotal estimad[oa]\b/gi, 'subtotal estimado de productos')
+    .replace(/\btu total\b/gi, 'tu subtotal de productos');
 }
 
 /** Apply all soft honesty rewrites on the final assistant text. */

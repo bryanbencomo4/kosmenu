@@ -69,6 +69,21 @@ describe('asistente round-2: menu assets + kiosk', () => {
     expect(parseBusinessIntent('descargar carta en pdf').kind).toBe('read_menu_pdf');
   });
 
+  it('buy/reload AI credits intents stay on honest read_ai_credits (no purchase)', () => {
+    expect(parseBusinessIntent('cuántos créditos IA tengo').kind).toBe(
+      'read_ai_credits',
+    );
+    expect(parseBusinessIntent('quiero comprar créditos').kind).toBe(
+      'read_ai_credits',
+    );
+    expect(parseBusinessIntent('recargar créditos de IA').kind).toBe(
+      'read_ai_credits',
+    );
+    expect(parseBusinessIntent('paquetes de créditos').kind).toBe(
+      'read_ai_credits',
+    );
+  });
+
   it('react-pdf carta renders a real PDF buffer with wrap-friendly rows', async () => {
     const bytes = await renderToBuffer(
       React.createElement(MenuCartaDocument, {

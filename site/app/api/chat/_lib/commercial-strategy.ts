@@ -466,6 +466,7 @@ export function recommendFromCatalog(
   args: RecommendArgs = {},
 ): {
   count: number;
+  must_follow_package?: boolean;
   intent_hint: string;
   results: Array<{
     id: string;
@@ -620,47 +621,98 @@ export function recommendFromCatalog(
         })
       : undefined;
 
+  const mapHit = (
+    hit: (typeof scored)[number]['hit'],
+    reason: string,
+    forceNormalSize: boolean,
+  ) => {
+    const isDrink = classifyCategory(hit.category_name) === 'drink';
+    const labels = (hit.suggested_option_labels || []).filter((label) => {
+      if (!isDrink) return true;
+      if (!productHasConfiguredSizes(hit.product) && /grande|normal|tama/i.test(label)) {
+        return false;
+      }
+      return true;
+    });
+    const sizeHint =
+      !isDrink && productHasConfiguredSizes(hit.product) && forceNormalSize
+        ? normalSizeLabel(hit.product)
+        : null;
+    return {
+      id: hit.product.id,
+      name: hit.product.nombre || '',
+      category: hit.category_name,
+      description: (hit.product.descripcion || '').slice(0, 160),
+      price_min: getProductMinimumPrice(hit.product),
+      reason,
+      suggested_option_labels: sizeHint
+        ? [...new Set([sizeHint, ...labels])]
+        : labels,
+      matched_field: hit.matched_field,
+      matched_option: hit.matched_option,
+    };
+  };
+
+  // When a budget package fits, surface THOSE lines as results so the model
+  // cannot drift to Grande / over-budget SKUs from the generic ranking.
+  let results = top.map(({ hit, reason }) =>
+    mapHit(hit, reason, maxOrderTotal != null),
+  );
+  if (suggested_package?.fits && suggested_package.lines.length > 0) {
+    const products = (menu.productos || []) as ProductRow[];
+    const categories = (menu.categorias || []) as Array<{
+      id: string;
+      nombre?: string | null;
+    }>;
+    const packageResults = [];
+    const seen = new Set<string>();
+    for (const line of suggested_package.lines) {
+      if (seen.has(line.product_id)) continue;
+      seen.add(line.product_id);
+      const product = products.find((p) => p.id === line.product_id);
+      if (!product) continue;
+      const category_name =
+        categories.find((c) => c.id === product.categoria_id)?.nombre ?? null;
+      packageResults.push(
+        mapHit(
+          {
+            product,
+            score: 1000,
+            category_name,
+            suggested_option_labels: line.size_label ? [line.size_label] : [],
+            matched_field: 'name',
+            matched_option: null,
+            matched_group: null,
+            matched_tokens: [],
+          },
+          `Paquete bajo ${suggested_package.max_order_total}: ${line.quantity}×${
+            line.size_label ? ` ${line.size_label}` : ''
+          } @ ${line.unit_price}`,
+          true,
+        ),
+      );
+    }
+    if (packageResults.length) {
+      results = packageResults.slice(0, Math.max(limit, packageResults.length));
+    }
+  }
+
   return {
-    count: top.length,
-    intent_hint:
-      suggested_package
-        ? 'Usa suggested_package (líneas + estimated_total) ANTES de recomendar. No propongas Grandes ni bebidas con tamaño inventado si el paquete usa Normal/precio único.'
-        : q || want.length || maxPrice != null
-          ? 'Mostrar 1 opción principal breve + alternativas si hay empate; no inventes atributos ni tamaños.'
-          : 'Pide una preferencia corta o muestra 2–3 opciones variadas del menú.',
-    results: top.map(({ hit, reason }) => {
-      const isDrink = classifyCategory(hit.category_name) === 'drink';
-      const labels = (hit.suggested_option_labels || []).filter((label) => {
-        if (!isDrink) return true;
-        // Drinks: never suggest Grande/Normal unless the product actually has sizes.
-        if (!productHasConfiguredSizes(hit.product) && /grande|normal|tama/i.test(label)) {
-          return false;
-        }
-        return true;
-      });
-      const sizeHint =
-        !isDrink && productHasConfiguredSizes(hit.product) && maxOrderTotal != null
-          ? normalSizeLabel(hit.product)
-          : null;
-      return {
-        id: hit.product.id,
-        name: hit.product.nombre || '',
-        category: hit.category_name,
-        description: (hit.product.descripcion || '').slice(0, 160),
-        price_min: getProductMinimumPrice(hit.product),
-        reason,
-        suggested_option_labels: sizeHint
-          ? [...new Set([sizeHint, ...labels])]
-          : labels,
-        matched_field: hit.matched_field,
-        matched_option: hit.matched_option,
-      };
-    }),
+    count: results.length,
+    must_follow_package: Boolean(suggested_package?.fits),
+    intent_hint: suggested_package
+      ? suggested_package.fits
+        ? 'OBLIGATORIO: presenta suggested_package (líneas + estimated_total). results ya son del paquete. No ofrezcas Grande ni ítems fuera del presupuesto.'
+        : 'El presupuesto no alcanza un paquete completo: dilo con honesty y ofrece suggested_package parcial / find_cheapest_products. No inventes tamaños.'
+      : q || want.length || maxPrice != null
+        ? 'Mostrar 1 opción principal breve + alternativas si hay empate; no inventes atributos ni tamaños.'
+        : 'Pide una preferencia corta o muestra 2–3 opciones variadas del menú.',
+    results,
     suggested_package,
     note:
       suggested_package && !suggested_package.fits
         ? suggested_package.note
-        : top.length === 0
+        : results.length === 0
           ? 'No hay recomendaciones que cumplan filtros en este catálogo. Diló sin inventar.'
           : suggested_package?.note,
   };

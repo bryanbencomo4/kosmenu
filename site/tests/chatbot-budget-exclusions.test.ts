@@ -129,8 +129,17 @@ describe('chatbot budget package + exclusions', () => {
       want_ingredients: ['vegetariana'],
     });
     expect(rec.suggested_package?.fits).toBe(true);
+    expect(rec.must_follow_package).toBe(true);
     expect(rec.suggested_package!.estimated_total).toBeLessThanOrEqual(20);
-    expect(rec.intent_hint).toMatch(/suggested_package/i);
+    expect(rec.intent_hint).toMatch(/OBLIGATORIO|suggested_package/i);
+    const packageIds = new Set(
+      rec.suggested_package!.lines.map((l) => l.product_id),
+    );
+    expect(rec.results.length).toBeGreaterThan(0);
+    expect(rec.results.every((r) => packageIds.has(r.id))).toBe(true);
+    expect(rec.results.every((r) => !/grande/i.test(r.suggested_option_labels.join(' ')))).toBe(
+      true,
+    );
   });
 
   it('prompt requires checking removable ingredients and order budget', () => {
@@ -138,5 +147,6 @@ describe('chatbot budget package + exclusions', () => {
     expect(p).toMatch(/removable_ingredients|exclude_ingredients/i);
     expect(p).toMatch(/max_order_total/i);
     expect(p).toMatch(/NUNCA inventes tamaños/i);
+    expect(p).toMatch(/must_follow_package/i);
   });
 });

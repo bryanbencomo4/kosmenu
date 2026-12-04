@@ -611,7 +611,11 @@ export function parseBusinessIntent(
     return { kind: 'register' };
   }
 
-  if (/\b(creditos ia|créditos ia|creditos de ia|saldo ia|cuantos creditos|cuántos créditos)\b/.test(t)) {
+  if (
+    /\b(creditos ia|créditos ia|creditos de ia|saldo ia|cuantos creditos|cuántos créditos|comprar creditos|comprar créditos|recargar creditos|recargar créditos|paquetes? de creditos|paquetes? de créditos)\b/.test(
+      t,
+    )
+  ) {
     return { kind: 'read_ai_credits' };
   }
   {
