@@ -39,6 +39,8 @@ import {
   parseBusinessIntents,
   splitMultiUtterance,
   wantsBusinessLogo,
+  wantsCategoryCover,
+  wantsClearCategoryCover,
   type BusinessIntent,
 } from './_lib/intents';
 import {
@@ -81,6 +83,7 @@ import {
   proposeRevokeStaff,
   proposeTogglePromo,
   proposeSetTasa,
+  proposeClearCategoryCover,
   proposeUpdateCategory,
   proposeUpdateProduct,
   proposeUpdateProfile,
@@ -152,8 +155,13 @@ async function executeBusinessIntent(params: {
         productHint: intent.productHint,
         available: intent.available,
       });
-    case 'change_image':
+    case 'change_image': {
+      const hint = intent.productHint || userText;
+      if (wantsCategoryCover(hint) && wantsClearCategoryCover(hint)) {
+        return proposeClearCategoryCover(userId, shop, hint);
+      }
       return guideChangeImage(shop, intent.productHint);
+    }
     case 'read_hours':
       return readHours(shop);
     case 'propose_hours':

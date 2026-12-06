@@ -314,6 +314,17 @@ export async function applyExtendedOp(params: {
     }
     if (data.activo != null) patch.activo = data.activo === true;
     if (data.rol != null) patch.rol = String(data.rol);
+    // Category cover (public menu tile). null clears; https URL sets.
+    if (Object.prototype.hasOwnProperty.call(data, 'imagenUrl')) {
+      const url = data.imagenUrl;
+      if (url == null || url === '') {
+        patch.imagen_url = null;
+      } else {
+        const s = String(url).trim();
+        if (!s.startsWith('http')) throw new Error('image_invalid');
+        patch.imagen_url = s;
+      }
+    }
     if (!Object.keys(patch).length) throw new Error('nothing_to_update');
     const { data: updated, error } = await sb
       .from('categorias')
@@ -324,6 +335,11 @@ export async function applyExtendedOp(params: {
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!updated) throw new Error('category_not_found');
+    if (Object.prototype.hasOwnProperty.call(data, 'imagenUrl')) {
+      return data.imagenUrl == null || data.imagenUrl === ''
+        ? { text: `Portada quitada de *${updated.nombre}* 📂` }
+        : { text: `Portada actualizada 🖼️ *${updated.nombre}*` };
+    }
     return { text: `Categoría actualizada ✅ *${updated.nombre}*` };
   }
 
