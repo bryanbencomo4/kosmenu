@@ -232,9 +232,11 @@ function contextualPriority(
       ];
     case 'home_metrics':
       return [
-        chip('orders', '🧾 Pedidos', 'pedidos de hoy'),
-        chip('clients', '👥 Clientes', 'nombres de clientes'),
-        chip('sales', '💵 Ventas', 'ventas de hoy'),
+        chip('d7', '📅 7 días', 'finanzas últimos 7 días'),
+        chip('d14', '📅 14 días', 'finanzas últimos 14 días'),
+        chip('d30', '📅 30 días', 'finanzas últimos 30 días'),
+        chip('pdf', '📄 Reporte PDF', 'reporte de finanzas últimos 7 días'),
+        chip('sales', '💵 Hoy', 'ventas de hoy'),
         chip('pending', '⏳ Pendientes', 'pedidos pendientes'),
       ];
     case 'customers':

@@ -65,11 +65,49 @@ export async function POST(req: Request) {
     return json(req, { ok: false, error: 'forbidden_role', text: denied('subir fotos', shop) }, 403);
   }
 
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if (bytes.length < 32 || bytes.length > 8_000_000) {
+  const rawBytes = Buffer.from(await file.arrayBuffer());
+  if (rawBytes.length < 32 || rawBytes.length > 8_000_000) {
     return json(req, { ok: false, error: 'file_size' }, 400);
   }
-  const contentType = file.type || 'image/jpeg';
+
+  // Camera uploads often arrive with empty MIME, octet-stream, or HEIC.
+  const sniffIsPng = rawBytes[0] === 0x89 && rawBytes[1] === 0x50 && rawBytes[2] === 0x4e && rawBytes[3] === 0x47;
+  const sniffIsJpeg = rawBytes[0] === 0xff && rawBytes[1] === 0xd8;
+  const sniffIsWebp =
+    rawBytes.length > 12 &&
+    rawBytes[0] === 0x52 &&
+    rawBytes[1] === 0x49 &&
+    rawBytes[2] === 0x46 &&
+    rawBytes[3] === 0x46 &&
+    rawBytes[8] === 0x57 &&
+    rawBytes[9] === 0x45 &&
+    rawBytes[10] === 0x42 &&
+    rawBytes[11] === 0x50;
+  const declared = (file.type || '').toLowerCase();
+  let contentType =
+    declared.startsWith('image/') && !declared.includes('heic') && !declared.includes('heif')
+      ? declared
+      : sniffIsPng
+        ? 'image/png'
+        : sniffIsJpeg
+          ? 'image/jpeg'
+          : sniffIsWebp
+            ? 'image/webp'
+            : '';
+
+  let bytes = rawBytes;
+  if (!contentType || declared.includes('heic') || declared.includes('heif') || contentType === 'image/webp') {
+    try {
+      const sharp = (await import('sharp')).default;
+      bytes = await sharp(rawBytes).rotate().jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+      contentType = 'image/jpeg';
+    } catch {
+      if (!contentType) {
+        return json(req, { ok: false, error: 'not_image' }, 400);
+      }
+      bytes = rawBytes;
+    }
+  }
   if (!contentType.startsWith('image/')) {
     return json(req, { ok: false, error: 'not_image' }, 400);
   }

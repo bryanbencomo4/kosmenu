@@ -96,6 +96,7 @@ import {
   type OrdersListData,
 } from './BusinessOrdersListCard';
 import { BusinessPhotoPickerCard, type PhotoTarget } from './BusinessPhotoPickerCard';
+import { prepareProductPhoto } from './prepare-product-photo';
 import { BusinessThreadsSidebar } from './BusinessThreadsSidebar';
 import {
   deleteThread,
@@ -141,6 +142,7 @@ type Msg = {
   metricsView?: MetricsCardData | null;
   analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
+  fileAttachment?: { url: string; name: string; mime: string; label?: string } | null;
   awaitPhoto?: PhotoTarget | null;
   voiceUrl?: string | null;
   voiceDurationMs?: number;
@@ -184,6 +186,7 @@ type ApiJson = {
   metricsView?: MetricsCardData | null;
   analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
+  fileAttachment?: { url: string; name: string; mime: string; label?: string } | null;
   awaitPhoto?: PhotoTarget | null;
   pendingImageUrl?: string | null;
   selectedComercioId?: string | null;
@@ -989,6 +992,7 @@ export function BusinessAssistantView(props: {
           metricsView: json.metricsView ?? null,
           analyticsView: json.analyticsView ?? null,
           customersView: json.customersView ?? null,
+          fileAttachment: json.fileAttachment ?? null,
         },
       ];
     });
@@ -1384,22 +1388,41 @@ export function BusinessAssistantView(props: {
       setMediaBusy(true);
       try {
         const caption = draft.trim();
+        let uploadFile = file;
+        try {
+          uploadFile = await prepareProductPhoto(file);
+        } catch (err) {
+          setMediaBusy(false);
+          setMessages((m) => [
+            ...m,
+            { id: newId('u'), role: 'user', text: caption, createdAt: Date.now(), imageUrl: previewUrl },
+          ]);
+          pushLocalAssistant(
+            err instanceof Error
+              ? err.message
+              : 'No pude preparar esa foto 😅 Prueba de nuevo o usa la galería.',
+          );
+          return;
+        }
         // When we already know the product there is nothing to analyse: upload and propose.
         const analysisPromise = target
           ? Promise.resolve(null)
-          : postMedia(file, file.name || 'foto.jpg');
+          : postMedia(uploadFile, uploadFile.name || 'foto.jpg');
         let uploaded: string | null = null;
         if (shopId) {
           try {
             const fd = new FormData();
             fd.append('comercioId', shopId);
-            fd.append('file', file);
+            fd.append('file', uploadFile);
             const headers: Record<string, string> = {};
             const token = readBearer();
             if (token) headers.Authorization = `Bearer ${token}`;
             const res = await fetch('/api/asistente-negocio/upload', { method: 'POST', headers, body: fd });
-            const json = (await res.json()) as { imageUrl?: string };
+            const json = (await res.json()) as { imageUrl?: string; ok?: boolean; error?: string };
             uploaded = json.imageUrl || null;
+            if (!uploaded && !res.ok) {
+              console.warn('product photo upload failed', res.status, json.error);
+            }
           } catch {
             uploaded = null;
           }
@@ -1775,6 +1798,29 @@ export function BusinessAssistantView(props: {
                         data={m.analyticsView}
                         onAction={(text) => void sendText(text)}
                       />
+                    ) : null}
+
+                    {m.fileAttachment?.url ? (
+                      <a
+                        href={m.fileAttachment.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={m.fileAttachment.name}
+                        className="mt-1.5 flex w-full max-w-[min(92%,22rem)] items-center gap-3 overflow-hidden rounded-xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-3 shadow-sm transition-colors hover:bg-[var(--chat-input)]/40"
+                        data-business-file-attachment="1"
+                      >
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--chat-input)] text-xl">
+                          📄
+                        </span>
+                        <span className="min-w-0 text-left">
+                          <span className="block truncate text-[13px] font-semibold text-[var(--chat-text)]">
+                            {m.fileAttachment.label || m.fileAttachment.name}
+                          </span>
+                          <span className="block text-[12px] text-[var(--chat-text-muted)]">
+                            Toca para abrir / descargar el PDF
+                          </span>
+                        </span>
+                      </a>
                     ) : null}
 
                     {m.customersView && m.customersView.customers.length > 0 ? (

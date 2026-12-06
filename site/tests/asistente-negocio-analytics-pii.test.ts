@@ -33,7 +33,24 @@ describe('asistente-negocio analytics PII guard', () => {
   it('parseAnalyticsPeriodDays defaults to 7 and respects explicit counts', () => {
     expect(parseAnalyticsPeriodDays('últimos 7 días')).toBe(7);
     expect(parseAnalyticsPeriodDays('últimos 14 días')).toBe(14);
+    expect(parseAnalyticsPeriodDays('esta semana')).toBe(7);
+    expect(parseAnalyticsPeriodDays('este mes')).toBe(30);
     expect(parseAnalyticsPeriodDays('hola')).toBe(7);
+  });
+
+  it('reporte de finanzas asks for PDF analytics with period filter', () => {
+    const i = parseBusinessIntent('reporte de finanzas últimos 14 días');
+    expect(i).toMatchObject({
+      kind: 'home_metrics',
+      focus: 'analytics',
+      periodDays: 14,
+      wantPdf: true,
+    });
+    expect(parseBusinessIntent('finanzas últimos 30 días')).toMatchObject({
+      kind: 'home_metrics',
+      focus: 'analytics',
+      periodDays: 30,
+    });
   });
 
   it('gemini recent_orders remapped to analytics when financial language', () => {

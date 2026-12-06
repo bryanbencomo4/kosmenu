@@ -47,6 +47,8 @@ export type BusinessIntent =
         | 'peak_hours'
         | 'period_compare';
       periodDays?: number;
+      /** Generate a downloadable finance PDF for this report. */
+      wantPdf?: boolean;
     }
   | { kind: 'propose_cash_sale'; amount?: number; productHint?: string; raw?: string }
   | { kind: 'read_ai_credits' }
@@ -389,9 +391,31 @@ export function parseAnalyticsPeriodDays(text: string): number {
   const t = foldText(text);
   const m = t.match(/\b(?:ultimos|últimos)\s+(\d+)\s+d[ií]as?\b/);
   if (m) return Math.min(30, Math.max(1, parseInt(m[1], 10)));
+  if (/\b(\d{1,2})\s+d[ií]as?\b/.test(t)) {
+    const n = parseInt(t.match(/\b(\d{1,2})\s+d[ií]as?\b/)![1]!, 10);
+    if (Number.isFinite(n) && n >= 1 && n <= 30) return n;
+  }
+  if (/\b(hoy|ultimas?\s+24\s+horas|últimas?\s+24\s+horas)\b/.test(t)) return 1;
+  if (/\b(ayer)\b/.test(t)) return 1;
+  if (/\b(esta\s+semana|la\s+semana|7\s+d[ií]as)\b/.test(t)) return 7;
   if (/\b(14|quince)\s+d[ií]as\b/.test(t) || /\bdos semanas\b/.test(t)) return 14;
-  if (/\b30\s+d[ií]as\b/.test(t)) return 30;
+  if (/\b(15)\s+d[ií]as\b/.test(t)) return 15;
+  if (/\b(este\s+mes|el\s+mes|30\s+d[ií]as|un\s+mes)\b/.test(t)) return 30;
   return 7;
+}
+
+/** “reporte/informe/pdf de finanzas” → attach a downloadable PDF. */
+export function wantsFinancePdf(text: string): boolean {
+  const t = foldText(text);
+  if (/\breporte de finanzas\b/.test(t) || /\binforme (de )?finanzas\b/.test(t)) return true;
+  if (/\b(pdf)\b/.test(t) && /\b(finanza|venta|analisis|análisis|negocio)\b/.test(t)) return true;
+  if (
+    /\b(reporte|informe|exportar|descargar)\b/.test(t) &&
+    /\b(finanza|venta|analisis|análisis|metricas|métricas|numeros|números)\b/.test(t)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function parseCashSaleAmount(text: string): number | undefined {
@@ -1374,7 +1398,12 @@ export function parseBusinessIntent(
     else if (wantsCompare) focus = 'period_compare';
     else if (wantsTop) focus = 'top_sellers';
     else if (wantsPeak) focus = 'peak_hours';
-    return { kind: 'home_metrics', focus, periodDays };
+    return {
+      kind: 'home_metrics',
+      focus,
+      periodDays,
+      ...(wantsFinancePdf(raw) ? { wantPdf: true } : {}),
+    };
   }
 
   if (/\b(horas?\s+pico|hora\s+pico)\b/.test(t) && /\b(ventas?|pedidos?|analisis|análisis)\b/.test(t)) {
@@ -1431,12 +1460,27 @@ export function parseBusinessIntent(
   if (/\b(compara|comparar)\b/.test(t) && /\b(ayer|con ayer)\b/.test(t)) {
     return { kind: 'home_metrics', focus: 'compare' };
   }
+  if (wantsFinancePdf(raw)) {
+    return {
+      kind: 'home_metrics',
+      focus: 'analytics',
+      periodDays: parseAnalyticsPeriodDays(raw),
+      wantPdf: true,
+    };
+  }
   if (
     /\b(finanzas|mis numeros|mis números|panorama|estado del negocio|como van las ventas|cómo van las ventas)\b/.test(
       t,
     )
   ) {
-    return { kind: 'home_metrics', focus: 'panorama' };
+    const periodDays = parseAnalyticsPeriodDays(raw);
+    // Explicit period on “finanzas” → analytics card (filterable); bare “finanzas” stays panorama.
+    if (
+      /\b(ultimos|últimos|\d+\s+d[ií]as|esta\s+semana|este\s+mes|el\s+mes|ayer|hoy)\b/.test(t)
+    ) {
+      return { kind: 'home_metrics', focus: 'analytics', periodDays, wantPdf: false };
+    }
+    return { kind: 'home_metrics', focus: 'panorama', periodDays };
   }
   if (
     /^(esta semana|semana actual|lo de la semana)[?.!]*$/.test(t) ||

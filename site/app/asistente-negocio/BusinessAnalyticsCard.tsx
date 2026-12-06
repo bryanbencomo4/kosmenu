@@ -43,6 +43,13 @@ type Props = {
   onAction?: (text: string) => void;
 };
 
+const PERIOD_CHIPS: Array<{ days: number; label: string }> = [
+  { days: 1, label: '24 h' },
+  { days: 7, label: '7 d' },
+  { days: 14, label: '14 d' },
+  { days: 30, label: '30 d' },
+];
+
 export function BusinessAnalyticsCard({ data, onAction }: Props) {
   const period = data.periodDays;
   const cells = [
@@ -85,6 +92,33 @@ export function BusinessAnalyticsCard({ data, onAction }: Props) {
         <p className="text-[11px] text-[var(--chat-text-muted)]">
           Agregados · sin datos personales · Caracas
         </p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {PERIOD_CHIPS.map((p) => {
+            const active = p.days === period;
+            return (
+              <button
+                key={p.days}
+                type="button"
+                onClick={() => onAction?.(`finanzas últimos ${p.days} días`)}
+                className={[
+                  'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                  active
+                    ? 'bg-[var(--chat-send)] text-[var(--chat-send-fg)]'
+                    : 'bg-[var(--chat-input)] text-[var(--chat-text)] hover:opacity-90',
+                ].join(' ')}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => onAction?.(`reporte de finanzas últimos ${period} días`)}
+            className="rounded-full bg-[var(--chat-input)] px-2.5 py-1 text-[11px] font-semibold text-[var(--chat-text)] hover:opacity-90"
+          >
+            📄 PDF
+          </button>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-px bg-[var(--chat-card-border)]">
         {cells.map((c) => (

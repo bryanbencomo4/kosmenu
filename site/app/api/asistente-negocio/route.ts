@@ -173,6 +173,7 @@ async function executeBusinessIntent(params: {
     case 'home_metrics':
       return readHomeMetrics(shop, intent.focus || 'all', {
         periodDays: intent.periodDays,
+        wantPdf: intent.wantPdf,
       });
     case 'customers':
       return listCustomers(shop);
@@ -608,6 +609,7 @@ function withResult(
     analyticsView: result.analyticsView ?? null,
     customersView: result.customersView ?? null,
     imageUrl: result.imageUrl ?? null,
+    fileAttachment: result.fileAttachment ?? null,
     auditId: result.auditId,
     awaitPhoto: result.awaitPhoto ?? null,
     pendingImageUrl: result.pendingImageUrl ?? null,
@@ -1175,6 +1177,7 @@ async function handlePost(req: Request) {
       analyticsView: parts.find((p) => p.analyticsView)?.analyticsView,
       customersView: parts.find((p) => p.customersView)?.customersView,
       imageUrl: parts.find((p) => p.imageUrl)?.imageUrl,
+      fileAttachment: parts.find((p) => p.fileAttachment)?.fileAttachment,
       auditId: parts.find((p) => p.auditId)?.auditId,
     };
     intent = ordered.find((p) => isWriteBusinessIntent(p.step))?.step || ordered[ordered.length - 1]?.step || intent;

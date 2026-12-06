@@ -162,16 +162,24 @@ export type AnalyticsReadOpts = {
   periodDays?: number;
   comparePrevious?: boolean;
   subFocus?: 'full' | 'top_sellers' | 'peak_hours' | 'compare';
+  wantPdf?: boolean;
+};
+
+export type AnalyticsReadResult = {
+  text: string;
+  analyticsView: BusinessAnalyticsView;
+  fileAttachment?: { url: string; name: string; mime: string; label?: string };
 };
 
 /** Aggregated period analytics — no customer names, phones or order lists. */
 export async function readBusinessAnalytics(
   shop: BusinessShop,
   opts: AnalyticsReadOpts = {},
-): Promise<{ text: string; analyticsView: BusinessAnalyticsView }> {
+): Promise<AnalyticsReadResult> {
   const days = Math.min(30, Math.max(1, opts.periodDays ?? 7));
   const comparePrevious = opts.comparePrevious !== false;
   const sub = opts.subFocus ?? 'full';
+  const wantPdf = opts.wantPdf === true;
 
   const now = new Date();
   const endExclusive = now;
@@ -296,5 +304,50 @@ export async function readBusinessAnalytics(
     if (tips.length) lines.push(...tips);
   }
 
-  return { text: lines.join('\n').trim(), analyticsView };
+  let fileAttachment: AnalyticsReadResult['fileAttachment'];
+  if (wantPdf) {
+    try {
+      const periodLabel =
+        days === 1
+          ? 'Últimas ~24 horas'
+          : days === 7
+            ? 'Últimos 7 días'
+            : days === 30
+              ? 'Últimos 30 días / mes'
+              : `Últimos ${days} días`;
+      const generatedAtLabel = new Intl.DateTimeFormat('es-VE', {
+        timeZone: 'America/Caracas',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date());
+      const { ensureFinanceReportPdfUrl } = await import('./menu-assets');
+      const { pdfUrl } = await ensureFinanceReportPdfUrl({
+        comercioId: shop.comercioId,
+        report: {
+          businessName: shop.nombre,
+          currency: (shop.moneda || 'USD').toUpperCase(),
+          periodDays: days,
+          periodLabel,
+          generatedAtLabel,
+          current,
+          previous,
+          pctSales,
+          pctOrders,
+          topProducts,
+          peakHours,
+        },
+      });
+      fileAttachment = {
+        url: pdfUrl,
+        name: `finanzas_${days}d.pdf`,
+        mime: 'application/pdf',
+        label: `Reporte PDF · ${periodLabel}`,
+      };
+      lines.push('', `📄 *Reporte listo:* ${pdfUrl}`);
+    } catch {
+      lines.push('', 'No pude generar el PDF ahora 😅. El resumen de arriba sí está completo.');
+    }
+  }
+
+  return { text: lines.join('\n').trim(), analyticsView, fileAttachment };
 }
