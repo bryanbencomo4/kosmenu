@@ -8,6 +8,7 @@ import {
   parseAnalyticsPeriodDays,
   wantsBusinessLogo,
   wantsCategoryCover,
+  wantsFinancePdf,
   wantsHideFromMenu,
   wantsPermanentProductDelete,
 } from './intents';
@@ -687,7 +688,10 @@ export function mapGeminiClassifyToTurn(
       const f = String(raw.focus || raw.mode || raw.productHint || userText || '').toLowerCase();
       const u = fold(userText || '');
       const periodDays = userText ? parseAnalyticsPeriodDays(userText) : 7;
-      const focus = f.includes('pico') || /\b(horas?\s+pico)\b/.test(u)
+      const wantPdf = userText ? wantsFinancePdf(userText) : false;
+      const focus = wantPdf
+        ? 'analytics'
+        : f.includes('pico') || /\b(horas?\s+pico)\b/.test(u)
         ? 'peak_hours'
         : f.includes('analytic') || /\b(ultimos|últimos)\s+\d+\s+d[ií]as\b/.test(u) || looksLikeFinancialAnalytics(userText || '')
           ? 'analytics'
@@ -714,12 +718,17 @@ export function mapGeminiClassifyToTurn(
                             ? 'orders'
                             : 'all';
       const needsPeriod =
-        focus === 'analytics' || focus === 'period_compare' || focus === 'peak_hours' || focus === 'top_sellers';
+        wantPdf ||
+        focus === 'analytics' ||
+        focus === 'period_compare' ||
+        focus === 'peak_hours' ||
+        focus === 'top_sellers';
       return {
         intent: {
           kind: 'home_metrics',
           focus,
           ...(needsPeriod ? { periodDays } : {}),
+          ...(wantPdf ? { wantPdf: true } : {}),
         },
         source: 'gemini',
       };
@@ -1169,8 +1178,9 @@ function buildSystemPrompt(
     '- "ventas sugeridas" / sugerir extras antes de pagar / venta adicional / "completa tu pedido" → set_upsell (enabled=false para desactivar). NO es set_featured (destacar un producto) ni create_promo.',
     '- list_menu SOLO si pide VER/mostrar el menú o productos actuales. NUNCA si habla de crear otro menú, otro negocio, otra cuenta, o capacidades futuras.',
     '- "cuántos clientes / ventas de hoy / resumen de hoy / cuántos pedidos hoy" → home_metrics (focus: customers|sales|orders|all). NO uses recent_orders para eso.',
-    '- "finanzas" / "mis números" / "panorama" → home_metrics focus=panorama. "esta semana" / "el mes" → week|month. "compara con ayer" → compare.',
-    '- "últimos 7 días" / "compara con la semana anterior" / análisis de periodo / ticket promedio histórico → home_metrics focus=analytics|period_compare (periodDays=7). NUNCA recent_orders ni order_detail.',
+    '- "finanzas" / "mis números" / "panorama" → home_metrics focus=panorama. "finanzas últimos 14 días" → analytics periodDays=14. "esta semana" / "el mes" → week|month. "compara con ayer" → compare.',
+    '- "reporte de finanzas" / "informe financiero" / "pdf de ventas" → home_metrics focus=analytics wantPdf (el sistema genera PDF descargable). periodDays según el texto (7 por defecto).',
+    '- "últimos 7 días" / "compara con la semana anterior" / análisis de periodo / ticket promedio histórico → home_metrics focus=analytics|period_compare (periodDays=7|14|30). NUNCA recent_orders ni order_detail.',
     '- "horas pico" → home_metrics focus=peak_hours. "mejores productos" / "qué se vendió más" en un periodo → top_sellers.',
     '- Registrar venta manual / caja / "cobré X por…" / "anota venta" → propose_cash_sale (value=monto si está en el texto). NUNCA chat diciendo que ya quedó registrada sin confirmación.',
     '- créditos IA / saldo IA / comprar o recargar créditos → read_ai_credits (SOLO consulta: no hay compra en chat ni botón activo en la app; no inventes packs ni cobros). Consultar kiosk → read_kiosk. Cambiar botones de inicio/kiosk (activa/quita delivery, catálogo, ubicación, redes, etc.) → set_kiosk_home con patch={botón:true|false} (o enabled + botón en el texto). notificaciones navegador → read_notifications. PDF del menú / imprimir carta QR → read_menu_pdf.',

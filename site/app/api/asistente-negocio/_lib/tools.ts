@@ -105,6 +105,8 @@ export type BusinessToolResult = {
   awaitPhoto?: { productId: string; productName: string; imageUrl?: string | null };
   /** Uploaded photo waiting for the merchant to say which product it belongs to. */
   pendingImageUrl?: string;
+  /** Downloadable file (e.g. finance PDF). */
+  fileAttachment?: { url: string; name: string; mime: string; label?: string };
 };
 
 function pickProduct(
@@ -1119,7 +1121,7 @@ async function readBusinessPanorama(
 export async function readHomeMetrics(
   shop: BusinessShop,
   focus: BusinessMetricsView['focus'] = 'all',
-  opts?: { periodDays?: number },
+  opts?: { periodDays?: number; wantPdf?: boolean },
 ): Promise<BusinessToolResult> {
   if (focus === 'analytics' || focus === 'period_compare' || focus === 'peak_hours') {
     const analyticsOpts: AnalyticsReadOpts = {
@@ -1127,17 +1129,41 @@ export async function readHomeMetrics(
       comparePrevious: focus !== 'peak_hours',
       subFocus:
         focus === 'peak_hours' ? 'peak_hours' : focus === 'period_compare' ? 'compare' : 'full',
+      wantPdf: opts?.wantPdf,
     };
     const r = await readBusinessAnalytics(shop, analyticsOpts);
-    return { text: r.text, analyticsView: r.analyticsView };
+    return {
+      text: r.text,
+      analyticsView: r.analyticsView,
+      fileAttachment: r.fileAttachment,
+    };
   }
   if (focus === 'top_sellers') {
     const r = await readBusinessAnalytics(shop, {
       periodDays: opts?.periodDays ?? 7,
       comparePrevious: false,
       subFocus: 'top_sellers',
+      wantPdf: opts?.wantPdf,
     });
-    return { text: r.text, analyticsView: r.analyticsView };
+    return {
+      text: r.text,
+      analyticsView: r.analyticsView,
+      fileAttachment: r.fileAttachment,
+    };
+  }
+  // “reporte” on panorama → full analytics PDF for the asked period
+  if (opts?.wantPdf) {
+    const r = await readBusinessAnalytics(shop, {
+      periodDays: opts.periodDays ?? 7,
+      comparePrevious: true,
+      subFocus: 'full',
+      wantPdf: true,
+    });
+    return {
+      text: r.text,
+      analyticsView: r.analyticsView,
+      fileAttachment: r.fileAttachment,
+    };
   }
   if (
     focus === 'panorama' ||

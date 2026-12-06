@@ -150,3 +150,21 @@ export async function ensureMenuCartaPdfUrl(input: {
   );
   return { menuUrl, plainUrl, pdfUrl };
 }
+
+export async function ensureFinanceReportPdfUrl(input: {
+  comercioId: string;
+  report: import('./finance-pdf-docs').FinancePdfInput;
+}): Promise<{ pdfUrl: string }> {
+  const { FinanceReportDocument } = await import('./finance-pdf-docs');
+  const pdfBytes = await renderPdfToBuffer(
+    React.createElement(FinanceReportDocument, input.report),
+  );
+  const stamp = Date.now().toString(36);
+  const pdfUrl = await uploadPublicBytes(
+    input.comercioId,
+    `finance_report_${input.report.periodDays}d_${stamp}.pdf`,
+    pdfBytes,
+    'application/pdf',
+  );
+  return { pdfUrl };
+}

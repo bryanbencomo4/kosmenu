@@ -81,7 +81,7 @@ export function BusinessPhotoPickerCard({
       <input
         ref={galleryRef}
         type="file"
-        accept="image/*"
+        accept="image/*,image/heic,image/heif,.heic,.heif"
         className="hidden"
         onChange={(e) => {
           handle(e.target.files);
@@ -91,7 +91,7 @@ export function BusinessPhotoPickerCard({
       <input
         ref={cameraRef}
         type="file"
-        accept="image/*"
+        accept="image/*,image/heic,image/heif,.heic,.heif"
         capture="environment"
         className="hidden"
         onChange={(e) => {
