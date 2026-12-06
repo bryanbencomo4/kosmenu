@@ -1,0 +1,16 @@
+# Full ops sweep — deterministic rules (no Gemini). ChatGPT Work force path.
+description: "El Menú Xfa · Promptfoo · business ops catalog (rules)"
+
+prompts:
+  - "rules-classifier"
+
+providers:
+  - id: file://providers/business-rules.mjs
+    label: business-rules
+
+tests: file://suites/business-ops.generated.yaml
+
+evaluateOptions:
+  maxConcurrency: 4
+  cache: false
+  timeoutMs: 10000

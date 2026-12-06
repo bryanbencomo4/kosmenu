@@ -119,16 +119,16 @@ export const TAG_TOOL_MAP: Record<
     defaultLevel: 'partial',
   },
   pagos_cobros: {
-    expectedKinds: [],
-    tool: '— (no API)',
-    risk: 'C',
-    defaultLevel: 'gap',
+    expectedKinds: ['list_payments', 'upsert_payment', 'delete_payment', 'payment_examples', 'currency'],
+    tool: 'list/upsert/delete payments + currency',
+    risk: 'B',
+    defaultLevel: 'covered',
   },
   marketing: {
-    expectedKinds: [],
-    tool: '— (no API)',
+    expectedKinds: ['list_promos', 'create_promo', 'toggle_promo', 'delete_promo', 'set_upsell', 'set_featured'],
+    tool: 'promos + upsell/featured',
     risk: 'B',
-    defaultLevel: 'gap',
+    defaultLevel: 'covered',
   },
   errores: {
     expectedKinds: ['help', 'escalate_human'],

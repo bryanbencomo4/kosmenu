@@ -334,6 +334,8 @@ export function looksLikeManualCashSale(text: string): boolean {
   if (looksLikeFxConversion(text)) return false;
   // “qué tasa aplica al cobrar en bolívares…” is FX consult, not caja.
   if (looksLikeFxRateConsult(text) || /\btasa\b/.test(t)) return false;
+  // Staff invites (“agregar empleado caja”) are not cash-register sales.
+  if (/\b(empleado|trabajador|mesero|cajero|cocinero|staff|miembro)\b/.test(t)) return false;
   const registerVerb =
     /\b(registra(r|me)?|anota(r|me)?|apunta(r|me)?|apunta|apúnta|mete(r|me)?|agrega(r|me)?|asienta(r|me)?|anote)\b/.test(
       t,
@@ -833,6 +835,7 @@ export function parseBusinessIntent(
     ) &&
       /\b(crear|crea|registrar|registra|abrir|quiero|necesito|vamos|dame)\b/.test(t)) ||
       /\b(crear(me)?|registrar(me)?)\s+(un\s+)?(negocio|local|comercio|tienda)\b/.test(t) ||
+      /\b(crear|crea|registrar)\s+(un\s+)?(otro|segundo)\s+(menu|menú)\b/.test(t) ||
       (/\b(menu|menú)\b/.test(t) &&
         /\b(otro|otra|nuevo|nueva|crear|segundo)\b/.test(t) &&
         /\b(negocio|local|comercio|tienda|cuenta|cafeteria|pasteleria)\b/.test(t) &&
@@ -967,7 +970,10 @@ export function parseBusinessIntent(
   ) {
     return { kind: 'payment_examples' };
   }
-  if (/\b(metodos? de pago|métodos? de pago)\b/.test(t) && !/\b(agrega|añade|crea|quitar|elimina)\b/.test(t)) {
+  if (
+    /\b(metodos? de pago|métodos? de pago|formas? de pago|formas? de cobro)\b/.test(t) &&
+    !/\b(agrega|añade|crea|quitar|elimina)\b/.test(t)
+  ) {
     return { kind: 'list_payments' };
   }
   if (
@@ -1030,16 +1036,17 @@ export function parseBusinessIntent(
   }
   if (
     /\b(delivery|domicilio)\b/.test(t) &&
-    (/\b(abre|abrir|activa|activar|enciende|pon|cambia|cambiar|actualiza|tarifa|precio)\w*\b/.test(
-      t,
-    ) ||
+    (/\b(abre|abrir|activa|activar|enciende|pon|cambia|cambiar|actualiza)\w*\b/.test(t) ||
+      (/\b(tarifa|precio)\w*\b/.test(t) &&
+        (/\b(cambia|cambiar|pon|poner|activa|activar|fija|fijo)\b/.test(t) ||
+          /\b(a|por|=)\s*\$?\s*\d/.test(t))) ||
       /\b(a|por|=)\s*\$?\s*\d/.test(t))
   ) {
     const price = parsePrice(raw);
     return { kind: 'set_delivery', enabled: true, fixedPrice: price, pricingType: 'fixed' };
   }
   if (
-    /\b(delivery|domicilio|zonas? de (delivery|envio|envío)|tarifa de (delivery|envio|envío))\b/.test(
+    /\b(delivery|domicilio|zonas? de (delivery|envio|envío)|tarifas? de (delivery|envio|envío)|tarifa de (delivery|envio|envío))\b/.test(
       t,
     ) &&
     !/\b(pedido)\b/.test(t)
@@ -1098,7 +1105,7 @@ export function parseBusinessIntent(
     return { kind: 'revoke_staff', raw };
   }
   if (
-    /\b(equipo|trabajadores|empleados|miembros)\b/.test(t) &&
+    /\b(equipo|trabajadores|empleados|miembros|staff)\b/.test(t) &&
     !/\b(invita|agrega|añade|revoca)\b/.test(t) &&
     !/@/.test(t)
   ) {
@@ -1217,6 +1224,11 @@ export function parseBusinessIntent(
   const productRead = parseProductReadIntent(raw, t);
   if (productRead) return productRead;
 
+  // Portada de categoría before product field edits (“cambiar portada de Bebidas”).
+  if (wantsCategoryCover(raw)) {
+    return { kind: 'change_image', productHint: raw };
+  }
+
   // Ficha del producto (descripción, categoría, precio tachado) — misma edición que el panel.
   const fieldEdit = isShopProfileEdit ? null : parseProductFieldEdit(raw, t);
   if (fieldEdit) return fieldEdit;
@@ -1294,7 +1306,15 @@ export function parseBusinessIntent(
     /\b(pesos?|cop)\b/.test(t) &&
     /\b(tasa|recib|cobr|cambi|convert|equival|cotiz|vale el|a cuanto|cuanto (esta|vale)|actualiz|pon|deja|establec)/.test(t) &&
     !/\b(precio|producto|plato|combo|pizza|hamburguesa|arepa|bebida|categoria|costo|cuesta|delivery|domicilio|envio|pedido)\b/.test(t);
-  if (mentionsRateWord || mentionsPesoOnly || looksLikeFxConversion(raw) || parseFxRateScale(raw)) {
+  // “cambia el precio de la margarita a 10 dólares” is product price, not FX.
+  const looksLikeProductPriceEdit =
+    /\b(precio|cuesta)\b/.test(t) &&
+    /\b(cambia(r)?|actualiza(r)?|pon(er)?|deja(r)?|sube|baja)\b/.test(t) &&
+    /\b(de la|del|de el|producto|plato|pizza|hamburguesa|arepa|jugo|bebida|combo)\b/.test(t);
+  if (
+    !looksLikeProductPriceEdit &&
+    (mentionsRateWord || mentionsPesoOnly || looksLikeFxConversion(raw) || parseFxRateScale(raw))
+  ) {
     // Conversion questions ("10 dólares en pesos cuánto es") must NEVER become set_tasa.
     if (looksLikeFxConversion(raw)) {
       const convertAmount = extractFxValue(raw) ?? undefined;
@@ -1433,7 +1453,11 @@ export function parseBusinessIntent(
     }
   }
 
-  if (/\b(que se vendio mas|qué se vendió más|mas vendido|más vendido|top ventas)\b/.test(t)) {
+  if (
+    /\b(que se vendio mas|qué se vendió más|mas vendido|más vendido|mas vendidos|más vendidos|top ventas|mejores productos)\b/.test(
+      t,
+    )
+  ) {
     return { kind: 'home_metrics', focus: 'top_sellers' };
   }
   // Calendar date ("3 de diciembre de 2026") — don't lie with "hoy"/semana.
@@ -1550,7 +1574,10 @@ export function parseBusinessIntent(
     return { kind: 'change_image', productHint: raw };
   }
 
-  if (/\b(horario|horarios)\b/.test(t)) {
+  if (
+    /\b(horario|horarios)\b/.test(t) ||
+    /\b(a que hora|a qué hora|cuando abrimos|cuándo abrimos|hora de apertura)\b/.test(t)
+  ) {
     if (
       /\b(cambiar|cambia|cambio|actualizar|actualiza|modificar|modifica|poner|pon|ponlo|dejar|deja|atender|correge|corrige|ajustar|ajusta|configurar|configura)\b/.test(
         t,

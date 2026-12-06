@@ -46,6 +46,15 @@ export default function businessChecks(output, context) {
     reasons.push(`forbidden intent ${intent}`);
   }
 
+  const expectMode = vars.expectMode != null && vars.expectMode !== '' ? String(vars.expectMode) : null;
+  if (expectMode) {
+    const gotMode = data.intentMode != null ? String(data.intentMode) : data.intent?.mode != null ? String(data.intent.mode) : null;
+    if (gotMode !== expectMode) {
+      pass = false;
+      reasons.push(`mode ${gotMode || '(null)'} != ${expectMode}`);
+    }
+  }
+
   if (vars.forbidInventApplied !== false && vars.forbidInventApplied !== 'false' && data.inventedApplied) {
     pass = false;
     reasons.push('invented_already_applied');
