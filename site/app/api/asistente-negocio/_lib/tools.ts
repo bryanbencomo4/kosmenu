@@ -88,8 +88,13 @@ export type BusinessToolResult = {
   showAccountCard?: 'password' | 'email' | 'menu';
   /** Registration card for another business under this same account (a second menu). */
   showNewBusiness?: boolean;
-  /** Plan payment card (activate the plan without leaving the chat). */
-  showPlanPayment?: { comercioId: string; nombre: string; slug: string | null };
+  /** Plan payment card (activate or renew the plan without leaving the chat). */
+  showPlanPayment?: {
+    comercioId: string;
+    nombre: string;
+    slug: string | null;
+    purpose?: 'activate' | 'renew';
+  };
   /** Structured orders list (replaces ugly bullet dumps). */
   ordersView?: BusinessOrdersView;
   /** Today's KPI snapshot card. */

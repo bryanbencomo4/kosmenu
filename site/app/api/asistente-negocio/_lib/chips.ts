@@ -219,9 +219,9 @@ function contextualPriority(
       ];
     case 'membership':
       return [
+        chip('renew', '💳 Renovar / Pagar', 'renovar mi membresía'),
         chip('orders', '🧾 Pedidos', 'pedidos'),
         chip('menu', '📋 Ver menú', 'ver menú'),
-        chip('plan', '💳 Membresía', 'mi membresía'),
       ];
     case 'recent_orders':
       return [
