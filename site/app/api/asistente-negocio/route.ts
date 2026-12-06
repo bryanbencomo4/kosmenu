@@ -26,7 +26,7 @@ import {
   noBusinessText,
   rateLimitText,
 } from './_lib/copy';
-import { suggestBusinessChips } from './_lib/chips';
+import { moreActionsChips, suggestBusinessChips } from './_lib/chips';
 import { classifyBusinessTurnWithGemini } from './_lib/gemini-nlu';
 import {
   FAKE_SALE_REGISTERED_REPLY,
@@ -101,6 +101,7 @@ import {
 } from './_lib/propose-extended';
 import {
   applyConfirm,
+  cancelConfirm,
   guideBusinessLogo,
   guideChangeImage,
   listMenu,
@@ -808,6 +809,7 @@ async function handlePost(req: Request) {
       comercioId: c.comercioId,
       nombre: c.nombre,
       role: c.role,
+      logoUrl: c.logoUrl,
     })),
     selectedComercioId: selectedShop?.comercioId ?? null,
     handoffValid: Boolean(payload) && !handoffError,
@@ -918,10 +920,18 @@ async function handlePost(req: Request) {
 
   // Structured confirm from UI (does not require last user text).
   if (body.confirmToken && body.confirmAction === 'cancel') {
+    if (user) {
+      cancelConfirm({
+        userId: user.id,
+        shops: membership.list,
+        token: body.confirmToken,
+      });
+    }
     return json(req, {
       ...baseAuth,
-      text: 'Listo, cancelado ❌ No toqué nada.',
+      text: 'Cambio cancelado. No toqué nada.',
       proposal: null,
+      proposalResolved: 'cancelled',
       chips: suggestBusinessChips({ phase: 'after_cancel', shop: selectedShop }),
     });
   }
@@ -947,6 +957,7 @@ async function handlePost(req: Request) {
         {
           ...baseAuth,
           selectedComercioId: selectedShop?.comercioId ?? null,
+          proposalResolved: 'applied',
           chips: suggestBusinessChips({
             phase: 'after_apply',
             shop: selectedShop,
@@ -1019,6 +1030,17 @@ async function handlePost(req: Request) {
   }
 
   const shop = selectedShop;
+
+  // Chip bar overflow: expand the full action catalog without a long help essay.
+  if (/^m[aá]s acciones$/i.test((lastUser?.text || '').trim())) {
+    return json(req, {
+      ...baseAuth,
+      selectedComercioId: shop.comercioId,
+      text: 'Elige una acción:',
+      chips: moreActionsChips(shop),
+    });
+  }
+
   // The handoff op only seeds the FIRST message; later turns follow what the owner actually says.
   const userTurns = (body.messages || []).filter((m) => m.role === 'user').length;
   const pendingOp = userTurns <= 1 ? payload?.pendingOperation : null;
@@ -1124,8 +1146,9 @@ async function handlePost(req: Request) {
     return json(req, {
       ...baseAuth,
       selectedComercioId: shop.comercioId,
-      text: 'Listo, cancelado ❌ Cerré el flujo (sin registro ni cambios). ¿Qué consultamos?',
+      text: 'Cambio cancelado. Sin registro ni cambios. ¿Qué consultamos?',
       proposal: null,
+      proposalResolved: 'cancelled',
       showNewBusiness: false,
       showBusinessSetup: false,
       chips: suggestBusinessChips({ phase: 'after_cancel', shop }),

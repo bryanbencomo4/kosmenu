@@ -2,6 +2,7 @@
 
 import {
   CheckCheck,
+  Ellipsis,
   LayoutDashboard,
   MessageCircle,
   MessageSquare,
@@ -13,7 +14,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { marketingWhatsappDigits } from '../_lib/public-site-config';
 import type { ChatThemeMode } from '../v/[id]/_components/chat/chat-theme';
@@ -37,6 +38,7 @@ type SidebarProps = {
   threads: ThreadMeta[];
   activeId: string | null;
   shopNames: Record<string, string>;
+  shopLogos?: Record<string, string>;
   theme: ChatThemeMode;
   mode: 'desktop' | 'mobile';
   onOpen: (id: string) => void;
@@ -57,6 +59,7 @@ export function BusinessThreadsSidebar({
   threads,
   activeId,
   shopNames,
+  shopLogos = {},
   theme,
   mode,
   onOpen,
@@ -67,7 +70,25 @@ export function BusinessThreadsSidebar({
   onToggleTheme,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -118,53 +139,86 @@ export function BusinessThreadsSidebar({
             <button
               type="button"
               title="Chats"
-              aria-label="Chats"
+              aria-label={`Chats${threads.length > 0 ? `, ${threads.length} chats` : ''}`}
               aria-current="page"
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-full"
               style={{ backgroundColor: activePillBg, color: activePillFg }}
             >
               <MessageSquare className="h-[20px] w-[20px]" strokeWidth={2.1} aria-hidden />
-              {threads.length > 0 ? (
-                <span
-                  className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-bold leading-none"
-                  style={{ backgroundColor: greenBg, color: greenFg }}
-                >
-                  {threads.length > 99 ? '99+' : threads.length}
-                </span>
-              ) : null}
             </button>
 
             <button
               type="button"
-              onClick={onOpenMenuInChat}
-              title="Ver mi menú"
-              aria-label="Ver mi menú"
+              onClick={onNew}
+              title="Nuevo chat"
+              aria-label="Nuevo chat"
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-black/5 hover:text-[var(--chat-text)] dark:hover:bg-white/10"
             >
-              <UtensilsCrossed className="h-[20px] w-[20px]" strokeWidth={1.9} aria-hidden />
+              <MessageSquarePlus className="h-[20px] w-[20px]" strokeWidth={1.9} aria-hidden />
             </button>
 
-            <button
-              type="button"
-              onClick={onBackToPanel}
-              title="Ir al panel de administración"
-              aria-label="Ir al panel de administración"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-black/5 hover:text-[var(--chat-text)] dark:hover:bg-white/10"
-            >
-              <LayoutDashboard className="h-[20px] w-[20px]" strokeWidth={1.9} aria-hidden />
-            </button>
-
-            {WA_BOT_HREF ? (
+            <div className="relative" ref={moreRef}>
               <button
                 type="button"
-                onClick={openWhatsApp}
-                title="Volver a WhatsApp"
-                aria-label="Volver a WhatsApp"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-black/5 hover:text-[#00A884] dark:hover:bg-white/10"
+                onClick={() => setMoreOpen((v) => !v)}
+                title="Más"
+                aria-label="Más acciones"
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--chat-text-muted)] transition hover:bg-black/5 hover:text-[var(--chat-text)] dark:hover:bg-white/10"
               >
-                <MessageCircle className="h-[20px] w-[20px]" strokeWidth={1.9} aria-hidden />
+                <Ellipsis className="h-[20px] w-[20px]" strokeWidth={1.9} aria-hidden />
               </button>
-            ) : null}
+              {moreOpen ? (
+                <div
+                  role="menu"
+                  className="absolute left-12 top-0 z-30 min-w-[180px] overflow-hidden rounded-xl border py-1 shadow-lg"
+                  style={{
+                    backgroundColor: isDark ? '#233138' : '#FFFFFF',
+                    borderColor: 'var(--chat-header-border)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onOpenMenuInChat();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[13.5px] text-[var(--chat-text)] transition hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    <UtensilsCrossed className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                    Mi menú
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onBackToPanel();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[13.5px] text-[var(--chat-text)] transition hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    <LayoutDashboard className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                    Panel
+                  </button>
+                  {WA_BOT_HREF ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        openWhatsApp();
+                      }}
+                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[13.5px] text-[var(--chat-text)] transition hover:bg-black/5 dark:hover:bg-white/10"
+                    >
+                      <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                      WhatsApp
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {onToggleTheme ? (
@@ -195,9 +249,14 @@ export function BusinessThreadsSidebar({
             backgroundColor: isDark ? '#202C33' : '#FFFFFF',
           }}
         >
-          <h2 className="truncate text-[22px] font-bold tracking-tight text-[var(--chat-text)]">
-            elmenuxfa.com
-          </h2>
+          <div className="min-w-0">
+            <h2 className="truncate text-[22px] font-bold tracking-tight text-[var(--chat-text)]">
+              elmenuxfa.com
+            </h2>
+            <p className="truncate text-[12px] leading-none text-[var(--chat-text-muted)]">
+              {threads.length === 1 ? '1 chat' : `${threads.length} chats`}
+            </p>
+          </div>
 
           {mode === 'desktop' ? (
             <button
@@ -277,10 +336,15 @@ export function BusinessThreadsSidebar({
               {filtered.map((t) => {
                 const active = t.id === activeId;
                 const shop = (t.comercioId && shopNames[t.comercioId]) || '';
+                const logo =
+                  (t.comercioId && shopLogos[t.comercioId]) || BRAND_AVATAR;
+                const primary = shop || t.title || 'Asistente del negocio';
                 const secondary =
-                  t.preview && t.preview !== t.title
+                  t.preview && t.preview !== primary
                     ? t.preview
-                    : shop || 'Asistente del negocio';
+                    : shop && t.title !== shop
+                      ? t.title
+                      : 'Asistente del negocio';
                 return (
                   <li
                     key={t.id}
@@ -297,7 +361,7 @@ export function BusinessThreadsSidebar({
                       <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-black/5 dark:ring-white/10">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={BRAND_AVATAR}
+                          src={logo}
                           alt=""
                           className="h-full w-full object-cover"
                         />
@@ -306,7 +370,7 @@ export function BusinessThreadsSidebar({
                       <span className="min-w-0 flex-1 pr-6">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="truncate text-[15.5px] font-medium leading-snug text-[var(--chat-text)]">
-                            {t.title}
+                            {primary}
                           </span>
                           <span className="shrink-0 text-[12px] leading-none text-[var(--chat-text-muted)]">
                             {whenLabel(t.updatedAt)}
@@ -375,6 +439,9 @@ export function BusinessThreadsSidebar({
               <button
                 type="button"
                 aria-current="page"
+                aria-label={
+                  threads.length === 1 ? 'Chats, 1 chat' : `Chats, ${threads.length} chats`
+                }
                 className="flex flex-col items-center justify-center gap-1 text-[var(--chat-text)]"
               >
                 <span
@@ -382,16 +449,12 @@ export function BusinessThreadsSidebar({
                   style={{ backgroundColor: activePillBg, color: activePillFg }}
                 >
                   <MessageSquare className="h-[20px] w-[20px]" strokeWidth={2.2} aria-hidden />
-                  {threads.length > 0 ? (
-                    <span
-                      className="absolute right-2.5 top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[10px] font-bold leading-none"
-                      style={{ backgroundColor: greenBg, color: greenFg }}
-                    >
-                      {threads.length > 99 ? '99+' : threads.length}
-                    </span>
-                  ) : null}
                 </span>
-                <span className="text-[12px] font-semibold leading-none">Chats</span>
+                <span className="text-[12px] font-semibold leading-none">
+                  {threads.length > 0
+                    ? `${threads.length > 99 ? '99+' : threads.length} chats`
+                    : 'Chats'}
+                </span>
               </button>
 
               {/* 2. Mi menú */}

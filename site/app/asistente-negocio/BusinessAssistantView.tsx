@@ -124,12 +124,16 @@ type Proposal = {
   summary: string;
 };
 
+type ProposalStatus = 'pending' | 'applied' | 'cancelled';
+
 type Msg = {
   id: string;
   role: 'assistant' | 'user';
   text: string;
   createdAt: number;
   proposal?: Proposal | null;
+  /** Terminal state for the confirm card (buttons only when pending). */
+  proposalStatus?: ProposalStatus;
   showAuthCard?: boolean;
   showAccountCard?: AccountCardMode | null;
   showBusinessSetup?: boolean;
@@ -181,6 +185,8 @@ type ApiJson = {
   showMenuStarter?: CreatedShop | null;
   showPlanPayment?: (CreatedShop & { purpose?: 'activate' | 'renew' }) | null;
   proposal?: Proposal | null;
+  /** Server hint after structured confirm/cancel or cancel_confirm intent. */
+  proposalResolved?: 'cancelled' | 'applied' | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
   metricsView?: MetricsCardData | null;
@@ -201,6 +207,36 @@ type AssistantChip = ChatSuggestedChip & { comercioId?: string };
 
 function newId(prefix: string) {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function isProposalPending(msg: Msg): boolean {
+  return Boolean(
+    msg.proposal?.confirmToken &&
+      (msg.proposalStatus == null || msg.proposalStatus === 'pending'),
+  );
+}
+
+/** Mark open proposal cards as terminal (optionally only matching confirmToken). */
+function resolveOpenProposals(
+  messages: Msg[],
+  status: 'cancelled' | 'applied',
+  token?: string | null,
+): Msg[] {
+  return messages.map((msg) => {
+    if (!isProposalPending(msg)) return msg;
+    if (token && msg.proposal?.confirmToken !== token) return msg;
+    return { ...msg, proposalStatus: status };
+  });
+}
+
+function clearBusinessHandoffPending() {
+  try {
+    const stored = loadBusinessHandoffContext();
+    if (!stored?.pendingOperation) return;
+    saveBusinessHandoffContext({ ...stored, pendingOperation: null });
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Origins allowed to embed this view and hand it the merchant session. */
@@ -372,6 +408,7 @@ export function BusinessAssistantView(props: {
   const [threadsOpen, setThreadsOpen] = useState(false);
   const [threadList, setThreadList] = useState<ThreadMeta[]>([]);
   const [shopNames, setShopNames] = useState<Record<string, string>>({});
+  const [shopLogos, setShopLogos] = useState<Record<string, string>>({});
   /** Product whose photo we are waiting for (set by the assistant, cleared on the next answer). */
   const photoTargetRef = useRef<PhotoTarget | null>(null);
   /** Uploaded photo waiting for the owner to say which product it is. */
@@ -703,8 +740,16 @@ export function BusinessAssistantView(props: {
           !wantAuth;
         if (Array.isArray(json.membership)) {
           const names: Record<string, string> = {};
-          for (const m of json.membership) if (m?.comercioId) names[m.comercioId] = m.nombre || '';
+          const logos: Record<string, string> = {};
+          for (const m of json.membership) {
+            if (!m?.comercioId) continue;
+            names[m.comercioId] = m.nombre || '';
+            if (typeof m.logoUrl === 'string' && m.logoUrl.trim()) {
+              logos[m.comercioId] = m.logoUrl.trim();
+            }
+          }
           setShopNames(names);
+          setShopLogos(logos);
         }
         const scope = threadScopeFromToken(readBearer());
         threadScopeRef.current = scope;
@@ -964,9 +1009,13 @@ export function BusinessAssistantView(props: {
     pendingImageRef.current = json.pendingImageUrl ?? null;
     const showNew = Boolean(json.showNewBusiness);
     const showSetup = Boolean(json.showBusinessSetup);
+    const resolved = json.proposalResolved;
+    if (resolved === 'cancelled' || resolved === 'applied') {
+      clearBusinessHandoffPending();
+    }
     setMessages((m) => {
       // Cancel / list_shops must hide any stuck “Nuevo negocio” card from prior turns.
-      const cleared =
+      let next =
         !showNew && !showSetup
           ? m.map((msg) =>
               msg.showNewBusiness || msg.showBusinessSetup
@@ -974,8 +1023,14 @@ export function BusinessAssistantView(props: {
                 : msg,
             )
           : m;
+      if (resolved === 'cancelled' || resolved === 'applied') {
+        next = resolveOpenProposals(next, resolved);
+      } else if (json.proposal?.confirmToken) {
+        // A newer proposal supersedes older open cards.
+        next = resolveOpenProposals(next, 'cancelled');
+      }
       return [
-        ...cleared,
+        ...next,
         {
           id: newId('a'),
           role: 'assistant',
@@ -983,6 +1038,7 @@ export function BusinessAssistantView(props: {
           createdAt: Date.now(),
           awaitPhoto: json.awaitPhoto ?? null,
           proposal: json.proposal ?? null,
+          proposalStatus: json.proposal?.confirmToken ? 'pending' : undefined,
           showAuthCard: wantAuth,
           showAccountCard: json.showAccountCard ?? null,
           showBusinessSetup: showSetup,
@@ -1233,24 +1289,39 @@ export function BusinessAssistantView(props: {
   const onConfirm = useCallback(
     async (proposal: Proposal, action: 'apply' | 'cancel') => {
       if (busy) return;
+      const token = proposal.confirmToken;
+      // Optimistic terminal state — hide buttons immediately (double-click safe).
+      setMessages((m) =>
+        resolveOpenProposals(m, action === 'cancel' ? 'cancelled' : 'applied', token),
+      );
+      clearBusinessHandoffPending();
       unlockAudio();
       setBusy(true);
       try {
         const { json } = await apiPost({
-          confirmToken: proposal.confirmToken,
+          confirmToken: token,
           confirmAction: action,
           handoffCode: code || undefined,
           handoffAction: 'peek',
           comercioId: selectedComercioIdRef.current || undefined,
         });
-        pushAssistant(json);
+        const withResolved: ApiJson = {
+          ...json,
+          proposalResolved:
+            json.proposalResolved ??
+            (action === 'cancel' ? 'cancelled' : 'applied'),
+        };
+        pushAssistant(withResolved);
       } catch {
         setMessages((m) => [
           ...m,
           {
             id: newId('a'),
             role: 'assistant',
-            text: 'No pude confirmar eso ahora 😅 Prueba otra vez.',
+            text:
+              action === 'cancel'
+                ? 'Cambio cancelado en pantalla; no pude avisar al servidor. No toqué nada.'
+                : 'No pude confirmar eso ahora 😅 Prueba otra vez.',
             createdAt: Date.now(),
           },
         ]);
@@ -1498,7 +1569,7 @@ export function BusinessAssistantView(props: {
   const showChips =
     !needsAuth &&
     !busy &&
-    !messages.some((m) => m.proposal) &&
+    !messages.some((m) => isProposalPending(m)) &&
     chips.length > 0;
 
   if (!mounted) {
@@ -1545,6 +1616,7 @@ export function BusinessAssistantView(props: {
               threads={threadList}
               activeId={activeThreadId}
               shopNames={shopNames}
+              shopLogos={shopLogos}
               theme={theme}
               mode="desktop"
               onOpen={(id) => openThread(id)}
@@ -1559,9 +1631,23 @@ export function BusinessAssistantView(props: {
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ChatHeader
-            businessName="elmenuxfa.com"
-            logoUrl={BRAND_AVATAR}
-            initialLetter="e"
+            businessName={
+              selectedComercioId && shopNames[selectedComercioId]
+                ? `Asistente de ${shopNames[selectedComercioId]}`
+                : 'Asistente del negocio'
+            }
+            logoUrl={
+              (selectedComercioId && shopLogos[selectedComercioId]) || BRAND_AVATAR
+            }
+            initialLetter={
+              (
+                (selectedComercioId && shopNames[selectedComercioId]) ||
+                'A'
+              )
+                .trim()
+                .charAt(0)
+                .toUpperCase() || 'A'
+            }
             cartCount={0}
             cartTotalLabel=""
             theme={theme}
@@ -1584,7 +1670,7 @@ export function BusinessAssistantView(props: {
               { id: 'panel', label: 'Ir al panel', onSelect: goToPanelHome },
             ]}
             isTyping={busy}
-            subtitle={busy ? undefined : 'Asistente del negocio'}
+            subtitle={busy ? undefined : 'en línea'}
             soundsEnabled={soundsEnabled}
             onToggleSounds={toggleSounds}
           />
@@ -1624,7 +1710,7 @@ export function BusinessAssistantView(props: {
             data-testid="business-thread"
             data-chat-scroll="1"
           >
-            <div ref={contentRef} className="flex w-full flex-col px-3 pb-2 md:px-4">
+            <div ref={contentRef} className="flex w-full flex-col px-3 pb-3 md:px-4 md:pb-4">
               {messages.map((m, index) => {
                 const prev = messages[index - 1];
                 const isUser = m.role === 'user';
@@ -1724,8 +1810,23 @@ export function BusinessAssistantView(props: {
                                 : undefined
                             }
                             incoming={!isUser}
-                            avatarUrl={isUser ? undefined : BRAND_AVATAR}
-                            avatarLetter={isUser ? undefined : 'e'}
+                            avatarUrl={
+                              isUser
+                                ? undefined
+                                : (selectedComercioId && shopLogos[selectedComercioId]) ||
+                                  BRAND_AVATAR
+                            }
+                            avatarLetter={
+                              isUser
+                                ? undefined
+                                : (
+                                    (selectedComercioId && shopNames[selectedComercioId]) ||
+                                    'A'
+                                  )
+                                    .trim()
+                                    .charAt(0)
+                                    .toUpperCase() || 'A'
+                            }
                             time={timeLabel}
                             ticks={ticks}
                           />
@@ -1861,33 +1962,49 @@ export function BusinessAssistantView(props: {
 
                     {m.proposal?.confirmToken ? (
                       <div
-                        className="mt-1.5 w-full max-w-[min(92%,22rem)] overflow-hidden rounded-xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-3 shadow-sm"
+                        className={`mt-1.5 w-full max-w-[min(92%,22rem)] overflow-hidden rounded-xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-3 shadow-sm ${
+                          isProposalPending(m) ? '' : 'opacity-80'
+                        }`}
                         data-business-proposal={m.proposal.action}
+                        data-proposal-status={m.proposalStatus || 'pending'}
                       >
-                        <p className="text-[13px] font-semibold text-[var(--chat-text)]">
-                          ✅ Confirmar cambio
-                        </p>
-                        <p className="mt-1 text-[12px] text-[var(--chat-text-muted)]">
-                          {m.proposal.summary}
-                        </p>
-                        <div className="mt-2.5 flex gap-2">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void onConfirm(m.proposal!, 'apply')}
-                            className="inline-flex flex-1 items-center justify-center rounded-lg bg-[var(--chat-send)] px-3 py-2 text-[12px] font-semibold text-[var(--chat-send-fg)]"
-                          >
-                            Confirmar
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void onConfirm(m.proposal!, 'cancel')}
-                            className="inline-flex flex-1 items-center justify-center rounded-lg border border-[var(--chat-card-border)] bg-[var(--chat-input)] px-3 py-2 text-[12px] font-semibold text-[var(--chat-text)]"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
+                        {isProposalPending(m) ? (
+                          <>
+                            <p className="text-[13px] font-semibold text-[var(--chat-text)]">
+                              Confirmar cambio
+                            </p>
+                            <p className="mt-1 text-[12px] leading-snug text-[var(--chat-text-muted)]">
+                              {m.proposal.summary}
+                            </p>
+                            <div className="mt-2.5 flex gap-2">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void onConfirm(m.proposal!, 'apply')}
+                                className="inline-flex flex-1 items-center justify-center rounded-lg bg-[var(--chat-send)] px-3 py-2 text-[12px] font-semibold text-[var(--chat-send-fg)]"
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void onConfirm(m.proposal!, 'cancel')}
+                                className="inline-flex flex-1 items-center justify-center rounded-lg border border-[var(--chat-card-border)] bg-[var(--chat-input)] px-3 py-2 text-[12px] font-semibold text-[var(--chat-text)]"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-[12.5px] font-medium leading-snug text-[var(--chat-text-muted)]">
+                            {m.proposalStatus === 'applied'
+                              ? 'Cambio aplicado'
+                              : 'Cambio cancelado'}
+                            {m.proposal.summary
+                              ? ` · ${m.proposal.summary}`
+                              : ''}
+                          </p>
+                        )}
                       </div>
                     ) : null}
 
@@ -1958,13 +2075,13 @@ export function BusinessAssistantView(props: {
               })}
 
               {busy || mediaBusy ? (
-                <div className="mt-1.5 flex justify-start" data-chat-typing="1">
+                <div className="mt-1.5 flex justify-start pb-1" data-chat-typing="1">
                   <ChatTypingBubble
                     groupedWithPrev={messages[messages.length - 1]?.role === 'assistant'}
                   />
                 </div>
               ) : null}
-              <div ref={bottomRef} className="h-px w-full shrink-0" />
+              <div ref={bottomRef} className="h-3 w-full shrink-0" aria-hidden />
             </div>
           </div>
           {showJump ? (
@@ -1981,7 +2098,7 @@ export function BusinessAssistantView(props: {
         </div>
 
         <div
-          className="relative z-20 shrink-0 bg-[var(--chat-composer)] md:bg-transparent"
+          className="relative z-20 shrink-0 bg-[var(--chat-composer)] pb-[max(0.25rem,env(safe-area-inset-bottom))] md:bg-transparent md:pb-0"
           data-business-composer-shell="1"
         >
           <ChatSuggestedReplies
@@ -1989,6 +2106,10 @@ export function BusinessAssistantView(props: {
             hidden={!showChips}
             onPick={(chip) => {
               const assistantChip = chip as AssistantChip;
+              if (assistantChip.id === 'more_actions') {
+                void sendText('más acciones');
+                return;
+              }
               const fromId =
                 assistantChip.id.startsWith('shop:') && assistantChip.id.length > 5
                   ? assistantChip.id.slice(5)
@@ -2039,6 +2160,7 @@ export function BusinessAssistantView(props: {
             threads={threadList}
             activeId={activeThreadId}
             shopNames={shopNames}
+            shopLogos={shopLogos}
             theme={theme}
             mode="mobile"
             onOpen={(id) => openThread(id)}

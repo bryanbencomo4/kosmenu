@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   __resetConfirmNoncesForTests,
+  cancelConfirmToken,
   consumeConfirmNonce,
   issueConfirmToken,
   verifyConfirmToken,
@@ -88,6 +89,30 @@ describe('business assistant confirm tokens', () => {
     );
     expect(expired.ok).toBe(false);
     expect('error' in expired && expired.error).toBe('expired');
+  });
+
+  it('cancelConfirmToken consumes nonce so apply cannot replay', () => {
+    const issued = issueConfirmToken(
+      {
+        op: 'set_price',
+        userId: 'user-1',
+        comercioId: 'shop-1',
+        data: { productId: 'p1', newPrice: 9 },
+      },
+      60_000,
+      1_000,
+    );
+    const cancelled = cancelConfirmToken(issued.token, [
+      { userId: 'user-1', comercioId: 'shop-1' },
+    ], 1_200);
+    expect(cancelled.ok).toBe(true);
+    const replay = verifyConfirmToken(
+      issued.token,
+      { userId: 'user-1', comercioId: 'shop-1' },
+      1_500,
+    );
+    expect(replay.ok).toBe(false);
+    expect('error' in replay && replay.error).toBe('replay');
   });
 });
 

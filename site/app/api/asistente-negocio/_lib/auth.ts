@@ -9,6 +9,7 @@ export type BusinessShop = {
   tasa: string | null;
   enLinea: boolean | null;
   horarios: unknown;
+  logoUrl: string | null;
 };
 
 export async function resolveMembership(
@@ -18,7 +19,7 @@ export async function resolveMembership(
   const sb = getServiceSupabaseClient();
   const { data: owned } = await sb
     .from('comercios')
-    .select('id,nombre,slug,moneda,tasa_cambio_pesos,exchange_rate_value,en_linea,horarios')
+    .select('id,nombre,slug,moneda,tasa_cambio_pesos,exchange_rate_value,en_linea,horarios,logo_url')
     .eq('owner_id', userId)
     .limit(20);
   const { data: memberRows } = await sb
@@ -44,6 +45,7 @@ export async function resolveMembership(
             : null,
       enLinea: typeof row.en_linea === 'boolean' ? row.en_linea : null,
       horarios: row.horarios ?? null,
+      logoUrl: row.logo_url ? String(row.logo_url) : null,
     });
   }
   for (const m of memberRows || []) {
@@ -51,7 +53,7 @@ export async function resolveMembership(
     if (byId.has(id)) continue;
     const { data: c } = await sb
       .from('comercios')
-      .select('id,nombre,slug,moneda,tasa_cambio_pesos,exchange_rate_value,en_linea,horarios')
+      .select('id,nombre,slug,moneda,tasa_cambio_pesos,exchange_rate_value,en_linea,horarios,logo_url')
       .eq('id', id)
       .maybeSingle();
     if (!c) continue;
@@ -69,6 +71,7 @@ export async function resolveMembership(
             : null,
       enLinea: typeof c.en_linea === 'boolean' ? c.en_linea : null,
       horarios: c.horarios ?? null,
+      logoUrl: c.logo_url ? String(c.logo_url) : null,
     });
   }
   const list = [...byId.values()];

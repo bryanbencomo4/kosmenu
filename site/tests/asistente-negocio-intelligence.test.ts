@@ -28,6 +28,7 @@ const shop: BusinessShop = {
   tasa: '42',
   enLinea: true,
   horarios: null,
+  logoUrl: null,
 };
 
 function kind(text: string, opts?: { pendingOp?: string | null }) {

@@ -12,6 +12,7 @@ const shop: BusinessShop = {
   tasa: null,
   enLinea: true,
   horarios: null,
+  logoUrl: null,
 };
 
 describe('business assistant home greeting', () => {

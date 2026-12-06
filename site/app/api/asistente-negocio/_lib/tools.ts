@@ -7,6 +7,7 @@ import {
   type BusinessAllowedOp,
 } from './config';
 import {
+  cancelConfirmToken,
   consumeConfirmNonce,
   issueConfirmToken,
   verifyConfirmToken,
@@ -1338,6 +1339,20 @@ export async function readOrderDetail(
       .join('\n'),
     ordersView,
   };
+}
+
+export function cancelConfirm(params: {
+  userId: string;
+  shops: BusinessShop[];
+  token: string;
+}): { ok: true } | { ok: false; error: string } {
+  return cancelConfirmToken(
+    params.token,
+    params.shops.map((shop) => ({
+      userId: params.userId,
+      comercioId: shop.comercioId,
+    })),
+  );
 }
 
 export async function applyConfirm(params: {
