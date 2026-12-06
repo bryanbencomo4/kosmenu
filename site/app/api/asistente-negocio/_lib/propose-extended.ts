@@ -2221,9 +2221,16 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
         `QR: ${kit.menuUrl}`,
         '',
         `Productos listados: *${lines.length}* (máx. 250).`,
-        'Abajo: vista previa del QR.',
+        'Abajo: vista previa del QR + descargas.',
       ].join('\n'),
       imageUrl: kit.imageUrl,
+      // Primary download: print-kit PDF; QR PNG still shown as imageUrl.
+      fileAttachment: {
+        url: kit.pdfUrl,
+        name: `kit-qr-${shop.slug}.pdf`,
+        mime: 'application/pdf',
+        label: `Kit QR PDF · ${shop.nombre}`,
+      },
     };
   } catch {
     return {

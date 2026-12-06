@@ -186,6 +186,7 @@ type ApiJson = {
   metricsView?: MetricsCardData | null;
   analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
+  imageUrl?: string | null;
   fileAttachment?: { url: string; name: string; mime: string; label?: string } | null;
   awaitPhoto?: PhotoTarget | null;
   pendingImageUrl?: string | null;
@@ -992,6 +993,7 @@ export function BusinessAssistantView(props: {
           metricsView: json.metricsView ?? null,
           analyticsView: json.analyticsView ?? null,
           customersView: json.customersView ?? null,
+          imageUrl: json.imageUrl ?? null,
           fileAttachment: json.fileAttachment ?? null,
         },
       ];
@@ -1728,15 +1730,18 @@ export function BusinessAssistantView(props: {
                       ) : null}
                       {m.imageUrl ? (
                         <div
-                          className="relative mb-1 w-full overflow-hidden rounded-lg"
+                          className="relative mb-1 w-full overflow-hidden rounded-lg bg-[var(--chat-input)]"
                           data-chat-media-image="1"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={m.imageUrl}
-                            alt="Imagen enviada"
+                            alt={isUser ? 'Imagen enviada' : 'QR / archivo del menú'}
                             className={[
-                              'max-h-56 w-full object-cover',
+                              // QR must not be cropped; user photos can stay cover.
+                              isUser
+                                ? 'max-h-56 w-full object-cover'
+                                : 'mx-auto max-h-64 w-full object-contain p-2',
                               m.mediaPending ? 'brightness-[0.85]' : '',
                             ].join(' ')}
                           />
@@ -1807,17 +1812,30 @@ export function BusinessAssistantView(props: {
                         rel="noopener noreferrer"
                         download={m.fileAttachment.name}
                         className="mt-1.5 flex w-full max-w-[min(92%,22rem)] items-center gap-3 overflow-hidden rounded-xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-3 shadow-sm transition-colors hover:bg-[var(--chat-input)]/40"
-                        data-business-file-attachment="1"
+                        data-business-file-attachment={m.fileAttachment.mime || '1'}
                       >
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--chat-input)] text-xl">
-                          📄
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--chat-input)] text-xl">
+                          {m.fileAttachment.mime?.startsWith('image/') ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={m.fileAttachment.url}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            '📄'
+                          )}
                         </span>
                         <span className="min-w-0 text-left">
                           <span className="block truncate text-[13px] font-semibold text-[var(--chat-text)]">
                             {m.fileAttachment.label || m.fileAttachment.name}
                           </span>
                           <span className="block text-[12px] text-[var(--chat-text-muted)]">
-                            Toca para abrir / descargar el PDF
+                            {m.fileAttachment.mime?.startsWith('image/')
+                              ? 'Toca para abrir / descargar la imagen'
+                              : m.fileAttachment.mime === 'application/pdf'
+                                ? 'Toca para abrir / descargar el PDF'
+                                : 'Toca para abrir / descargar el archivo'}
                           </span>
                         </span>
                       </a>
