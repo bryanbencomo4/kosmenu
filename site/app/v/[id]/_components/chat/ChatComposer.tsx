@@ -1038,14 +1038,15 @@ export function ChatComposer({
       <input
         ref={imageInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif"
         className="hidden"
         onChange={(e) => handleFileChosen(e, 'image')}
+        data-chat-gallery-input="1"
       />
       <input
         ref={cameraInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,image/heic,image/heif,.heic,.heif"
         capture="environment"
         className="hidden"
         onChange={(e) => handleFileChosen(e, 'image')}

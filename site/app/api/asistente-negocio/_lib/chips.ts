@@ -178,6 +178,13 @@ function contextualPriority(
   if (result?.proposal) {
     return [chip('cancel', '❌ Cancelar', 'cancelar')];
   }
+  if (result?.awaitPhoto) {
+    return [
+      chip('take_photo', '📸 Tomar foto', 'tomar foto'),
+      chip('photo_gallery', '🖼️ Galería', 'usar galería'),
+      chip('cancel', '❌ Cancelar', 'cancelar'),
+    ];
+  }
 
   switch (intent.kind) {
     case 'read_product':
@@ -214,7 +221,10 @@ function contextualPriority(
     case 'update_product':
       return productChips(result?.productsSample, 'pick');
     case 'change_image':
-      return productChips(result?.productsSample, 'photo');
+      return [
+        chip('take_photo', '📸 Tomar foto', 'tomar foto'),
+        ...productChips(result?.productsSample, 'photo'),
+      ];
     case 'read_hours':
       return [
         chip('hours_set', '✏️ Cambiar horario', 'cambiar horario Lun-Vie 10:00-22:00'),

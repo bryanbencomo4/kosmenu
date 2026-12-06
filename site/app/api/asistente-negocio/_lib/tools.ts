@@ -598,6 +598,7 @@ export async function proposePrice(
   shop: BusinessShop,
   opts: { productHint?: string; newPrice?: number },
 ): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('cambiar precios', shop) };
   const cfg = getBusinessAssistantRuntimeConfig();
   const products = await loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300));
   if (!products.length) return { text: NO_PRODUCTS_TEXT };
@@ -732,6 +733,7 @@ export async function proposeAvailability(
   shop: BusinessShop,
   opts: { productHint?: string; available?: boolean },
 ): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('cambiar disponibilidad', shop) };
   const cfg = getBusinessAssistantRuntimeConfig();
   const products = await loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300));
   if (!products.length) return { text: NO_PRODUCTS_TEXT };
@@ -808,6 +810,7 @@ export async function proposeHours(
   shop: BusinessShop,
   hoursText: string,
 ): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) return { text: denied('cambiar el horario', shop) };
   if (asksToChangeWithoutHours(hoursText)) {
     return {
       text: `¡Claro que sí! 🕒 Ahora mismo *${shop.nombre}* tiene:\n${formatHoursForChat(
@@ -845,6 +848,7 @@ export async function proposeEnLinea(
   shop: BusinessShop,
   enLinea?: boolean,
 ): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) return { text: denied('abrir o cerrar el local', shop) };
   if (typeof enLinea !== 'boolean') {
     return {
       text: `*${shop.nombre}* está ${
@@ -1404,6 +1408,17 @@ export async function applyConfirm(params: {
           ? `No puedo aplicar cambios en este comercio bajo aislamiento QA (${e.message}).`
           : 'No puedo aplicar cambios en este comercio bajo aislamiento QA.',
     };
+  }
+
+  const catalogOps = new Set(['set_price', 'set_availability', 'set_product_image', 'clear_product_image']);
+  const settingsOps = new Set(['set_hours', 'set_en_linea', 'set_tasa', 'update_business_profile']);
+  if (catalogOps.has(payload.op) && !canManageCatalog(matchedShop)) {
+    consumeConfirmNonce(nonce, expiresAt);
+    return { text: denied('aplicar este cambio de catálogo', matchedShop) };
+  }
+  if (settingsOps.has(payload.op) && !canManageSettings(matchedShop)) {
+    consumeConfirmNonce(nonce, expiresAt);
+    return { text: denied('aplicar este cambio de configuración', matchedShop) };
   }
 
   const sb = getServiceSupabaseClient();

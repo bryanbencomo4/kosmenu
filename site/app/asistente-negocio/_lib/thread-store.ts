@@ -11,12 +11,28 @@
  * Namespaced per user so a shared device never mixes two owners; wiped on sign-out.
  */
 
+export type StoredProposal = {
+  action: string;
+  summary: string;
+  confirmToken: string;
+  expiresAt: number;
+};
+
+export type StoredPhotoTarget = {
+  productId: string;
+  productName: string;
+  imageUrl?: string | null;
+};
+
 export type StoredMsg = {
   id: string;
   role: 'assistant' | 'user';
   text: string;
   createdAt: number;
   imageUrl?: string | null;
+  proposal?: StoredProposal | null;
+  proposalStatus?: 'pending' | 'applied' | 'cancelled' | null;
+  awaitPhoto?: StoredPhotoTarget | null;
 };
 
 export type ThreadMeta = {
@@ -171,13 +187,53 @@ export function saveThread(
   const clean: StoredMsg[] = messages
     .filter((m) => m.text && String(m.text).trim())
     .slice(-MAX_MESSAGES)
-    .map((m) => ({
-      id: m.id,
-      role: m.role,
-      text: String(m.text).slice(0, 1500),
-      createdAt: m.createdAt,
-      imageUrl: m.imageUrl && /^https?:/i.test(String(m.imageUrl)) ? String(m.imageUrl) : null,
-    }));
+    .map((m) => {
+      const row: StoredMsg = {
+        id: m.id,
+        role: m.role,
+        text: String(m.text).slice(0, 1500),
+        createdAt: m.createdAt,
+        imageUrl: m.imageUrl && /^https?:/i.test(String(m.imageUrl)) ? String(m.imageUrl) : null,
+      };
+      const proposal = m.proposal as StoredProposal | null | undefined;
+      if (
+        proposal &&
+        typeof proposal.confirmToken === 'string' &&
+        proposal.confirmToken.length >= 10 &&
+        typeof proposal.action === 'string' &&
+        typeof proposal.summary === 'string'
+      ) {
+        row.proposal = {
+          action: String(proposal.action).slice(0, 80),
+          summary: String(proposal.summary).slice(0, 240),
+          confirmToken: String(proposal.confirmToken).slice(0, 4000),
+          expiresAt: Number(proposal.expiresAt) || 0,
+        };
+        const st = m.proposalStatus;
+        if (st === 'pending' || st === 'applied' || st === 'cancelled') {
+          row.proposalStatus = st;
+        } else if (row.proposal) {
+          row.proposalStatus = 'pending';
+        }
+      }
+      const awaitPhoto = m.awaitPhoto as StoredPhotoTarget | null | undefined;
+      if (
+        awaitPhoto &&
+        typeof awaitPhoto.productId === 'string' &&
+        typeof awaitPhoto.productName === 'string'
+      ) {
+        const img =
+          awaitPhoto.imageUrl && /^https?:/i.test(String(awaitPhoto.imageUrl))
+            ? String(awaitPhoto.imageUrl)
+            : null;
+        row.awaitPhoto = {
+          productId: String(awaitPhoto.productId).slice(0, 120),
+          productName: String(awaitPhoto.productName).slice(0, 120),
+          imageUrl: img,
+        };
+      }
+      return row;
+    });
   if (!clean.length) return;
   // Nothing worth keeping until the owner actually says something, unless a fresh WhatsApp handoff started it.
   if (!opts?.allowAssistantOnly && !clean.some((m) => m.role === 'user')) return;

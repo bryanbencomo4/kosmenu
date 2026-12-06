@@ -239,6 +239,51 @@ function clearBusinessHandoffPending() {
   }
 }
 
+function msgsFromStored(
+  rows: Array<{
+    id: string;
+    role: 'assistant' | 'user';
+    text: string;
+    createdAt: number;
+    imageUrl?: string | null;
+    proposal?: Proposal | null;
+    proposalStatus?: 'pending' | 'applied' | 'cancelled' | null;
+    awaitPhoto?: PhotoTarget | null;
+  }>,
+): Msg[] {
+  return rows.map((m) => ({
+    id: m.id,
+    role: m.role,
+    text: m.text,
+    createdAt: m.createdAt,
+    imageUrl: m.imageUrl || undefined,
+    proposal: m.proposal
+      ? {
+          action: m.proposal.action,
+          summary: m.proposal.summary,
+          confirmToken: m.proposal.confirmToken,
+          expiresAt: m.proposal.expiresAt,
+        }
+      : undefined,
+    proposalStatus: m.proposalStatus || undefined,
+    awaitPhoto: m.awaitPhoto
+      ? {
+          productId: m.awaitPhoto.productId,
+          productName: m.awaitPhoto.productName,
+          imageUrl: m.awaitPhoto.imageUrl,
+        }
+      : undefined,
+  }));
+}
+
+function lastAwaitPhoto(messages: Msg[]): PhotoTarget | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const t = messages[i]?.awaitPhoto;
+    if (t?.productId) return t;
+  }
+  return null;
+}
+
 /** Origins allowed to embed this view and hand it the merchant session. */
 const EMBED_PARENT_ORIGINS = [
   'https://app.elmenuxfa.com',
@@ -779,17 +824,12 @@ export function BusinessAssistantView(props: {
         }
         skipRestoreRef.current = false;
         if (restored) {
-          const back: Msg[] = restored.messages.map((m) => ({
-            id: m.id,
-            role: m.role,
-            text: m.text,
-            createdAt: m.createdAt,
-            imageUrl: m.imageUrl || undefined,
-          }));
+          const back = msgsFromStored(restored.messages);
           threadIdRef.current = restored.meta.id;
           setActiveThreadState(restored.meta.id);
           setActiveThreadId(scope, restored.meta.id);
           syncThreadUrl(restored.meta.id, 'replace');
+          photoTargetRef.current = lastAwaitPhoto(back);
           setMessages(back);
         } else if (!preserve) {
           const nextId = newThreadId();
@@ -921,17 +961,10 @@ export function BusinessAssistantView(props: {
       setActiveThreadId(scope, id);
       setCode(null);
       if (found.meta.comercioId) applySelectedShop(found.meta.comercioId);
-      photoTargetRef.current = null;
       pendingImageRef.current = null;
-      setMessages(
-        found.messages.map((m) => ({
-          id: m.id,
-          role: m.role,
-          text: m.text,
-          createdAt: m.createdAt,
-          imageUrl: m.imageUrl || undefined,
-        })),
-      );
+      const restoredMsgs = msgsFromStored(found.messages);
+      photoTargetRef.current = lastAwaitPhoto(restoredMsgs);
+      setMessages(restoredMsgs);
       setThreadList(listThreads(scope));
       if (!opts?.fromHistory) syncThreadUrl(id, 'push');
       setThreadsOpen(false);
@@ -1004,8 +1037,19 @@ export function BusinessAssistantView(props: {
     if (json.needsComercioSelect || json.showBusinessSetup) applySelectedShop(null);
     if (json.chips?.length) {
       setChips(mapChips(json.chips));
+    } else if (json.awaitPhoto) {
+      setChips(
+        mapChips([
+          { id: 'take_photo', label: '📸 Tomar foto', text: 'tomar foto' },
+          { id: 'photo_gallery', label: '🖼️ Galería', text: 'usar galería' },
+        ]),
+      );
     }
-    photoTargetRef.current = json.awaitPhoto ?? null;
+    // Only replace the photo target when the server sends a new one (or clears with null
+    // on a dedicated awaitPhoto field). Don't wipe it on ordinary text turns.
+    if (json.awaitPhoto) {
+      photoTargetRef.current = json.awaitPhoto;
+    }
     pendingImageRef.current = json.pendingImageUrl ?? null;
     const showNew = Boolean(json.showNewBusiness);
     const showSetup = Boolean(json.showBusinessSetup);
@@ -1056,6 +1100,60 @@ export function BusinessAssistantView(props: {
     });
   }, [applySelectedShop, mapChips]);
 
+  const postConfirmAction = useCallback(
+    async (proposal: Proposal, action: 'apply' | 'cancel') => {
+      const token = proposal.confirmToken;
+      setMessages((m) =>
+        resolveOpenProposals(m, action === 'cancel' ? 'cancelled' : 'applied', token),
+      );
+      clearBusinessHandoffPending();
+      unlockAudio();
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const { json } = await apiPost({
+          confirmToken: token,
+          confirmAction: action,
+          handoffCode: code || undefined,
+          handoffAction: 'peek',
+          comercioId: selectedComercioIdRef.current || undefined,
+        });
+        const withResolved: ApiJson = {
+          ...json,
+          proposalResolved:
+            json.proposalResolved ??
+            (action === 'cancel' ? 'cancelled' : 'applied'),
+        };
+        pushAssistant(withResolved);
+      } catch {
+        setMessages((m) => [
+          ...m,
+          {
+            id: newId('a'),
+            role: 'assistant',
+            text:
+              action === 'cancel'
+                ? 'Cambio cancelado en pantalla; no pude avisar al servidor. No toqué nada.'
+                : 'No pude confirmar eso ahora 😅 Prueba otra vez.',
+            createdAt: Date.now(),
+          },
+        ]);
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    },
+    [apiPost, code, pushAssistant, unlockAudio],
+  );
+
+  const onConfirm = useCallback(
+    async (proposal: Proposal, action: 'apply' | 'cancel') => {
+      if (busyRef.current) return;
+      await postConfirmAction(proposal, action);
+    },
+    [postConfirmAction],
+  );
+
   const sendText = useCallback(
     async (
       text: string,
@@ -1075,6 +1173,130 @@ export function BusinessAssistantView(props: {
       const hasVoice = Boolean(opts?.voice?.url);
       if ((!trimmed && !opts?.imageUrl && !hasVoice) || busyRef.current) return;
       if (opts?.comercioId) applySelectedShop(opts.comercioId);
+
+      // Camera / gallery shortcuts (chips may also trigger these without sending text).
+      if (/^tomar foto$/i.test(trimmed) && !opts?.imageUrl && !hasVoice) {
+        const cam = document.querySelector(
+          '[data-chat-camera-input="1"]',
+        ) as HTMLInputElement | null;
+        cam?.click();
+        return;
+      }
+      if (/^usar galer[ií]a$/i.test(trimmed) && !opts?.imageUrl && !hasVoice) {
+        const gal = document.querySelector(
+          '[data-chat-gallery-input="1"]',
+        ) as HTMLInputElement | null;
+        gal?.click();
+        return;
+      }
+
+      // Route verbal cancel/confirm through structured confirm so nonces are consumed.
+      const pendingProposals = messagesRef.current.filter(isProposalPending);
+      const isCancelText =
+        /^(cancelar|cancel|cancela|cancelame|no)$/i.test(trimmed) ||
+        /^cancelar\b/i.test(trimmed);
+      const isConfirmText =
+        /^(confirmar|confirma|confirmalo|confirmala|sí|si|dale|ok|okay|listo)$/i.test(
+          trimmed,
+        );
+      if (isCancelText && pendingProposals.length > 0 && !opts?.imageUrl && !hasVoice) {
+        const userMsg: Msg = {
+          id: newId('u'),
+          role: 'user',
+          text: trimmed,
+          createdAt: Date.now(),
+          deliveryStatus: 'sent',
+        };
+        const next = [...messagesRef.current, userMsg];
+        messagesRef.current = next;
+        setMessages(next);
+        playChatSound('messageSent');
+        const tokens = [
+          ...new Set(
+            pendingProposals
+              .map((m) => m.proposal?.confirmToken)
+              .filter((t): t is string => Boolean(t)),
+          ),
+        ];
+        setMessages((m) => resolveOpenProposals(m, 'cancelled'));
+        clearBusinessHandoffPending();
+        unlockAudio();
+        busyRef.current = true;
+        setBusy(true);
+        try {
+          let lastJson: ApiJson | null = null;
+          for (const token of tokens) {
+            const { json } = await apiPost({
+              confirmToken: token,
+              confirmAction: 'cancel',
+              handoffCode: code || undefined,
+              handoffAction: 'peek',
+              comercioId: selectedComercioIdRef.current || undefined,
+            });
+            lastJson = json;
+          }
+          if (lastJson) {
+            pushAssistant({
+              ...lastJson,
+              proposalResolved: 'cancelled',
+              proposal: null,
+            });
+          }
+        } catch {
+          setMessages((m) => [
+            ...m,
+            {
+              id: newId('a'),
+              role: 'assistant',
+              text: 'Cambio cancelado en pantalla; no pude avisar al servidor. No toqué nada.',
+              createdAt: Date.now(),
+            },
+          ]);
+        } finally {
+          busyRef.current = false;
+          setBusy(false);
+        }
+        return;
+      }
+      if (isConfirmText && !opts?.imageUrl && !hasVoice) {
+        const userMsg: Msg = {
+          id: newId('u'),
+          role: 'user',
+          text: trimmed,
+          createdAt: Date.now(),
+          deliveryStatus: 'sent',
+        };
+        const next = [...messagesRef.current, userMsg];
+        messagesRef.current = next;
+        setMessages(next);
+        playChatSound('messageSent');
+        if (pendingProposals.length === 0) {
+          setMessages((m) => [
+            ...m,
+            {
+              id: newId('a'),
+              role: 'assistant',
+              text: 'No hay un cambio pendiente para confirmar.',
+              createdAt: Date.now(),
+            },
+          ]);
+          return;
+        }
+        if (pendingProposals.length > 1) {
+          setMessages((m) => [
+            ...m,
+            {
+              id: newId('a'),
+              role: 'assistant',
+              text: 'Hay varios cambios pendientes. Toca *Confirmar* en la tarjetita que quieras aplicar ✅',
+              createdAt: Date.now(),
+            },
+          ]);
+          return;
+        }
+        await postConfirmAction(pendingProposals[0]!.proposal!, 'apply');
+        return;
+      }
       // A photo is waiting for its product: the next answer ("Agua 1L", a chip) completes it.
       const carriedImage =
         !opts?.imageUrl &&
@@ -1206,7 +1428,7 @@ export function BusinessAssistantView(props: {
         setBusy(false);
       }
     },
-    [apiPost, applySelectedShop, code, consumeOnce, needsAuth, pushAssistant, unlockAudio],
+    [apiPost, applySelectedShop, code, consumeOnce, needsAuth, postConfirmAction, pushAssistant, unlockAudio],
   );
 
   const pushOnboardingMessage = useCallback((msg: Omit<Msg, 'id' | 'role' | 'createdAt'>) => {
@@ -1284,52 +1506,6 @@ export function BusinessAssistantView(props: {
       });
     },
     [pushOnboardingMessage],
-  );
-
-  const onConfirm = useCallback(
-    async (proposal: Proposal, action: 'apply' | 'cancel') => {
-      if (busy) return;
-      const token = proposal.confirmToken;
-      // Optimistic terminal state — hide buttons immediately (double-click safe).
-      setMessages((m) =>
-        resolveOpenProposals(m, action === 'cancel' ? 'cancelled' : 'applied', token),
-      );
-      clearBusinessHandoffPending();
-      unlockAudio();
-      setBusy(true);
-      try {
-        const { json } = await apiPost({
-          confirmToken: token,
-          confirmAction: action,
-          handoffCode: code || undefined,
-          handoffAction: 'peek',
-          comercioId: selectedComercioIdRef.current || undefined,
-        });
-        const withResolved: ApiJson = {
-          ...json,
-          proposalResolved:
-            json.proposalResolved ??
-            (action === 'cancel' ? 'cancelled' : 'applied'),
-        };
-        pushAssistant(withResolved);
-      } catch {
-        setMessages((m) => [
-          ...m,
-          {
-            id: newId('a'),
-            role: 'assistant',
-            text:
-              action === 'cancel'
-                ? 'Cambio cancelado en pantalla; no pude avisar al servidor. No toqué nada.'
-                : 'No pude confirmar eso ahora 😅 Prueba otra vez.',
-            createdAt: Date.now(),
-          },
-        ]);
-      } finally {
-        setBusy(false);
-      }
-    },
-    [apiPost, busy, code, pushAssistant, unlockAudio],
   );
 
   const onAuthed = useCallback((accessToken: string) => {
@@ -1469,15 +1645,15 @@ export function BusinessAssistantView(props: {
           uploadFile = await prepareProductPhoto(file);
         } catch (err) {
           setMediaBusy(false);
+          if (target) photoTargetRef.current = target;
           setMessages((m) => [
             ...m,
             { id: newId('u'), role: 'user', text: caption, createdAt: Date.now(), imageUrl: previewUrl },
           ]);
           pushLocalAssistant(
-            err instanceof Error
-              ? err.message
-              : 'No pude preparar esa foto 😅 Prueba de nuevo o usa la galería.',
+            'No pude leer esa foto (a veces la cámara manda HEIC o un archivo muy pesado) 😅 Prueba otra vez o usa *Galería*. El producto sigue seleccionado.',
           );
+          void err;
           return;
         }
         // When we already know the product there is nothing to analyse: upload and propose.
@@ -1511,6 +1687,7 @@ export function BusinessAssistantView(props: {
         const isProductPhoto = !analysis || analysis.tipo === 'plato' || analysis.tipo === 'logo' || analysis.tipo === 'otro';
         if (isProductPhoto) {
           if (!shopId || !uploaded) {
+            if (target) photoTargetRef.current = target;
             setMessages((m) => [
               ...m,
               { id: newId('u'), role: 'user', text: caption, createdAt: Date.now(), imageUrl: previewUrl },
@@ -1518,7 +1695,7 @@ export function BusinessAssistantView(props: {
             pushLocalAssistant(
               !shopId
                 ? 'Primero elige el negocio 🏪 y luego mándame la foto.'
-                : 'No pude subir la foto 😅 Intenta de nuevo.',
+                : 'No pude subir la foto 😅 Intenta de nuevo con *Tomar foto* o *Galería* — el producto sigue seleccionado.',
             );
             return;
           }
@@ -1527,6 +1704,10 @@ export function BusinessAssistantView(props: {
               imageUrl: uploaded,
               imageProductId: target.productId,
             });
+            // Target consumed on successful upload+send; keep it only on failures above.
+            if (photoTargetRef.current?.productId === target.productId) {
+              photoTargetRef.current = null;
+            }
             return;
           }
           await sendText(caption || 'Foto del producto', { imageUrl: uploaded });
@@ -2108,6 +2289,28 @@ export function BusinessAssistantView(props: {
               const assistantChip = chip as AssistantChip;
               if (assistantChip.id === 'more_actions') {
                 void sendText('más acciones');
+                return;
+              }
+              if (
+                assistantChip.id === 'take_photo' ||
+                (chip.action.type === 'text' &&
+                  /^tomar foto$/i.test(chip.action.text.trim()))
+              ) {
+                const cam = document.querySelector(
+                  '[data-chat-camera-input="1"]',
+                ) as HTMLInputElement | null;
+                cam?.click();
+                return;
+              }
+              if (
+                assistantChip.id === 'photo_gallery' ||
+                (chip.action.type === 'text' &&
+                  /^usar galer[ií]a$/i.test(chip.action.text.trim()))
+              ) {
+                const gal = document.querySelector(
+                  '[data-chat-gallery-input="1"]',
+                ) as HTMLInputElement | null;
+                gal?.click();
                 return;
               }
               const fromId =
