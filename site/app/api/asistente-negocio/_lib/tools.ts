@@ -1572,12 +1572,18 @@ export async function buildShareMenuResult(
         `QR de mesa (tracking \`?src=qr\`):`,
         assets.menuUrl,
         '',
-        'Abajo va el PNG del QR listo para compartir o imprimir.',
+        'Abajo va el *PNG del QR* (imagen + descarga).',
         `Si quieres el PDF carta: pide *PDF del menú*. Panel: ${cfg.panelUrl}`,
         '',
         'No incluye tokens ni datos privados.',
       ].join('\n'),
       imageUrl: assets.imageUrl,
+      fileAttachment: {
+        url: assets.imageUrl,
+        name: `qr-${shop.slug}.png`,
+        mime: 'image/png',
+        label: `QR · ${shop.nombre}`,
+      },
     };
   } catch {
     const plain = `https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`;
