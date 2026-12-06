@@ -199,7 +199,7 @@ type ApiJson = {
   selectedComercioId?: string | null;
   needsComercioSelect?: boolean;
   handoffValid?: boolean;
-  membership?: Array<{ comercioId?: string; nombre?: string }>;
+  membership?: Array<{ comercioId?: string; nombre?: string; logoUrl?: string | null }>;
   chips?: Array<{ id: string; label: string; text?: string; comercioId?: string }>;
 };
 

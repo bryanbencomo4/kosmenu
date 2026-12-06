@@ -196,6 +196,7 @@ function shopFromStore(store: H3OpsStore, role: string): BusinessShop {
     tasa: null,
     enLinea: store.enLinea,
     horarios: store.horarios,
+    logoUrl: null,
   };
 }
 

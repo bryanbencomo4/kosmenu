@@ -223,6 +223,7 @@ function shopFromStore(store: H4AdminStore, role: string): BusinessShop {
     tasa: String(store.fx.rates.VES ?? ''),
     enLinea: true,
     horarios: null,
+    logoUrl: null,
   };
 }
 
