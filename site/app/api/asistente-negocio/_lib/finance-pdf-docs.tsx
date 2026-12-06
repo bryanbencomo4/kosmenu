@@ -5,9 +5,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 
-import { ensureMenuPdfFonts } from './menu-pdf-fonts';
-
-ensureMenuPdfFonts();
+import { ensureMenuPdfFonts, type MenuPdfFontFamily } from './menu-pdf-fonts';
 
 const colors = {
   ink: '#141414',
@@ -17,53 +15,55 @@ const colors = {
   band: '#fff7f0',
 };
 
-const styles = StyleSheet.create({
-  page: {
-    paddingTop: 40,
-    paddingBottom: 44,
-    paddingHorizontal: 40,
-    fontFamily: 'DMSans',
-    fontSize: 10,
-    color: colors.ink,
-  },
-  accentBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 6,
-    backgroundColor: colors.accent,
-  },
-  eyebrow: { fontSize: 10, color: colors.muted, marginBottom: 6, letterSpacing: 0.4 },
-  title: { fontSize: 22, fontWeight: 700, marginBottom: 4 },
-  subtitle: { fontSize: 10, color: colors.muted, marginBottom: 16 },
-  section: { marginTop: 14, marginBottom: 4 },
-  sectionTitle: { fontSize: 12, fontWeight: 700, marginBottom: 8 },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  label: { color: colors.muted, fontSize: 10 },
-  value: { fontSize: 11, fontWeight: 700 },
-  band: {
-    backgroundColor: colors.band,
-    padding: 10,
-    borderRadius: 4,
-    marginTop: 8,
-  },
-  tip: { fontSize: 9, color: colors.muted, marginTop: 10 },
-  footer: {
-    position: 'absolute',
-    bottom: 24,
-    left: 40,
-    right: 40,
-    fontSize: 8,
-    color: colors.muted,
-  },
-});
+function pageStyles(fontFamily: MenuPdfFontFamily) {
+  return StyleSheet.create({
+    page: {
+      paddingTop: 40,
+      paddingBottom: 44,
+      paddingHorizontal: 40,
+      fontFamily,
+      fontSize: 10,
+      color: colors.ink,
+    },
+    accentBar: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 6,
+      backgroundColor: colors.accent,
+    },
+    eyebrow: { fontSize: 10, color: colors.muted, marginBottom: 6, letterSpacing: 0.4 },
+    title: { fontSize: 22, fontWeight: 700, marginBottom: 4 },
+    subtitle: { fontSize: 10, color: colors.muted, marginBottom: 16 },
+    section: { marginTop: 14, marginBottom: 4 },
+    sectionTitle: { fontSize: 12, fontWeight: 700, marginBottom: 8 },
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 6,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line,
+    },
+    label: { color: colors.muted, fontSize: 10 },
+    value: { fontSize: 11, fontWeight: 700 },
+    band: {
+      backgroundColor: colors.band,
+      padding: 10,
+      borderRadius: 4,
+      marginTop: 8,
+    },
+    tip: { fontSize: 9, color: colors.muted, marginTop: 10 },
+    footer: {
+      position: 'absolute',
+      bottom: 24,
+      left: 40,
+      right: 40,
+      fontSize: 8,
+      color: colors.muted,
+    },
+  });
+}
 
 export type FinancePdfInput = {
   businessName: string;
@@ -98,6 +98,7 @@ function hourLabel(h: number): string {
 
 export function FinanceReportDocument(props: FinancePdfInput) {
   const cur = props.currency || 'USD';
+  const styles = pageStyles(ensureMenuPdfFonts());
   return (
     <Document>
       <Page size="A4" style={styles.page}>

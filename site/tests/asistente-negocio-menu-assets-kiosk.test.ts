@@ -88,6 +88,14 @@ describe('asistente round-2: menu assets + kiosk', () => {
     expect(parseBusinessIntent('PDF del menú').kind).toBe('read_menu_pdf');
     expect(parseBusinessIntent('exportar menú en pdf').kind).toBe('read_menu_pdf');
     expect(parseBusinessIntent('descargar carta en pdf').kind).toBe('read_menu_pdf');
+    expect(parseBusinessIntent('descargar el pdf del menú').kind).toBe('read_menu_pdf');
+    expect(parseBusinessIntent('menú en pdf').kind).toBe('read_menu_pdf');
+  });
+
+  it('QR download phrases stay on share_menu', () => {
+    expect(parseBusinessIntent('descargar QR').kind).toBe('share_menu');
+    expect(parseBusinessIntent('QR del menú').kind).toBe('share_menu');
+    expect(parseBusinessIntent('código QR').kind).toBe('share_menu');
   });
 
   it('buy/reload AI credits intents stay on honest read_ai_credits (no purchase)', () => {
@@ -110,6 +118,13 @@ describe('asistente round-2: menu assets + kiosk', () => {
       'read_ai_credits',
     );
     expect(parseBusinessIntent('necesito créditos IA').kind).toBe(
+      'read_ai_credits',
+    );
+    expect(parseBusinessIntent('créditos IA').kind).toBe('read_ai_credits');
+    expect(parseBusinessIntent('solo consultar créditos').kind).toBe(
+      'read_ai_credits',
+    );
+    expect(parseBusinessIntent('solo quiero consultar mis créditos de IA').kind).toBe(
       'read_ai_credits',
     );
     // Payment slang / product price must NOT become AI credits.

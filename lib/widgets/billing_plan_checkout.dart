@@ -109,6 +109,7 @@ class BillingPlanCheckoutView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final membershipActive = checkout.snapshot.hasActiveSubscription;
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 960;
@@ -158,15 +159,20 @@ class BillingPlanCheckoutView extends StatelessWidget {
                                 const SizedBox(width: 28),
                                 Expanded(
                                   flex: 42,
-                                  child: _OrderSummaryCard(
-                                    planUsd: _planUsd,
-                                    extrasQty: shipping.extrasQty,
-                                    extrasUsd: _extrasUsd,
-                                    totalUsd: _totalUsd,
-                                    isYearly: _isYearly,
-                                    deliveryLabel: shipping.deliverySummaryLabel,
-                                    onEditDelivery: onEditDelivery,
-                                  ),
+                                  child: membershipActive
+                                      ? _ActiveMembershipCard(
+                                          snapshot: checkout.snapshot,
+                                        )
+                                      : _OrderSummaryCard(
+                                          planUsd: _planUsd,
+                                          extrasQty: shipping.extrasQty,
+                                          extrasUsd: _extrasUsd,
+                                          totalUsd: _totalUsd,
+                                          isYearly: _isYearly,
+                                          deliveryLabel:
+                                              shipping.deliverySummaryLabel,
+                                          onEditDelivery: onEditDelivery,
+                                        ),
                                 ),
                               ],
                             ),
@@ -183,7 +189,8 @@ class BillingPlanCheckoutView extends StatelessWidget {
                             planUsd: _planUsd,
                             totalUsd: _totalUsd,
                             stickyCta: true,
-                            showMobileSummary: true,
+                            // Active members must not see a "$10 purchase" summary.
+                            showMobileSummary: !membershipActive,
                             extrasUsd: _extrasUsd,
                             isYearly: _isYearly,
                             padding: EdgeInsets.fromLTRB(padH, 8, padH, 12),
@@ -375,6 +382,10 @@ class _CheckoutFormColumn extends StatelessWidget {
     final continueEnabled = canPay && contactOk && methodOk && !paying;
 
     final children = <Widget>[
+      if (data.hasActiveSubscription) ...[
+        _ActiveMembershipCard(snapshot: data, compact: true),
+        const SizedBox(height: 16),
+      ],
       if (showMobileSummary) ...[
         _OrderSummaryCard(
           planUsd: planUsd,
@@ -1353,6 +1364,132 @@ class _SecureNote extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+String _formatMembershipDate(DateTime? value) {
+  if (value == null) return '—';
+  const months = <String>[
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ];
+  final local = value.toLocal();
+  final month = months[(local.month - 1).clamp(0, 11)];
+  return '${local.day} de $month de ${local.year}';
+}
+
+/// Shown instead of the $10 purchase summary when the shop already has an active plan.
+class _ActiveMembershipCard extends StatelessWidget {
+  const _ActiveMembershipCard({
+    required this.snapshot,
+    this.compact = false,
+  });
+
+  final BillingSnapshot snapshot;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final planName = snapshot.plan?.name.trim().isNotEmpty == true
+        ? snapshot.plan!.name.trim()
+        : 'Menú Digital';
+    final periodEnd = snapshot.subscription?.currentPeriodEnd;
+    final price = snapshot.plan?.priceLabel;
+    final interval = (snapshot.plan?.billingInterval ?? 'month') == 'year'
+        ? 'año'
+        : 'mes';
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(compact ? 16 : 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFBBF7D0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF16A34A).withValues(alpha: 0.06),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFDCFCE7),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.verified_rounded,
+                  size: 18,
+                  color: Color(0xFF16A34A),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Membresía activa',
+                  style: _display(fontWeight: FontWeight.w800, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No necesitas comprar de nuevo. Tu plan ya está vigente'
+            '${periodEnd != null ? ' hasta el ${_formatMembershipDate(periodEnd)}' : ''}.',
+            style: _body(fontSize: 13.5, height: 1.35),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '• Plan: $planName'
+            '${price != null ? ' ($price/$interval)' : ''}',
+            style: _body(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textStrong,
+            ),
+          ),
+          if (periodEnd != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '• Próximo corte: ${_formatMembershipDate(periodEnd)}',
+                style: _body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textStrong,
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'El precio de lista (p. ej. \$10/mes) es solo la tarifa del plan. '
+            'Si quieres renovar o extender antes del corte, pídelo en el asistente '
+            '(«renovar mi membresía») o escribe a soporte.',
+            style: _body(fontSize: 12.5, height: 1.35),
+          ),
+        ],
+      ),
     );
   }
 }

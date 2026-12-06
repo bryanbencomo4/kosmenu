@@ -156,15 +156,27 @@ export async function ensureFinanceReportPdfUrl(input: {
   report: import('./finance-pdf-docs').FinancePdfInput;
 }): Promise<{ pdfUrl: string }> {
   const { FinanceReportDocument } = await import('./finance-pdf-docs');
-  const pdfBytes = await renderPdfToBuffer(
-    React.createElement(FinanceReportDocument, input.report),
-  );
+  let pdfBytes: Buffer;
+  try {
+    pdfBytes = await renderPdfToBuffer(
+      React.createElement(FinanceReportDocument, input.report),
+    );
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new Error(`finance_pdf_render:${msg.slice(0, 120)}`);
+  }
+  if (!pdfBytes?.length) throw new Error('finance_pdf_empty');
   const stamp = Date.now().toString(36);
-  const pdfUrl = await uploadPublicBytes(
-    input.comercioId,
-    `finance_report_${input.report.periodDays}d_${stamp}.pdf`,
-    pdfBytes,
-    'application/pdf',
-  );
-  return { pdfUrl };
+  try {
+    const pdfUrl = await uploadPublicBytes(
+      input.comercioId,
+      `finance_report_${input.report.periodDays}d_${stamp}.pdf`,
+      pdfBytes,
+      'application/pdf',
+    );
+    return { pdfUrl };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new Error(`finance_pdf_upload:${msg.slice(0, 120)}`);
+  }
 }

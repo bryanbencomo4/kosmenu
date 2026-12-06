@@ -130,6 +130,20 @@ class ChatSupervisionService {
     return Uri.parse('$base$path').replace(queryParameters: query);
   }
 
+  static Never _rethrowNetwork(Object error, StackTrace stack) {
+    final raw = error.toString();
+    if (raw.contains('Failed to fetch') ||
+        raw.contains('ClientException') ||
+        raw.contains('SocketException') ||
+        raw.contains('XMLHttpRequest')) {
+      Error.throwWithStackTrace(
+        StateError('Failed to fetch'),
+        stack,
+      );
+    }
+    Error.throwWithStackTrace(error, stack);
+  }
+
   static Future<List<ChatConversationSummary>> listConversations(
     String comercioId,
   ) async {
@@ -137,10 +151,15 @@ class ChatSupervisionService {
     if (token == null || token.isEmpty) {
       throw StateError('Sesión requerida');
     }
-    final res = await http.get(
-      _uri('/api/panel/conversaciones', {'comercioId': comercioId}),
-      headers: {'Authorization': 'Bearer $token'},
-    );
+    late final http.Response res;
+    try {
+      res = await http.get(
+        _uri('/api/panel/conversaciones', {'comercioId': comercioId}),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+    } catch (error, stack) {
+      _rethrowNetwork(error, stack);
+    }
     final body = jsonDecode(res.body.isEmpty ? '{}' : res.body);
     if (res.statusCode == 403 &&
         (body is Map && body['error'] == 'supervision_disabled')) {
@@ -169,13 +188,18 @@ class ChatSupervisionService {
     if (token == null || token.isEmpty) {
       throw StateError('Sesión requerida');
     }
-    final res = await http.get(
-      _uri(
-        '/api/panel/conversaciones/${Uri.encodeComponent(conversationId)}',
-        afterSeq > 0 ? {'afterSeq': '$afterSeq'} : null,
-      ),
-      headers: {'Authorization': 'Bearer $token'},
-    );
+    late final http.Response res;
+    try {
+      res = await http.get(
+        _uri(
+          '/api/panel/conversaciones/${Uri.encodeComponent(conversationId)}',
+          afterSeq > 0 ? {'afterSeq': '$afterSeq'} : null,
+        ),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+    } catch (error, stack) {
+      _rethrowNetwork(error, stack);
+    }
     final body = jsonDecode(res.body.isEmpty ? '{}' : res.body);
     if (res.statusCode != 200) {
       throw StateError(
@@ -210,19 +234,24 @@ class ChatSupervisionService {
     if (token == null || token.isEmpty) {
       throw StateError('Sesión requerida');
     }
-    final res = await http.post(
-      _uri(
-        '/api/panel/conversaciones/${Uri.encodeComponent(conversationId)}',
-      ),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'action': action,
-        if (text != null) 'text': text,
-      }),
-    );
+    late final http.Response res;
+    try {
+      res = await http.post(
+        _uri(
+          '/api/panel/conversaciones/${Uri.encodeComponent(conversationId)}',
+        ),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'action': action,
+          if (text != null) 'text': text,
+        }),
+      );
+    } catch (error, stack) {
+      _rethrowNetwork(error, stack);
+    }
     final body = jsonDecode(res.body.isEmpty ? '{}' : res.body);
     if (res.statusCode != 200) {
       throw StateError(

@@ -38,7 +38,8 @@ const CATALOG: BusinessChip[] = [
   { id: 'menu', label: '📋 Ver menú', text: 'ver menú' },
   { id: 'orders', label: '🧾 Pedidos', text: 'pedidos' },
   { id: 'today', label: '📊 Hoy', text: 'resumen de hoy' },
-  { id: 'link', label: '🔗 Enlace', text: 'enlace del menú' },
+  { id: 'link', label: '🔗 Enlace / QR', text: 'enlace del menú' },
+  { id: 'menu_pdf', label: '📄 PDF menú', text: 'PDF del menú' },
   { id: 'price', label: '💵 Precio', text: 'cambiar precio' },
   { id: 'rate', label: '💱 Tasa', text: 'tasa de cambio' },
   { id: 'plan', label: '💳 Membresía', text: 'mi membresía' },
@@ -252,9 +253,15 @@ function contextualPriority(
       ];
     case 'share_menu':
       return [
+        chip('qr', '⬇️ Descargar QR', 'descargar QR'),
+        chip('pdf', '📄 PDF del menú', 'PDF del menú'),
+        chip('menu', '📋 Ver menú', 'ver menú'),
+      ];
+    case 'read_menu_pdf':
+      return [
+        chip('qr', '⬇️ Descargar QR', 'descargar QR'),
         chip('link', '🔗 Enlace', 'enlace del menú'),
         chip('menu', '📋 Ver menú', 'ver menú'),
-        chip('open', '🟢 Abrir', 'abrir'),
       ];
     case 'account':
       return [

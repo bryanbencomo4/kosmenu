@@ -1094,6 +1094,18 @@ async function handlePost(req: Request) {
       intent = veto;
       geminiReply = undefined;
     }
+    // Créditos IA never become cancel_confirm (“Cerré el flujo”).
+    if (
+      veto.kind === 'read_ai_credits' &&
+      (intent.kind === 'cancel_confirm' ||
+        intent.kind === 'chat' ||
+        intent.kind === 'help' ||
+        intent.kind === 'unsupported' ||
+        intent.kind === 'register')
+    ) {
+      intent = veto;
+      geminiReply = undefined;
+    }
   }
 
   if (intent.kind === 'confirm_apply') {

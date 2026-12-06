@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 
+import {
+  appCorsPreflight,
+  withAppCors,
+} from '../../../_lib/app-cors';
+
 import { getServiceSupabaseClient } from '../../../_lib/supabase-server';
 import { consumeRateLimit, getClientIp } from '../../../_lib/rate-limit';
 import { requireMerchantConversationAccess } from '../_lib/auth';
@@ -8,15 +13,6 @@ import {
   getChatSupervisionConfig,
   isSupervisionEnabledForCommerce,
 } from '../../../chat/_lib/supervision-config';
-
-function supervisionFlagsPayload(comercioId: string) {
-  const cfg = getChatSupervisionConfig();
-  return {
-    enabled: isSupervisionEnabledForCommerce(comercioId),
-    human_takeover: cfg.humanTakeover,
-    wasender_notify: cfg.wasenderNotify,
-  };
-}
 import {
   persistAssistantOrStaffMessage,
   publishConversationEvent,
@@ -31,6 +27,28 @@ import {
 } from '../../../chat/_lib/supervision-memory';
 
 export const runtime = 'nodejs';
+
+function supervisionFlagsPayload(comercioId: string) {
+  const cfg = getChatSupervisionConfig();
+  return {
+    enabled: isSupervisionEnabledForCommerce(comercioId),
+    human_takeover: cfg.humanTakeover,
+    wasender_notify: cfg.wasenderNotify,
+  };
+}
+
+const CORS = {
+  methods: 'GET, POST, OPTIONS',
+  headers: 'authorization, content-type, accept',
+};
+
+export async function OPTIONS(request: Request) {
+  return appCorsPreflight(request, CORS);
+}
+
+function json(request: Request, data: unknown, status = 200) {
+  return withAppCors(request, NextResponse.json(data, { status }), CORS);
+}
 
 async function loadConversation(conversationId: string) {
   if (isSupervisionMemoryEnabled()) {
@@ -53,13 +71,13 @@ export async function GET(
   const ip = getClientIp(request);
   // Inbox poll + Realtime recovery can burst; keep generous for staff sessions.
   const rl = consumeRateLimit(`panel:chat:get:${ip}`, 180, 60_000);
-  if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+  if (!rl.ok) return json(request, { error: 'rate_limited' }, 429);
 
   const { conversationId: raw } = await context.params;
   const conversationId = decodeURIComponent(raw || '').trim();
   const conversation = await loadConversation(conversationId);
   if (!conversation) {
-    return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    return json(request, { error: 'not_found' }, 404);
   }
 
   const access = await requireMerchantConversationAccess(
@@ -67,10 +85,10 @@ export async function GET(
     String(conversation.comercio_id),
   );
   if ('error' in access) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
+    return json(request, { error: access.error }, access.status);
   }
   if (!isSupervisionEnabledForCommerce(access.comercioId)) {
-    return NextResponse.json({ error: 'supervision_disabled' }, { status: 403 });
+    return json(request, { error: 'supervision_disabled' }, 403);
   }
 
   const url = new URL(request.url);
@@ -81,7 +99,7 @@ export async function GET(
     void publishConversationEvent(access.comercioId, conversationId, {
       type: 'unread_cleared',
     });
-    return NextResponse.json({
+    return json(request, {
       ok: true,
       conversation,
       messages: memoryListMessages(
@@ -105,7 +123,7 @@ export async function GET(
   }
   const { data: messages, error } = await q;
   if (error) {
-    return NextResponse.json({ error: 'messages_failed' }, { status: 503 });
+    return json(request, { error: 'messages_failed' }, 503);
   }
 
   await sb
@@ -118,7 +136,7 @@ export async function GET(
     type: 'unread_cleared',
   });
 
-  return NextResponse.json({
+  return json(request, {
     ok: true,
     conversation,
     messages: messages || [],
@@ -136,13 +154,13 @@ export async function POST(
 ) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:chat:act:${ip}`, 40, 60_000);
-  if (!rl.ok) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+  if (!rl.ok) return json(request, { error: 'rate_limited' }, 429);
 
   const { conversationId: raw } = await context.params;
   const conversationId = decodeURIComponent(raw || '').trim();
   const conversation = await loadConversation(conversationId);
   if (!conversation) {
-    return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    return json(request, { error: 'not_found' }, 404);
   }
 
   const access = await requireMerchantConversationAccess(
@@ -150,10 +168,10 @@ export async function POST(
     String(conversation.comercio_id),
   );
   if ('error' in access) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
+    return json(request, { error: access.error }, access.status);
   }
   if (!isSupervisionEnabledForCommerce(access.comercioId)) {
-    return NextResponse.json({ error: 'supervision_disabled' }, { status: 403 });
+    return json(request, { error: 'supervision_disabled' }, 403);
   }
 
   let body: {
@@ -164,14 +182,13 @@ export async function POST(
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
+    return json(request, { error: 'invalid_body' }, 400);
   }
 
   const action = String(body.action || '').trim();
   const humanActions = new Set(['take', 'return', 'message']);
   if (humanActions.has(action) && !getChatSupervisionConfig().humanTakeover) {
-    return NextResponse.json(
-      { error: 'human_takeover_disabled' },
+    return json(request, { error: 'human_takeover_disabled' },
       { status: 403 },
     );
   }
@@ -181,7 +198,7 @@ export async function POST(
     if (isSupervisionMemoryEnabled()) {
       const data = memoryTakeConversation(conversationId, access.user.id);
       if (!data) {
-        return NextResponse.json({ error: 'conflict' }, { status: 409 });
+        return json(request, { error: 'conflict' }, 409);
       }
       await persistAssistantOrStaffMessage({
         conversationId,
@@ -195,15 +212,14 @@ export async function POST(
         type: 'status_changed',
         status: 'human_handling',
       });
-      return NextResponse.json({ ok: true, conversation: data, memory: true });
+      return json(request, { ok: true, conversation: data, memory: true });
     }
     const { data, error } = await sb!.rpc('chat_take_conversation', {
       p_conversation_id: conversationId,
       p_user_id: access.user.id,
     });
     if (error) {
-      return NextResponse.json(
-        { error: error.message.includes('takeover_conflict') ? 'conflict' : 'take_failed' },
+      return json(request, { error: error.message.includes('takeover_conflict') ? 'conflict' : 'take_failed' },
         { status: error.message.includes('takeover_conflict') ? 409 : 503 },
       );
     }
@@ -219,14 +235,14 @@ export async function POST(
       type: 'status_changed',
       status: 'human_handling',
     });
-    return NextResponse.json({ ok: true, conversation: data });
+    return json(request, { ok: true, conversation: data });
   }
 
   if (action === 'return') {
     if (isSupervisionMemoryEnabled()) {
       const data = memoryReturnToAssistant(conversationId);
       if (!data) {
-        return NextResponse.json({ error: 'conflict' }, { status: 409 });
+        return json(request, { error: 'conflict' }, 409);
       }
       await persistAssistantOrStaffMessage({
         conversationId,
@@ -240,15 +256,14 @@ export async function POST(
         type: 'status_changed',
         status: 'ai_handling',
       });
-      return NextResponse.json({ ok: true, conversation: data, memory: true });
+      return json(request, { ok: true, conversation: data, memory: true });
     }
     const { data, error } = await sb!.rpc('chat_return_to_assistant', {
       p_conversation_id: conversationId,
       p_user_id: access.user.id,
     });
     if (error) {
-      return NextResponse.json(
-        { error: error.message.includes('return_conflict') ? 'conflict' : 'return_failed' },
+      return json(request, { error: error.message.includes('return_conflict') ? 'conflict' : 'return_failed' },
         { status: error.message.includes('return_conflict') ? 409 : 503 },
       );
     }
@@ -264,12 +279,11 @@ export async function POST(
       type: 'status_changed',
       status: 'ai_handling',
     });
-    return NextResponse.json({ ok: true, conversation: data });
+    return json(request, { ok: true, conversation: data });
   }
 
   if (action === 'close') {
-    return NextResponse.json(
-      {
+    return json(request, {
         error: 'close_disabled',
         message:
           'Archivar o cerrar chats está desactivado para conservar el historial con el cliente.',
@@ -296,7 +310,7 @@ export async function POST(
       typing,
       readUpToSeq: Number.isFinite(readUpToSeq) ? readUpToSeq : undefined,
     });
-    return NextResponse.json({
+    return json(request, {
       ok: true,
       peerTyping: state.consumerTypingUntil > Date.now(),
       consumerLastReadSeq: state.consumerLastReadSeq,
@@ -316,7 +330,7 @@ export async function POST(
         '',
     ).trim();
     if (!messageId || !emoji) {
-      return NextResponse.json({ error: 'invalid_react' }, { status: 400 });
+      return json(request, { error: 'invalid_react' }, 400);
     }
     const { applyMessageReaction } = await import(
       '../../../chat/_lib/chat-presence-persist'
@@ -329,9 +343,9 @@ export async function POST(
       emoji,
     });
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+      return json(request, { error: result.error }, 400);
     }
-    return NextResponse.json({ ok: true, reactions: result.reactions });
+    return json(request, { ok: true, reactions: result.reactions });
   }
 
   if (action === 'issue_commerce_handoff') {
@@ -375,7 +389,7 @@ export async function POST(
       messages,
     });
     if (issued.ok === false) {
-      return NextResponse.json({ error: issued.error }, { status: 503 });
+      return json(request, { error: issued.error }, 503);
     }
     // Staff-visible system note (does not auto-send WhatsApp — operator copies/sends).
     await persistAssistantOrStaffMessage({
@@ -393,7 +407,7 @@ export async function POST(
         },
       },
     });
-    return NextResponse.json({
+    return json(request, {
       ok: true,
       url: issued.url,
       expiresAtMs: issued.expiresAtMs,
@@ -413,20 +427,20 @@ export async function POST(
       ? payload.attachments.length > 0
       : Boolean(payload.voiceUrl || payload.location);
     if (!text && !hasMedia) {
-      return NextResponse.json({ error: 'empty_message' }, { status: 400 });
+      return json(request, { error: 'empty_message' }, 400);
     }
     let payloadJson = '{}';
     try {
       payloadJson = JSON.stringify(payload);
     } catch {
-      return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
+      return json(request, { error: 'invalid_payload' }, 400);
     }
     // Data-URL media lives in jsonb; keep a hard ceiling for serverless/DB.
     if (payloadJson.length > 1_400_000) {
-      return NextResponse.json({ error: 'payload_too_large' }, { status: 413 });
+      return json(request, { error: 'payload_too_large' }, 413);
     }
     if (String(conversation.status) !== 'human_handling') {
-      return NextResponse.json({ error: 'not_in_human_mode' }, { status: 409 });
+      return json(request, { error: 'not_in_human_mode' }, 409);
     }
     if (
       !canSendStaffMessage({
@@ -437,7 +451,7 @@ export async function POST(
         role: access.role,
       })
     ) {
-      return NextResponse.json({ error: 'not_assignee' }, { status: 403 });
+      return json(request, { error: 'not_assignee' }, 403);
     }
     const saved = await persistAssistantOrStaffMessage({
       conversationId,
@@ -448,10 +462,10 @@ export async function POST(
       payload,
     });
     if (!saved.ok) {
-      return NextResponse.json({ error: 'send_failed' }, { status: 503 });
+      return json(request, { error: 'send_failed' }, 503);
     }
-    return NextResponse.json({ ok: true, messageId: saved.messageId });
+    return json(request, { ok: true, messageId: saved.messageId });
   }
 
-  return NextResponse.json({ error: 'unknown_action' }, { status: 400 });
+  return json(request, { error: 'unknown_action' }, 400);
 }

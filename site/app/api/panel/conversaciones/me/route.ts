@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 
+import {
+  appCorsPreflight,
+  withAppCors,
+} from '../../../_lib/app-cors';
+
 import { getUserFromBearerRequest } from '../../../_lib/supabase-user-auth';
 import { getServiceSupabaseClient } from '../../../_lib/supabase-server';
 import { consumeRateLimit, getClientIp } from '../../../_lib/rate-limit';
@@ -7,6 +12,19 @@ import { isSupervisionMemoryEnabled } from '../../../chat/_lib/supervision-memor
 import { isSupervisionEnabledForCommerce } from '../../../chat/_lib/supervision-config';
 
 export const runtime = 'nodejs';
+
+const CORS = {
+  methods: 'GET, OPTIONS',
+  headers: 'authorization, content-type, accept',
+};
+
+export async function OPTIONS(request: Request) {
+  return appCorsPreflight(request, CORS);
+}
+
+function json(request: Request, data: unknown, status = 200) {
+  return withAppCors(request, NextResponse.json(data, { status }), CORS);
+}
 
 /**
  * GET /api/panel/conversaciones/me
@@ -16,7 +34,7 @@ export async function GET(request: Request) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:chat:me:${ip}`, 40, 60_000);
   if (!rl.ok) {
-    return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
+    return json(request, { error: 'rate_limited' }, 429);
   }
 
   if (isSupervisionMemoryEnabled()) {
@@ -32,7 +50,7 @@ export async function GET(request: Request) {
       token === expected &&
       pinned
     ) {
-      return NextResponse.json({
+      return json(request, {
         ok: true,
         memory: true,
         comercios: [
@@ -49,7 +67,7 @@ export async function GET(request: Request) {
 
   const user = await getUserFromBearerRequest(request);
   if (!user) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+    return json(request, { error: 'unauthorized' }, 401);
   }
 
   const sb = getServiceSupabaseClient();
@@ -94,7 +112,7 @@ export async function GET(request: Request) {
     });
   }
 
-  return NextResponse.json({
+  return json(request, {
     ok: true,
     comercios: [...byId.values()],
   });

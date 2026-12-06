@@ -1577,8 +1577,9 @@ export async function buildShareMenuResult(
         `QR de mesa (tracking \`?src=qr\`):`,
         assets.menuUrl,
         '',
-        'Abajo va el *PNG del QR* (imagen + descarga).',
-        `Si quieres el PDF carta: pide *PDF del menú*. Panel: ${cfg.panelUrl}`,
+        'Abajo: *PNG del QR listo para descargar* (tócalo).',
+        `PDF de la carta / póster: pide *PDF del menú*.`,
+        `Panel Compartir / QR: ${cfg.panelUrl}`,
         '',
         'No incluye tokens ni datos privados.',
       ].join('\n'),
@@ -1587,7 +1588,7 @@ export async function buildShareMenuResult(
         url: assets.imageUrl,
         name: `qr-${shop.slug}.png`,
         mime: 'image/png',
-        label: `QR · ${shop.nombre}`,
+        label: `Descargar QR · ${shop.nombre}`,
       },
     };
   } catch {

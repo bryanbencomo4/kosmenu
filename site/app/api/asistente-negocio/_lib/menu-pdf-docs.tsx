@@ -14,7 +14,7 @@ import {
 
 import { ensureMenuPdfFonts } from './menu-pdf-fonts';
 
-ensureMenuPdfFonts();
+const pdfFont = ensureMenuPdfFonts();
 
 const colors = {
   ink: '#141414',
@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     paddingTop: 44,
     paddingBottom: 48,
     paddingHorizontal: 42,
-    fontFamily: 'DMSans',
+    fontFamily: pdfFont,
     fontSize: 10,
     color: colors.ink,
   },
