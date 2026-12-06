@@ -320,7 +320,7 @@ async function executeBusinessIntent(params: {
       };
     }
     case 'membership':
-      return readMembership(shop);
+      return readMembership(shop, { mode: intent.mode === 'renew' ? 'renew' : 'status' });
     case 'account': {
       const mode = intent.mode || 'menu';
       if (mode === 'password') {

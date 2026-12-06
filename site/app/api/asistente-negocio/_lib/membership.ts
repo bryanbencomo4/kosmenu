@@ -1,36 +1,24 @@
 import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import type { BusinessShop } from './auth';
+import { formatMembershipText, planPaymentPayload, type MembershipMode } from './membership-format';
 import type { BusinessToolResult } from './tools';
 
-function daysUntil(iso: string | null | undefined, now = new Date()): number | null {
-  if (!iso) return null;
-  const end = new Date(iso);
-  if (Number.isNaN(end.getTime())) return null;
-  const ms = end.getTime() - now.getTime();
-  return Math.ceil(ms / (24 * 60 * 60 * 1000));
-}
+export type MembershipReadOpts = {
+  /** Explicit renew/pay from the merchant — always open the payment card for owners. */
+  mode?: MembershipMode;
+};
 
-function formatDateEs(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  try {
-    return new Intl.DateTimeFormat('es-VE', {
-      timeZone: 'America/Caracas',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(d);
-  } catch {
-    return iso.slice(0, 10);
-  }
-}
+export { formatMembershipText } from './membership-format';
 
 /**
- * Read-only membership snapshot for the business assistant.
- * Uses same tables as merchant billing (subscriptions + plans).
+ * Membership snapshot for the business assistant.
+ * Owners can activate or renew from the in-chat payment card.
  */
-export async function readMembership(shop: BusinessShop): Promise<BusinessToolResult> {
+export async function readMembership(
+  shop: BusinessShop,
+  opts: MembershipReadOpts = {},
+): Promise<BusinessToolResult> {
+  const mode: MembershipMode = opts.mode === 'renew' ? 'renew' : 'status';
   const sb = getServiceSupabaseClient();
   try {
     const { data: commerce } = await sb
@@ -60,17 +48,26 @@ export async function readMembership(shop: BusinessShop): Promise<BusinessToolRe
       .maybeSingle();
 
     if (error || !sub) {
+      if (shop.role === 'owner') {
+        return {
+          text: [
+            mode === 'renew'
+              ? `Vamos a *activar* la membresía de *${shop.nombre}* 💳`
+              : `Aún no veo una membresía registrada para *${shop.nombre}* 📋`,
+            '',
+            'Actívala aquí mismo, sin salir del chat: elige tu plan y paga en la tarjeta de abajo 👇',
+            '',
+            'Cuando se active te digo cuántos días faltan para el próximo pago.',
+          ].join('\n'),
+          showPlanPayment: planPaymentPayload(shop, 'activate'),
+        };
+      }
       return {
         text: [
           `Aún no veo una membresía registrada para *${shop.nombre}* 📋`,
           '',
-          'Actívala aquí mismo, sin salir del chat: elige tu plan y paga en la tarjeta de abajo 👇',
-          '',
-          'Cuando se active te digo cuántos días faltan para el próximo pago.',
+          'Cuando el dueño la active te digo cuántos días faltan para el próximo pago.',
         ].join('\n'),
-        ...(shop.role === 'owner'
-          ? { showPlanPayment: { comercioId: shop.comercioId, nombre: shop.nombre, slug: shop.slug ?? null } }
-          : {}),
       };
     }
 
@@ -93,79 +90,11 @@ export async function readMembership(shop: BusinessShop): Promise<BusinessToolRe
       }
     }
 
-    return formatMembershipText(shop, sub as Record<string, unknown>, plan);
+    return formatMembershipText(shop, sub as Record<string, unknown>, plan, mode);
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'membership_error';
     return {
       text: `No pude leer tu membresía ahora 😅 (${msg})\n\n¿Lo intentamos de nuevo? Si sigue fallando, dime *hablar con un humano*.`,
     };
   }
-}
-
-function formatMembershipText(
-  shop: BusinessShop,
-  sub: Record<string, unknown>,
-  plan: Record<string, unknown> | null,
-): BusinessToolResult {
-  const status = String(sub.status || 'pending');
-  const periodEnd = sub.current_period_end != null ? String(sub.current_period_end) : null;
-  const graceEnd = sub.grace_period_end != null ? String(sub.grace_period_end) : null;
-  const days = daysUntil(periodEnd);
-  const planName = plan?.name ? String(plan.name) : 'tu plan';
-  const price =
-    plan?.price_amount != null && Number.isFinite(Number(plan.price_amount))
-      ? `${plan.price_amount} ${plan.price_currency || 'USD'}`
-      : null;
-  const interval = plan?.billing_interval ? String(plan.billing_interval) : 'month';
-
-  const statusLabel =
-    status === 'active'
-      ? '🟢 activa'
-      : status === 'past_due'
-        ? '🟠 pago pendiente'
-        : status === 'suspended'
-          ? '🔴 suspendida'
-          : status === 'cancelled'
-            ? '⚪️ cancelada'
-            : `⚪️ ${status}`;
-
-  const lines = [
-    `Membresía de *${shop.nombre}*`,
-    '',
-    `• Plan: *${planName}*${price ? ` (${price}/${interval === 'year' ? 'año' : 'mes'})` : ''}`,
-    `• Estado: ${statusLabel}`,
-  ];
-
-  if (periodEnd) {
-    lines.push(`• Próximo corte: *${formatDateEs(periodEnd)}*`);
-    if (days != null) {
-      if (days > 1) lines.push(`• Te quedan *${days} días* para el próximo pago ⏳`);
-      else if (days === 1) lines.push(`• Te queda *1 día* para el próximo pago ⏳`);
-      else if (days === 0) lines.push(`• El corte es *hoy* ⏰`);
-      else lines.push(`• El período venció hace *${Math.abs(days)} día(s)*`);
-    }
-  } else {
-    lines.push('• Aún no tengo fecha de corte cargada.');
-  }
-
-  if (graceEnd && status !== 'active') {
-    lines.push(`• Gracia hasta: *${formatDateEs(graceEnd)}*`);
-  }
-  if (sub.cancel_at_period_end === true) {
-    lines.push('• Se cancelará al final del período actual.');
-  }
-
-  const needsPayment = status !== 'active' && shop.role === 'owner';
-  if (needsPayment) {
-    lines.push('', 'Puedes pagar y activarla aquí mismo, en la tarjeta de abajo 👇');
-  } else {
-    lines.push('', '¿Algo más? Pedidos, menú, precios… aquí mismo 💬');
-  }
-
-  return {
-    text: lines.join('\n'),
-    ...(needsPayment
-      ? { showPlanPayment: { comercioId: shop.comercioId, nombre: shop.nombre, slug: shop.slug ?? null } }
-      : {}),
-  };
 }

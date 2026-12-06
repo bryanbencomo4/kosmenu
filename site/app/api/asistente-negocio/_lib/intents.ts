@@ -80,7 +80,7 @@ export type BusinessIntent =
       convertFrom?: string;
       convertTo?: string;
     }
-  | { kind: 'membership' }
+  | { kind: 'membership'; mode?: 'status' | 'renew' }
   | { kind: 'account'; mode?: 'password' | 'email' | 'menu' }
   | { kind: 'share_menu' }
   | { kind: 'refuse_sensitive' }
@@ -405,6 +405,16 @@ export function parseAnalyticsPeriodDays(text: string): number {
 }
 
 /** “reporte/informe/pdf de finanzas” → attach a downloadable PDF. */
+/** Explicit pay / renew / activate membership — opens the in-chat payment card even if already active. */
+export function membershipModeFromText(text: string): 'status' | 'renew' {
+  const t = foldText(text);
+  if (/\b(renovar|renovacion)\b/.test(t)) return 'renew';
+  if (/\b(pagar|activar)\b/.test(t) && /\b(plan|membres\w*|mensualidad)\b/.test(t)) return 'renew';
+  if (/\b(enviar|subir|mandar)\b/.test(t) && /\b(pago|comprobante)\b/.test(t)) return 'renew';
+  if (/\b(gift\s*card|tarjeta regalo)\b/.test(t)) return 'renew';
+  return 'status';
+}
+
 export function wantsFinancePdf(text: string): boolean {
   const t = foldText(text);
   if (/\breporte de finanzas\b/.test(t) || /\binforme (de )?finanzas\b/.test(t)) return true;
@@ -1333,7 +1343,7 @@ export function parseBusinessIntent(
       t,
     )
   ) {
-    return { kind: 'membership' };
+    return { kind: 'membership', mode: membershipModeFromText(t) };
   }
   if (
     /\b(cambiar contrase[nñ]a|nueva contrase[nñ]a|olvide mi contrase|olvidé mi contrase|recuperar (el )?acceso|reset(ear)? (la )?pass|cambiar (el )?email|cambiar (el )?correo|mi cuenta|actualizar (email|correo|contrase)|cambiar la clave)\b/.test(

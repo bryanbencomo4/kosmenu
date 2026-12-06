@@ -43,21 +43,29 @@ type Phase = 'loading' | 'unavailable' | 'form' | 'review' | 'rejected' | 'activ
 const MONTH_CHOICES = [1, 3, 6, 12] as const;
 const POLL_MS = 20_000;
 
-function helpHref(shop: CreatedShop, reason: string): string {
-  const text = `Hola 👋 Necesito ayuda para activar mi plan en elmenuxfa.com.\nNegocio: ${shop.nombre}\n${reason}`;
+function helpHref(shop: CreatedShop, reason: string, renewing = false): string {
+  const text = `Hola 👋 Necesito ayuda para ${renewing ? 'renovar' : 'activar'} mi plan en elmenuxfa.com.\nNegocio: ${shop.nombre}\n${reason}`;
   return `https://wa.me/${marketingWhatsappDigits}?text=${encodeURIComponent(text)}`;
 }
 
-/** Step 4: activate the plan inside the chat (Pago Móvil with receipt, or a gift card). */
+/** Step 4: activate or renew the plan inside the chat (Pago Móvil with receipt, or a gift card). */
 export function PlanPaymentCard(props: {
   shop: CreatedShop;
   getToken: () => string | null;
-  /** Called once when the plan turns out to be active (menu public). */
+  /** Called once when the plan turns out to be active (menu public) or a renewal is confirmed. */
   onActive: () => void;
+  /** renew = allow checkout even if the shop is already online / plan active. */
+  purpose?: 'activate' | 'renew';
   /** Dev preview / tests only: skips the network load. */
   previewCheckout?: PlanCheckout;
 }) {
   const { shop } = props;
+  const renewing = props.purpose === 'renew';
+  const stepLabel = renewing ? 'Renueva tu plan' : 'Activa tu plan';
+  const formTitle = renewing ? 'Renueva tu plan' : 'Activa tu plan';
+  const formSubtitle = renewing
+    ? 'Elige tu plan y paga sin salir del chat. Al verificarlo, se extiende tu membresía.'
+    : 'Elige tu plan y paga sin salir del chat. En cuanto lo verifiquemos, tu menú queda público.';
   const previewRef = useRef(props.previewCheckout);
   const [phase, setPhase] = useState<Phase>('loading');
   const [checkout, setCheckout] = useState<PlanCheckout | null>(null);
@@ -101,7 +109,8 @@ export function PlanPaymentCard(props: {
       setLatest(data.latest);
       setMethodCode(data.methods[0]?.code ?? '');
       if (!data.plans.some((p) => p.code === 'menu_yearly')) setPlanCode('menu_monthly');
-      if (data.active) markActive();
+      // Renewals stay on the form even when the shop is already online.
+      if (data.active && !renewing) markActive();
       else if (data.pending) setPhase('review');
       else if (data.latest?.status === 'rejected') setPhase('rejected');
       else setPhase('form');
@@ -131,7 +140,7 @@ export function PlanPaymentCard(props: {
     return () => {
       cancelled = true;
     };
-  }, [shop.comercioId, token, markActive]);
+  }, [shop.comercioId, token, markActive, renewing]);
 
   const checkStatus = useCallback(
     async (quiet: boolean) => {
@@ -142,13 +151,20 @@ export function PlanPaymentCard(props: {
         const s = await loadPaymentStatus(t, shop.comercioId);
         if (!s) return;
         setLatest(s.latest);
-        if (s.active || s.latest?.status === 'approved') markActive();
-        else if (s.latest?.status === 'rejected') setPhase('rejected');
+        // When renewing, the shop is already online — only finish on a new approved payment.
+        if (renewing) {
+          if (s.latest?.status === 'approved') markActive();
+          else if (s.latest?.status === 'rejected') setPhase('rejected');
+        } else if (s.active || s.latest?.status === 'approved') {
+          markActive();
+        } else if (s.latest?.status === 'rejected') {
+          setPhase('rejected');
+        }
       } finally {
         if (!quiet) setChecking(false);
       }
     },
-    [markActive, shop.comercioId, token],
+    [markActive, renewing, shop.comercioId, token],
   );
 
   // While the payment is in review, look again every few seconds (also when the tab comes back).
@@ -279,14 +295,14 @@ export function PlanPaymentCard(props: {
   };
 
   const card = (title: string, subtitle: string | undefined, children: ReactNode, icon = '💳') => (
-    <OnboardingCard step={4} stepLabel="Activa tu plan" icon={icon} title={title} subtitle={subtitle} dataAttr="business-plan-payment">
+    <OnboardingCard step={4} stepLabel={stepLabel} icon={icon} title={title} subtitle={subtitle} dataAttr="business-plan-payment">
       {children}
     </OnboardingCard>
   );
 
   if (phase === 'loading') {
     return card(
-      'Activa tu plan',
+      formTitle,
       undefined,
       <p className="flex items-center gap-2 text-[13.5px] text-[var(--chat-text-muted)]" role="status">
         <OnboardingSpinner /> Cargando precios y formas de pago…
@@ -296,13 +312,13 @@ export function PlanPaymentCard(props: {
 
   if (phase === 'unavailable') {
     return card(
-      'Activa tu plan',
+      formTitle,
       undefined,
       <>
         <OnboardingNotice tone="error">No pude cargar los datos de pago ahora 😅 Intenta de nuevo en un momento.</OnboardingNotice>
         <div className="-mx-3 -mb-3">
           <a
-            href={helpHref(shop, 'No me cargó la pantalla de pago.')}
+            href={helpHref(shop, 'No me cargó la pantalla de pago.', renewing)}
             target="_blank"
             rel="noreferrer"
             className="flex min-h-[42px] w-full items-center justify-center border-t border-[var(--chat-card-border)] text-[14px] font-medium text-[var(--chat-send)]"
@@ -316,8 +332,10 @@ export function PlanPaymentCard(props: {
 
   if (phase === 'active') {
     return card(
-      '¡Tu plan está activo! 🎉',
-      `${shop.nombre} ya es público y tus clientes pueden pedir.`,
+      renewing ? '¡Membresía renovada! 🎉' : '¡Tu plan está activo! 🎉',
+      renewing
+        ? `Listo: la membresía de ${shop.nombre} queda extendida.`
+        : `${shop.nombre} ya es público y tus clientes pueden pedir.`,
       <>
         {url ? (
           <div className="mb-1 flex items-center gap-2 rounded-lg bg-[var(--chat-composer)] py-1.5 pl-3 pr-1.5">
@@ -357,7 +375,7 @@ export function PlanPaymentCard(props: {
         </OnboardingPrimaryButton>
         <div className="-mx-3 -mb-3 mt-3">
           <a
-            href={helpHref(shop, 'Ya envié mi pago y quiero que lo revisen.')}
+            href={helpHref(shop, 'Ya envié mi pago y quiero que lo revisen.', renewing)}
             target="_blank"
             rel="noreferrer"
             className="flex min-h-[42px] w-full items-center justify-center border-t border-[var(--chat-card-border)] text-[14px] font-medium text-[var(--chat-send)]"
@@ -381,8 +399,8 @@ export function PlanPaymentCard(props: {
     ) : null;
 
   return card(
-    'Activa tu plan',
-    'Elige tu plan y paga sin salir del chat. En cuanto lo verifiquemos, tu menú queda público.',
+    formTitle,
+    formSubtitle,
     <>
       {rejectedNotice}
       {error ? <OnboardingNotice tone="error">{error}</OnboardingNotice> : null}
@@ -564,14 +582,14 @@ export function PlanPaymentCard(props: {
             data-testid="plan-gift-code"
           />
           <OnboardingPrimaryButton busy={busy} onClick={() => void redeem()} data-testid="plan-redeem">
-            {busy ? 'Canjeando…' : '🎁 Canjear y activar'}
+            {busy ? 'Canjeando…' : renewing ? '🎁 Canjear y renovar' : '🎁 Canjear y activar'}
           </OnboardingPrimaryButton>
         </>
       ) : null}
 
       <div className="-mx-3 -mb-3 mt-3">
         <a
-          href={helpHref(shop, 'Prefiero pagar con otro método (Binance Pay, efectivo con asesor…).')}
+          href={helpHref(shop, 'Prefiero pagar con otro método (Binance Pay, efectivo con asesor…).', renewing)}
           target="_blank"
           rel="noreferrer"
           className="flex min-h-[42px] w-full items-center justify-center border-t border-[var(--chat-card-border)] text-[14px] font-medium text-[var(--chat-send)]"

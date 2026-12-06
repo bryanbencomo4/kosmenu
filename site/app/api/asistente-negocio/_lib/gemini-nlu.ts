@@ -5,6 +5,7 @@ import {
   looksLikeFinancialAnalytics,
   looksLikeManualCashSale,
   manualCashSaleHonestText,
+  membershipModeFromText,
   parseAnalyticsPeriodDays,
   wantsBusinessLogo,
   wantsCategoryCover,
@@ -1093,7 +1094,10 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'register' }, source: 'gemini' };
     }
     case 'membership':
-      return { intent: { kind: 'membership' }, source: 'gemini' };
+      return {
+        intent: { kind: 'membership', mode: membershipModeFromText(userText || '') },
+        source: 'gemini',
+      };
     case 'account': {
       const modeRaw = String(raw.mode || raw.productHint || '').toLowerCase();
       const mode =
@@ -1188,7 +1192,7 @@ function buildSystemPrompt(
     '- "nombres de clientes / quiénes pidieron" → customers.',
     '- pedidos / pedidos pendientes / pedidos de hoy → recent_orders (filter: all|pending|today).',
     '- detalle de un pedido → order_detail (hint con id o nombre).',
-    '- Membresía / plan / cuánto falta o toca pagar / fecha de corte / renovar → membership (NO escalate; NO invites a humano si ya respondiste).',
+    '- Membresía / plan / cuánto falta o toca pagar / fecha de corte → membership mode=status. renovar / pagar plan / activar membresía / enviar comprobante → membership mode=renew (NO escalate).',
     '- Cambiar email / contraseña / mi cuenta → account (mode: password|email|menu).',
     '- "crear otro menú / otro negocio / segundo local" (con verbo crear/registrar) → register. "cuántos negocios tengo" / "mis negocios" / "solo consultar" / "no abrir el formulario" / "cancela el registro" → list_shops o cancel (NUNCA register ni formulario). Si niega o solo consulta cantidad, NUNCA invites a registrar otro.',
     '- Fechas de ventas: "ayer" → home_metrics periodDays=1. Fecha de calendario ("3 de diciembre") → chat admitiendo que aún no filtra por día concreto (NO inventes semana/hoy).',

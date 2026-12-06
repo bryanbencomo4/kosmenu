@@ -275,7 +275,7 @@ describe('business assistant · strict intelligence battery', () => {
       });
       const texts = chips.map((c) => c.text);
       expect(texts.slice(0, 3)).toEqual(
-        expect.arrayContaining(['pedidos', 'ver menú', 'mi membresía']),
+        expect.arrayContaining(['renovar mi membresía', 'pedidos', 'ver menú']),
       );
       expect(texts[0]).not.toBe('hablar con un humano');
     });

@@ -136,7 +136,7 @@ type Msg = {
   showNewBusiness?: boolean;
   menuStarter?: CreatedShop | null;
   menuReady?: { shop: CreatedShop; result: MenuBuildResult | null } | null;
-  planPayment?: CreatedShop | null;
+  planPayment?: (CreatedShop & { purpose?: 'activate' | 'renew' }) | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
   metricsView?: MetricsCardData | null;
@@ -179,7 +179,7 @@ type ApiJson = {
   showBusinessSetup?: boolean;
   showNewBusiness?: boolean;
   showMenuStarter?: CreatedShop | null;
-  showPlanPayment?: CreatedShop | null;
+  showPlanPayment?: (CreatedShop & { purpose?: 'activate' | 'renew' }) | null;
   proposal?: Proposal | null;
   menuView?: BusinessMenuViewData | null;
   ordersView?: OrdersListData | null;
@@ -1202,9 +1202,12 @@ export function BusinessAssistantView(props: {
   );
 
   const onPlanActive = useCallback(
-    (shop: CreatedShop) => {
+    (shop: CreatedShop & { purpose?: 'activate' | 'renew' }) => {
+      const renewed = shop.purpose === 'renew';
       pushOnboardingMessage({
-        text: `¡Tu plan está activo! 🎉 *${shop.nombre}* ya es público y tus clientes pueden ver el menú y pedir.\n\nComparte tu enlace y, cuando llegue un pedido, te aviso por aquí. ¿Qué más ajustamos?`,
+        text: renewed
+          ? `¡Membresía renovada! 🎉 *${shop.nombre}* queda con el plan extendido.\n\nCuando quieras ver el corte o renovar otra vez, dime *mi membresía*. ¿Qué más ajustamos?`
+          : `¡Tu plan está activo! 🎉 *${shop.nombre}* ya es público y tus clientes pueden ver el menú y pedir.\n\nComparte tu enlace y, cuando llegue un pedido, te aviso por aquí. ¿Qué más ajustamos?`,
       });
       setChips(
         mapChips([
@@ -1922,6 +1925,7 @@ export function BusinessAssistantView(props: {
                     {m.planPayment ? (
                       <PlanPaymentCard
                         shop={m.planPayment}
+                        purpose={m.planPayment.purpose}
                         getToken={readBearer}
                         onActive={() => onPlanActive(m.planPayment!)}
                       />
