@@ -7,6 +7,7 @@ import {
   manualCashSaleHonestText,
   parseAnalyticsPeriodDays,
   wantsBusinessLogo,
+  wantsCategoryCover,
   wantsHideFromMenu,
   wantsPermanentProductDelete,
 } from './intents';
@@ -609,10 +610,16 @@ export function mapGeminiClassifyToTurn(
       if (wantsBusinessLogo(userText || '')) {
         return { intent: { kind: 'update_profile' }, source: 'gemini' };
       }
+      // Portada de categoría → same intent; tools open category cover picker (not a product).
       return {
         intent: {
           kind: 'change_image',
-          productHint: raw.productHint ? String(raw.productHint).slice(0, 120) : undefined,
+          productHint: (userText && wantsCategoryCover(userText)
+            ? userText
+            : raw.productHint
+              ? String(raw.productHint)
+              : undefined
+          )?.slice(0, 120),
         },
         source: 'gemini',
       };
@@ -888,6 +895,12 @@ export function mapGeminiClassifyToTurn(
       };
     }
     case 'update_category':
+      if (userText && wantsCategoryCover(userText) && !raw.nameHint) {
+        return {
+          intent: { kind: 'change_image', productHint: userText.slice(0, 120) },
+          source: 'gemini',
+        };
+      }
       return {
         intent: {
           kind: 'update_category',
@@ -1181,6 +1194,7 @@ function buildSystemPrompt(
     '- Inventario: "cuántas pizzas tengo", "solo bebidas", "sin foto", "más caros", "busca Carne Ahumada" → list_menu con menuFilter (count|category|no_image|price_desc|search) y productHint/categoria según el filtro. "productos agotados / poco stock / no disponibles" → list_menu menuFilter=agotados (sin search). NUNCA recent_orders ni order_detail para eso.',
     '- "sácala/sacala del menú" (ocultar) → propose_availability con available=false. delete_product SOLO si dice eliminar/borrar para siempre o del catálogo permanentemente.',
     '- Perfil del NEGOCIO (nombre, descripción, WhatsApp, logo) → update_profile (nameHint/descripcion en reply NO; usa campos del JSON). Logo → update_profile o change_image solo si NO es logo del negocio.',
+    '- Portada / foto / imagen de una CATEGORÍA del menú (“portada de Bebidas”, “cambia la foto de la categoría Pizzas”, “quita la portada de Postres”) → change_image con productHint = el texto (el sistema abre el picker de portada de categoría). NUNCA update_product ni foto de un plato.',
     '- Nombre corto de producto sin "pedido" (ej. "Campesina", "el ahumado") → read_product o propose_price, NUNCA order_detail.',
     '- Si el usuario pide cambiar el precio Y otra cosa del mismo producto, usa update_product con esos campos y deja el precio fuera (o usa propose_price si es solo precio).',
     '- Usa los nombres EXACTOS de productos y categorías del contexto del negocio cuando se refiera a ellos (productHint / categoria). Si el nombre no aparece en el contexto, pon lo que dijo el usuario tal cual.',

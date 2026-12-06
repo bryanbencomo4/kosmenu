@@ -37,7 +37,14 @@ import {
   whichProductText,
   type ProductRow,
 } from './product-match';
-import { BUSINESS_LOGO_TARGET, foldText } from './intents';
+import {
+  BUSINESS_LOGO_TARGET,
+  extractCategoryCoverHint,
+  foldText,
+  parseCategoryCoverTargetId,
+  wantsCategoryCover,
+  wantsClearCategoryCover,
+} from './intents';
 import { UPSELL_KIND_LABEL, buildPreCheckoutConfig, classifyUpsellCategories } from './upsell-setup';
 import {
   canTransitionOrderStatus,
@@ -1659,6 +1666,96 @@ export async function proposeUpsellBadge(
   };
 }
 
+export async function proposeCategoryCoverImage(
+  userId: string,
+  shop: BusinessShop,
+  categoryId: string,
+  imageUrl: string,
+): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('cambiar portadas de categoría', shop) };
+  if (!imageUrl.startsWith('http')) {
+    return { text: `Primero elige o toma la foto de la portada 🖼️` };
+  }
+  const sb = getServiceSupabaseClient();
+  const { data: hit } = await sb
+    .from('categorias')
+    .select('id,nombre,imagen_url')
+    .eq('id', categoryId)
+    .eq('comercio_id', shop.comercioId)
+    .maybeSingle();
+  if (!hit) return { text: `No encontré esa categoría 📂` };
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'update_category',
+    {
+      categoryId: String(hit.id),
+      categoryName: String(hit.nombre),
+      imagenUrl: imageUrl,
+      previousUrl: hit.imagen_url ? String(hit.imagen_url) : null,
+    },
+    `Portada de ${hit.nombre}`,
+  );
+  return {
+    text: `¿Usamos esta imagen como *portada* de *${hit.nombre}*? 🖼️\n\nConfirma para reemplazarla.`,
+    proposal,
+  };
+}
+
+export async function proposeClearCategoryCover(
+  userId: string,
+  shop: BusinessShop,
+  userText: string,
+): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('cambiar portadas de categoría', shop) };
+  const sb = getServiceSupabaseClient();
+  const hint = extractCategoryCoverHint(userText);
+  const { data: cats } = await sb
+    .from('categorias')
+    .select('id,nombre,imagen_url')
+    .eq('comercio_id', shop.comercioId)
+    .limit(80);
+  const folded = hint.toLowerCase();
+  const hits = folded
+    ? (cats || []).filter((c) => {
+        const n = String(c.nombre || '').toLowerCase();
+        return n === folded || n.includes(folded) || folded.includes(n);
+      })
+    : [];
+  if (hits.length > 1) {
+    return {
+      text: `Varias categorías parecidas:\n${hits
+        .map((c) => `• ${c.nombre}`)
+        .join('\n')}\n\n¿A cuál le quitamos la portada?`,
+    };
+  }
+  const hit = hits[0];
+  if (!hit) {
+    return {
+      text: `¿Portada de qué categoría quieres quitar? Dime el nombre (ej. “quita la portada de Bebidas”).`,
+    };
+  }
+  if (!hit.imagen_url) {
+    return { text: `*${hit.nombre}* ya no tiene portada propia.` };
+  }
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'update_category',
+    {
+      categoryId: String(hit.id),
+      categoryName: String(hit.nombre),
+      imagenUrl: null,
+      previousUrl: String(hit.imagen_url),
+    },
+    `Quitar portada de ${hit.nombre}`,
+  );
+  return {
+    text: `¿Quitamos la *portada* de *${hit.nombre}*? Confirma y vuelve a usarse la del primer producto.`,
+    proposal,
+  };
+}
+
 export async function proposeProductImage(
   userId: string,
   shop: BusinessShop,
@@ -1667,6 +1764,28 @@ export async function proposeProductImage(
   productId?: string,
 ): Promise<BusinessToolResult> {
   if (productId === BUSINESS_LOGO_TARGET) return proposeBusinessLogo(userId, shop, imageUrl);
+  const categoryIdFromTarget = parseCategoryCoverTargetId(productId);
+  if (categoryIdFromTarget) {
+    return proposeCategoryCoverImage(userId, shop, categoryIdFromTarget, imageUrl);
+  }
+  if (wantsCategoryCover(productHint)) {
+    if (wantsClearCategoryCover(productHint)) {
+      return proposeClearCategoryCover(userId, shop, productHint);
+    }
+    const hint = extractCategoryCoverHint(productHint);
+    const sb = getServiceSupabaseClient();
+    const { data: cats } = await sb
+      .from('categorias')
+      .select('id,nombre')
+      .eq('comercio_id', shop.comercioId)
+      .limit(80);
+    const folded = hint.toLowerCase();
+    const hit = (cats || []).find((c) => {
+      const n = String(c.nombre || '').toLowerCase();
+      return n === folded || n.includes(folded);
+    });
+    if (hit) return proposeCategoryCoverImage(userId, shop, String(hit.id), imageUrl);
+  }
   if (!canManageCatalog(shop)) return { text: denied('cambiar fotos', shop) };
   if (!imageUrl.startsWith('http')) {
     return { text: `Primero elige o toma la foto 🖼️` };

@@ -50,7 +50,13 @@ export function BusinessPhotoPickerCard({
             {target.productName}
           </p>
           <p className="text-[12px] text-[var(--chat-text-muted)]">
-            {target.imageUrl ? 'Foto actual' : 'Aún sin foto'}
+            {target.productId.startsWith('__category_cover__:')
+              ? target.imageUrl
+                ? 'Portada actual'
+                : 'Aún sin portada'
+              : target.imageUrl
+                ? 'Foto actual'
+                : 'Aún sin foto'}
           </p>
         </div>
       </div>

@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BusinessShop } from '../app/api/asistente-negocio/_lib/auth';
-import { BUSINESS_LOGO_TARGET, wantsBusinessLogo } from '../app/api/asistente-negocio/_lib/intents';
+import {
+  BUSINESS_LOGO_TARGET,
+  CATEGORY_COVER_PREFIX,
+  categoryCoverTargetId,
+  parseBusinessIntent,
+  wantsBusinessLogo,
+  wantsCategoryCover,
+  wantsClearCategoryCover,
+} from '../app/api/asistente-negocio/_lib/intents';
 
 type Row = Record<string, unknown>;
 const db: {
@@ -44,9 +52,15 @@ vi.mock('../app/api/_lib/supabase-server', () => ({
   getServiceSupabaseClient: () => ({ from: (table: string) => builder(table) }),
 }));
 
-const { proposeUpdateProduct, proposeProductImage } = await import('../app/api/asistente-negocio/_lib/propose-extended');
+const {
+  proposeUpdateProduct,
+  proposeProductImage,
+  proposeClearCategoryCover,
+} = await import('../app/api/asistente-negocio/_lib/propose-extended');
 const { applyExtendedOp } = await import('../app/api/asistente-negocio/_lib/apply-extended');
-const { guideChangeImage } = await import('../app/api/asistente-negocio/_lib/tools');
+const { guideChangeImage, guideChangeCategoryCover } = await import(
+  '../app/api/asistente-negocio/_lib/tools'
+);
 
 const owner = {
   comercioId: 'c-test',
@@ -68,9 +82,9 @@ beforeEach(() => {
     { id: 'p4', nombre: 'Roll clásico', precio: 3.5, disponible: true, descripcion: null, categoria_id: 'k1' },
   ];
   db.categorias = [
-    { id: 'k1', nombre: 'Rolls' },
-    { id: 'k2', nombre: 'Postres' },
-    { id: 'k3', nombre: 'Boxes' },
+    { id: 'k1', nombre: 'Rolls', imagen_url: null },
+    { id: 'k2', nombre: 'Postres', imagen_url: 'https://cdn.example/postres.jpg' },
+    { id: 'k3', nombre: 'Boxes', imagen_url: null },
   ];
   db.comercios = [{ id: 'c-test', logo_url: null }];
 });
@@ -161,5 +175,87 @@ describe('business logo from the chat', () => {
     const cashier = { ...owner, role: 'caja' } as BusinessShop;
     const denied = await proposeProductImage('u1', cashier, 'logo', 'https://cdn.example/logo.png', BUSINESS_LOGO_TARGET);
     expect(denied.proposal).toBeUndefined();
+  });
+});
+
+describe('category cover from the chat', () => {
+  it('detects portada / foto de categoría without stealing product photos', () => {
+    expect(wantsCategoryCover('cambia la portada de Bebidas')).toBe(true);
+    expect(wantsCategoryCover('foto de la categoría Pizzas')).toBe(true);
+    expect(wantsCategoryCover('quita la portada de Postres')).toBe(true);
+    expect(wantsClearCategoryCover('quita la portada de Postres')).toBe(true);
+    expect(wantsCategoryCover('cambiar la foto de Bites')).toBe(false);
+    expect(wantsCategoryCover('cambiar el logo del negocio')).toBe(false);
+    expect(parseBusinessIntent('portada de la categoría Rolls').kind).toBe('change_image');
+  });
+
+  it('opens the picker for the category, not a dish', async () => {
+    const res = await guideChangeCategoryCover(owner, 'cambia la portada de Rolls');
+    expect(res.awaitPhoto?.productId).toBe(categoryCoverTargetId('k1'));
+    expect(res.awaitPhoto?.productName).toBe('Portada · Rolls');
+    expect(res.awaitPhoto?.productId.startsWith(CATEGORY_COVER_PREFIX)).toBe(true);
+  });
+
+  it('guideChangeImage routes category cover away from products', async () => {
+    const res = await guideChangeImage(owner, 'foto de la categoría Postres');
+    expect(res.awaitPhoto?.productId).toBe(categoryCoverTargetId('k2'));
+    expect(res.productsSample).toBeUndefined();
+  });
+
+  it('uploaded photo for category cover proposes update_category.imagenUrl', async () => {
+    const res = await proposeProductImage(
+      'u1',
+      owner,
+      'portada',
+      'https://cdn.example/rolls-cover.png',
+      categoryCoverTargetId('k1'),
+    );
+    expect(res.proposal?.action).toBe('update_category');
+    expect(res.proposal?.details).toMatchObject({
+      categoryId: 'k1',
+      imagenUrl: 'https://cdn.example/rolls-cover.png',
+    });
+
+    const sb = { from: (t: string) => builder(t) } as unknown as Parameters<typeof applyExtendedOp>[0]['sb'];
+    const out = await applyExtendedOp({
+      sb,
+      shop: owner,
+      op: 'update_category',
+      data: { categoryId: 'k1', imagenUrl: 'https://cdn.example/rolls-cover.png' },
+    });
+    expect(out.text).toMatch(/Portada actualizada/);
+    expect(db.updates.find((u) => u.table === 'categorias')!.patch).toEqual({
+      imagen_url: 'https://cdn.example/rolls-cover.png',
+    });
+  });
+
+  it('clearing the cover proposes imagenUrl null and applies', async () => {
+    const res = await proposeClearCategoryCover('u1', owner, 'quita la portada de Postres');
+    expect(res.proposal?.action).toBe('update_category');
+    expect(res.proposal?.details).toMatchObject({ categoryId: 'k2', imagenUrl: null });
+
+    const sb = { from: (t: string) => builder(t) } as unknown as Parameters<typeof applyExtendedOp>[0]['sb'];
+    const out = await applyExtendedOp({
+      sb,
+      shop: owner,
+      op: 'update_category',
+      data: { categoryId: 'k2', imagenUrl: null },
+    });
+    expect(out.text).toMatch(/Portada quitada/);
+    expect(db.updates.find((u) => u.table === 'categorias')!.patch).toEqual({ imagen_url: null });
+  });
+
+  it('caja cannot change category covers', async () => {
+    const cashier = { ...owner, role: 'caja' } as BusinessShop;
+    const guide = await guideChangeCategoryCover(cashier, 'portada de Rolls');
+    expect(guide.awaitPhoto).toBeUndefined();
+    const prop = await proposeProductImage(
+      'u1',
+      cashier,
+      'portada',
+      'https://cdn.example/x.png',
+      categoryCoverTargetId('k1'),
+    );
+    expect(prop.proposal).toBeUndefined();
   });
 });

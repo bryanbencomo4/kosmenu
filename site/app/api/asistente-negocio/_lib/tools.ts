@@ -31,8 +31,15 @@ import {
 } from './orders-view';
 import { readBusinessAnalytics, type AnalyticsReadOpts } from './analytics';
 import { applyExtendedOp } from './apply-extended';
-import { BUSINESS_LOGO_TARGET, wantsBusinessLogo, type ListMenuFilter } from './intents';
-import { canManageSettings, denied } from './permissions';
+import {
+  BUSINESS_LOGO_TARGET,
+  categoryCoverTargetId,
+  extractCategoryCoverHint,
+  wantsBusinessLogo,
+  wantsCategoryCover,
+  type ListMenuFilter,
+} from './intents';
+import { canManageCatalog, canManageSettings, denied } from './permissions';
 import {
   parseProductMenuOptions,
   resolveCartLineUnitPrice,
@@ -483,11 +490,59 @@ export async function guideBusinessLogo(shop: BusinessShop): Promise<BusinessToo
   };
 }
 
+/**
+ * Category cover (categorias.imagen_url). Same picker card as product/logo; target id is prefixed.
+ */
+export async function guideChangeCategoryCover(
+  shop: BusinessShop,
+  hintText?: string,
+): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('cambiar portadas de categoría', shop) };
+  const categories = await loadCategories(shop.comercioId);
+  if (!categories.length) {
+    return { text: `Todavía no hay categorías en *${shop.nombre}*. Crea una y luego le ponemos portada.` };
+  }
+  const hint = extractCategoryCoverHint(hintText || '');
+  const folded = hint.toLowerCase();
+  const hits = folded
+    ? categories.filter((c) => {
+        const n = String(c.nombre || '').toLowerCase();
+        return n === folded || n.includes(folded) || folded.includes(n);
+      })
+    : [];
+  if (hits.length > 1) {
+    return {
+      text: `Varias categorías parecidas:\n${hits
+        .map((c) => `• ${c.nombre}`)
+        .join('\n')}\n\n¿De cuál quieres la *portada*?`,
+    };
+  }
+  const hit = hits[0];
+  if (!hit) {
+    const lines = categories.map((c) => `• ${c.nombre}`).join('\n');
+    return {
+      text: `¿Portada de qué categoría? 📂\n\n${lines}\n\nDime el nombre (ej. “portada de Bebidas”).`,
+    };
+  }
+  const current = hit.imagen_url ? String(hit.imagen_url) : null;
+  return {
+    text: `Portada de *${hit.nombre}* 🖼️\n\nElige la imagen en la tarjeta de abajo (galería o cámara) y te la dejo lista para confirmar.`,
+    awaitPhoto: {
+      productId: categoryCoverTargetId(String(hit.id)),
+      productName: `Portada · ${hit.nombre}`,
+      imageUrl: current,
+    },
+  };
+}
+
 export async function guideChangeImage(
   shop: BusinessShop,
   productHint?: string,
 ): Promise<BusinessToolResult> {
   if (productHint && wantsBusinessLogo(productHint)) return guideBusinessLogo(shop);
+  if (productHint && wantsCategoryCover(productHint)) {
+    return guideChangeCategoryCover(shop, productHint);
+  }
   const cfg = getBusinessAssistantRuntimeConfig();
   const products = await loadProducts(shop.comercioId, Math.max(cfg.maxProductsSample, 300));
   if (!products.length) return { text: NO_PRODUCTS_TEXT };

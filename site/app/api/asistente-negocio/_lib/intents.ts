@@ -516,9 +516,78 @@ export function foldText(s: string) {
 /** Photo target id the chat uses when the picture is the business logo, not a dish. */
 export const BUSINESS_LOGO_TARGET = '__business_logo__';
 
+/** Prefix for awaitPhoto targets that update categorias.imagen_url (category cover). */
+export const CATEGORY_COVER_PREFIX = '__category_cover__:';
+
+export function categoryCoverTargetId(categoryId: string): string {
+  return `${CATEGORY_COVER_PREFIX}${categoryId}`;
+}
+
+export function parseCategoryCoverTargetId(id: string | undefined | null): string | null {
+  if (!id || !id.startsWith(CATEGORY_COVER_PREFIX)) return null;
+  const catId = id.slice(CATEGORY_COVER_PREFIX.length).trim();
+  return catId || null;
+}
+
 /** "cambiar el logo de mi negocio", "foto de perfil": the picture is for the business itself. */
 export function wantsBusinessLogo(text: string): boolean {
   return /\b(logo|logotipo|foto de perfil|imagen de perfil|avatar)\b/.test(foldText(text));
+}
+
+/**
+ * Portada/foto de una categoría del menú (categorias.imagen_url), no foto de producto ni logo.
+ * Ej: “cambia la portada de Bebidas”, “foto de la categoría Pizzas”, “quita la portada de Postres”.
+ */
+export function wantsCategoryCover(text: string): boolean {
+  const t = foldText(text);
+  if (wantsBusinessLogo(t)) return false;
+  if (/\b(portada)\b/.test(t) && /\b(negocio|local|comercio|tienda|restaurante|perfil)\b/.test(t)) {
+    return false;
+  }
+  if (/\b(portada)\b/.test(t) && /\b(categoria|categoría|categorias|categorías)\b/.test(t)) return true;
+  if (/\b(foto|imagen|portada)\b/.test(t) && /\b(categoria|categoría|categorias|categorías)\b/.test(t)) {
+    return true;
+  }
+  // “portada de Bebidas / Pizzas” without saying “categoría”
+  if (/\bportada\b/.test(t) && !/\b(producto|plato|logo)\b/.test(t)) return true;
+  return false;
+}
+
+/** Hint for which category cover to edit; empty → ask which. */
+export function extractCategoryCoverHint(text: string): string {
+  const raw = text.trim();
+  const quoted = raw.match(/[“"']([^”"']+)[”"']/);
+  if (quoted?.[1]) return quoted[1].trim();
+  const afterCat = raw.match(
+    /\bcategor[ií]a(?:s)?\s+(?:de\s+)?(.+?)(?:\s+(?:por\s+favor|please))?[?.!]?$/i,
+  );
+  if (afterCat?.[1]) {
+    return afterCat[1]
+      .replace(/\b(portada|foto|imagen|cambiar|cambia|pon|poner|sube|subir|quita|quitar|borra|borrar)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  const afterPortada = raw.match(
+    /\b(?:portada|foto|imagen)\s+(?:de\s+(?:la\s+)?)?(?:categor[ií]a\s+)?(.+?)(?:\s+(?:por\s+favor|please))?[?.!]?$/i,
+  );
+  if (afterPortada?.[1]) {
+    return afterPortada[1]
+      .replace(/\b(cambiar|cambia|pon|poner|sube|subir|quita|quitar|borra|borrar|la|el|mi|una|de)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  return raw
+    .replace(
+      /\b(cambiar|cambia|pon|poner|sube|subir|quita|quitar|borra|borrar|portada|foto|imagen|de|la|el|mi|una|categoria|categoría|categorias|categorías)\b/gi,
+      ' ',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function wantsClearCategoryCover(text: string): boolean {
+  const t = foldText(text);
+  return wantsCategoryCover(t) && /\b(quita(r)?|borra(r)?|elimina(r)?|saca(r)?|sin portada)\b/.test(t);
 }
 
 function parsePrice(text: string): number | undefined {
@@ -1419,6 +1488,9 @@ export function parseBusinessIntent(
 
   if (wantsBusinessLogo(raw)) {
     return { kind: 'update_profile' };
+  }
+  if (wantsCategoryCover(raw)) {
+    return { kind: 'change_image', productHint: raw };
   }
   if (/\b(foto|imagen|picture)\b/.test(t) && !/\b(enlace|link|qr)\b/.test(t)) {
     return { kind: 'change_image', productHint: raw };
