@@ -188,9 +188,7 @@ export async function POST(
   const action = String(body.action || '').trim();
   const humanActions = new Set(['take', 'return', 'message']);
   if (humanActions.has(action) && !getChatSupervisionConfig().humanTakeover) {
-    return json(request, { error: 'human_takeover_disabled' },
-      { status: 403 },
-    );
+    return json(request, { error: 'human_takeover_disabled' }, 403);
   }
   const sb = isSupervisionMemoryEnabled() ? null : getServiceSupabaseClient();
 
@@ -219,8 +217,14 @@ export async function POST(
       p_user_id: access.user.id,
     });
     if (error) {
-      return json(request, { error: error.message.includes('takeover_conflict') ? 'conflict' : 'take_failed' },
-        { status: error.message.includes('takeover_conflict') ? 409 : 503 },
+      return json(
+        request,
+        {
+          error: error.message.includes('takeover_conflict')
+            ? 'conflict'
+            : 'take_failed',
+        },
+        error.message.includes('takeover_conflict') ? 409 : 503,
       );
     }
     await persistAssistantOrStaffMessage({
@@ -263,8 +267,14 @@ export async function POST(
       p_user_id: access.user.id,
     });
     if (error) {
-      return json(request, { error: error.message.includes('return_conflict') ? 'conflict' : 'return_failed' },
-        { status: error.message.includes('return_conflict') ? 409 : 503 },
+      return json(
+        request,
+        {
+          error: error.message.includes('return_conflict')
+            ? 'conflict'
+            : 'return_failed',
+        },
+        error.message.includes('return_conflict') ? 409 : 503,
       );
     }
     await persistAssistantOrStaffMessage({
@@ -283,12 +293,14 @@ export async function POST(
   }
 
   if (action === 'close') {
-    return json(request, {
+    return json(
+      request,
+      {
         error: 'close_disabled',
         message:
           'Archivar o cerrar chats está desactivado para conservar el historial con el cliente.',
       },
-      { status: 410 },
+      410,
     );
   }
 
