@@ -1,3 +1,5 @@
 # Pegar en ChatGPT Work
 
-Usa el archivo **[`PROMPT-UNICO.md`](./PROMPT-UNICO.md)** completo (desde la línea que empieza con «Eres el agente…» hasta el final). Es el único prompt.
+Copia **todo** el contenido de [`PROMPT-UNICO.md`](./PROMPT-UNICO.md) desde la línea que empieza con «Eres un **tester manual…»» hasta el final.
+
+Es un prompt de **pruebas en la web de producción** (app.elmenuxfa.com). No pide tocar código.
