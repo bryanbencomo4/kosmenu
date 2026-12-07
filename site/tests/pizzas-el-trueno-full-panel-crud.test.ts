@@ -339,32 +339,64 @@ async function ask(text: string): Promise<Record<string, unknown>> {
   return (await res.json()) as Record<string, unknown>;
 }
 
-async function proposeAndConfirm(text: string): Promise<{
-  proposed: Record<string, unknown>;
-  applied: Record<string, unknown>;
-}> {
-  const proposed = await ask(text);
-  const token = (proposed.proposal as { confirmToken?: string } | null)?.confirmToken;
-  if (!token) {
-    throw new Error(
-      `Expected proposal with confirmToken for "${text}", got: ${JSON.stringify(proposed)}`,
-    );
-  }
+async function postBusiness(body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const req = new Request('https://elmenuxfa.com/api/asistente-negocio', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: 'Bearer test-owner-token',
     },
-    body: JSON.stringify({
-      comercioId: SHOP_ID,
-      confirmToken: token,
-      confirmAction: 'apply',
-    }),
+    body: JSON.stringify({ comercioId: SHOP_ID, ...body }),
   });
   const res = await businessPost(req);
   expect(res.status).toBe(200);
-  const applied = (await res.json()) as Record<string, unknown>;
+  return (await res.json()) as Record<string, unknown>;
+}
+
+/** Product forms no longer ship a confirm token until Revisar cambios (cardAction). */
+async function resolveProposal(first: Record<string, unknown>, text: string): Promise<Record<string, unknown>> {
+  if ((first.proposal as { confirmToken?: string } | null)?.confirmToken) return first;
+  const card = first.card as
+    | {
+        type?: string;
+        mode?: string;
+        productId?: string;
+        values?: Record<string, unknown>;
+      }
+    | null
+    | undefined;
+  if (card?.type === 'product_form' && card.values) {
+    return postBusiness({
+      messages: [{ role: 'user', text: 'Revisar cambios' }],
+      cardAction: {
+        type: 'product_form',
+        data: {
+          mode: card.mode,
+          ...(card.productId ? { productId: card.productId } : {}),
+          ...card.values,
+        },
+      },
+    });
+  }
+  throw new Error(`Expected proposal with confirmToken for "${text}", got: ${JSON.stringify(first)}`);
+}
+
+async function proposeAndConfirm(text: string): Promise<{
+  proposed: Record<string, unknown>;
+  applied: Record<string, unknown>;
+}> {
+  const first = await ask(text);
+  const proposed = await resolveProposal(first, text);
+  const token = (proposed.proposal as { confirmToken?: string } | null)?.confirmToken;
+  if (!token) {
+    throw new Error(
+      `Expected proposal with confirmToken for "${text}", got: ${JSON.stringify(proposed)}`,
+    );
+  }
+  const applied = await postBusiness({
+    confirmToken: token,
+    confirmAction: 'apply',
+  });
   return { proposed, applied };
 }
 
@@ -391,7 +423,7 @@ describe('Pizzas El Trueno — FULL app.elmenuxfa.com panel CRUD via chat', () =
     expect(createdProd).toBeTruthy();
     expect(Number(createdProd?.precio)).toBe(8.5);
 
-    // UPDATE price (with cancel first to verify no premature write)
+    // UPDATE price (with cancel first to verify no premature write — price uses set_price proposal)
     const cancelProp = await ask('cambia el precio de Campesina a 9.99');
     const cancelToken = (cancelProp.proposal as { confirmToken?: string })?.confirmToken;
     expect(cancelToken).toBeTruthy();

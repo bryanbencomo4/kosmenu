@@ -18,12 +18,24 @@ const SURFACES: Array<{ value: PromoSurface; label: string }> = [
   { value: 'checkout', label: 'Antes de pagar' },
 ];
 
+const ORDER_TYPES: Array<{ value: string; label: string }> = [
+  { value: 'any', label: 'Cualquier pedido' },
+  { value: 'delivery', label: 'Solo delivery' },
+  { value: 'pickup', label: 'Solo retiro' },
+];
+
 export function PromosCard({ card, live, busy, onAction }: Props) {
   const [creating, setCreating] = useState(card.rules.length === 0);
   const [name, setName] = useState('');
   const [surface, setSurface] = useState<PromoSurface>('cart');
   const [categoryId, setCategoryId] = useState('');
+  const [minCartAmount, setMinCartAmount] = useState('');
+  const [orderType, setOrderType] = useState('any');
+  const [targetIds, setTargetIds] = useState<string[]>([]);
   const disabled = !live || busy;
+
+  const toggleTarget = (id: string) =>
+    setTargetIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= 6 ? prev : [...prev, id]));
 
   return (
     <CardShell
@@ -120,14 +132,68 @@ export function PromosCard({ card, live, busy, onAction }: Props) {
               </select>
             </label>
           </div>
+          <div className="flex gap-2">
+            <label className="block flex-1">
+              <span className="mb-0.5 block text-[11px] text-[var(--chat-text-muted)]">Pedido mínimo del carrito (opcional)</span>
+              <input
+                className={fieldClass}
+                value={minCartAmount}
+                onChange={(e) => setMinCartAmount(e.target.value)}
+                disabled={disabled}
+                inputMode="decimal"
+                placeholder="Ej. 10"
+              />
+            </label>
+            <label className="block flex-1">
+              <span className="mb-0.5 block text-[11px] text-[var(--chat-text-muted)]">Tipo de pedido</span>
+              <select className={fieldClass} value={orderType} onChange={(e) => setOrderType(e.target.value)} disabled={disabled}>
+                {ORDER_TYPES.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <fieldset className="space-y-1">
+            <legend className="text-[11px] text-[var(--chat-text-muted)]">Productos sugeridos (elige al menos 1)</legend>
+            {card.products.length ? (
+              <ul className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-[var(--chat-card-border)] p-2">
+                {card.products.map((p) => (
+                  <li key={p.id}>
+                    <label className="flex items-center gap-2 text-[12px] text-[var(--chat-text)]">
+                      <input
+                        type="checkbox"
+                        checked={targetIds.includes(p.id)}
+                        onChange={() => toggleTarget(p.id)}
+                        disabled={disabled || (!targetIds.includes(p.id) && targetIds.length >= 6)}
+                      />
+                      {p.nombre}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[11px] text-[var(--chat-text-muted)]">No hay productos en el menú para sugerir.</p>
+            )}
+          </fieldset>
+          <p className="text-[10px] text-[var(--chat-text-muted)]">Sin fecha de fin — se mantiene activa hasta que la pauses.</p>
           <div className="flex gap-1.5">
             <CardButton
               primary
-              disabled={disabled || name.trim().length < 2}
+              disabled={disabled || name.trim().length < 2 || targetIds.length < 1}
               onClick={() =>
                 onAction(`🏷️ Crear promoción ${name.trim()}`, {
                   type: 'promo',
-                  data: { op: 'create', name, surface, categoryId: categoryId || null },
+                  data: {
+                    op: 'create',
+                    name,
+                    surface,
+                    categoryId: categoryId || null,
+                    minCartAmount: minCartAmount.trim() || null,
+                    orderType,
+                    targetProductIds: targetIds,
+                  },
                 })
               }
             >

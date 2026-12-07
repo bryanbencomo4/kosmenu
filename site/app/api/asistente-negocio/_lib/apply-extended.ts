@@ -156,6 +156,11 @@ export async function applyExtendedOp(params: {
     };
     if (categoriaId) row.categoria_id = categoriaId;
     if (descripcion) row.descripcion = descripcion;
+    if (data.precioComparacion != null) {
+      const pc = Number(data.precioComparacion);
+      if (!Number.isFinite(pc) || pc < 0) throw new Error('precio_invalido');
+      if (pc > 0) row.precio_comparacion = round2(pc);
+    }
     const { data: inserted, error } = await sb
       .from('productos')
       .insert(row)
@@ -847,6 +852,19 @@ export async function applyExtendedOp(params: {
     if (data.triggerCategoryId) payload.trigger_category_id = String(data.triggerCategoryId);
     if (data.triggerMinQty != null) payload.trigger_min_qty = Number(data.triggerMinQty) || 1;
     if (data.maxSuggestions != null) payload.max_suggestions = Number(data.maxSuggestions) || 3;
+    if (data.minCartAmount != null) {
+      const minCart = Number(data.minCartAmount);
+      if (!Number.isFinite(minCart) || minCart < 0) throw new Error('min_cart_invalido');
+      payload.min_cart_amount = round2(minCart);
+    }
+    if (data.orderType === 'delivery' || data.orderType === 'pickup') {
+      payload.order_type = data.orderType;
+    } else if (data.orderType === null || data.orderType === '') {
+      payload.order_type = null;
+    }
+    const targetProductIds = Array.isArray(data.targetProductIds)
+      ? [...new Set(data.targetProductIds.map((id) => String(id || '').trim()).filter(Boolean))]
+      : [];
 
     // Probe Flutter contract tables; Preview may lack marketing schema.
     const probe = await sb.from('upsell_rules').select('id').limit(1);
@@ -855,6 +873,19 @@ export async function applyExtendedOp(params: {
         'promo_schema_missing: faltan tablas upsell_rules/upsell_settings en este entorno (sí existen en el contrato Flutter de producción)',
       );
     }
+
+    const writeTargets = async (id: string) => {
+      if (!targetProductIds.length) return;
+      await sb.from('upsell_rule_targets').delete().eq('rule_id', id);
+      const rows = targetProductIds.map((productId, position) => ({
+        rule_id: id,
+        target_type: 'product',
+        product_id: productId,
+        position,
+      }));
+      const { error: tErr } = await sb.from('upsell_rule_targets').insert(rows);
+      if (tErr) throw new Error(tErr.message);
+    };
 
     if (ruleId) {
       const { data: updated, error } = await sb
@@ -866,6 +897,7 @@ export async function applyExtendedOp(params: {
         .maybeSingle();
       if (error) throw new Error(error.message);
       if (!updated) throw new Error('rule_not_found');
+      await writeTargets(String(updated.id));
       return { text: `Promoción actualizada 🏷️ *${updated.name}*` };
     }
     const { data: inserted, error } = await sb
@@ -875,6 +907,7 @@ export async function applyExtendedOp(params: {
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!inserted) throw new Error('insert_failed');
+    await writeTargets(String(inserted.id));
     await sb.from('upsell_settings').upsert(
       {
         comercio_id: cid,

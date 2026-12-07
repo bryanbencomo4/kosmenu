@@ -100,6 +100,8 @@ export type PromosCard = {
   type: 'promos';
   shopName: string;
   categories: Array<{ id: string; nombre: string }>;
+  /** Products available as suggested targets in the create form. */
+  products: Array<{ id: string; nombre: string }>;
   rules: Array<{
     /** Used only to address actions; never shown. */
     id: string;

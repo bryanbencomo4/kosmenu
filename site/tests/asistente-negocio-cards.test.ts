@@ -5,6 +5,7 @@ import { verifyConfirmToken } from '../app/api/asistente-negocio/_lib/confirm';
 
 type Row = Record<string, unknown>;
 const db: Record<string, Row[]> = {};
+const menuAssetsState = vi.hoisted(() => ({ cartaOk: true }));
 
 /** Fake PostgREST chain: supports eq/in filters, maybeSingle and awaiting the list. */
 function builder(table: string) {
@@ -41,11 +42,14 @@ vi.mock('../app/api/asistente-negocio/_lib/menu-assets', () => ({
   ensureMenuPrintKitPdfUrl: async () => {
     throw new Error('kit_down');
   },
-  ensureMenuCartaPdfUrl: async () => ({
-    menuUrl: 'https://elmenuxfa.com/v/tienda-prueba?src=qr',
-    plainUrl: 'https://elmenuxfa.com/v/tienda-prueba',
-    pdfUrl: 'https://cdn.example/carta.pdf',
-  }),
+  ensureMenuCartaPdfUrl: async () => {
+    if (!menuAssetsState.cartaOk) throw new Error('carta_down');
+    return {
+      menuUrl: 'https://elmenuxfa.com/v/tienda-prueba?src=qr',
+      plainUrl: 'https://elmenuxfa.com/v/tienda-prueba',
+      pdfUrl: 'https://cdn.example/carta.pdf',
+    };
+  },
 }));
 
 const {
@@ -84,6 +88,7 @@ const owner = {
 const staff = { ...owner, role: 'empleado' } as BusinessShop;
 
 beforeEach(() => {
+  menuAssetsState.cartaOk = true;
   db.productos = [
     {
       id: 'p1',
@@ -95,6 +100,16 @@ beforeEach(() => {
       categoria_id: 'k1',
       precio_comparacion: null,
     },
+    {
+      id: 'p2',
+      comercio_id: 'c-test',
+      nombre: 'Refresco',
+      precio: 2,
+      disponible: true,
+      descripcion: null,
+      categoria_id: 'k2',
+      precio_comparacion: null,
+    },
   ];
   db.categorias = [
     { id: 'k1', comercio_id: 'c-test', nombre: 'Pizzas' },
@@ -104,18 +119,19 @@ beforeEach(() => {
 });
 
 describe('1. product form card', () => {
-  it('create proposal comes with a prefilled form; name excludes category and price', async () => {
+  it('create comes with a prefilled form and no premature confirm token', async () => {
     const r = await proposeCreateProduct('u1', owner, 'crea un producto QA Temporal en Pizzas a 35', {
       nameHint: 'QA Temporal',
       price: 35,
       categoryHint: 'Pizzas',
     });
-    expect(r.proposal?.action).toBe('create_product');
+    expect(r.proposal).toBeUndefined();
     expect(r.card?.type).toBe('product_form');
     if (r.card?.type !== 'product_form') return;
     expect(r.card.mode).toBe('create');
     expect(r.card.values).toMatchObject({ nombre: 'QA Temporal', precio: 35, categoriaId: 'k1' });
     expect(r.card.categories.map((c) => c.id)).toEqual(['k1', 'k2']);
+    expect(r.text).toMatch(/Revisar cambios/);
   });
 
   it('create without price shows the form instead of guessing', async () => {
@@ -138,19 +154,27 @@ describe('1. product form card', () => {
     expect(bad.text).toMatch(/categoría/);
   });
 
-  it('submit create issues a token-bound proposal with exactly the form values', async () => {
+  it('submit create issues a token-bound proposal with description and struck price', async () => {
     const r = await submitProductForm('u1', owner, {
       mode: 'create',
       nombre: '  QA   Temporal ',
       precio: '35,5',
       categoriaId: 'k2',
       descripcion: 'Prueba',
+      precioComparacion: '40',
     });
     expect(r.proposal?.action).toBe('create_product');
     const v = verifyConfirmToken(r.proposal!.confirmToken, { userId: 'u1', comercioId: 'c-test' });
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.payload.data).toEqual({ nombre: 'QA Temporal', precio: 35.5, categoriaId: 'k2', descripcion: 'Prueba' });
+    expect(v.payload.data).toEqual({
+      nombre: 'QA Temporal',
+      precio: 35.5,
+      categoriaId: 'k2',
+      descripcion: 'Prueba',
+      precioComparacion: 40,
+    });
+    expect(r.text).toMatch(/Precio tachado/);
   });
 
   it('submit edit only proposes the fields that changed', async () => {
@@ -544,17 +568,42 @@ describe('5. promos card', () => {
     expect(foreign.proposal).toBeUndefined();
   });
 
-  it('create validates name, surface and category ownership', async () => {
+  it('create validates name, surface, category ownership and required suggested products', async () => {
     const bad = await promo(owner, { op: 'create', name: 'promo', surface: 'toString', categoryId: 'kx' });
     expect(bad.proposal).toBeUndefined();
     expect(bad.text).toMatch(/nombre concreto/);
     expect(bad.text).toMatch(/dónde se muestra/);
     expect(bad.text).toMatch(/no es de este negocio/);
-    const ok = await promo(owner, { op: 'create', name: '  Combo  postre ', surface: 'cart', categoryId: 'k1' });
+    const noTargets = await promo(owner, { op: 'create', name: 'Combo postre', surface: 'cart', categoryId: 'k1' });
+    expect(noTargets.proposal).toBeUndefined();
+    expect(noTargets.text).toMatch(/producto sugerido/);
+    const ok = await promo(owner, {
+      op: 'create',
+      name: '  Combo  postre ',
+      surface: 'cart',
+      categoryId: 'k1',
+      minCartAmount: '12',
+      orderType: 'delivery',
+      targetProductIds: ['p1', 'p2'],
+    });
     expect(ok.proposal?.action).toBe('upsert_promo_rule');
     const v = verifyConfirmToken(ok.proposal!.confirmToken, { userId: 'u1', comercioId: 'c-test' });
     if (!v.ok) throw new Error('token');
-    expect(v.payload.data).toMatchObject({ name: 'Combo postre', triggerType: 'category', triggerCategoryId: 'k1', surface: 'cart' });
+    expect(v.payload.data).toMatchObject({
+      name: 'Combo postre',
+      triggerType: 'category',
+      triggerCategoryId: 'k1',
+      surface: 'cart',
+      minCartAmount: 12,
+      orderType: 'delivery',
+      targetProductIds: ['p1', 'p2'],
+    });
+  });
+
+  it('list card includes products for the create form', async () => {
+    const r = await listPromoRules(owner);
+    if (r.card?.type !== 'promos') throw new Error('card');
+    expect(r.card.products.map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
   it('marketing role sees the list; kitchen does not', async () => {
@@ -690,14 +739,36 @@ describe('7. staff card', () => {
     expect(inv.proposal).toBeUndefined();
   });
 
+  it('chat invite refuses duplicates before confirmation', async () => {
+    const member = await proposeInviteStaff('u-owner', owner, 'invita ANA@tienda.com como marketing');
+    expect(member.proposal).toBeUndefined();
+    expect(member.text).toMatch(/ya está en el equipo|ya tiene una invitación/);
+    const pending = await proposeInviteStaff('u-owner', owner, 'invita luis@correo.com como caja');
+    expect(pending.proposal).toBeUndefined();
+    expect(pending.text).toMatch(/invitación pendiente|ya está en el equipo/);
+  });
+
   it('(8) PDF request returns the share card: ready carta with link, failed kit without dead link', async () => {
     db.comercios = [{ id: 'c-test', moneda: 'USD', logo_url: null }];
     const r = await readMenuPdfHint(owner);
     if (r.card?.type !== 'share') throw new Error('card');
     expect(r.card.pdfs[0]).toMatchObject({ kind: 'carta', status: 'ready', url: 'https://cdn.example/carta.pdf' });
     expect(r.card.pdfs[1]).toMatchObject({ kind: 'kit', status: 'failed', url: null });
-    expect(r.card.productCount).toBe(1);
+    expect(r.card.productCount).toBe(2);
     expect(r.card.plainUrl).toBe('https://elmenuxfa.com/v/tienda-prueba');
+  });
+
+  it('(8b) total PDF failure still returns a share card with failed statuses for retry', async () => {
+    menuAssetsState.cartaOk = false;
+    db.comercios = [{ id: 'c-test', moneda: 'USD', logo_url: null }];
+    const r = await readMenuPdfHint(owner);
+    if (r.card?.type !== 'share') throw new Error('card');
+    expect(r.card.pdfs.map((p) => [p.kind, p.status, p.url])).toEqual([
+      ['carta', 'failed', null],
+      ['kit', 'failed', null],
+    ]);
+    expect(r.card.plainUrl).toBe('https://elmenuxfa.com/v/tienda-prueba');
+    expect(r.text).toMatch(/Reintentar PDFs/);
   });
 
   it('(9) AI credits: balance, used and history with readable labels (no raw reason codes)', async () => {

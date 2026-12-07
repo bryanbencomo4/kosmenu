@@ -97,6 +97,11 @@ const SAMPLES: BusinessCard[] = [
       { id: 'k1', nombre: 'Pizzas' },
       { id: 'k2', nombre: 'Bebidas' },
     ],
+    products: [
+      { id: 'p1', nombre: 'Campesina' },
+      { id: 'p2', nombre: 'Refresco 1.5L' },
+      { id: 'p3', nombre: 'Brownie' },
+    ],
     rules: [
       {
         id: 'r1',
