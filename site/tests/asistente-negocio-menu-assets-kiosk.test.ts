@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import React from 'react';
-import { renderToBuffer } from '@react-pdf/renderer';
-
 import {
   publicMenuPlainUrl,
   publicMenuQrUrl,
 } from '../app/api/asistente-negocio/_lib/menu-asset-urls';
-import { MenuCartaDocument } from '../app/api/asistente-negocio/_lib/menu-pdf-docs';
 import {
   isDeterministicBusinessIntent,
   parseBusinessIntent,
@@ -164,36 +160,36 @@ describe('asistente round-2: menu assets + kiosk', () => {
     }
   });
 
-  it('react-pdf carta renders a real PDF buffer with wrap-friendly rows', async () => {
-    const bytes = await renderToBuffer(
-      React.createElement(MenuCartaDocument, {
-        businessName: 'Pizzas El Trueno',
-        currency: 'USD',
-        menuUrl: publicMenuQrUrl('pizzas-el-trueno'),
-        plainUrl: publicMenuPlainUrl('pizzas-el-trueno'),
-        products: [
-          {
-            name: 'Jamón y Queso con nombre bastante largo para wrap',
-            priceLabel: 'USD 3.51',
-            available: true,
-            category: 'Pizzas',
-          },
-          {
-            name: 'Hawaiana',
-            priceLabel: 'USD 3.50',
-            available: false,
-            category: 'Pizzas',
-          },
-          {
-            name: 'Refresco de 2 Lt.',
-            priceLabel: 'USD 1.75',
-            available: true,
-            category: 'Bebidas',
-          },
-        ],
-      }),
+  it('pdfkit carta renders a real PDF buffer with wrap-friendly rows', async () => {
+    const { renderMenuCartaPdfKit } = await import(
+      '../app/api/asistente-negocio/_lib/menu-pdf-pdfkit'
     );
-    const buf = Buffer.from(bytes);
+    const buf = await renderMenuCartaPdfKit({
+      businessName: 'Pizzas El Trueno',
+      currency: 'USD',
+      menuUrl: publicMenuQrUrl('pizzas-el-trueno'),
+      plainUrl: publicMenuPlainUrl('pizzas-el-trueno'),
+      products: [
+        {
+          name: 'Jamón y Queso con nombre bastante largo para wrap',
+          priceLabel: 'USD 3.51',
+          available: true,
+          category: 'Pizzas',
+        },
+        {
+          name: 'Hawaiana',
+          priceLabel: 'USD 3.50',
+          available: false,
+          category: 'Pizzas',
+        },
+        {
+          name: 'Refresco de 2 Lt.',
+          priceLabel: 'USD 1.75',
+          available: true,
+          category: 'Bebidas',
+        },
+      ],
+    });
     expect(buf.subarray(0, 4).toString('utf8')).toBe('%PDF');
     expect(buf.length).toBeGreaterThan(500);
   }, 20000);
