@@ -42,6 +42,7 @@ import {
 } from './intents';
 import { canManageCatalog, canManageSettings, denied } from './permissions';
 import {
+  getProductMinimumPrice,
   parseProductMenuOptions,
   resolveCartLineUnitPrice,
   type CartLineSelection,
@@ -53,9 +54,18 @@ import {
   whichProductText,
   type ProductRow,
 } from './product-match';
-import { describeFx } from './fx';
+import {
+  convertWithShopFx,
+  currencyLabel,
+  describeFx,
+  formatMoneyAmount,
+  normalizeCurrency,
+  rateCurrencies,
+} from './fx';
 import { loadShopFx } from './fx-load';
+import type { BusinessPaymentsView } from './payments-view';
 
+export type { BusinessPaymentsView } from './payments-view';
 export type { BusinessMenuView, BusinessMenuCategory, BusinessMenuProduct } from './menu-view';
 export type {
   BusinessAnalyticsView,
@@ -72,6 +82,8 @@ export type BusinessProposalCard = {
   summary: string;
   details: Record<string, unknown>;
   panelUrl: string;
+  /** Second write from the same message, offered as a chip once this one is resolved. */
+  followUpText?: string;
 };
 
 export type BusinessToolResult = {
@@ -106,6 +118,8 @@ export type BusinessToolResult = {
   imageUrl?: string;
   /** Customer names from recent / today orders. */
   customersView?: BusinessCustomersView;
+  /** Payment methods grouped by currency. */
+  paymentsView?: BusinessPaymentsView;
   auditId?: string;
   /** Product whose photo the merchant is about to send (drives the in-chat photo picker). */
   awaitPhoto?: { productId: string; productName: string; imageUrl?: string | null };
@@ -590,6 +604,55 @@ export async function guideChangeImage(
       productName: String(match.nombre || ''),
       imageUrl: match.imagen_url ? String(match.imagen_url) : null,
     },
+  };
+}
+
+/** “¿Cuánto sale la Campesina en pesos?” — product price converted with the shop's own rate (read-only). */
+export async function readProductPriceInCurrency(
+  shop: BusinessShop,
+  opts: { productHint: string; to?: string },
+): Promise<BusinessToolResult> {
+  const products = await loadProducts(shop.comercioId, 300);
+  if (!products.length) return { text: NO_PRODUCTS_TEXT };
+  const { product, ambiguous } = pickProduct(products, opts.productHint);
+  if (ambiguous.length) {
+    return {
+      text: ambiguousProductText(shop.nombre, ambiguous),
+      productsSample: mapProductsSample(ambiguous),
+    };
+  }
+  if (!product) {
+    return { text: whichProductText('¿De cuál producto quieres el precio convertido? 💱', opts.productHint) };
+  }
+  const fx = await loadShopFx(shop.comercioId);
+  const primary = normalizeCurrency(fx?.primary || shop.moneda || 'USD') || 'USD';
+  const price = getProductMinimumPrice(product as never);
+  const hasSizes = Boolean(parseProductMenuOptions(product.opciones_menu)?.tamanos?.length) ||
+    Boolean(
+      parseProductMenuOptions(product.opciones_menu)?.grupos?.some((g) =>
+        /tamano|tamaño|size/i.test(g.nombre || ''),
+      ),
+    );
+  const desde = hasSizes ? 'desde ' : '';
+  const name = String(product.nombre || 'Producto');
+  if (!(price > 0)) return { text: `*${name}* no tiene precio cargado todavía.` };
+  const base = `*${name}* está en *${desde}${formatMoneyAmount(price)} ${primary}*`;
+  if (!fx) return { text: `${base} 💵\n\nNo pude leer tu tasa ahora para convertirlo. Intenta de nuevo en un momento 🙏` };
+  const to = normalizeCurrency(opts.to) || rateCurrencies(fx)[0] || '';
+  if (!to || to === primary) return { text: `${base} 💵` };
+  const converted = convertWithShopFx(fx, price, primary, to);
+  if (!converted.ok) {
+    return {
+      text: `${base} 💵\n\nNo tengo tasa cargada hacia *${currencyLabel(to)}* para convertirlo.\n\n${describeFx(fx)}`,
+    };
+  }
+  return {
+    text: [
+      `💱 ${base} = *${desde}${formatMoneyAmount(converted.result)} ${to}*`,
+      '',
+      `Tasa usada: *${converted.rateLabel}*`,
+      '(Solo lectura — no cambié precios ni tasas.)',
+    ].join('\n'),
   };
 }
 
