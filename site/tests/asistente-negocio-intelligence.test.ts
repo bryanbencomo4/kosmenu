@@ -7,6 +7,7 @@ import {
 } from '../app/api/asistente-negocio/_lib/copy';
 import {
   adminCatalogChips,
+  moreActionsChips,
   suggestBusinessChips,
 } from '../app/api/asistente-negocio/_lib/chips';
 import { mapGeminiClassifyToTurn } from '../app/api/asistente-negocio/_lib/gemini-nlu';
@@ -223,10 +224,12 @@ describe('business assistant · strict intelligence battery', () => {
   });
 
   describe('F. Chips coherence (no product dump after menu; human always reachable)', () => {
-    it('boot catalog starts with Ver menú and includes soporte', () => {
+    it('boot catalog starts with Ver menú and soporte stays behind Más acciones', () => {
       const chips = suggestBusinessChips({ phase: 'boot', shop });
       expect(chips[0]?.text).toBe('ver menú');
-      expect(chips.map((c) => c.text)).toContain('hablar con un humano');
+      expect(chips.at(-1)?.id).toBe('more_actions');
+      expect(chips.map((c) => c.text)).not.toContain('hablar con un humano');
+      expect(moreActionsChips(shop).map((c) => c.text)).toContain('hablar con un humano');
     });
 
     it('after list_menu chips are manage actions, not product names', () => {
