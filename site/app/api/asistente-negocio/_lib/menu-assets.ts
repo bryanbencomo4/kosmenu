@@ -1,7 +1,8 @@
 /**
  * First-party menu QR PNG + print-kit / carta PDFs for the business assistant.
- * QR: qrcode + sharp. Menu PDFs: pdf-lib (embedded StandardFonts; no Vercel font FS).
- * Finance PDF: @react-pdf/renderer (lazy). Storage: product-images.
+ * QR PNG → product-images (images only).
+ * PDFs → menu-scans (already allows application/pdf; product-images rejects PDF MIME).
+ * Render: pdf-lib (+ zero-dep fallback). Finance PDF: @react-pdf/renderer.
  */
 import React from 'react';
 import QRCode from 'qrcode';
@@ -13,7 +14,10 @@ import { publicMenuPlainUrl, publicMenuQrUrl } from './menu-asset-urls';
 export { publicMenuPlainUrl, publicMenuQrUrl } from './menu-asset-urls';
 export type { CartaProductLine } from './menu-pdf-types';
 
-const BUCKET = 'product-images';
+/** Images only (PNG/JPEG/WebP). Rejects application/pdf. */
+const IMAGE_BUCKET = 'product-images';
+/** Onboarding menu scans — allows image/* and application/pdf. */
+const PDF_BUCKET = 'menu-scans';
 
 export async function generateMenuQrPng(menuUrl: string, width = 512): Promise<Buffer> {
   const raw = await QRCode.toBuffer(menuUrl, {
@@ -26,6 +30,7 @@ export async function generateMenuQrPng(menuUrl: string, width = 512): Promise<B
 }
 
 async function uploadPublicBytes(
+  bucket: string,
   comercioId: string,
   filename: string,
   bytes: Buffer,
@@ -33,12 +38,13 @@ async function uploadPublicBytes(
 ): Promise<string> {
   const path = `${comercioId}/${filename}`;
   const sb = getServiceSupabaseClient();
-  const { error } = await sb.storage.from(BUCKET).upload(path, bytes, {
+  const { error } = await sb.storage.from(bucket).upload(path, bytes, {
     contentType,
     upsert: true,
+    cacheControl: '3600',
   });
   if (error) throw new Error(error.message);
-  const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
+  const { data } = sb.storage.from(bucket).getPublicUrl(path);
   const url = data?.publicUrl;
   if (!url) throw new Error('public_url_missing');
   return url;
@@ -91,6 +97,7 @@ export async function ensureMenuQrPublicUrl(
   if (!menuUrl) throw new Error('slug_missing');
   const png = await generateMenuQrPng(menuUrl, 512);
   const imageUrl = await uploadPublicBytes(
+    IMAGE_BUCKET,
     comercioId,
     'menu_qr.png',
     png,
@@ -117,7 +124,13 @@ export async function ensureMenuPrintKitPdfUrl(input: {
   }
   let imageUrl: string;
   try {
-    imageUrl = await uploadPublicBytes(input.comercioId, 'menu_qr.png', qrPng, 'image/png');
+    imageUrl = await uploadPublicBytes(
+      IMAGE_BUCKET,
+      input.comercioId,
+      'menu_qr.png',
+      qrPng,
+      'image/png',
+    );
   } catch (e) {
     throw stageError('kit_qr_upload', e);
   }
@@ -152,6 +165,7 @@ export async function ensureMenuPrintKitPdfUrl(input: {
   let pdfUrl: string;
   try {
     pdfUrl = await uploadPublicBytes(
+      PDF_BUCKET,
       input.comercioId,
       'menu_printkit.pdf',
       pdfBytes,
@@ -205,6 +219,7 @@ export async function ensureMenuCartaPdfUrl(input: {
   let pdfUrl: string;
   try {
     pdfUrl = await uploadPublicBytes(
+      PDF_BUCKET,
       input.comercioId,
       'menu_carta.pdf',
       pdfBytes,
@@ -234,6 +249,7 @@ export async function ensureFinanceReportPdfUrl(input: {
   const stamp = Date.now().toString(36);
   try {
     const pdfUrl = await uploadPublicBytes(
+      PDF_BUCKET,
       input.comercioId,
       `finance_report_${input.report.periodDays}d_${stamp}.pdf`,
       pdfBytes,
