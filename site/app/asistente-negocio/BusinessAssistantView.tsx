@@ -80,6 +80,10 @@ import {
   type CustomersCardData,
 } from './BusinessCustomersCard';
 import {
+  BusinessPaymentMethodsCard,
+  type PaymentMethodsCardData,
+} from './BusinessPaymentMethodsCard';
+import {
   BusinessMetricsCard,
   type MetricsCardData,
 } from './BusinessMetricsCard';
@@ -122,6 +126,7 @@ type Proposal = {
   confirmToken: string;
   expiresAt: number;
   summary: string;
+  followUpText?: string;
 };
 
 type ProposalStatus = 'pending' | 'applied' | 'cancelled';
@@ -146,6 +151,7 @@ type Msg = {
   metricsView?: MetricsCardData | null;
   analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
+  paymentsView?: PaymentMethodsCardData | null;
   fileAttachment?: { url: string; name: string; mime: string; label?: string } | null;
   awaitPhoto?: PhotoTarget | null;
   voiceUrl?: string | null;
@@ -192,6 +198,7 @@ type ApiJson = {
   metricsView?: MetricsCardData | null;
   analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
+  paymentsView?: PaymentMethodsCardData | null;
   imageUrl?: string | null;
   fileAttachment?: { url: string; name: string; mime: string; label?: string } | null;
   awaitPhoto?: PhotoTarget | null;
@@ -263,6 +270,7 @@ function msgsFromStored(
           summary: m.proposal.summary,
           confirmToken: m.proposal.confirmToken,
           expiresAt: m.proposal.expiresAt,
+          followUpText: m.proposal.followUpText,
         }
       : undefined,
     proposalStatus: m.proposalStatus || undefined,
@@ -1093,6 +1101,7 @@ export function BusinessAssistantView(props: {
           metricsView: json.metricsView ?? null,
           analyticsView: json.analyticsView ?? null,
           customersView: json.customersView ?? null,
+          paymentsView: json.paymentsView ?? null,
           imageUrl: json.imageUrl ?? null,
           fileAttachment: json.fileAttachment ?? null,
         },
@@ -1118,11 +1127,18 @@ export function BusinessAssistantView(props: {
           handoffAction: 'peek',
           comercioId: selectedComercioIdRef.current || undefined,
         });
+        const followUp = proposal.followUpText?.trim();
         const withResolved: ApiJson = {
           ...json,
           proposalResolved:
             json.proposalResolved ??
             (action === 'cancel' ? 'cancelled' : 'applied'),
+          chips: followUp
+            ? [
+                { id: 'follow_up', label: `➡️ Ahora: ${followUp}`.slice(0, 60), text: followUp },
+                ...(json.chips || []).filter((c) => c.id !== 'follow_up'),
+              ]
+            : json.chips,
         };
         pushAssistant(withResolved);
       } catch {
@@ -2129,6 +2145,13 @@ export function BusinessAssistantView(props: {
                     {m.customersView && m.customersView.customers.length > 0 ? (
                       <BusinessCustomersCard
                         data={m.customersView}
+                        onAction={(text) => void sendText(text)}
+                      />
+                    ) : null}
+
+                    {m.paymentsView && m.paymentsView.groups.length > 0 ? (
+                      <BusinessPaymentMethodsCard
+                        data={m.paymentsView}
                         onAction={(text) => void sendText(text)}
                       />
                     ) : null}

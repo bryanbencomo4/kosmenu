@@ -15,6 +15,11 @@ import {
 import { ensureMenuPdfFonts } from './menu-pdf-fonts';
 
 const pdfFont = ensureMenuPdfFonts();
+/** Helvetica fallback has no registered weights; a hardcoded 'DMSans' would throw at render. */
+const boldFont =
+  pdfFont === 'DMSans'
+    ? ({ fontFamily: 'DMSans', fontWeight: 700 } as const)
+    : ({ fontFamily: 'Helvetica-Bold' } as const);
 
 const colors = {
   ink: '#141414',
@@ -52,8 +57,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontFamily: 'DMSans',
-    fontWeight: 700,
+    ...boldFont,
     marginBottom: 6,
   },
   subtitle: {
@@ -115,8 +119,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     marginBottom: 6,
     fontSize: 11,
-    fontFamily: 'DMSans',
-    fontWeight: 700,
+    ...boldFont,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     color: colors.ink,
@@ -147,8 +150,7 @@ const styles = StyleSheet.create({
   },
   price: {
     fontSize: 10,
-    fontFamily: 'DMSans',
-    fontWeight: 700,
+    ...boldFont,
     width: 92,
     textAlign: 'right',
   },

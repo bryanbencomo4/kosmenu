@@ -33,7 +33,9 @@ import {
   isDeterministicBusinessIntent,
   isWriteBusinessIntent,
   looksLikeManualCashSale,
+  looksLikeProductPriceInCurrency,
   manualCashSaleHonestText,
+  productHintWithoutCurrency,
   parseBusinessIntent,
   inferFollowUpIntent,
   parseBusinessIntents,
@@ -113,6 +115,7 @@ import {
   proposeEnLinea,
   proposeHours,
   proposePrice,
+  readProductPriceInCurrency,
   readHomeMetrics,
   readHours,
   readOrderDetail,
@@ -181,6 +184,17 @@ async function executeBusinessIntent(params: {
     case 'order_detail':
       return readOrderDetail(shop, intent.hint || userText);
     case 'currency': {
+      if (
+        intent.productHint ||
+        (intent.setValue == null &&
+          intent.convertAmount == null &&
+          looksLikeProductPriceInCurrency(userText))
+      ) {
+        return readProductPriceInCurrency(shop, {
+          productHint: intent.productHint || productHintWithoutCurrency(userText),
+          to: intent.convertTo || detectMentionedCurrencies(userText)[0],
+        });
+      }
       // Conversion questions must never propose set_tasa (E94 / B01–B02).
       let convertAmount =
         intent.convertAmount != null && intent.convertAmount > 0
@@ -609,6 +623,7 @@ function withResult(
     metricsView: result.metricsView ?? null,
     analyticsView: result.analyticsView ?? null,
     customersView: result.customersView ?? null,
+    paymentsView: result.paymentsView ?? null,
     imageUrl: result.imageUrl ?? null,
     fileAttachment: result.fileAttachment ?? null,
     auditId: result.auditId,
@@ -1228,13 +1243,20 @@ async function handlePost(req: Request) {
         }),
       );
     }
-    const deferredWrites = writes.length > 1;
-    const extraWrite = deferredWrites
-      ? '\n\nPrimero confirmamos esto; después pedimos lo otro.'
+    const deferred = writes[1];
+    const firstProposal = parts.find((p) => p.proposal)?.proposal;
+    const deferredText = deferred?.text.trim().replace(/[.!?¡¿]+$/g, '') || '';
+    const extraWrite = deferred
+      ? firstProposal
+        ? `\n\nTambién pediste *${deferredText}*. Son dos cambios: primero confirma o cancela este, y te dejo un botón para preparar el otro.`
+        : `\n\nTambién pediste *${deferredText}*, pero no lo preparé todavía. Pídemelo de nuevo cuando quieras.`
       : '';
     result = {
       text: parts.map((p) => p.text).join('\n\n') + extraWrite,
-      proposal: parts.find((p) => p.proposal)?.proposal,
+      proposal:
+        firstProposal && deferredText
+          ? { ...firstProposal, followUpText: deferredText.slice(0, 160) }
+          : firstProposal,
       productsSample: parts.find((p) => p.productsSample)?.productsSample,
       menuView: parts.find((p) => p.menuView)?.menuView,
       showAccountCard: parts.find((p) => p.showAccountCard)?.showAccountCard,
@@ -1242,6 +1264,7 @@ async function handlePost(req: Request) {
       metricsView: parts.find((p) => p.metricsView)?.metricsView,
       analyticsView: parts.find((p) => p.analyticsView)?.analyticsView,
       customersView: parts.find((p) => p.customersView)?.customersView,
+      paymentsView: parts.find((p) => p.paymentsView)?.paymentsView,
       imageUrl: parts.find((p) => p.imageUrl)?.imageUrl,
       fileAttachment: parts.find((p) => p.fileAttachment)?.fileAttachment,
       auditId: parts.find((p) => p.auditId)?.auditId,

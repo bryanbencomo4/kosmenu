@@ -29,6 +29,7 @@ import {
   denied,
 } from './permissions';
 import { buildMenuView } from './menu-view';
+import { buildPaymentsView, paymentsSummaryText } from './payments-view';
 import {
   NO_PRODUCTS_TEXT,
   productChips,
@@ -876,43 +877,6 @@ export async function proposeOrderStatus(
   };
 }
 
-function friendlyPaymentDetails(raw: unknown): string {
-  if (raw == null) return '';
-  let parsed: unknown = raw;
-  if (typeof raw === 'string') {
-    const s = raw.trim();
-    if (!s || /token|password|secret|api[_-]?key/i.test(s)) return '';
-    try {
-      parsed = JSON.parse(s);
-    } catch {
-      // Plain note — keep short, never look like JSON / tipo codes.
-      if (s.startsWith('{') || s.startsWith('[') || /__/.test(s)) return '';
-      return s.length <= 80 ? ` — ${s}` : '';
-    }
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return '';
-  const obj = parsed as {
-    name?: unknown;
-    fields?: Array<{ label?: unknown; value?: unknown; type?: unknown }>;
-  };
-  const bits: string[] = [];
-  if (typeof obj.name === 'string' && obj.name.trim()) bits.push(obj.name.trim());
-  const fields = Array.isArray(obj.fields) ? obj.fields : [];
-  for (const f of fields) {
-    if (!f || typeof f !== 'object') continue;
-    const label = typeof f.label === 'string' ? f.label.trim() : '';
-    const value = typeof f.value === 'string' ? f.value.trim() : '';
-    const type = typeof f.type === 'string' ? f.type.trim().toLowerCase() : '';
-    if (/token|password|secret|otp|api/.test(`${label} ${type} ${value}`)) continue;
-    if (label && value) bits.push(`${label}: ${value}`);
-    else if (value) bits.push(value);
-  }
-  // Never dump raw object keys (formato raro / JSON en el chat).
-  if (!bits.length) return '';
-  const summary = bits.slice(0, 3).join(' · ');
-  return summary.length <= 100 ? ` — ${summary}` : '';
-}
-
 export async function listPaymentMethods(shop: BusinessShop): Promise<BusinessToolResult> {
   const sb = getServiceSupabaseClient();
   const { data, error } = await sb
@@ -923,15 +887,8 @@ export async function listPaymentMethods(shop: BusinessShop): Promise<BusinessTo
     .limit(30);
   if (error) return { text: `No pude leer los métodos de pago 😅 (${error.message})` };
   if (!data?.length) return { text: `Aún no hay métodos de pago en *${shop.nombre}* 💳` };
-  const lines = data.map((m) => {
-    const tipo = String(m.tipo || '')
-      .split('__')[0]
-      .replace(/_/g, ' ')
-      .trim();
-    const det = friendlyPaymentDetails(m.detalles);
-    return `• *${m.nombre}*${tipo ? ` (${tipo})` : ''}${det}`;
-  });
-  return { text: `Métodos de pago de *${shop.nombre}* 💳\n\n${lines.join('\n')}` };
+  const paymentsView = buildPaymentsView(shop.nombre, data, shop.moneda);
+  return { text: paymentsSummaryText(paymentsView), paymentsView };
 }
 
 export async function proposeUpsertPayment(
@@ -2194,7 +2151,7 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
       };
     });
 
-    const [kit, carta] = await Promise.all([
+    const [kitRes, cartaRes] = await Promise.allSettled([
       ensureMenuPrintKitPdfUrl({
         comercioId: shop.comercioId,
         slug: shop.slug,
@@ -2209,31 +2166,43 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
         products: lines,
       }),
     ]);
+    for (const r of [kitRes, cartaRes]) {
+      if (r.status === 'rejected') {
+        const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
+        console.error('[asistente-negocio] menu_pdf_failed', msg.slice(0, 160));
+      }
+    }
+    const kit = kitRes.status === 'fulfilled' ? kitRes.value : null;
+    const carta = cartaRes.status === 'fulfilled' ? cartaRes.value : null;
+    if (!kit && !carta) throw new Error('menu_pdf_all_failed');
+    const primary = carta
+      ? { url: carta.pdfUrl, name: `carta-${shop.slug}.pdf`, label: `Carta PDF · ${shop.nombre}` }
+      : { url: kit!.pdfUrl, name: `qr-${shop.slug}.pdf`, label: `Kit QR PDF · ${shop.nombre}` };
 
     return {
       text: [
         `📄 *PDFs del menú · ${shop.nombre}*`,
         '',
-        `1) *Carta* (categorías + precios): ${carta.pdfUrl}`,
-        `2) *Kit QR* (póster A4 para imprimir): ${kit.pdfUrl}`,
+        carta
+          ? `1) *Carta* (categorías + precios): ${carta.pdfUrl}`
+          : '1) *Carta*: no se pudo generar ahora — intenta de nuevo en un momento.',
+        kit
+          ? `2) *Kit QR* (póster A4 para imprimir): ${kit.pdfUrl}`
+          : '2) *Kit QR*: no se pudo generar ahora.',
         '',
-        `Menú online: ${kit.plainUrl}`,
-        `QR de mesa: ${kit.menuUrl}`,
+        `Menú online: ${(kit || carta)!.plainUrl}`,
+        `QR de mesa: ${(kit || carta)!.menuUrl}`,
         '',
         `Productos listados: *${lines.length}* (máx. 250).`,
-        'Abajo: *descarga la carta en PDF* + vista previa del QR.',
+        `Abajo: *descarga ${carta ? 'la carta' : 'el kit QR'} en PDF*${kit ? ' + vista previa del QR' : ''}.`,
         'Para solo el PNG del QR: pide *enlace del menú* o *descargar QR*.',
       ].join('\n'),
-      imageUrl: kit.imageUrl,
-      // Primary download matches “PDF del menú” / carta; kit URL stays in the text.
-      fileAttachment: {
-        url: carta.pdfUrl,
-        name: `carta-${shop.slug}.pdf`,
-        mime: 'application/pdf',
-        label: `Carta PDF · ${shop.nombre}`,
-      },
+      imageUrl: kit?.imageUrl,
+      fileAttachment: { ...primary, mime: 'application/pdf' },
     };
-  } catch {
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error('[asistente-negocio] menu_pdf_error', msg.slice(0, 160));
     return {
       text: [
         `No pude generar los PDF ahora 😅`,

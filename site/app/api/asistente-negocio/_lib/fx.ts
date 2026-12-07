@@ -274,6 +274,16 @@ export function looksLikeFxConversion(text: string): boolean {
   ) {
     return false;
   }
+  // “Cambia/baja/pon <producto> a 5 USD” is a price edit: one currency, a price-write verb and
+  // “a N” as the target value — no second currency to convert into.
+  if (
+    /\b(cambi\w*|baj[ae]\w*|sub[ei]\w*|pon(er|le|la|lo)?|dej[ae]\w*|actualiz\w*|aument\w*|rebaj\w*|modific\w*|coloc\w*)\b/.test(t) &&
+    /\b(a|en)\s*\$?\s*\d[\d.,]*\s*(dolares?|usd|dollars?|\$)?(\s|$|[.,!?])/.test(t) &&
+    detectMentionedCurrencies(text).length <= 1 &&
+    !/\b(tasa|cuant[oa]s?|equival|convert|pas[ae]me|pase a|pasar a)\b/.test(t)
+  ) {
+    return false;
+  }
   // "N dólares/USD" as an amount (not "tasa a N") → convert, never set_tasa.
   if (
     /\d[\d.,]*\s*(dolares?|usd|dollars?)\b/.test(t) &&

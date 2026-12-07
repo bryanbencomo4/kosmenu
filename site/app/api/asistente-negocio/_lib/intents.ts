@@ -79,6 +79,8 @@ export type BusinessIntent =
       convertAmount?: number;
       convertFrom?: string;
       convertTo?: string;
+      /** “¿Cuánto sale la Campesina en pesos?” → convert that product's price (read-only). */
+      productHint?: string;
     }
   | { kind: 'membership'; mode?: 'status' | 'renew' }
   | { kind: 'account'; mode?: 'password' | 'email' | 'menu' }
@@ -286,6 +288,7 @@ export function isDeterministicBusinessIntent(
   if (intent.kind === 'currency') {
     const t = foldText(userText);
     if (intent.convertAmount != null) return true;
+    if (intent.productHint) return true;
     if (/\btasa\b/.test(t) && !/\b(pago|zelle|metodo|método|efectivo|transferencia)\b/.test(t)) {
       return true;
     }
@@ -635,6 +638,55 @@ function parsePrice(text: string): number | undefined {
   return parseLocaleNumber(raw) ?? undefined;
 }
 
+const CURRENCY_WORD_RE =
+  /\b(dolar(es)?|dollars?|usd|pesos?(\s+colombianos?)?|cop|bolivar(es)?(\s+digitales)?|bs|ves|euros?|eur)\b/g;
+
+function stripCurrencyWords(raw: string): string {
+  return foldText(raw).replace(CURRENCY_WORD_RE, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Product name for a “price in <currency>” question, without the currency / question words. */
+export function productHintWithoutCurrency(raw: string): string {
+  return stripCurrencyWords(raw)
+    .replace(/[¿?¡!.,]/g, ' ')
+    .replace(/\b(cuanto|cuánto|sale|cuesta|vale|precio|esta|está|me|en|a|al|de|del|la|el|los|las)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+}
+
+/** A named product + a price question + a target currency, with no amount and no “tasa”. */
+export function looksLikeProductPriceInCurrency(raw: string): boolean {
+  const t = foldText(raw);
+  if (/\d/.test(t) || /\btasa\b/.test(t)) return false;
+  if (!/\b(cuanto|precio|cuesta|vale|sale)\b/.test(t)) return false;
+  if (
+    !/\b(en|a)\s+(dolar(es)?|usd|pesos?|cop|bolivar(es)?|bs|ves|euros?|eur)\b/.test(t)
+  ) {
+    return false;
+  }
+  return productNameWords(productHintWithoutCurrency(raw)).length > 0;
+}
+
+/** “Cambia/baja/pon <producto> a 5 USD”: a price write on a named product, single currency. */
+export function looksLikeProductPriceEdit(raw: string): boolean {
+  const t = foldText(raw);
+  if (/\btasa\b/.test(t)) return false;
+  if (
+    !/\b(cambia\w*|baj[ae]\w*|sub[ei]\w*|pon(er|le|la|lo)?|deja\w*|actualiz\w*|aument\w*|rebaj\w*|modific\w*|coloc\w*)\b/.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  if (!/\b(a|en)\s*\$?\s*\d/.test(t)) return false;
+  if (detectMentionedCurrencies(raw).length > 1) return false;
+  if (/\b(horario|hora|abre|cierra|delivery|domicilio|envio|kiosk|whatsapp|telefono)\b/.test(t)) {
+    return false;
+  }
+  return productNameWords(stripCurrencyWords(raw)).length > 0;
+}
+
 /**
  * Split simple dual requests: "cierra … y dime …".
  * Avoids splitting product names like "arepa y queso".
@@ -649,7 +701,7 @@ export function splitMultiUtterance(raw: string): string[] {
   if (bySemi.length >= 2) return bySemi.slice(0, 2);
   const parts = trimmed
     .split(
-      /\s+(?:y(?:\s+también)?|además)\s+(?=(?:dime|muestr|consult|revis|cambi|pon(?:le|me)?|activ|cerr|abr|desactiv|manda|public|sube|baja|agrega|añade|crea|elimina|borra|quita|actualiz|cu[aá]l|el\s+horario|el\s+enlace|la\s+tasa|los?\s+pedidos))/i,
+      /\s+(?:y(?:\s+también)?|además)\s+(?=(?:dime|muestr|consult|revis|cambi|pon(?:le|me)?|activ|cerr|cierr|abr|desactiv|manda|public|sube|baja|agrega|añade|crea|elimina|borra|quita|actualiz|cu[aá]l|el\s+horario|el\s+enlace|la\s+tasa|los?\s+pedidos))/i,
     )
     .map((s) => s.trim())
     .filter(Boolean);
@@ -1294,6 +1346,18 @@ export function parseBusinessIntent(
     )
   ) {
     return { kind: 'add_product' };
+  }
+  // “¿Cuánto sale la Campesina en pesos?” — product price in another currency (read-only).
+  if (looksLikeProductPriceInCurrency(raw)) {
+    return {
+      kind: 'currency',
+      productHint: productHintWithoutCurrency(raw),
+      ...(detectMentionedCurrencies(raw)[0] ? { convertTo: detectMentionedCurrencies(raw)[0] } : {}),
+    };
+  }
+  // “Cambia la Campesina a 5 dólares” edits a product price; it is not a rate or a conversion.
+  if (looksLikeProductPriceEdit(raw)) {
+    return { kind: 'propose_price', productHint: raw, newPrice: parsePrice(raw) };
   }
   const mentionsRateWord =
     /\b(tasa|moneda|dolar|dolares|bolivar(?:es)?|bcv|divisa|cambio de moneda|tasa de cambio)\b/.test(t);

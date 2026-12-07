@@ -16,6 +16,7 @@ export type StoredProposal = {
   summary: string;
   confirmToken: string;
   expiresAt: number;
+  followUpText?: string;
 };
 
 export type StoredPhotoTarget = {
@@ -208,6 +209,9 @@ export function saveThread(
           summary: String(proposal.summary).slice(0, 240),
           confirmToken: String(proposal.confirmToken).slice(0, 4000),
           expiresAt: Number(proposal.expiresAt) || 0,
+          ...(typeof proposal.followUpText === 'string' && proposal.followUpText.trim()
+            ? { followUpText: proposal.followUpText.trim().slice(0, 160) }
+            : {}),
         };
         const st = m.proposalStatus;
         if (st === 'pending' || st === 'applied' || st === 'cancelled') {
