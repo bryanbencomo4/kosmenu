@@ -680,18 +680,6 @@ export async function proposePrice(
   const { product: match, ambiguous } = named
     ? pickProduct(products, opts.productHint)
     : { product: null, ambiguous: [] as ProductRow[] };
-  if (ambiguous.length) {
-    const categories = await loadCategories(shop.comercioId);
-    return {
-      text: ambiguousProductText(shop.nombre, ambiguous),
-      productsSample: mapProductsSample(ambiguous),
-      menuView: buildMenuView(shop, categories, ambiguous, {
-        promptPrefix: 'Cambiar precio de ',
-        promptSuffix: opts.newPrice != null ? ` a ${opts.newPrice}` : '',
-        label: 'Toca el producto para cambiar su precio',
-      }),
-    };
-  }
   const hintForConsult = opts.productHint || '';
   const looksConsult =
     opts.newPrice == null &&
@@ -701,6 +689,39 @@ export async function proposePrice(
       /\bcuanto\b|\bcuánto\b|\bcuesta\b|\bvale\b|\bsale\b|\bprecio (de|del|de la)\b/i.test(hintForConsult) ||
       /\bgrande\b/i.test(hintForConsult) ||
       /\bnormal\b/i.test(hintForConsult));
+  if (ambiguous.length) {
+    const categories = await loadCategories(shop.comercioId);
+    const consultAsk = looksConsult;
+    if (ambiguous.length === 1 && consultAsk) {
+      const only = ambiguous[0]!;
+      const mon = shop.moneda ? ` ${shop.moneda}` : '';
+      return {
+        text: `Por ese apodo me sale *${only.nombre}* (${only.precio ?? '—'}${mon}). ¿Es ese, o me dices el nombre del plato?`,
+        productsSample: mapProductsSample(ambiguous),
+        menuView: buildMenuView(shop, categories, ambiguous, {
+          promptPrefix: '¿Cuánto cuesta ',
+          promptSuffix: '?',
+          label: 'Toca el producto si es ese',
+        }),
+      };
+    }
+    return {
+      text: consultAsk
+        ? `Varios platos encajan con eso 👀\n\n${ambiguous
+            .slice(0, 6)
+            .map((p) => `• ${p.nombre}`)
+            .join('\n')}\n\n¿Cuál es? Tócalo abajo o escribe el nombre.`
+        : ambiguousProductText(shop.nombre, ambiguous),
+      productsSample: mapProductsSample(ambiguous),
+      menuView: buildMenuView(shop, categories, ambiguous, {
+        promptPrefix: consultAsk ? '¿Cuánto cuesta ' : 'Cambiar precio de ',
+        promptSuffix: consultAsk ? '?' : opts.newPrice != null ? ` a ${opts.newPrice}` : '',
+        label: consultAsk
+          ? 'Toca el producto para ver su precio'
+          : 'Toca el producto para cambiar su precio',
+      }),
+    };
+  }
 
   if (!match) {
     const example = String(products[0]?.nombre || 'Pizza margarita');
