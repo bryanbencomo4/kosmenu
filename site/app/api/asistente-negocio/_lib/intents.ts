@@ -87,7 +87,7 @@ export type BusinessIntent =
   | { kind: 'share_menu' }
   | { kind: 'refuse_sensitive' }
   | { kind: 'register' }
-  | { kind: 'add_product' }
+  | { kind: 'add_product'; nameHint?: string; price?: number; categoryHint?: string }
   | {
       kind: 'update_product';
       productHint?: string;
@@ -631,11 +631,14 @@ export function wantsClearCategoryCover(text: string): boolean {
 
 function parsePrice(text: string): number | undefined {
   const m = text.match(
-    /(?:a|por|precio(?:\s+a)?|dejar(?:lo)?(?:\s+en)?|poner(?:lo)?(?:\s+en)?|cuesta|vale|=)\s*\$?\s*(\d[\d.,]*\d|\d)/i,
+    /(?:a|por|precio(?:\s+a)?|dejar(?:lo)?(?:\s+en)?|poner(?:lo)?(?:\s+en)?|cuesta|vale|=)\s*(-|menos\s+)?\s*\$?\s*(\d[\d.,]*\d|\d)/i,
   );
-  const raw = m?.[1] ?? text.match(/\b(\d[\d.,]*\d|\d)\s*(?:usd|\$)?/i)?.[1];
+  const raw = m?.[2] ?? text.match(/\b(\d[\d.,]*\d|\d)\s*(?:usd|\$)?/i)?.[1];
   if (!raw) return undefined;
-  return parseLocaleNumber(raw) ?? undefined;
+  const n = parseLocaleNumber(raw);
+  if (n == null) return undefined;
+  // Keep the sign so the price tool can refuse it instead of silently using |n|.
+  return m?.[1] ? -n : n;
 }
 
 const CURRENCY_WORD_RE =
@@ -679,7 +682,7 @@ export function looksLikeProductPriceEdit(raw: string): boolean {
   ) {
     return false;
   }
-  if (!/\b(a|en)\s*\$?\s*\d/.test(t)) return false;
+  if (!/\b(a|en)\s*(-|menos\s+)?\s*\$?\s*\d/.test(t)) return false;
   if (detectMentionedCurrencies(raw).length > 1) return false;
   if (/\b(horario|hora|abre|cierra|delivery|domicilio|envio|kiosk|whatsapp|telefono)\b/.test(t)) {
     return false;

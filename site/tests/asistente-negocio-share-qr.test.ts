@@ -68,5 +68,35 @@ describe('share menu QR as image + downloadable file', () => {
     const res = await buildShareMenuResult({ ...shop, slug: null });
     expect(res.imageUrl).toBeUndefined();
     expect(res.fileAttachment).toBeUndefined();
+    expect(res.card).toBeUndefined();
+  });
+
+  it('share card: link, tracked QR, PNG and PDFs offered (not generated yet)', async () => {
+    const res = await buildShareMenuResult(shop);
+    if (res.card?.type !== 'share') throw new Error('card');
+    expect(res.card.plainUrl).toBe('https://elmenuxfa.com/v/pizzas-el-trueno');
+    expect(res.card.qrUrl).toBe('https://elmenuxfa.com/v/pizzas-el-trueno?src=qr');
+    expect(res.card.qrImageUrl).toBe(res.imageUrl);
+    expect(res.card.pdfs.map((p) => [p.kind, p.status])).toEqual([
+      ['carta', 'not_requested'],
+      ['kit', 'not_requested'],
+    ]);
+  });
+});
+
+describe('share card statuses', () => {
+  it('ready PDFs carry links; failed ones never get a dead link', async () => {
+    const { buildShareCard } = await import('../app/api/asistente-negocio/_lib/share-card');
+    const card = buildShareCard(shop, {
+      plainUrl: 'https://elmenuxfa.com/v/pizzas-el-trueno',
+      qrUrl: 'https://elmenuxfa.com/v/pizzas-el-trueno?src=qr',
+      qrImageUrl: null,
+      carta: { url: 'https://cdn.example/carta.pdf' },
+      kit: { url: null },
+      productCount: 12,
+    });
+    expect(card.pdfs[0]).toMatchObject({ status: 'ready', url: 'https://cdn.example/carta.pdf', fileName: 'carta-pizzas-el-trueno.pdf' });
+    expect(card.pdfs[1]).toMatchObject({ status: 'failed', url: null });
+    expect(card.productCount).toBe(12);
   });
 });

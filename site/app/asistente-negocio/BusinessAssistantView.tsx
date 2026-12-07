@@ -83,6 +83,8 @@ import {
   BusinessPaymentMethodsCard,
   type PaymentMethodsCardData,
 } from './BusinessPaymentMethodsCard';
+import { BusinessCardView } from './cards/BusinessCardView';
+import type { BusinessCard, BusinessCardAction } from '../api/asistente-negocio/_lib/cards';
 import {
   BusinessMetricsCard,
   type MetricsCardData,
@@ -152,6 +154,7 @@ type Msg = {
   analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
   paymentsView?: PaymentMethodsCardData | null;
+  card?: BusinessCard | null;
   fileAttachment?: { url: string; name: string; mime: string; label?: string } | null;
   awaitPhoto?: PhotoTarget | null;
   voiceUrl?: string | null;
@@ -199,6 +202,7 @@ type ApiJson = {
   analyticsView?: AnalyticsCardData | null;
   customersView?: CustomersCardData | null;
   paymentsView?: PaymentMethodsCardData | null;
+  card?: BusinessCard | null;
   imageUrl?: string | null;
   fileAttachment?: { url: string; name: string; mime: string; label?: string } | null;
   awaitPhoto?: PhotoTarget | null;
@@ -1102,6 +1106,7 @@ export function BusinessAssistantView(props: {
           analyticsView: json.analyticsView ?? null,
           customersView: json.customersView ?? null,
           paymentsView: json.paymentsView ?? null,
+          card: json.card ?? null,
           imageUrl: json.imageUrl ?? null,
           fileAttachment: json.fileAttachment ?? null,
         },
@@ -1445,6 +1450,54 @@ export function BusinessAssistantView(props: {
       }
     },
     [apiPost, applySelectedShop, code, consumeOnce, needsAuth, postConfirmAction, pushAssistant, unlockAudio],
+  );
+
+  /** Structured submit from an in-chat card: shows a short user bubble, sends typed fields. */
+  const sendCardAction = useCallback(
+    async (label: string, action: BusinessCardAction) => {
+      if (busyRef.current) return;
+      unlockAudio();
+      const userMsg: Msg = {
+        id: newId('u'),
+        role: 'user',
+        text: label,
+        createdAt: Date.now(),
+        deliveryStatus: 'sent',
+      };
+      const nextMsgs = [...messagesRef.current, userMsg];
+      messagesRef.current = nextMsgs;
+      setMessages(nextMsgs);
+      playChatSound('messageSent');
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const { json } = await apiPost({
+          messages: nextMsgs
+            .filter((m) => m.text.trim())
+            .slice(-12)
+            .map((m) => ({ role: m.role, text: m.text.slice(0, 1900) })),
+          handoffCode: code || undefined,
+          handoffAction: 'peek',
+          comercioId: selectedComercioIdRef.current || undefined,
+          cardAction: action,
+        });
+        pushAssistant(json);
+      } catch {
+        setMessages((m) => [
+          ...m,
+          {
+            id: newId('a'),
+            role: 'assistant',
+            text: 'Se me fue la red un segundo 😅 Intenta de nuevo.',
+            createdAt: Date.now(),
+          },
+        ]);
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    },
+    [apiPost, code, pushAssistant, unlockAudio],
   );
 
   const pushOnboardingMessage = useCallback((msg: Omit<Msg, 'id' | 'role' | 'createdAt'>) => {
@@ -1921,6 +1974,7 @@ export function BusinessAssistantView(props: {
                     : m.deliveryStatus || 'sent'
                   : null;
                 const isLast = index === messages.length - 1;
+                const cardLive = Boolean(m.card) && !messages.slice(index + 1).some((x) => x.card);
                 return (
                   <div key={m.id} className="flex w-full flex-col">
                     {dayChanged ? <ChatDayChip label={chatDayLabel(m.createdAt)} /> : null}
@@ -2029,7 +2083,7 @@ export function BusinessAssistantView(props: {
                           />
                         </div>
                       ) : null}
-                      {m.imageUrl ? (
+                      {m.imageUrl && m.card?.type !== 'share' ? (
                         <div
                           className="relative mb-1 w-full overflow-hidden rounded-lg bg-[var(--chat-input)]"
                           data-chat-media-image="1"
@@ -2106,7 +2160,7 @@ export function BusinessAssistantView(props: {
                       />
                     ) : null}
 
-                    {m.fileAttachment?.url ? (
+                    {m.fileAttachment?.url && m.card?.type !== 'share' ? (
                       <a
                         href={m.fileAttachment.url}
                         target="_blank"
@@ -2153,6 +2207,16 @@ export function BusinessAssistantView(props: {
                       <BusinessPaymentMethodsCard
                         data={m.paymentsView}
                         onAction={(text) => void sendText(text)}
+                      />
+                    ) : null}
+
+                    {m.card ? (
+                      <BusinessCardView
+                        card={m.card}
+                        live={cardLive}
+                        busy={busy}
+                        onText={(text) => void sendText(text)}
+                        onAction={(label, action) => void sendCardAction(label, action)}
                       />
                     ) : null}
 

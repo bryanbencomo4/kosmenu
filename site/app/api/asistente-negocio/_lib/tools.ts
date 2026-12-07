@@ -16,8 +16,14 @@ import {
 import {
   formatFlutterScheduleForChat,
   parseBusinessHoursText,
+  scheduleFromCardInput,
+  scheduleFromStored,
+  summarizeSchedule,
+  SCHEDULE_DAY_KEYS,
+  SCHEDULE_DAY_LABELS,
   type FlutterBusinessSchedule,
 } from './hours-parse';
+import { publicMenuPlainUrl } from './menu-asset-urls';
 import type { BusinessMenuView } from './menu-view';
 import { buildMenuView } from './menu-view';
 import {
@@ -40,7 +46,8 @@ import {
   wantsCategoryCover,
   type ListMenuFilter,
 } from './intents';
-import { canManageCatalog, canManageSettings, denied } from './permissions';
+import { canManageCatalog, canManageOrders, canManageSettings, denied } from './permissions';
+import { buildOrderDetailCard, orderCode } from './order-detail';
 import {
   getProductMinimumPrice,
   parseProductMenuOptions,
@@ -64,6 +71,8 @@ import {
 } from './fx';
 import { loadShopFx } from './fx-load';
 import type { BusinessPaymentsView } from './payments-view';
+import type { BusinessCard, HoursCard } from './cards';
+import { buildShareCard } from './share-card';
 
 export type { BusinessPaymentsView } from './payments-view';
 export type { BusinessMenuView, BusinessMenuCategory, BusinessMenuProduct } from './menu-view';
@@ -120,6 +129,8 @@ export type BusinessToolResult = {
   customersView?: BusinessCustomersView;
   /** Payment methods grouped by currency. */
   paymentsView?: BusinessPaymentsView;
+  /** Structured card (product form, hours, delivery, …) rendered by `type` on the client. */
+  card?: BusinessCard;
   auditId?: string;
   /** Product whose photo the merchant is about to send (drives the in-chat photo picker). */
   awaitPhoto?: { productId: string; productName: string; imageUrl?: string | null };
@@ -769,6 +780,11 @@ export async function proposePrice(
       productsSample: mapProductsSample([match], 1),
     };
   }
+  if (!Number.isFinite(opts.newPrice) || opts.newPrice <= 0) {
+    return {
+      text: `El precio de *${match.nombre}* tiene que ser mayor que 0 — no preparé ningún cambio.\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
+    };
+  }
   const proposal = makeProposal(
     userId,
     shop,
@@ -851,10 +867,86 @@ export async function proposeAvailability(
   };
 }
 
+export function buildHoursCard(
+  shop: BusinessShop,
+  proposedSchedule?: FlutterBusinessSchedule,
+): HoursCard {
+  const stored = scheduleFromStored(shop.horarios);
+  const schedule = proposedSchedule ?? stored;
+  const legacy =
+    !stored && typeof shop.horarios === 'string' && shop.horarios.trim()
+      ? shop.horarios.trim().slice(0, 200)
+      : undefined;
+  return {
+    type: 'hours',
+    shopName: shop.nombre,
+    enLinea: typeof shop.enLinea === 'boolean' ? shop.enLinea : null,
+    canEdit: canManageSettings(shop),
+    hasSchedule: Boolean(schedule),
+    ...(legacy ? { legacyText: legacy } : {}),
+    days: SCHEDULE_DAY_KEYS.map((key) => {
+      const d = schedule?.days[key];
+      return {
+        key,
+        label: SCHEDULE_DAY_LABELS[key],
+        open: Boolean(d?.open && d.ranges.length),
+        ranges: d?.ranges ?? [],
+      };
+    }),
+    publicUrl: shop.slug ? publicMenuPlainUrl(shop.slug) : null,
+    ...(proposedSchedule ? { proposed: true } : {}),
+  };
+}
+
 export async function readHours(shop: BusinessShop): Promise<BusinessToolResult> {
   const raw = formatHoursForChat(shop.horarios);
+  const card = buildHoursCard(shop);
   return {
-    text: `🕒 Horario de *${shop.nombre}*:\n${raw}\n\n¿Lo quieres cambiar? Dime el horario nuevo, por ejemplo “Lun-Vie 10:00-22:00”.`,
+    text: `🕒 Horario de *${shop.nombre}*:\n${raw}\n\n${
+      card.canEdit
+        ? 'Puedes editarlo en la tarjeta de abajo o decirme el horario nuevo, por ejemplo “Lun-Vie 10:00-22:00”.'
+        : 'Con tu rol puedes verlo, pero cambiarlo lo hace el dueño o un administrador.'
+    }`,
+    card,
+  };
+}
+
+/** Structured submit from the hours card: validate every day, then propose `set_hours` (never writes). */
+export async function submitHoursForm(
+  userId: string,
+  shop: BusinessShop,
+  raw: Record<string, unknown>,
+): Promise<BusinessToolResult> {
+  if (typeof raw.enLinea === 'boolean') return proposeEnLinea(userId, shop, raw.enLinea);
+  if (!canManageSettings(shop)) return { text: denied('cambiar el horario', shop) };
+  const parsed = scheduleFromCardInput(raw.days);
+  if (parsed.ok === false) {
+    return {
+      text: `Revisa el horario antes de guardarlo 🕒\n\n${parsed.errors.map((e) => `• ${e}`).join('\n')}\n\nNo preparé ningún cambio.`,
+      card: buildHoursCard(shop),
+    };
+  }
+  const summary = summarizeSchedule(parsed.schedule);
+  const stored = scheduleFromStored(shop.horarios);
+  if (stored && summarizeSchedule(stored) === summary) {
+    return {
+      text: `El horario de *${shop.nombre}* ya está así — no hay cambios que guardar.`,
+      card: buildHoursCard(shop),
+    };
+  }
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'set_hours',
+    { hoursText: summary, summary, schedule: parsed.schedule, previous: shop.horarios },
+    `Actualizar horario: ${summary}`,
+  );
+  return {
+    text: `¿Queda así el horario de *${shop.nombre}*? 🕒\n\n*Resumen:* ${summary}\n\n${formatFlutterScheduleForChat(
+      parsed.schedule,
+    )}\n\nConfirma y lo guardo ✅`,
+    proposal,
+    card: buildHoursCard(shop, parsed.schedule),
   };
 }
 
@@ -878,13 +970,15 @@ export async function proposeHours(
     return {
       text: `¡Claro que sí! 🕒 Ahora mismo *${shop.nombre}* tiene:\n${formatHoursForChat(
         shop.horarios,
-      )}\n\n¿Cuál es el horario nuevo? Escríbelo así:\n• *Lun-Vie 10:00-22:00*\n• *Todos los días 11:00-23:00*\n• *Lun-Sáb 9:00-21:00, domingo cerrado*`,
+      )}\n\n¿Cuál es el horario nuevo? Edítalo día por día en la tarjeta de abajo, o escríbelo así:\n• *Lun-Vie 10:00-22:00*\n• *Todos los días 11:00-23:00*\n• *Lun-Sáb 9:00-21:00, domingo cerrado*`,
+      card: buildHoursCard(shop),
     };
   }
   const parsed = parseBusinessHoursText(hoursText);
   if (parsed.ok === false) {
     return {
-      text: `No pude armar un horario válido 😅\n\n${parsed.error}\n\nEjemplo: *Lun-Vie 11:00-21:00* o *todos los días 10:00-22:00*.`,
+      text: `No pude armar un horario válido 😅\n\n${parsed.error}\n\nEjemplo: *Lun-Vie 11:00-21:00* o *todos los días 10:00-22:00*. También puedes editarlo en la tarjeta de abajo.`,
+      card: buildHoursCard(shop),
     };
   }
   const summaryBlock = formatFlutterScheduleForChat(parsed.schedule);
@@ -903,6 +997,7 @@ export async function proposeHours(
   return {
     text: `¿Queda así el horario de *${shop.nombre}*? 🕒\n\n*Resumen:* ${parsed.summary}\n\n${summaryBlock}\n\nConfirma y lo guardo ✅`,
     proposal,
+    card: buildHoursCard(shop, parsed.schedule),
   };
 }
 
@@ -917,6 +1012,7 @@ export async function proposeEnLinea(
       text: `*${shop.nombre}* está ${
         shop.enLinea === true ? '🟢 abierto' : shop.enLinea === false ? '🔴 cerrado' : '⚪️ sin estado claro'
       }.\n\n¿Lo abrimos o lo cerramos?`,
+      card: buildHoursCard(shop),
     };
   }
   const proposal = makeProposal(
@@ -1370,12 +1466,15 @@ export async function readOrderDetail(
   if (error) {
     return { text: `No pude abrir ese pedido 😅\n\nIntenta de nuevo.` };
   }
-  const rows = data || [];
+  const rows = (data || []) as Array<Record<string, unknown>>;
   const match =
+    (compact.length >= 3 &&
+      rows.find((o) => orderCode(o).replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === compact)) ||
     rows.find((o) => String(o.id) === needle) ||
-    rows.find((o) =>
-      String(o.id).replace(/-/g, '').toLowerCase().startsWith(compact.slice(0, 8)),
-    ) ||
+    (compact.length >= 4 &&
+      rows.find((o) =>
+        String(o.id).replace(/-/g, '').toLowerCase().startsWith(compact.slice(0, 8)),
+      )) ||
     rows.find((o) => {
       const name = String(o.nombre_cliente || '').toLowerCase();
       return name && compact && name.includes(needle.toLowerCase());
@@ -1385,26 +1484,21 @@ export async function readOrderDetail(
       text: `No encontré ese pedido 🙈\n\nToca uno en la lista o escribe *pedidos*.`,
     };
   }
-  const ordersView = buildOrdersView({
-    shopName: shop.nombre,
-    currency: shop.moneda,
-    filter: 'all',
-    rows: [match as Record<string, unknown>],
-  });
-  const name = String(match.nombre_cliente || '').trim() || 'Sin nombre';
-  const phone = String(match.telefono_cliente || '').trim();
-  const when = ordersView.orders[0]?.whenLabel || '—';
+  const card = buildOrderDetailCard(match, { canManage: canManageOrders(shop) });
+  const m = (n: number | null) => (n == null ? '—' : `${n} ${card.currency}`);
   return {
     text: [
-      `Pedido de *${name}*`,
-      `• Estado: *${match.estado ?? '—'}*`,
-      `• Total: *${match.total ?? '—'}*${shop.moneda ? ` ${shop.moneda}` : ''}`,
-      phone ? `• Tel: ${phone}` : null,
-      `• Cuando: ${when}`,
+      `Pedido *${card.code}* de *${card.customerName}*`,
+      `• Estado: *${card.statusLabel}*`,
+      `• Artículos: ${card.items.length ? card.items.map((i) => `${i.quantity}× ${i.name}`).join(', ') : '—'}`,
+      `• Total: *${m(card.total)}*`,
+      `• Entrega: ${card.delivery.mode === 'delivery' ? `delivery${card.delivery.address ? ` a ${card.delivery.address}` : ''}` : 'retiro en el local'}`,
+      card.payment.method ? `• Pago: ${card.payment.method}${card.payment.reference ? ` (ref. ${card.payment.reference})` : ''}` : null,
+      `• Cuando: ${card.whenLabel}`,
     ]
       .filter(Boolean)
       .join('\n'),
-    ordersView,
+    card,
   };
 }
 
@@ -1662,6 +1756,7 @@ export async function buildShareMenuResult(
     const { ensureMenuQrPublicUrl } = await import('./menu-assets');
     const assets = await ensureMenuQrPublicUrl(shop.comercioId, shop.slug);
     return {
+      card: buildShareCard(shop, { plainUrl: assets.plainUrl, qrUrl: assets.menuUrl, qrImageUrl: assets.imageUrl }),
       text: [
         `Aquí tienes el enlace público de *${shop.nombre}* 🔗`,
         '',
@@ -1688,6 +1783,7 @@ export async function buildShareMenuResult(
     const plain = `https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`;
     const qrUrl = `${plain}?src=qr`;
     return {
+      card: buildShareCard(shop, { plainUrl: plain, qrUrl, qrImageUrl: null }),
       text: [
         `Aquí tienes el enlace público de *${shop.nombre}* 🔗`,
         '',

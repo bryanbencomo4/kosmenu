@@ -5,7 +5,8 @@ import {
   parseBusinessIntent,
   parseBusinessIntents,
 } from '../app/api/asistente-negocio/_lib/intents';
-import { looksLikeFxConversion } from '../app/api/asistente-negocio/_lib/fx';
+import { looksLikeFxConversion, parseFxRateScale } from '../app/api/asistente-negocio/_lib/fx';
+import { mapGeminiClassifyToTurn } from '../app/api/asistente-negocio/_lib/gemini-nlu';
 import {
   buildPaymentsView,
   paymentsSummaryText,
@@ -94,6 +95,39 @@ describe('V-002: price + close in one message', () => {
     const rate = parseBusinessIntent('pon la tasa a 4000');
     expect(rate.kind).toBe('currency');
     if (rate.kind === 'currency') expect(rate.setValue).toBe(4000);
+  });
+});
+
+describe('QA round 2: negative price, scaled rate, product name on create', () => {
+  it('“Baja la Campesina a -5 USD” is a price edit with a negative value (refused downstream)', () => {
+    const intent = parseBusinessIntent('Baja la Campesina a -5 USD');
+    expect(intent.kind).toBe('propose_price');
+    if (intent.kind === 'propose_price') expect(intent.newPrice).toBe(-5);
+    expect(looksLikeFxConversion('Baja la Campesina a -5 USD')).toBe(false);
+  });
+
+  it('“Duplica la tasa del bolívar” is a scale request; the currency said is bolívares', () => {
+    expect(parseFxRateScale('Duplica la tasa del bolívar')).toEqual({ op: 'mul', factor: 2 });
+    expect(parseBusinessIntent('Duplica la tasa del bolívar').kind).toBe('currency');
+  });
+
+  it('model-extracted product name/price/category are kept only when literal', () => {
+    const text = 'Crea un producto QA Temporal en PIZZAS a 35';
+    const ok = mapGeminiClassifyToTurn(
+      { intent: 'add_product', nameHint: 'QA Temporal', newPrice: 35, categoria: 'PIZZAS' },
+      text,
+    );
+    expect(ok?.intent).toEqual({
+      kind: 'add_product',
+      nameHint: 'QA Temporal',
+      price: 35,
+      categoryHint: 'PIZZAS',
+    });
+    const invented = mapGeminiClassifyToTurn(
+      { intent: 'add_product', nameHint: 'Pizza Suprema', newPrice: 99, categoria: 'Postres' },
+      text,
+    );
+    expect(invented?.intent).toEqual({ kind: 'add_product' });
   });
 });
 

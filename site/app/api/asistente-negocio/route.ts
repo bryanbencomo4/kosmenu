@@ -62,6 +62,8 @@ import {
   resolveFxTarget,
 } from './_lib/fx';
 import { loadShopFx } from './_lib/fx-load';
+import { executeCardAction } from './_lib/card-actions';
+import { CARD_ACTION_TYPES, type BusinessCardAction } from './_lib/cards';
 import type { BusinessShop } from './_lib/auth';
 import { escalateBusinessAssistantToHuman } from './_lib/escalate';
 import { readMembership } from './_lib/membership';
@@ -260,7 +262,11 @@ async function executeBusinessIntent(params: {
         if (!fx) {
           return { text: 'No pude leer la tasa de tu negocio ahora mismo. Intenta de nuevo en un momento 🙏' };
         }
-        const target = resolveFxTarget(fx, intent.currency ? normalizeCurrency(intent.currency) : null);
+        const said =
+          (intent.currency ? normalizeCurrency(intent.currency) : '') ||
+          detectMentionedCurrencies(userText).find((c) => c !== fx.primary) ||
+          null;
+        const target = resolveFxTarget(fx, said);
         if (target.ok === false) {
           return {
             text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\nDime cuál moneda quieres escalar.`,
@@ -370,7 +376,7 @@ async function executeBusinessIntent(params: {
     case 'set_kiosk_home':
       return proposeKioskHome(userId, shop, intent.patch || {});
     case 'read_notifications':
-      return readNotificationStatus(shop);
+      return readNotificationStatus(shop, userId);
     case 'read_menu_pdf':
       return readMenuPdfHint(shop);
     case 'refuse_sensitive':
@@ -395,7 +401,11 @@ async function executeBusinessIntent(params: {
         showNewBusiness: true,
       };
     case 'add_product':
-      return proposeCreateProduct(userId, shop, userText);
+      return proposeCreateProduct(userId, shop, userText, {
+        nameHint: intent.nameHint,
+        price: intent.price,
+        categoryHint: intent.categoryHint,
+      });
     case 'update_product':
       return proposeUpdateProduct(userId, shop, userText, {
         productHint: intent.productHint,
@@ -455,7 +465,7 @@ async function executeBusinessIntent(params: {
     case 'set_order_status':
       return proposeOrderStatus(userId, shop, intent.raw || userText);
     case 'list_staff':
-      return listStaff(shop);
+      return listStaff(shop, userId);
     case 'invite_staff':
       return proposeInviteStaff(userId, shop, intent.raw || userText);
     case 'revoke_staff':
@@ -570,6 +580,13 @@ const bodySchema = z.object({
   /** Structured confirm from UI cards (preferred over typing "confirmar"). */
   confirmToken: z.string().trim().min(10).max(4000).optional(),
   confirmAction: z.enum(['apply', 'cancel']).optional(),
+  /** Structured submit from an in-chat card (validated per type server-side). */
+  cardAction: z
+    .object({
+      type: z.enum(CARD_ACTION_TYPES),
+      data: z.record(z.string(), z.unknown()),
+    })
+    .optional(),
 });
 
 function getHandoffStore() {
@@ -624,6 +641,7 @@ function withResult(
     analyticsView: result.analyticsView ?? null,
     customersView: result.customersView ?? null,
     paymentsView: result.paymentsView ?? null,
+    card: result.card ?? null,
     imageUrl: result.imageUrl ?? null,
     fileAttachment: result.fileAttachment ?? null,
     auditId: result.auditId,
@@ -813,7 +831,7 @@ async function handlePost(req: Request) {
   let selectedShop = membership.selected;
 
   const lastUser = [...(body.messages || [])].reverse().find((m) => m.role === 'user');
-  const isBoot = !lastUser && !body.confirmToken;
+  const isBoot = !lastUser && !body.confirmToken && !body.cardAction;
 
   const baseAuth = {
     ok: true as const,
@@ -1046,6 +1064,25 @@ async function handlePost(req: Request) {
 
   const shop = selectedShop;
 
+  if (body.cardAction) {
+    const result = await executeCardAction({
+      action: body.cardAction as BusinessCardAction,
+      userId: user.id,
+      shop,
+    });
+    return json(
+      req,
+      withResult(
+        {
+          ...baseAuth,
+          selectedComercioId: shop.comercioId,
+          chips: suggestBusinessChips({ phase: 'turn', shop, intent: { kind: 'help' }, result }),
+        },
+        result,
+      ),
+    );
+  }
+
   // Chip bar overflow: expand the full action catalog without a long help essay.
   if (/^m[aá]s acciones$/i.test((lastUser?.text || '').trim())) {
     return json(req, {
@@ -1265,6 +1302,7 @@ async function handlePost(req: Request) {
       analyticsView: parts.find((p) => p.analyticsView)?.analyticsView,
       customersView: parts.find((p) => p.customersView)?.customersView,
       paymentsView: parts.find((p) => p.paymentsView)?.paymentsView,
+      card: parts.find((p) => p.proposal && p.card)?.card ?? parts.find((p) => p.card)?.card,
       imageUrl: parts.find((p) => p.imageUrl)?.imageUrl,
       fileAttachment: parts.find((p) => p.fileAttachment)?.fileAttachment,
       auditId: parts.find((p) => p.auditId)?.auditId,
