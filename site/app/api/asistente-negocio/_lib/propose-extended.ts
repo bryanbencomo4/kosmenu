@@ -14,10 +14,33 @@ import {
   looksLikeFxConversion,
   normalizeCurrency,
   parseFxRateScale,
+  parseLocaleNumber,
   rateCurrencies,
   rateSentence,
   resolveFxTarget,
 } from './fx';
+import type {
+  AiCreditsCard,
+  DeliveryCard,
+  DeliveryFormValues,
+  KioskCard,
+  KioskKey,
+  NotificationsCard,
+  ProductFormCard,
+  ProductFormValues,
+  PromoSurface,
+  PromosCard,
+  StaffCard,
+  StaffRole,
+} from './cards';
+import { KIOSK_ENTRY_KEYS, KIOSK_KEYS, STAFF_ROLES } from './cards';
+import { buildShareCard } from './share-card';
+import { describeAiCreditMovement } from '../../../admin/_lib/admin-ai-credit-labels';
+import {
+  parseDeliveryConfig,
+  validateDeliveryConfig,
+  type DeliveryConfig,
+} from '../../../_lib/delivery-config';
 import { loadShopFx } from './fx-load';
 import { issueConfirmToken } from './confirm';
 import {
@@ -54,6 +77,7 @@ import {
   parseTargetOrderStatus,
   type CanonicalOrderStatus,
 } from './order-status';
+import { isWhatsappManualOrder } from '../../../_lib/order-management-mode';
 import type { BusinessProposalCard, BusinessToolResult } from './tools';
 
 function makeProposal(
@@ -138,29 +162,205 @@ function isGenericPromoName(name: string): boolean {
   return /^(promos?|promocion(es)?|ofertas?|descuento(s)?|cupon(es)?)$/.test(n);
 }
 
-export async function listPromoRules(shop: BusinessShop): Promise<BusinessToolResult> {
-  if (!canManageMarketing(shop)) return { text: denied('gestionar promociones', shop) };
+const PROMO_SURFACE_LABEL: Record<PromoSurface, string> = {
+  add_to_cart: 'Al agregar un producto',
+  cart: 'En el carrito',
+  checkout: 'Antes de pagar',
+};
+
+async function buildPromosCard(shop: BusinessShop): Promise<PromosCard> {
   const sb = getServiceSupabaseClient();
-  const { data } = await sb
+  let rows: Array<Record<string, unknown>> = [];
+  const full = await sb
     .from('upsell_rules')
-    .select('id,name,enabled')
+    .select('id,name,enabled,trigger_type,trigger_product_id,trigger_category_id,trigger_min_qty,surface,min_cart_amount,order_type,created_at')
     .eq('comercio_id', shop.comercioId)
     .order('created_at', { ascending: false })
     .limit(30);
-  const rows = data || [];
-  if (!rows.length) {
+  if (full.error) {
+    const minimal = await sb
+      .from('upsell_rules')
+      .select('id,name,enabled')
+      .eq('comercio_id', shop.comercioId)
+      .order('created_at', { ascending: false })
+      .limit(30);
+    rows = (minimal.data || []) as Array<Record<string, unknown>>;
+  } else {
+    rows = (full.data || []) as Array<Record<string, unknown>>;
+  }
+  const { data: cats } = await sb
+    .from('categorias')
+    .select('id,nombre')
+    .eq('comercio_id', shop.comercioId)
+    .order('orden', { ascending: true })
+    .limit(50);
+  const categories = ((cats || []) as Array<{ id: unknown; nombre: unknown }>).map((c) => ({
+    id: String(c.id),
+    nombre: String(c.nombre || 'Sin nombre'),
+  }));
+  const catName = new Map(categories.map((c) => [c.id, c.nombre]));
+  const productIds = [...new Set(rows.map((r) => r.trigger_product_id).filter(Boolean).map(String))];
+  const prodName = new Map<string, string>();
+  if (productIds.length) {
+    const { data: prods } = await sb
+      .from('productos')
+      .select('id,nombre')
+      .eq('comercio_id', shop.comercioId)
+      .in('id', productIds);
+    for (const p of (prods || []) as Array<{ id: unknown; nombre: unknown }>) prodName.set(String(p.id), String(p.nombre || ''));
+  }
+  const targetCount = new Map<string, number>();
+  if (rows.length) {
+    const { data: targets } = await sb
+      .from('upsell_rule_targets')
+      .select('rule_id')
+      .in('rule_id', rows.map((r) => String(r.id)));
+    for (const t of (targets || []) as Array<{ rule_id: unknown }>) {
+      const k = String(t.rule_id);
+      targetCount.set(k, (targetCount.get(k) || 0) + 1);
+    }
+  }
+  const currency = shop.moneda || 'USD';
+  return {
+    type: 'promos',
+    shopName: shop.nombre,
+    categories,
+    rules: rows.map((r) => {
+      const rawSurface = String(r.surface || 'cart');
+      const surface: PromoSurface = Object.hasOwn(PROMO_SURFACE_LABEL, rawSurface) ? (rawSurface as PromoSurface) : 'cart';
+      const triggerLabel =
+        r.trigger_type === 'category'
+          ? `Al pedir de ${catName.get(String(r.trigger_category_id)) || 'una categoría'}`
+          : r.trigger_type === 'product'
+            ? `Al pedir ${prodName.get(String(r.trigger_product_id)) || 'un producto'}`
+            : 'En cualquier pedido';
+      const conditions: string[] = [];
+      const minQty = Number(r.trigger_min_qty);
+      if (Number.isFinite(minQty) && minQty > 1) conditions.push(`Desde ${minQty} unidades`);
+      const minCart = Number(r.min_cart_amount);
+      if (r.min_cart_amount != null && Number.isFinite(minCart) && minCart > 0) conditions.push(`Carritos desde ${minCart} ${currency}`);
+      if (r.order_type === 'delivery') conditions.push('Solo delivery');
+      if (r.order_type === 'pickup') conditions.push('Solo retiro');
+      return {
+        id: String(r.id),
+        name: String(r.name || 'Promo'),
+        enabled: r.enabled === true,
+        surfaceLabel: PROMO_SURFACE_LABEL[surface],
+        triggerLabel,
+        conditions,
+        targets: targetCount.get(String(r.id)) || 0,
+        validityLabel: 'Sin fecha de fin — activa hasta que la pauses',
+      };
+    }),
+  };
+}
+
+export async function listPromoRules(shop: BusinessShop): Promise<BusinessToolResult> {
+  if (!canManageMarketing(shop)) return { text: denied('gestionar promociones', shop) };
+  const card = await buildPromosCard(shop);
+  if (!card.rules.length) {
     return {
-      text: `Todavía no tienes promociones en *${shop.nombre}* 🏷️\n\nPuedo crear una (ej. «crea promo 2x1 en pizzas»), pausar o eliminar cuando tengas.`,
+      text: `Todavía no tienes promociones en *${shop.nombre}* 🏷️\n\nCrea la primera en la tarjeta de abajo o escríbeme (ej. «crea promo 2x1 en pizzas»).`,
+      card,
     };
   }
-  const lines = rows.map(
-    (r) => `• *${String(r.name || 'Promo')}* — ${r.enabled ? 'activa' : 'pausada'}`,
+  const lines = card.rules.map(
+    (r) => `• *${r.name}* — ${r.enabled ? 'activa' : 'pausada'} · ${r.surfaceLabel.toLowerCase()} · ${r.triggerLabel.toLowerCase()}`,
   );
   return {
     text: `Promos de *${shop.nombre}*:\n${lines.join(
       '\n',
-    )}\n\n¿Qué hacemos? Crear una nueva, pausar o eliminar (dime el nombre).`,
+    )}\n\nPausa, reactiva o elimina desde la tarjeta, o crea una nueva.`,
+    card,
   };
+}
+
+/** Promo card buttons: create / pause / reactivate / delete. Re-validated here; ends in a proposal. */
+export async function submitPromoAction(
+  userId: string,
+  shop: BusinessShop,
+  raw: Record<string, unknown>,
+): Promise<BusinessToolResult> {
+  if (!canManageMarketing(shop)) return { text: denied('gestionar promociones', shop) };
+  const sb = getServiceSupabaseClient();
+  const op = String(raw.op || '');
+  if (op === 'toggle' || op === 'delete') {
+    const ruleId = String(raw.ruleId || '');
+    const { data: hit } = await sb
+      .from('upsell_rules')
+      .select('id,name,enabled')
+      .eq('id', ruleId)
+      .eq('comercio_id', shop.comercioId)
+      .maybeSingle();
+    if (!hit) return { text: 'No encontré esa promoción en este negocio 🏷️', card: await buildPromosCard(shop) };
+    if (op === 'delete') {
+      return {
+        text: `¿Eliminamos la promoción *${hit.name}*? 🗑️\n\nNo se puede deshacer.`,
+        proposal: makeProposal(userId, shop, 'delete_promo_rule', { ruleId: String(hit.id), name: String(hit.name) }, `Eliminar ${hit.name}`),
+      };
+    }
+    const enabled = raw.enabled === true;
+    if ((hit.enabled === true) === enabled) {
+      return { text: `*${hit.name}* ya está ${enabled ? 'activa' : 'pausada'}.`, card: await buildPromosCard(shop) };
+    }
+    return {
+      text: enabled ? `¿Reactivamos *${hit.name}*? 🟢` : `¿Pausamos *${hit.name}*? ⏸️`,
+      proposal: makeProposal(
+        userId,
+        shop,
+        'toggle_promo_rule',
+        { ruleId: String(hit.id), enabled },
+        enabled ? `Activar ${hit.name}` : `Pausar ${hit.name}`,
+      ),
+    };
+  }
+  if (op === 'create') {
+    const errors: string[] = [];
+    const name = String(raw.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (name.length < 2 || isGenericPromoName(name)) errors.push('Ponle un nombre concreto (ej. «Combo bebida + postre»).');
+    const surface = String(raw.surface || 'cart') as PromoSurface;
+    if (!Object.hasOwn(PROMO_SURFACE_LABEL, surface)) errors.push('Elige dónde se muestra.');
+    const categoryId = raw.categoryId ? String(raw.categoryId) : null;
+    let categoryName: string | null = null;
+    if (categoryId) {
+      const { data: cat } = await sb
+        .from('categorias')
+        .select('id,nombre')
+        .eq('id', categoryId)
+        .eq('comercio_id', shop.comercioId)
+        .maybeSingle();
+      if (!cat) errors.push('Esa categoría no es de este negocio.');
+      else categoryName = String(cat.nombre);
+    }
+    if (errors.length) {
+      return {
+        text: `Revisa la promoción 🏷️\n\n${errors.map((e) => `• ${e}`).join('\n')}\n\nNo preparé ningún cambio.`,
+        card: await buildPromosCard(shop),
+      };
+    }
+    const proposal = makeProposal(
+      userId,
+      shop,
+      'upsert_promo_rule',
+      {
+        name,
+        enabled: true,
+        triggerType: categoryId ? 'category' : 'cart',
+        ...(categoryId ? { triggerCategoryId: categoryId } : {}),
+        surface,
+        priority: 'normal',
+        maxSuggestions: 3,
+      },
+      `Crear promoción ${name}`,
+    );
+    return {
+      text: `¿Creamos la promoción *${name}*? 🏷️\n\n• Se muestra: ${PROMO_SURFACE_LABEL[surface].toLowerCase()}\n• ${
+        categoryName ? `Al pedir de ${categoryName}` : 'En cualquier pedido'
+      }\n\nConfirma para guardarla.`,
+      proposal,
+    };
+  }
+  return { text: 'Esa acción de promociones no está disponible.' };
 }
 
 export async function proposeCreateProduct(
@@ -180,23 +380,41 @@ export async function proposeCreateProduct(
     );
     if (m) nombre = `${m[0]}`.replace(/\s+/g, ' ').trim();
   }
-  if (nombre.length < 2) {
-    return {
-      text: `¿Cómo se llama el producto y a cuánto? 🍽️\n\nEj: “Agrégame una pizza margarita a 8”.`,
-    };
-  }
-  if (precio == null) {
-    return {
-      text: `*${nombre}* — ¿a qué precio lo dejamos? (ej. “a 8”)`,
-    };
-  }
   const { data: cats } = await sb
     .from('categorias')
     .select('id,nombre')
     .eq('comercio_id', shop.comercioId)
     .order('orden', { ascending: true })
     .limit(50);
-  const catList = (cats || []) as Array<{ id: string; nombre: string }>;
+  const catList = ((cats || []) as Array<{ id: unknown; nombre: unknown }>).map((c) => ({
+    id: String(c.id),
+    nombre: String(c.nombre || 'Sin nombre'),
+  }));
+  const formCard = (values: Partial<ProductFormValues>): ProductFormCard => ({
+    type: 'product_form',
+    mode: 'create',
+    currency: shop.moneda || 'USD',
+    categories: catList,
+    values: {
+      nombre: values.nombre ?? '',
+      precio: values.precio ?? null,
+      categoriaId: values.categoriaId ?? catList[0]?.id ?? null,
+      descripcion: values.descripcion ?? '',
+      precioComparacion: null,
+    },
+  });
+  if (nombre.length < 2) {
+    return {
+      text: `¿Cómo se llama el producto y a cuánto? 🍽️\n\nLlena la ficha de abajo o escríbeme: “Agrégame una pizza margarita a 8”.`,
+      card: formCard({ precio: precio ?? null }),
+    };
+  }
+  if (precio == null || !(precio > 0)) {
+    return {
+      text: `*${nombre}* — ¿a qué precio lo dejamos? Complétalo en la ficha de abajo (o escribe “a 8”).`,
+      card: formCard({ nombre }),
+    };
+  }
   // Respect explicit "en <categoría>" when the merchant names an existing category.
   let chosenCat = catList[0] ?? null;
   const catMention =
@@ -220,7 +438,10 @@ export async function proposeCreateProduct(
     }
   }
   if (nombre.length < 2) {
-    return { text: `¿Cómo se llama el producto nuevo? 🍽️\n\nEj: “Agrégame una pizza margarita a 8”.` };
+    return {
+      text: `¿Cómo se llama el producto nuevo? 🍽️\n\nEscríbelo en la ficha de abajo.`,
+      card: formCard({ precio, categoriaId: chosenCat?.id ?? null }),
+    };
   }
   const categoriaId = chosenCat?.id ? String(chosenCat.id) : null;
   const catName = chosenCat?.nombre ? String(chosenCat.nombre) : 'sin categoría';
@@ -234,8 +455,9 @@ export async function proposeCreateProduct(
   return {
     text: `¿Creamos este producto? 🍽️\n\n• *${nombre}*\n• Precio: *${precio}*${
       shop.moneda ? ` ${shop.moneda}` : ''
-    }\n• Categoría: *${catName}*\n\nConfirma y lo guardo ✅`,
+    }\n• Categoría: *${catName}*\n\nRevisa la ficha: si algo no está bien, corrígelo ahí antes de confirmar ✅`,
     proposal,
+    card: formCard({ nombre, precio, categoriaId }),
   };
 }
 
@@ -436,7 +658,7 @@ export async function proposeUpdateProduct(
   const productHint = hint?.productHint || pair.from || extractQuotedOrName(userText);
   const { data: products } = await sb
     .from('productos')
-    .select('id,nombre,precio,disponible,descripcion,categoria_id')
+    .select('id,nombre,precio,disponible,descripcion,categoria_id,precio_comparacion')
     .eq('comercio_id', shop.comercioId)
     .order('nombre')
     .limit(Math.max(cfg.maxProductsSample, 300));
@@ -516,17 +738,17 @@ export async function proposeUpdateProduct(
   const price =
     typeof hint?.price === 'number' && Number.isFinite(hint.price) && hint.price >= 0 ? hint.price : undefined;
 
-  // Category lookup only when the owner asked to move the product.
   let targetCategory: { id: string; nombre: string } | null = null;
-  let categories: Array<{ id: string; nombre: string }> = [];
-  if (categoryWanted || p.categoria_id) {
-    const { data: cats } = await sb
-      .from('categorias')
-      .select('id,nombre')
-      .eq('comercio_id', shop.comercioId)
-      .limit(60);
-    categories = (cats || []).map((c) => ({ id: String(c.id), nombre: String(c.nombre) }));
-  }
+  const { data: catRows } = await sb
+    .from('categorias')
+    .select('id,nombre')
+    .eq('comercio_id', shop.comercioId)
+    .order('orden', { ascending: true })
+    .limit(60);
+  const categories: Array<{ id: string; nombre: string }> = (catRows || []).map((c) => ({
+    id: String(c.id),
+    nombre: String(c.nombre),
+  }));
   if (categoryWanted) {
     const wanted = foldText(categoryWanted);
     const exact = categories.filter((c) => foldText(c.nombre) === wanted);
@@ -607,12 +829,32 @@ export async function proposeUpdateProduct(
     lines.push(`Disponible: ${hint.available ? 'sí' : 'no (agotado)'}`);
   }
 
+  const num = (v: unknown) => {
+    const n = Number(v);
+    return v != null && Number.isFinite(n) ? n : null;
+  };
+  const editCard: ProductFormCard = {
+    type: 'product_form',
+    mode: 'edit',
+    productId: String(p.id),
+    currency: shop.moneda || 'USD',
+    categories,
+    values: {
+      nombre: String(data.nombre ?? p.nombre ?? ''),
+      precio: num(data.precio ?? p.precio),
+      categoriaId: (data.categoriaId as string | undefined) ?? (p.categoria_id ? String(p.categoria_id) : null),
+      descripcion: String(data.descripcion ?? p.descripcion ?? ''),
+      precioComparacion: num(data.precioComparacion ?? (p as { precio_comparacion?: unknown }).precio_comparacion),
+    },
+  };
+
   if (lines.length === 0) {
     if (/\b(renombra|renombrar|cambia(r)? (el )?nombre)\b/i.test(userText)) {
-      return { text: `*${p.nombre}* — ¿cómo quieres que se llame ahora?` };
+      return { text: `*${p.nombre}* — ¿cómo quieres que se llame ahora? Escríbelo en la ficha de abajo.`, card: editCard };
     }
     return {
-      text: `*${p.nombre}* — ¿qué le cambiamos? Puedo cambiar el nombre, la descripción, el precio, el precio tachado, la categoría o si está disponible.`,
+      text: `*${p.nombre}* — ¿qué le cambiamos? Edita la ficha de abajo y toca *Revisar cambios*.`,
+      card: editCard,
     };
   }
 
@@ -630,6 +872,116 @@ export async function proposeUpdateProduct(
       ? `¿Renombramos *${p.nombre}* a *${newName}*? ✏️\n\nConfirma y lo actualizo.`
       : `¿Hacemos estos cambios en *${p.nombre}*? ✏️\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\nConfirma y lo actualizo.`,
     proposal,
+    card: editCard,
+  };
+}
+
+/** Card inputs arrive as strings (“35,5”) or numbers; null when empty or not a number. */
+function cardNumber(v: unknown): number | null {
+  if (v == null || v === '') return null;
+  const n = typeof v === 'number' ? v : parseLocaleNumber(String(v)) ?? Number(String(v).replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+}
+
+/**
+ * Structured submit from the product form card. Validates every field server-side and
+ * returns a fresh confirm proposal (never writes directly).
+ */
+export async function submitProductForm(
+  userId: string,
+  shop: BusinessShop,
+  raw: Record<string, unknown>,
+): Promise<BusinessToolResult> {
+  if (!canManageCatalog(shop)) return { text: denied('modificar productos', shop) };
+  const sb = getServiceSupabaseClient();
+  const mode = raw.mode === 'edit' ? 'edit' : 'create';
+  const nombre = String(raw.nombre ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const descripcion = String(raw.descripcion ?? '').trim().slice(0, 1000);
+  const toNum = cardNumber;
+  const precio = toNum(raw.precio);
+  const precioComparacion = toNum(raw.precioComparacion);
+  const categoriaIdRaw = raw.categoriaId ? String(raw.categoriaId) : null;
+
+  const { data: catRows } = await sb
+    .from('categorias')
+    .select('id,nombre')
+    .eq('comercio_id', shop.comercioId)
+    .order('orden', { ascending: true })
+    .limit(60);
+  const categories = (catRows || []).map((c) => ({ id: String(c.id), nombre: String(c.nombre) }));
+  const cat = categoriaIdRaw ? categories.find((c) => c.id === categoriaIdRaw) ?? null : null;
+  const moneda = shop.moneda ? ` ${shop.moneda}` : '';
+
+  const errors: string[] = [];
+  if (nombre.length < 2) errors.push('El *nombre* necesita al menos 2 letras.');
+  if (precio == null || !(precio > 0)) errors.push('El *precio* tiene que ser mayor que 0.');
+  if (categoriaIdRaw && !cat) errors.push('Esa *categoría* no existe en tu menú.');
+  if (precioComparacion != null && precio != null && precioComparacion > 0 && precioComparacion <= precio) {
+    errors.push('El *precio tachado* debe ser mayor que el precio (o déjalo vacío).');
+  }
+  const card: ProductFormCard = {
+    type: 'product_form',
+    mode,
+    ...(mode === 'edit' && raw.productId ? { productId: String(raw.productId) } : {}),
+    currency: shop.moneda || 'USD',
+    categories,
+    values: { nombre, precio, categoriaId: cat?.id ?? null, descripcion, precioComparacion },
+  };
+  if (errors.length) {
+    return { text: `Revisa la ficha antes de seguir ✏️\n\n${errors.map((e) => `• ${e}`).join('\n')}`, card };
+  }
+
+  if (mode === 'create') {
+    const data: Record<string, unknown> = { nombre, precio, categoriaId: cat?.id ?? null };
+    if (descripcion) data.descripcion = descripcion;
+    const proposal = makeProposal(userId, shop, 'create_product', data, `Crear producto ${nombre} a ${precio}${moneda}`);
+    return {
+      text: `¿Creamos este producto? 🍽️\n\n• *${nombre}*\n• Precio: *${precio}*${moneda}\n• Categoría: *${cat?.nombre ?? 'sin categoría'}*${
+        descripcion ? `\n• Descripción: «${clipText(descripcion, 140)}»` : ''
+      }\n\nConfirma y lo guardo ✅`,
+      proposal,
+      card,
+    };
+  }
+
+  const productId = String(raw.productId ?? '');
+  const { data: p } = await sb
+    .from('productos')
+    .select('id,nombre,precio,descripcion,categoria_id,precio_comparacion')
+    .eq('id', productId)
+    .eq('comercio_id', shop.comercioId)
+    .maybeSingle();
+  if (!p) return { text: 'No encontré ese producto en tu menú 🤔 Pídemelo otra vez por su nombre.' };
+  const data: Record<string, unknown> = { productId: String(p.id), productName: String(p.nombre) };
+  const lines: string[] = [];
+  if (nombre !== String(p.nombre)) {
+    data.nombre = nombre;
+    lines.push(`Nombre: *${p.nombre}* → *${nombre}*`);
+  }
+  if (precio !== toNum(p.precio)) {
+    data.precio = precio;
+    lines.push(`Precio: *${p.precio ?? '—'}* → *${precio}*${moneda}`);
+  }
+  if ((cat?.id ?? null) !== (p.categoria_id ? String(p.categoria_id) : null) && cat) {
+    data.categoriaId = cat.id;
+    lines.push(`Categoría → *${cat.nombre}*`);
+  }
+  if (descripcion !== String(p.descripcion ?? '').trim()) {
+    data.descripcion = descripcion;
+    lines.push(descripcion ? `Descripción: «${clipText(descripcion, 140)}»` : 'Descripción: quedará vacía');
+  }
+  const prevCompare = toNum(p.precio_comparacion);
+  if ((precioComparacion ?? 0) !== (prevCompare ?? 0)) {
+    data.precioComparacion = precioComparacion ?? 0;
+    lines.push(precioComparacion ? `Precio tachado: *${precioComparacion}*${moneda}` : 'Precio tachado: se quita');
+  }
+  if (!lines.length) return { text: `No cambiaste nada en *${p.nombre}* 👌`, card };
+  const plain = lines.map((l) => l.replace(/\*/g, ''));
+  const proposal = makeProposal(userId, shop, 'update_product', data, `Editar ${String(p.nombre)}: ${plain.join(' · ')}`);
+  return {
+    text: `¿Hacemos estos cambios en *${p.nombre}*? ✏️\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\nConfirma y lo actualizo.`,
+    proposal,
+    card,
   };
 }
 
@@ -859,6 +1211,15 @@ export async function proposeOrderStatus(
       text: `No identifiqué el pedido 🙈\n\nDime el número/código o mira *pedidos pendientes*.`,
     };
   }
+  return proposeOrderTransition(userId, shop, order, next);
+}
+
+function proposeOrderTransition(
+  userId: string,
+  shop: BusinessShop,
+  order: Record<string, unknown>,
+  next: CanonicalOrderStatus,
+): BusinessToolResult {
   const from = normalizeOrderStatus(String(order.estado || ''));
   if (!canTransitionOrderStatus(from, next)) {
     return {
@@ -883,6 +1244,33 @@ export async function proposeOrderStatus(
     )}*? 🧾\n\nConfirma y lo actualizo.`,
     proposal,
   };
+}
+
+/** Status button on the order detail card: re-reads the order in this shop, then proposes. */
+export async function submitOrderStatus(
+  userId: string,
+  shop: BusinessShop,
+  raw: Record<string, unknown>,
+): Promise<BusinessToolResult> {
+  if (!canManageOrders(shop)) return { text: denied('cambiar pedidos', shop) };
+  const orderId = String(raw.orderId ?? '').trim();
+  const valid: CanonicalOrderStatus[] = ['pendiente', 'confirmado', 'en_camino', 'entregado', 'cancelado'];
+  const next = valid.includes(raw.nextStatus as CanonicalOrderStatus) ? (raw.nextStatus as CanonicalOrderStatus) : null;
+  if (!orderId || !next) return { text: 'No identifiqué el pedido o el estado nuevo 🙈' };
+  const sb = getServiceSupabaseClient();
+  const { data: order } = await sb
+    .from('pedidos')
+    .select('id,estado,nombre_cliente,detalles,archived_at')
+    .eq('id', orderId)
+    .eq('comercio_id', shop.comercioId)
+    .maybeSingle();
+  if (!order || order.archived_at != null) {
+    return { text: 'No encontré ese pedido en este negocio 🙈\n\nEscribe *pedidos* para ver la lista.' };
+  }
+  if (isWhatsappManualOrder(order.detalles)) {
+    return { text: 'Ese pedido se gestiona por WhatsApp; su estado no se cambia desde aquí.' };
+  }
+  return proposeOrderTransition(userId, shop, order as Record<string, unknown>, next);
 }
 
 export async function listPaymentMethods(shop: BusinessShop): Promise<BusinessToolResult> {
@@ -1129,36 +1517,206 @@ export async function proposeDeletePayment(
   };
 }
 
-export async function readDeliveryConfig(shop: BusinessShop): Promise<BusinessToolResult> {
+const DELIVERY_MODE_LABEL: Record<DeliveryConfig['pricingType'], string> = {
+  fixed: 'Tarifa fija',
+  distance: 'Por kilómetro',
+  zones: 'Por intervalos de distancia',
+  area_zones: 'Zonas en el mapa',
+  free: 'Gratis',
+};
+
+async function loadDeliveryConfig(shop: BusinessShop): Promise<DeliveryConfig> {
   const sb = getServiceSupabaseClient();
   const { data } = await sb
     .from('comercios')
     .select('permite_delivery,branding_ia')
     .eq('id', shop.comercioId)
     .maybeSingle();
-  const cfg =
-    data?.branding_ia &&
-    typeof data.branding_ia === 'object' &&
-    (data.branding_ia as Record<string, unknown>).config_negocio &&
-    typeof (data.branding_ia as Record<string, unknown>).config_negocio === 'object'
-      ? (((data.branding_ia as Record<string, unknown>).config_negocio as Record<string, unknown>)
-          .delivery_config as Record<string, unknown> | undefined)
-      : undefined;
-  const enabled = cfg?.enabled === true || data?.permite_delivery === true;
-  const price = cfg?.fixed_price;
-  const zones = Array.isArray(cfg?.zones) ? cfg!.zones.length : 0;
-  const areas = Array.isArray(cfg?.area_zones) ? cfg!.area_zones.length : 0;
+  const branding = data?.branding_ia && typeof data.branding_ia === 'object' ? (data.branding_ia as Record<string, unknown>) : {};
+  const cn = branding.config_negocio && typeof branding.config_negocio === 'object' ? branding.config_negocio : {};
+  const config = parseDeliveryConfig(cn);
+  if (data?.permite_delivery === true) config.enabled = true;
+  return config;
+}
+
+function deliveryValues(c: DeliveryConfig): DeliveryFormValues {
+  return {
+    enabled: c.enabled,
+    pricingType: c.pricingType,
+    fixedPrice: c.fixedPrice,
+    distance: { ...c.distance },
+    zones: c.zones.map((z) => ({ ...z })),
+    minOrder: c.minOrder,
+    freeDelivery: { ...c.freeDelivery },
+  };
+}
+
+function buildDeliveryCard(shop: BusinessShop, c: DeliveryConfig, proposed?: DeliveryFormValues): DeliveryCard {
+  return {
+    type: 'delivery',
+    shopName: shop.nombre,
+    canEdit: canManageSettings(shop),
+    currency: c.currency || shop.moneda || 'USD',
+    values: proposed ?? deliveryValues(c),
+    areaZones: c.areaZones.map((z) => ({ name: z.name, price: z.price })),
+    estimatedTimes: { ...c.estimatedTimes },
+    ...(proposed ? { proposed: true } : {}),
+  };
+}
+
+function deliverySummaryLines(v: DeliveryFormValues, currency: string, areaZones: DeliveryCard['areaZones']): string[] {
+  const m = (n: number) => `${n} ${currency}`;
+  const lines = [`• Estado: ${v.enabled ? '🟢 activo' : '🔴 inactivo'}`, `• Modo: *${DELIVERY_MODE_LABEL[v.pricingType]}*`];
+  if (v.pricingType === 'fixed') lines.push(`• Tarifa: *${m(v.fixedPrice)}*`);
+  if (v.pricingType === 'distance') {
+    lines.push(
+      `• Base *${m(v.distance.basePrice)}* (incluye ${v.distance.includedKm} km) + *${m(v.distance.extraPricePerKm)}* por km extra`,
+    );
+  }
+  if (v.pricingType === 'zones') {
+    for (const z of v.zones) lines.push(`• ${z.name}: ${z.minDistance}–${z.maxDistance} km → *${m(z.price)}*`);
+  }
+  if (v.pricingType === 'area_zones') {
+    for (const z of areaZones) lines.push(`• Zona ${z.name}: *${m(z.price)}*`);
+  }
+  if (v.minOrder > 0) lines.push(`• Pedido mínimo: *${m(v.minOrder)}*`);
+  if (v.freeDelivery.enabled) lines.push(`• Gratis desde *${m(v.freeDelivery.minimumOrder)}*`);
+  return lines;
+}
+
+export async function readDeliveryConfig(shop: BusinessShop): Promise<BusinessToolResult> {
+  const config = await loadDeliveryConfig(shop);
+  const card = buildDeliveryCard(shop, config);
   return {
     text: [
       `Delivery en *${shop.nombre}* 🛵`,
-      `• Estado: ${enabled ? '🟢 activo' : '🔴 inactivo'}`,
-      price != null ? `• Tarifa fija: *${price}*` : null,
-      cfg?.pricing_type ? `• Modo: *${cfg.pricing_type}*` : null,
-      zones ? `• Intervalos: *${zones}*` : null,
-      areas ? `• Polígonos: *${areas}*` : null,
-    ]
-      .filter(Boolean)
-      .join('\n'),
+      ...deliverySummaryLines(card.values, card.currency, card.areaZones),
+      '',
+      card.canEdit
+        ? 'Puedes ajustarlo en la tarjeta de abajo.'
+        : 'Con tu rol puedes verlo; cambiarlo lo hace el dueño o un administrador.',
+    ].join('\n'),
+    card,
+  };
+}
+
+/** Structured submit from the delivery card: validate like the panel, then propose (never writes). */
+export async function submitDeliveryForm(
+  userId: string,
+  shop: BusinessShop,
+  raw: Record<string, unknown>,
+): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) return { text: denied('configurar delivery', shop) };
+  const current = await loadDeliveryConfig(shop);
+  const errors: string[] = [];
+  const num = (v: unknown, label: string, opts: { positive?: boolean } = {}): number => {
+    const n = cardNumber(v);
+    if (n == null) {
+      errors.push(`${label}: escribe un número.`);
+      return 0;
+    }
+    if (n < 0 || (opts.positive && n === 0)) errors.push(`${label}: tiene que ser ${opts.positive ? 'mayor que 0' : '0 o más'}.`);
+    return n;
+  };
+
+  const modes = Object.keys(DELIVERY_MODE_LABEL) as DeliveryConfig['pricingType'][];
+  const pricingType = modes.includes(raw.pricingType as DeliveryConfig['pricingType'])
+    ? (raw.pricingType as DeliveryConfig['pricingType'])
+    : null;
+  if (!pricingType) errors.push('Elige un modo de tarifa válido.');
+  if (pricingType === 'area_zones' && !current.areaZones.length) {
+    errors.push('Las zonas en el mapa se dibujan en el panel; desde el chat elige otro modo.');
+  }
+
+  const dist = (raw.distance || {}) as Record<string, unknown>;
+  const free = (raw.freeDelivery || {}) as Record<string, unknown>;
+  const values: DeliveryFormValues = {
+    enabled: raw.enabled === true,
+    pricingType: pricingType ?? current.pricingType,
+    fixedPrice: pricingType === 'fixed' ? num(raw.fixedPrice, 'Tarifa fija') : current.fixedPrice,
+    distance:
+      pricingType === 'distance'
+        ? {
+            basePrice: num(dist.basePrice, 'Precio base'),
+            includedKm: num(dist.includedKm, 'Km incluidos'),
+            extraPricePerKm: num(dist.extraPricePerKm, 'Precio por km extra'),
+          }
+        : { ...current.distance },
+    zones: current.zones.map((z) => ({ ...z })),
+    minOrder: raw.minOrder == null || raw.minOrder === '' ? 0 : num(raw.minOrder, 'Pedido mínimo'),
+    freeDelivery: {
+      enabled: free.enabled === true,
+      minimumOrder: free.enabled === true ? num(free.minimumOrder, 'Monto para delivery gratis', { positive: true }) : 0,
+    },
+  };
+
+  if (pricingType === 'zones') {
+    const rows = Array.isArray(raw.zones) ? (raw.zones as Array<Record<string, unknown>>) : [];
+    if (!rows.length) errors.push('Agrega al menos un intervalo con precio.');
+    if (rows.length > 10) errors.push('Máximo 10 intervalos.');
+    values.zones = rows.slice(0, 10).map((z, i) => {
+      const label = `Intervalo ${i + 1}`;
+      const minDistance = num(z.minDistance, `${label} (desde km)`);
+      const maxDistance = num(z.maxDistance, `${label} (hasta km)`);
+      if (maxDistance <= minDistance) errors.push(`${label}: “hasta” debe ser mayor que “desde”.`);
+      return {
+        name: String(z.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) || `Zona ${i + 1}`,
+        minDistance,
+        maxDistance,
+        price: num(z.price, `${label} (precio)`),
+      };
+    });
+    const sorted = [...values.zones].sort((a, b) => a.minDistance - b.minDistance);
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i]!.minDistance < sorted[i - 1]!.maxDistance) {
+        errors.push(`Los intervalos “${sorted[i - 1]!.name}” y “${sorted[i]!.name}” se solapan.`);
+      }
+    }
+    values.zones = sorted;
+  }
+
+  if (!errors.length) {
+    errors.push(...validateDeliveryConfig({ ...current, ...values, distance: values.distance, zones: values.zones }));
+  }
+  if (errors.length) {
+    return {
+      text: `Revisa el delivery antes de guardarlo 🛵\n\n${[...new Set(errors)].map((e) => `• ${e}`).join('\n')}\n\nNo preparé ningún cambio.`,
+      card: buildDeliveryCard(shop, current),
+    };
+  }
+  if (JSON.stringify(values) === JSON.stringify(deliveryValues(current))) {
+    return {
+      text: `El delivery de *${shop.nombre}* ya está así — no hay cambios que guardar.`,
+      card: buildDeliveryCard(shop, current),
+    };
+  }
+
+  const card = buildDeliveryCard(shop, current, values);
+  const proposal = makeProposal(
+    userId,
+    shop,
+    'set_delivery_config',
+    {
+      enabled: values.enabled,
+      pricingType: values.pricingType,
+      fixedPrice: values.fixedPrice,
+      distance: values.distance,
+      zones: values.zones,
+      minOrder: values.minOrder,
+      freeDelivery: values.freeDelivery,
+    },
+    values.enabled ? `Actualizar delivery (${DELIVERY_MODE_LABEL[values.pricingType]})` : 'Desactivar delivery',
+  );
+  return {
+    text: [
+      `¿Queda así el delivery de *${shop.nombre}*? 🛵`,
+      '',
+      ...deliverySummaryLines(values, card.currency, card.areaZones),
+      '',
+      'Confirma y lo guardo ✅',
+    ].join('\n'),
+    proposal,
+    card,
   };
 }
 
@@ -1368,24 +1926,31 @@ export async function proposeDeletePromo(
   };
 }
 
-export async function listStaff(shop: BusinessShop): Promise<BusinessToolResult> {
-  if (!canManageStaff(shop)) return { text: denied('ver el equipo', shop) };
-  const sb = getServiceSupabaseClient();
-  const { data, error } = await sb.rpc('list_comercio_team', {
-    p_comercio_id: shop.comercioId,
-  });
-  if (!error && Array.isArray(data) && data.length) {
-    const lines = data.slice(0, 20).map((r: Record<string, unknown>) => {
-      const email = String(r.email || r.member_email || r.invite_email || '').slice(0, 40);
-      const role = String(r.role || r.member_role || '—');
-      const status = String(r.status || r.invite_status || 'active');
-      return `• ${email || 'miembro'} — *${role}* (${status})`;
-    });
-    return { text: `Equipo de *${shop.nombre}* 👥\n\n${lines.join('\n')}` };
-  }
+const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
+  administrador: 'Administrador',
+  caja: 'Caja',
+  cocina: 'Cocina',
+  marketing: 'Marketing',
+  mesero: 'Mesero',
+};
 
-  // Fallback: members + pending invites (Preview may lack list_comercio_team RPC).
-  const [{ data: members }, { data: invites }] = await Promise.all([
+type TeamPerson = {
+  ref: string;
+  kind: 'owner' | 'member' | 'invite';
+  userId: string | null;
+  name: string | null;
+  email: string | null;
+  role: string;
+};
+
+/**
+ * Owner + active members + pending invites, read directly (the `list_comercio_team` RPC needs
+ * `auth.uid()`, which the service client does not have). Emails come from Auth admin, best effort.
+ */
+async function loadTeam(shop: BusinessShop): Promise<TeamPerson[]> {
+  const sb = getServiceSupabaseClient();
+  const [{ data: comercio }, { data: members }, { data: invites }] = await Promise.all([
+    sb.from('comercios').select('id,owner_id').eq('id', shop.comercioId).maybeSingle(),
     sb
       .from('comercio_members')
       .select('id,role,status,user_id')
@@ -1399,17 +1964,128 @@ export async function listStaff(shop: BusinessShop): Promise<BusinessToolResult>
       .eq('status', 'pending')
       .limit(30),
   ]);
-  const lines: string[] = [];
-  for (const m of members || []) {
-    lines.push(`• miembro — *${m.role}* (${String(m.id).slice(0, 8)}…)`);
+  const ownerId = comercio?.owner_id ? String(comercio.owner_id) : null;
+  const people: TeamPerson[] = [];
+  if (ownerId) people.push({ ref: 'owner', kind: 'owner', userId: ownerId, name: null, email: null, role: 'propietario' });
+  for (const m of (members || []) as Array<Record<string, unknown>>) {
+    if (ownerId && String(m.user_id) === ownerId) continue;
+    people.push({ ref: `m:${m.id}`, kind: 'member', userId: m.user_id ? String(m.user_id) : null, name: null, email: null, role: String(m.role || '') });
   }
-  for (const i of invites || []) {
-    lines.push(`• ${i.email} — *${i.role}* (pending)`);
+  for (const i of (invites || []) as Array<Record<string, unknown>>) {
+    people.push({ ref: `i:${i.id}`, kind: 'invite', userId: null, name: null, email: String(i.email || '').toLowerCase() || null, role: String(i.role || '') });
   }
-  if (!lines.length) {
-    return { text: `Equipo de *${shop.nombre}*: solo tú como propietario por ahora 👥` };
+  await Promise.all(
+    people
+      .filter((p) => p.userId)
+      .slice(0, 20)
+      .map(async (p) => {
+        try {
+          const { data } = await sb.auth.admin.getUserById(p.userId!);
+          const u = data?.user;
+          if (!u) return;
+          p.email = u.email ? String(u.email).toLowerCase() : null;
+          const meta = (u.user_metadata || {}) as Record<string, unknown>;
+          const name = String(meta.full_name || meta.name || meta.nombre || '').trim();
+          p.name = name ? name.slice(0, 60) : null;
+        } catch {
+          // Best effort: the card still shows role and status.
+        }
+      }),
+  );
+  return people;
+}
+
+function buildStaffCard(shop: BusinessShop, people: TeamPerson[], userId: string | null): StaffCard {
+  return {
+    type: 'staff',
+    shopName: shop.nombre,
+    roles: STAFF_ROLES.map((value) => ({ value, label: STAFF_ROLE_LABEL[value] })),
+    people: people.map((p) => {
+      const isYou = Boolean(userId && p.userId === userId);
+      return {
+        ref: p.ref,
+        kind: p.kind,
+        name: p.name,
+        email: p.email,
+        roleLabel: p.kind === 'owner' ? 'Propietario' : STAFF_ROLE_LABEL[p.role as StaffRole] || p.role || '—',
+        statusLabel: p.kind === 'invite' ? 'Invitación pendiente' : 'Activo',
+        isYou,
+        canRevoke: p.kind !== 'owner' && !isYou,
+      };
+    }),
+  };
+}
+
+export async function listStaff(shop: BusinessShop, userId?: string): Promise<BusinessToolResult> {
+  if (!canManageStaff(shop)) return { text: denied('ver el equipo', shop) };
+  const people = await loadTeam(shop);
+  const card = buildStaffCard(shop, people, userId ?? null);
+  if (card.people.length <= 1) {
+    return {
+      text: `Equipo de *${shop.nombre}*: solo el propietario por ahora 👥\n\nInvita a alguien desde la tarjeta de abajo (recibirá su propio acceso; nunca se comparten contraseñas).`,
+      card,
+    };
   }
-  return { text: `Equipo de *${shop.nombre}* 👥\n\n${lines.join('\n')}` };
+  const lines = card.people.map(
+    (p) => `• ${p.name || p.email || (p.kind === 'owner' ? 'Propietario' : 'Miembro sin correo visible')} — *${p.roleLabel}* (${p.statusLabel.toLowerCase()})`,
+  );
+  return { text: `Equipo de *${shop.nombre}* 👥\n\n${lines.join('\n')}`, card };
+}
+
+/** Staff card buttons: invite or revoke. Re-validated against this shop; ends in a proposal. */
+export async function submitStaffAction(
+  userId: string,
+  shop: BusinessShop,
+  raw: Record<string, unknown>,
+): Promise<BusinessToolResult> {
+  if (!canManageStaff(shop)) return { text: denied('gestionar el equipo', shop) };
+  const op = String(raw.op || '');
+  if (op === 'invite') {
+    const email = String(raw.email ?? '').trim().toLowerCase();
+    const role = String(raw.role ?? '') as StaffRole;
+    const errors: string[] = [];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) errors.push('Escribe un correo válido.');
+    if (!STAFF_ROLES.includes(role)) errors.push('Elige un rol: Administrador, Caja, Cocina, Marketing o Mesero.');
+    const people = await loadTeam(shop);
+    if (!errors.length && people.some((p) => p.email === email)) errors.push(`*${email}* ya está en el equipo o invitado.`);
+    if (errors.length) {
+      return {
+        text: `Revisa la invitación 👥\n\n${errors.map((e) => `• ${e}`).join('\n')}\n\nNo preparé ningún cambio.`,
+        card: buildStaffCard(shop, people, userId),
+      };
+    }
+    return {
+      text: `¿Invitamos a *${email}* como *${STAFF_ROLE_LABEL[role]}*? 👥\n\nRecibirá acceso propio — no se comparte contraseña.`,
+      proposal: makeProposal(userId, shop, 'invite_staff', { email, role }, `Invitar ${email} como ${role}`),
+    };
+  }
+  if (op === 'revoke') {
+    const people = await loadTeam(shop);
+    const hit = people.find((p) => p.ref === String(raw.ref || ''));
+    if (!hit) return { text: 'No encontré a esa persona en este negocio 👥', card: buildStaffCard(shop, people, userId) };
+    return proposeRevokePerson(userId, shop, hit);
+  }
+  return { text: 'Esa acción del equipo no está disponible.' };
+}
+
+function proposeRevokePerson(userId: string, shop: BusinessShop, hit: TeamPerson): BusinessToolResult {
+  if (hit.kind === 'owner') return { text: 'No se puede revocar al propietario del negocio 👥' };
+  if (hit.userId && hit.userId === userId) return { text: 'No puedes revocar tu propio acceso desde aquí 👥' };
+  const who = hit.name || hit.email || 'este miembro';
+  const id = hit.ref.slice(2);
+  return {
+    text:
+      hit.kind === 'invite'
+        ? `¿Cancelamos la invitación de *${who}* (*${STAFF_ROLE_LABEL[hit.role as StaffRole] || hit.role}*)? 👥`
+        : `¿Revocamos el acceso de *${who}* (*${STAFF_ROLE_LABEL[hit.role as StaffRole] || hit.role}*)? 👥\n\nDejará de entrar al panel de este negocio.`,
+    proposal: makeProposal(
+      userId,
+      shop,
+      'revoke_staff',
+      hit.kind === 'invite' ? { inviteId: id, email: hit.email } : { memberId: id, email: hit.email },
+      `Revocar ${who}`,
+    ),
+  };
 }
 
 export async function proposeInviteStaff(
@@ -1426,6 +2102,11 @@ export async function proposeInviteStaff(
   }
   let role = 'caja';
   const t = userText.toLowerCase();
+  if (/\b(owner|propietari[oa]|due[ñn][oa])\b/.test(t)) {
+    return {
+      text: 'No se puede invitar a alguien como propietario 👥\n\nRoles disponibles: *Administrador*, *Caja*, *Cocina*, *Marketing* o *Mesero*.',
+    };
+  }
   if (/\bcocin/.test(t)) role = 'cocina';
   else if (/\bmarket/.test(t)) role = 'marketing';
   else if (/\bmesero|waiter/.test(t)) role = 'mesero';
@@ -1450,37 +2131,22 @@ export async function proposeRevokeStaff(
   userText: string,
 ): Promise<BusinessToolResult> {
   if (!canManageStaff(shop)) return { text: denied('revocar accesos', shop) };
-  const sb = getServiceSupabaseClient();
   const email = userText.match(/[\w.+-]+@[\w.-]+\.\w+/)?.[0]?.toLowerCase();
-  const { data: invites } = await sb
-    .from('comercio_member_invites')
-    .select('id,email,role,status')
-    .eq('comercio_id', shop.comercioId)
-    .eq('status', 'pending')
-    .limit(30);
-  const hit = (invites || []).find((i) => {
-    const e = String(i.email || '').toLowerCase();
-    if (email && e === email) return true;
-    if (email && e.includes(email.split('@')[0])) return true;
-    const hint = extractQuotedOrName(userText).toLowerCase();
-    return hint.length >= 3 && e.includes(hint);
-  });
+  const hint = extractQuotedOrName(userText).toLowerCase();
+  const people = await loadTeam(shop);
+  const matches = (p: TeamPerson) => {
+    const e = p.email || '';
+    const n = (p.name || '').toLowerCase();
+    if (email) return e === email;
+    return hint.length >= 3 && ((e && e.includes(hint)) || (n && n.includes(hint)));
+  };
+  const hit = people.find((p) => p.kind !== 'owner' && matches(p)) || people.find(matches);
   if (!hit) {
     return {
-      text: `No encontré una invitación pendiente para revocar 👥\n\nEscribe *equipo* para ver miembros e invitaciones.`,
+      text: `No encontré a esa persona en el equipo 👥\n\nEscribe *equipo* para ver miembros e invitaciones.`,
     };
   }
-  const proposal = makeProposal(
-    userId,
-    shop,
-    'revoke_staff',
-    { inviteId: String(hit.id), email: String(hit.email) },
-    `Revocar ${hit.email}`,
-  );
-  return {
-    text: `¿Revocamos el acceso de *${hit.email}* (*${hit.role}*)? 👥`,
-    proposal,
-  };
+  return proposeRevokePerson(userId, shop, hit);
 }
 
 export async function proposeProductOptions(
@@ -1988,6 +2654,21 @@ async function loadProductsForMatch(comercioId: string): Promise<ProductRow[]> {
   return (data || []) as ProductRow[];
 }
 
+function formatCaracasShort(iso: unknown): string {
+  if (!iso) return '—';
+  try {
+    return new Intl.DateTimeFormat('es-VE', {
+      timeZone: 'America/Caracas',
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(String(iso)));
+  } catch {
+    return String(iso).slice(0, 16).replace('T', ' ');
+  }
+}
+
 export async function readAiCredits(shop: BusinessShop): Promise<BusinessToolResult> {
   try {
     const sb = getServiceSupabaseClient();
@@ -2005,33 +2686,54 @@ export async function readAiCredits(shop: BusinessShop): Promise<BusinessToolRes
         text: `No pude leer tus créditos de IA ahora 😅\n\nIntenta de nuevo o revisa *Créditos IA* en el panel.`,
       };
     }
-    const balance = Number(data?.credits_balance);
-    const used = Number(data?.credits_used);
+    const balance = data?.credits_balance != null ? Number(data.credits_balance) : NaN;
+    const used = data?.credits_used != null ? Number(data.credits_used) : NaN;
     const balLabel = Number.isFinite(balance) ? Math.floor(balance) : '—';
     const usedLabel = Number.isFinite(used) ? Math.floor(used) : '—';
     const cfg = getBusinessAssistantRuntimeConfig();
 
-    let recentLines: string[] = [];
+    let history: AiCreditsCard['history'] = [];
     try {
       const { data: tx } = await sb
         .from('ai_credits_transactions')
-        .select('amount,type,reason,created_at')
+        .select('amount,type,reason,metadata,created_at')
         .eq('commerce_id', shop.comercioId)
         .order('created_at', { ascending: false })
-        .limit(5);
-      recentLines = (tx || []).map((row) => {
+        .limit(10);
+      history = ((tx || []) as Array<Record<string, unknown>>).map((row) => {
+        const label = describeAiCreditMovement({
+          type: row.type as string | null,
+          reason: row.reason as string | null,
+          metadata: row.metadata && typeof row.metadata === 'object' ? (row.metadata as Record<string, unknown>) : null,
+        });
         const amt = Number(row.amount);
-        const signed = Number.isFinite(amt)
-          ? `${amt > 0 ? '+' : ''}${Math.trunc(amt)}`
-          : '—';
-        const reason = String(row.reason || row.type || 'movimiento').slice(0, 40);
-        return `• ${signed} · ${reason}`;
+        const abs = Number.isFinite(amt) ? Math.abs(Math.trunc(amt)) : null;
+        return {
+          title: label.title,
+          detail: label.detail && label.detail !== row.reason ? label.detail : null,
+          amount: abs == null ? null : label.isCredit ? abs : -abs,
+          isCredit: label.isCredit,
+          whenLabel: formatCaracasShort(row.created_at),
+        };
       });
     } catch {
-      recentLines = [];
+      history = [];
     }
+    const recentLines = history.slice(0, 5).map(
+      (h) => `• ${h.amount == null ? '—' : `${h.amount > 0 ? '+' : ''}${h.amount}`} · ${h.title}`,
+    );
+    const card: AiCreditsCard = {
+      type: 'ai_credits',
+      shopName: shop.nombre,
+      balance: Number.isFinite(balance) ? Math.floor(balance) : null,
+      used: Number.isFinite(used) ? Math.floor(used) : null,
+      lowBalance: Number.isFinite(balance) && balance < 5,
+      history,
+      panelUrl: cfg.panelUrl,
+    };
 
     return {
+      card,
       text: [
         `🤖 *Créditos IA · ${shop.nombre}*`,
         '',
@@ -2053,34 +2755,80 @@ export async function readAiCredits(shop: BusinessShop): Promise<BusinessToolRes
   }
 }
 
+async function loadKioskConfig(shop: BusinessShop): Promise<Record<KioskKey, boolean>> {
+  const sb = getServiceSupabaseClient();
+  const { data, error } = await sb
+    .from('comercios')
+    .select('branding_ia')
+    .eq('id', shop.comercioId)
+    .maybeSingle();
+  if (error) throw error;
+  const { parseKioskHomeConfig } = await import('../../../_lib/kiosk-home-config');
+  const branding = data?.branding_ia ?? null;
+  const configRecord =
+    branding && typeof branding === 'object'
+      ? ((branding as Record<string, unknown>).config_negocio as Record<string, unknown> | undefined)
+      : undefined;
+  return parseKioskHomeConfig(configRecord?.inicio_menu ?? configRecord);
+}
+
+function buildKioskCard(shop: BusinessShop, values: Record<KioskKey, boolean>, proposed?: boolean): KioskCard {
+  return {
+    type: 'kiosk',
+    shopName: shop.nombre,
+    logoUrl: shop.logoUrl || null,
+    canEdit: canManageSettings(shop),
+    values,
+    publicUrl: shop.slug ? `https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}` : null,
+    ...(proposed ? { proposed: true } : {}),
+  };
+}
+
+/** Kiosk card submit: diff against what is saved, keep a way into the menu, then propose. */
+export async function submitKioskForm(
+  userId: string,
+  shop: BusinessShop,
+  raw: Record<string, unknown>,
+): Promise<BusinessToolResult> {
+  if (!canManageSettings(shop)) return { text: denied('configurar inicio del menú / kiosk', shop) };
+  const current = await loadKioskConfig(shop);
+  const input = (raw.values && typeof raw.values === 'object' ? raw.values : {}) as Record<string, unknown>;
+  const next = { ...current };
+  for (const k of KIOSK_KEYS) if (typeof input[k] === 'boolean') next[k] = input[k] as boolean;
+  if (!KIOSK_ENTRY_KEYS.some((k) => next[k])) {
+    return {
+      text: 'Deja al menos un botón para entrar al menú (Ver menú, Comer aquí, Para llevar, Delivery o Catálogo) — si no, el cliente no puede pedir. No preparé ningún cambio.',
+      card: buildKioskCard(shop, current),
+    };
+  }
+  const patch: KioskHomePatch = {};
+  for (const k of KIOSK_KEYS) if (next[k] !== current[k]) patch[k] = next[k];
+  if (!Object.keys(patch).length) {
+    return { text: 'El inicio del menú ya está así — no hay cambios que guardar.', card: buildKioskCard(shop, current) };
+  }
+  const result = await proposeKioskHome(userId, shop, patch);
+  return { ...result, card: buildKioskCard(shop, next, true) };
+}
+
 export async function readKioskSettings(shop: BusinessShop): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
   try {
-    const sb = getServiceSupabaseClient();
-    const { data, error } = await sb
-      .from('comercios')
-      .select('branding_ia')
-      .eq('id', shop.comercioId)
-      .maybeSingle();
-    if (error) throw error;
-    const { parseKioskHomeConfig } = await import('../../../_lib/kiosk-home-config');
-    const branding = data?.branding_ia ?? null;
-    const configRecord =
-      branding && typeof branding === 'object'
-        ? ((branding as Record<string, unknown>).config_negocio as Record<string, unknown> | undefined)
-        : undefined;
-    const kiosk = parseKioskHomeConfig(configRecord?.inicio_menu ?? configRecord);
+    const kiosk = await loadKioskConfig(shop);
     const on = (v: boolean) => (v ? '✅' : '—');
+    const card = buildKioskCard(shop, kiosk);
     return {
       text: [
         `🖥️ *Pantalla de inicio (kiosk) · ${shop.nombre}*`,
         '',
         `${on(kiosk.comerAqui)} Comer aquí · ${on(kiosk.paraLlevar)} Para llevar · ${on(kiosk.delivery)} Delivery`,
         `${on(kiosk.verMenu)} Ver menú · ${on(kiosk.catalogo)} Catálogo`,
+        `${on(kiosk.calificacion)} Calificación · ${on(kiosk.ubicacion)} Ubicación · ${on(kiosk.redes)} Redes · ${on(kiosk.verMetodosPago)} Métodos de pago`,
         '',
-        `Puedes cambiarlos aquí: *activa delivery en el kiosk*, *quita comer aquí del inicio*, etc.`,
-        `También en la app: *Configuración → Inicio del menú* · ${cfg.panelUrl}`,
+        card.canEdit
+          ? 'Actívalos o desactívalos en la tarjeta de abajo; verás la vista previa antes de confirmar.'
+          : 'Con tu rol puedes verlo; cambiarlo lo hace el dueño o un administrador.',
       ].join('\n'),
+      card,
     };
   } catch {
     return {
@@ -2089,16 +2837,58 @@ export async function readKioskSettings(shop: BusinessShop): Promise<BusinessToo
   }
 }
 
-export async function readNotificationStatus(shop: BusinessShop): Promise<BusinessToolResult> {
+const DEVICE_LABEL: Record<string, string> = {
+  android: 'Android',
+  ios: 'iPhone / iPad',
+  web: 'Navegador',
+  macos: 'Mac',
+  windows: 'Windows',
+  linux: 'Linux',
+};
+
+export async function readNotificationStatus(shop: BusinessShop, userId?: string): Promise<BusinessToolResult> {
   const cfg = getBusinessAssistantRuntimeConfig();
+  let devices: NotificationsCard['devices'] = [];
+  let devicesKnown = false;
+  if (userId) {
+    try {
+      const sb = getServiceSupabaseClient();
+      const { data, error } = await sb
+        .from('user_tokens')
+        .select('device_type,updated_at')
+        .eq('user_id', userId)
+        .order('updated_at', { ascending: false })
+        .limit(10);
+      if (!error) {
+        devicesKnown = true;
+        devices = ((data || []) as Array<Record<string, unknown>>).map((d) => ({
+          label: DEVICE_LABEL[String(d.device_type || '').toLowerCase()] || 'Dispositivo',
+          updatedLabel: formatCaracasShort(d.updated_at),
+        }));
+      }
+    } catch {
+      devicesKnown = false;
+    }
+  }
+  let panelHost = 'app.elmenuxfa.com';
+  try {
+    panelHost = new URL(cfg.panelUrl).host || panelHost;
+  } catch {
+    // keep default
+  }
+  const card: NotificationsCard = { type: 'notifications', shopName: shop.nombre, devices, devicesKnown, panelUrl: cfg.panelUrl, panelHost };
   return {
+    card,
     text: [
       `🔔 *Notificaciones · ${shop.nombre}*`,
       '',
-      'Las alertas de *nuevos pedidos* en el navegador se activan desde el panel de la app (permiso del navegador).',
-      'Las notificaciones vía WhatsApp (Wasender) se configuran en la supervisión de chats, no desde este asistente.',
-      '',
-      `Abre la app: ${cfg.panelUrl} y concede permiso cuando te lo pida al entrar al panel.`,
+      devicesKnown
+        ? devices.length
+          ? `Avisos de *pedidos nuevos* activos en *${devices.length}* dispositivo(s) tuyo(s).`
+          : 'Todavía *ningún dispositivo tuyo* tiene avisos de pedidos nuevos.'
+        : 'No pude confirmar en qué dispositivos tienes avisos.',
+      `Se activan entrando al panel (${panelHost}) y aceptando el permiso del navegador o de la app.`,
+      'Las notificaciones vía WhatsApp se configuran en la supervisión de chats, no desde este asistente.',
     ].join('\n'),
   };
 }
@@ -2187,7 +2977,16 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
       ? { url: carta.pdfUrl, name: `carta-${shop.slug}.pdf`, label: `Carta PDF · ${shop.nombre}` }
       : { url: kit!.pdfUrl, name: `qr-${shop.slug}.pdf`, label: `Kit QR PDF · ${shop.nombre}` };
 
+    const anyAssets = (kit || carta)!;
     return {
+      card: buildShareCard(shop, {
+        plainUrl: anyAssets.plainUrl,
+        qrUrl: anyAssets.menuUrl,
+        qrImageUrl: kit?.imageUrl ?? null,
+        carta: { url: carta?.pdfUrl ?? null },
+        kit: { url: kit?.pdfUrl ?? null },
+        productCount: lines.length,
+      }),
       text: [
         `📄 *PDFs del menú · ${shop.nombre}*`,
         '',

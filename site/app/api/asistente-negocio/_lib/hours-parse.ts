@@ -226,6 +226,99 @@ export function parseBusinessHoursText(raw: string): ParsedHours {
   };
 }
 
+export const SCHEDULE_DAY_LABELS = LABELS;
+
+/** Stored `comercios.horarios` (object or JSON string) → Flutter schedule, or null if not that shape. */
+export function scheduleFromStored(horarios: unknown): FlutterBusinessSchedule | null {
+  let obj: unknown = horarios;
+  if (typeof horarios === 'string') {
+    const t = horarios.trim();
+    if (!t.startsWith('{')) return null;
+    try {
+      obj = JSON.parse(t);
+    } catch {
+      return null;
+    }
+  }
+  if (!obj || typeof obj !== 'object') return null;
+  const daysRaw = (obj as { days?: unknown }).days;
+  if (!daysRaw || typeof daysRaw !== 'object') return null;
+  const days = emptyDays();
+  for (const key of SCHEDULE_DAY_KEYS) {
+    const d = (daysRaw as Record<string, unknown>)[key] as
+      | { open?: unknown; ranges?: unknown }
+      | undefined;
+    if (!d) continue;
+    const ranges = Array.isArray(d.ranges)
+      ? d.ranges
+          .map((r) => r as { start?: unknown; end?: unknown })
+          .map((r) => ({ start: parseTimeToken(String(r.start ?? '')), end: parseTimeToken(String(r.end ?? '')) }))
+          .filter((r): r is BusinessHoursRange => Boolean(r.start && r.end))
+      : [];
+    days[key] = { open: d.open === true && ranges.length > 0, ranges };
+  }
+  const tz = (obj as { timezone?: unknown }).timezone;
+  return { timezone: typeof tz === 'string' && tz ? tz : 'America/Caracas', days };
+}
+
+/**
+ * Validated schedule from structured card input (`HH:MM` ranges per day, max 2 per day).
+ * Returns per-day errors in Spanish instead of guessing.
+ */
+export function scheduleFromCardInput(
+  raw: unknown,
+): { ok: true; schedule: FlutterBusinessSchedule } | { ok: false; errors: string[] } {
+  const days = emptyDays();
+  const errors: string[] = [];
+  const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  for (const key of SCHEDULE_DAY_KEYS) {
+    const d = (input[key] || {}) as { open?: unknown; ranges?: unknown };
+    const open = d.open === true;
+    const rangesRaw = Array.isArray(d.ranges) ? d.ranges.slice(0, 2) : [];
+    const ranges: BusinessHoursRange[] = [];
+    for (const r of rangesRaw) {
+      const rr = (r || {}) as { start?: unknown; end?: unknown };
+      const start = parseTimeToken(String(rr.start ?? ''));
+      const end = parseTimeToken(String(rr.end ?? ''));
+      if (!start || !end) {
+        if (open) errors.push(`${LABELS[key]}: hora inválida (usa HH:MM).`);
+        continue;
+      }
+      if (start === end) {
+        if (open) errors.push(`${LABELS[key]}: la hora de apertura y cierre no pueden ser iguales.`);
+        continue;
+      }
+      ranges.push({ start, end });
+    }
+    if (open && !ranges.length && !errors.some((e) => e.startsWith(LABELS[key]))) {
+      errors.push(`${LABELS[key]}: está abierto pero sin horas.`);
+    }
+    days[key] = { open: open && ranges.length > 0, ranges: open ? ranges : [] };
+  }
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, schedule: { timezone: 'America/Caracas', days } };
+}
+
+/** Compact one-line summary: “Lun–Vie 10:00–22:00 · Sáb 12:00–23:00 · Dom cerrado”. */
+export function summarizeSchedule(schedule: FlutterBusinessSchedule): string {
+  const groups: Array<{ from: ScheduleDayKey; to: ScheduleDayKey; label: string }> = [];
+  for (const key of SCHEDULE_DAY_KEYS) {
+    const d = schedule.days[key];
+    const label = d?.open && d.ranges.length ? d.ranges.map((r) => `${r.start}–${r.end}`).join(', ') : 'cerrado';
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.to = key;
+    else groups.push({ from: key, to: key, label });
+  }
+  if (groups.length === 1) return `Todos los días ${groups[0]!.label}`;
+  return groups
+    .map((g) =>
+      g.from === g.to
+        ? `${LABELS[g.from].slice(0, 3)} ${g.label}`
+        : `${LABELS[g.from].slice(0, 3)}–${LABELS[g.to].slice(0, 3)} ${g.label}`,
+    )
+    .join(' · ');
+}
+
 export function formatFlutterScheduleForChat(schedule: FlutterBusinessSchedule): string {
   const lines: string[] = [];
   for (const key of SCHEDULE_DAY_KEYS) {
