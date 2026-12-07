@@ -73,7 +73,11 @@ export function ShareCard({ card, live, busy, onText }: Props) {
           <li key={p.kind} className="py-2" data-share-pdf={p.kind} data-status={p.status}>
             <p className="text-[12px] font-medium text-[var(--chat-text)]">📄 {p.label}</p>
             <p className="text-[11px] text-[var(--chat-text-muted)]">
-              {p.status === 'failed' ? 'No se pudo generar ahora — vuelve a intentarlo en un momento.' : p.description}
+              {p.status === 'failed'
+                ? `No se pudo generar el ${p.kind === 'carta' ? 'PDF de la carta' : 'kit QR'}${
+                    p.errorHint ? ` (${p.errorHint})` : ''
+                  }. Usa Reintentar PDFs o pídelo otra vez.`
+                : p.description}
             </p>
             {p.status === 'ready' && p.url ? (
               <div className="mt-1 flex flex-wrap gap-1.5">

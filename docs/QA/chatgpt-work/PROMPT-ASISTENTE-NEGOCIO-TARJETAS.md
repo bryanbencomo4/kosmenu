@@ -47,9 +47,9 @@ Para cada caso: escribe el mensaje, revisa la tarjeta, prueba los botones y anot
    - Invita `qa.tarjetas+1@example.com` como Marketing → Confirmar.
    - Vuelve a pedir invitar el **mismo** correo (por chat: "invita qa.tarjetas+1@example.com como caja") → **rechazo sin** tarjeta Confirmar.
    - Cancela/revoca la invitación al final.
-8. **Compartir / PDF (regresión QA-04):** "comparte mi menú" y "PDF del menú".
-   - Si falla: mensaje claro + tarjeta con PDF fallidos + *Reintentar PDFs* (prueba el reintento).
-   - Si funciona: vista previa / abrir / descargar; QR PNG.
+8. **Compartir / PDF (regresión QA-04 — generación real):** "comparte mi menú" y "PDF del menú".
+   - Esperado ahora: carta y/o kit QR **listos** (vista previa / abrir / descargar) o, si aún falla, tarjeta con fallo **por archivo** (carta y kit por separado), código corto de diagnóstico y *Reintentar PDFs* funcional.
+   - Prueba el reintento al menos una vez. Descarga el QR PNG si aparece.
 9. **Créditos IA:** saldo, usados, historial legible; sin recarga desde el chat.
 10. **Notificaciones:** dispositivos, permiso del navegador, pendientes y pedidos de hoy.
 

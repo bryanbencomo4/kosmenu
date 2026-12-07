@@ -536,6 +536,8 @@ async function executeBusinessIntent(params: {
 }
 
 export const runtime = 'nodejs';
+/** Menu PDF (carta + kit) and other heavy tools need more than the default serverless budget. */
+export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
 const CORS = {

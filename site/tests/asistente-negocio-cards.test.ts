@@ -767,8 +767,11 @@ describe('7. staff card', () => {
       ['carta', 'failed', null],
       ['kit', 'failed', null],
     ]);
+    expect(r.card.pdfs[0]!.errorHint).toBeTruthy();
+    expect(r.card.pdfs[1]!.errorHint).toBeTruthy();
     expect(r.card.plainUrl).toBe('https://elmenuxfa.com/v/tienda-prueba');
     expect(r.text).toMatch(/Reintentar PDFs/);
+    expect(r.text).toMatch(/Falló la \*carta\*/);
   });
 
   it('(9) AI credits: balance, used and history with readable labels (no raw reason codes)', async () => {

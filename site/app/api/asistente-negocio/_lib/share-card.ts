@@ -1,7 +1,10 @@
 import type { BusinessShop } from './auth';
 import type { ShareCard } from './cards';
 
-type PdfInput = { url: string | null } | null | undefined;
+type PdfInput =
+  | { url: string | null; errorHint?: string | null }
+  | null
+  | undefined;
 
 /** `undefined` PDF input = not generated yet (button), `{url:null}` = generation failed. */
 export function buildShareCard(
@@ -18,6 +21,8 @@ export function buildShareCard(
   const slug = shop.slug || 'menu';
   const status = (v: PdfInput): ShareCard['pdfs'][number]['status'] =>
     v === undefined ? 'not_requested' : v?.url ? 'ready' : 'failed';
+  const hint = (v: PdfInput): string | null =>
+    v && !v.url && v.errorHint ? String(v.errorHint).slice(0, 80) : null;
   return {
     type: 'share',
     shopName: shop.nombre,
@@ -32,6 +37,7 @@ export function buildShareCard(
         status: status(input.carta),
         url: input.carta?.url ?? null,
         fileName: `carta-${slug}.pdf`,
+        errorHint: hint(input.carta),
       },
       {
         kind: 'kit',
@@ -40,6 +46,7 @@ export function buildShareCard(
         status: status(input.kit),
         url: input.kit?.url ?? null,
         fileName: `qr-${slug}.pdf`,
+        errorHint: hint(input.kit),
       },
     ],
     productCount: input.productCount ?? null,
