@@ -226,16 +226,17 @@ describe('model output is validated by code', () => {
 });
 
 describe('ficha edit becomes one confirmation with every change', () => {
-  it('description + category + compare-at price in a single proposal', async () => {
+  it('description + category + compare-at price prefill the form without a premature token', async () => {
     const res = await proposeUpdateProduct('u1', owner, 'x', {
       productHint: 'torta de chocolate',
       description: 'con chocolate belga',
       category: 'Postres',
       compareAtPrice: 9,
     });
-    expect(res.proposal?.action).toBe('update_product');
-    expect(res.proposal?.details).toMatchObject({
-      productId: 'p1',
+    expect(res.proposal).toBeUndefined();
+    expect(res.card?.type).toBe('product_form');
+    if (res.card?.type !== 'product_form') return;
+    expect(res.card.values).toMatchObject({
       descripcion: 'con chocolate belga',
       categoriaId: 'k3',
       precioComparacion: 9,
@@ -243,16 +244,20 @@ describe('ficha edit becomes one confirmation with every change', () => {
     expect(res.text).toMatch(/Descripción/);
     expect(res.text).toMatch(/Categoría: Dulces → \*Postres\*/);
     expect(res.text).toMatch(/Precio tachado/);
-    expect(res.text).toMatch(/Confirma/);
+    expect(res.text).toMatch(/Revisar cambios/);
   });
 
-  it('a rename keeps its short wording', async () => {
+  it('a rename keeps its short wording and still requires Revisar cambios', async () => {
     const res = await proposeUpdateProduct('u1', owner, 'renombra la torta a Torta Negra', {
       productHint: 'torta de chocolate',
       newName: 'Torta Negra',
     });
+    expect(res.proposal).toBeUndefined();
     expect(res.text).toMatch(/¿Renombramos \*Torta de chocolate\* a \*Torta Negra\*/);
-    expect(res.proposal?.details).toMatchObject({ nombre: 'Torta Negra' });
+    expect(res.text).toMatch(/Revisar cambios/);
+    expect(res.card?.type).toBe('product_form');
+    if (res.card?.type !== 'product_form') return;
+    expect(res.card.values.nombre).toBe('Torta Negra');
   });
 
   it('an unknown category is not invented: it lists the real ones and proposes nothing', async () => {
@@ -322,5 +327,46 @@ describe('applying the ficha edit writes every field the panel writes', () => {
       disponible: false,
     });
     expect(out?.text).toMatch(/descripción, precio tachado, categoría, disponibilidad/);
+  });
+
+  it('create_product persists description and compare-at price from the confirm token', async () => {
+    const inserts: Row[] = [];
+    const sb = {
+      from: (table: string) => {
+        if (table !== 'productos') return builder(table);
+        const chain: Record<string, unknown> = {};
+        const self = () => chain;
+        for (const m of ['select', 'eq', 'order', 'limit']) chain[m] = self;
+        chain.insert = (row: Row) => {
+          inserts.push(row);
+          return chain;
+        };
+        chain.maybeSingle = async () => ({
+          data: inserts.length ? { id: 'p-new', nombre: inserts[0]!.nombre, precio: inserts[0]!.precio } : null,
+          error: null,
+        });
+        return chain;
+      },
+    } as unknown as Parameters<typeof applyExtendedOp>[0]['sb'];
+    const out = await applyExtendedOp({
+      sb,
+      shop: owner,
+      op: 'create_product',
+      data: {
+        nombre: 'QA Temporal',
+        precio: 9,
+        categoriaId: 'k2',
+        descripcion: 'Con queso',
+        precioComparacion: 12,
+      },
+    });
+    expect(out?.text).toMatch(/Producto creado/);
+    expect(inserts[0]).toMatchObject({
+      nombre: 'QA Temporal',
+      precio: 9,
+      categoria_id: 'k2',
+      descripcion: 'Con queso',
+      precio_comparacion: 12,
+    });
   });
 });

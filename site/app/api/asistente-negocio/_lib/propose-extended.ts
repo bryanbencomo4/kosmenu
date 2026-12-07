@@ -35,6 +35,7 @@ import type {
 } from './cards';
 import { KIOSK_ENTRY_KEYS, KIOSK_KEYS, STAFF_ROLES } from './cards';
 import { buildShareCard } from './share-card';
+import { publicMenuPlainUrl, publicMenuQrUrl } from './menu-asset-urls';
 import { describeAiCreditMovement } from '../../../admin/_lib/admin-ai-credit-labels';
 import {
   parseDeliveryConfig,
@@ -198,15 +199,26 @@ async function buildPromosCard(shop: BusinessShop): Promise<PromosCard> {
     id: String(c.id),
     nombre: String(c.nombre || 'Sin nombre'),
   }));
+  const { data: allProds } = await sb
+    .from('productos')
+    .select('id,nombre')
+    .eq('comercio_id', shop.comercioId)
+    .order('nombre', { ascending: true })
+    .limit(80);
+  const products = ((allProds || []) as Array<{ id: unknown; nombre: unknown }>).map((p) => ({
+    id: String(p.id),
+    nombre: String(p.nombre || 'Producto'),
+  }));
   const catName = new Map(categories.map((c) => [c.id, c.nombre]));
+  const prodName = new Map(products.map((p) => [p.id, p.nombre]));
   const productIds = [...new Set(rows.map((r) => r.trigger_product_id).filter(Boolean).map(String))];
-  const prodName = new Map<string, string>();
-  if (productIds.length) {
+  const missingTriggerIds = productIds.filter((id) => !prodName.has(id));
+  if (missingTriggerIds.length) {
     const { data: prods } = await sb
       .from('productos')
       .select('id,nombre')
       .eq('comercio_id', shop.comercioId)
-      .in('id', productIds);
+      .in('id', missingTriggerIds);
     for (const p of (prods || []) as Array<{ id: unknown; nombre: unknown }>) prodName.set(String(p.id), String(p.nombre || ''));
   }
   const targetCount = new Map<string, number>();
@@ -225,6 +237,7 @@ async function buildPromosCard(shop: BusinessShop): Promise<PromosCard> {
     type: 'promos',
     shopName: shop.nombre,
     categories,
+    products,
     rules: rows.map((r) => {
       const rawSurface = String(r.surface || 'cart');
       const surface: PromoSurface = Object.hasOwn(PROMO_SURFACE_LABEL, rawSurface) ? (rawSurface as PromoSurface) : 'cart';
@@ -332,12 +345,41 @@ export async function submitPromoAction(
       if (!cat) errors.push('Esa categoría no es de este negocio.');
       else categoryName = String(cat.nombre);
     }
+    const orderTypeRaw = String(raw.orderType ?? '').trim().toLowerCase();
+    const orderType =
+      orderTypeRaw === 'delivery' || orderTypeRaw === 'pickup' ? orderTypeRaw : orderTypeRaw === '' || orderTypeRaw === 'any' ? null : 'invalid';
+    if (orderType === 'invalid') errors.push('El tipo de pedido debe ser delivery, retiro o cualquiera.');
+    const minCartAmount = cardNumber(raw.minCartAmount);
+    if (raw.minCartAmount != null && String(raw.minCartAmount).trim() !== '' && (minCartAmount == null || minCartAmount < 0)) {
+      errors.push('El pedido mínimo del carrito debe ser un número válido (≥ 0).');
+    }
+    const targetRaw = Array.isArray(raw.targetProductIds) ? raw.targetProductIds : [];
+    const targetProductIds = [...new Set(targetRaw.map((id) => String(id || '').trim()).filter(Boolean))];
+    if (!targetProductIds.length) errors.push('Elige al menos un producto sugerido.');
+    let targetNames: string[] = [];
+    if (targetProductIds.length) {
+      const { data: prods } = await sb
+        .from('productos')
+        .select('id,nombre')
+        .eq('comercio_id', shop.comercioId)
+        .in('id', targetProductIds);
+      const found = new Map(
+        ((prods || []) as Array<{ id: unknown; nombre: unknown }>).map((p) => [String(p.id), String(p.nombre || 'Producto')]),
+      );
+      const missing = targetProductIds.filter((id) => !found.has(id));
+      if (missing.length) errors.push('Uno o más productos sugeridos no son de este negocio.');
+      targetNames = targetProductIds.map((id) => found.get(id)!).filter(Boolean);
+    }
     if (errors.length) {
       return {
         text: `Revisa la promoción 🏷️\n\n${errors.map((e) => `• ${e}`).join('\n')}\n\nNo preparé ningún cambio.`,
         card: await buildPromosCard(shop),
       };
     }
+    const conditions: string[] = [];
+    if (minCartAmount != null && minCartAmount > 0) conditions.push(`Carritos desde ${minCartAmount} ${shop.moneda || 'USD'}`);
+    if (orderType === 'delivery') conditions.push('Solo delivery');
+    if (orderType === 'pickup') conditions.push('Solo retiro');
     const proposal = makeProposal(
       userId,
       shop,
@@ -349,14 +391,23 @@ export async function submitPromoAction(
         ...(categoryId ? { triggerCategoryId: categoryId } : {}),
         surface,
         priority: 'normal',
-        maxSuggestions: 3,
+        maxSuggestions: Math.min(Math.max(targetProductIds.length, 1), 6),
+        ...(minCartAmount != null && minCartAmount > 0 ? { minCartAmount } : {}),
+        ...(orderType ? { orderType } : {}),
+        targetProductIds,
       },
       `Crear promoción ${name}`,
     );
     return {
-      text: `¿Creamos la promoción *${name}*? 🏷️\n\n• Se muestra: ${PROMO_SURFACE_LABEL[surface].toLowerCase()}\n• ${
-        categoryName ? `Al pedir de ${categoryName}` : 'En cualquier pedido'
-      }\n\nConfirma para guardarla.`,
+      text: [
+        `¿Creamos la promoción *${name}*? 🏷️`,
+        `• Se muestra: ${PROMO_SURFACE_LABEL[surface].toLowerCase()}`,
+        `• ${categoryName ? `Al pedir de ${categoryName}` : 'En cualquier pedido'}`,
+        ...conditions.map((c) => `• ${c}`),
+        `• Sugiere: ${targetNames.slice(0, 4).join(', ')}${targetNames.length > 4 ? ` (+${targetNames.length - 4})` : ''}`,
+        '',
+        'Sin fecha de fin — activa hasta que la pauses. Confirma para guardarla.',
+      ].join('\n'),
       proposal,
     };
   }
@@ -445,18 +496,12 @@ export async function proposeCreateProduct(
   }
   const categoriaId = chosenCat?.id ? String(chosenCat.id) : null;
   const catName = chosenCat?.nombre ? String(chosenCat.nombre) : 'sin categoría';
-  const proposal = makeProposal(
-    userId,
-    shop,
-    'create_product',
-    { nombre, precio, categoriaId },
-    `Crear producto ${nombre} a ${precio}${shop.moneda ? ` ${shop.moneda}` : ''}`,
-  );
+  // Form only — no confirm token until "Revisar cambios" (submitProductForm).
+  // Otherwise Confirmar would save the stale token and drop edits made on the card.
   return {
     text: `¿Creamos este producto? 🍽️\n\n• *${nombre}*\n• Precio: *${precio}*${
       shop.moneda ? ` ${shop.moneda}` : ''
-    }\n• Categoría: *${catName}*\n\nRevisa la ficha: si algo no está bien, corrígelo ahí antes de confirmar ✅`,
-    proposal,
+    }\n• Categoría: *${catName}*\n\nRevisa la ficha de abajo (puedes agregar descripción o precio tachado) y toca *Revisar cambios*.`,
     card: formCard({ nombre, precio, categoriaId }),
   };
 }
@@ -858,20 +903,27 @@ export async function proposeUpdateProduct(
     };
   }
 
-  const plain = lines.map((l) => l.replace(/\*/g, ''));
-  const proposal = makeProposal(
-    userId,
-    shop,
-    'update_product',
-    data,
-    `Editar ${String(p.nombre)}: ${plain.join(' · ')}`,
-  );
   const onlyRename = lines.length === 1 && data.nombre !== undefined;
+  // Availability is not on the product form — keep a confirm token for those turns.
+  // For form fields, skip the token until "Revisar cambios" so card edits are not lost.
+  if (data.disponible !== undefined) {
+    const proposal = makeProposal(
+      userId,
+      shop,
+      'update_product',
+      data,
+      `Editar ${String(p.nombre)}: ${lines.map((l) => l.replace(/\*/g, '')).join(' · ')}`,
+    );
+    return {
+      text: `¿Hacemos estos cambios en *${p.nombre}*? ✏️\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\nConfirma y lo actualizo.`,
+      proposal,
+      card: editCard,
+    };
+  }
   return {
     text: onlyRename
-      ? `¿Renombramos *${p.nombre}* a *${newName}*? ✏️\n\nConfirma y lo actualizo.`
-      : `¿Hacemos estos cambios en *${p.nombre}*? ✏️\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\nConfirma y lo actualizo.`,
-    proposal,
+      ? `¿Renombramos *${p.nombre}* a *${newName}*? ✏️\n\nRevisa la ficha y toca *Revisar cambios*.`
+      : `Preparé estos cambios en *${p.nombre}* ✏️\n\n${lines.map((l) => `• ${l}`).join('\n')}\n\nRevisa la ficha de abajo y toca *Revisar cambios*.`,
     card: editCard,
   };
 }
@@ -934,10 +986,15 @@ export async function submitProductForm(
   if (mode === 'create') {
     const data: Record<string, unknown> = { nombre, precio, categoriaId: cat?.id ?? null };
     if (descripcion) data.descripcion = descripcion;
+    if (precioComparacion != null && precioComparacion > 0) data.precioComparacion = precioComparacion;
     const proposal = makeProposal(userId, shop, 'create_product', data, `Crear producto ${nombre} a ${precio}${moneda}`);
     return {
       text: `¿Creamos este producto? 🍽️\n\n• *${nombre}*\n• Precio: *${precio}*${moneda}\n• Categoría: *${cat?.nombre ?? 'sin categoría'}*${
         descripcion ? `\n• Descripción: «${clipText(descripcion, 140)}»` : ''
+      }${
+        precioComparacion != null && precioComparacion > 0
+          ? `\n• Precio tachado: *${precioComparacion}*${moneda}`
+          : ''
       }\n\nConfirma y lo guardo ✅`,
       proposal,
       card,
@@ -2032,6 +2089,29 @@ export async function listStaff(shop: BusinessShop, userId?: string): Promise<Bu
   return { text: `Equipo de *${shop.nombre}* 👥\n\n${lines.join('\n')}`, card };
 }
 
+async function validateStaffInvite(
+  shop: BusinessShop,
+  emailRaw: string,
+  roleRaw: string,
+): Promise<{ ok: true; email: string; role: StaffRole; people: TeamPerson[] } | { ok: false; errors: string[]; people: TeamPerson[] }> {
+  const email = emailRaw.trim().toLowerCase();
+  const role = roleRaw as StaffRole;
+  const errors: string[] = [];
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) errors.push('Escribe un correo válido.');
+  if (!STAFF_ROLES.includes(role)) errors.push('Elige un rol: Administrador, Caja, Cocina, Marketing o Mesero.');
+  const people = await loadTeam(shop);
+  if (!errors.length && people.some((p) => p.email === email)) {
+    const hit = people.find((p) => p.email === email);
+    errors.push(
+      hit?.kind === 'invite'
+        ? `*${email}* ya tiene una invitación pendiente.`
+        : `*${email}* ya está en el equipo o invitado.`,
+    );
+  }
+  if (errors.length) return { ok: false, errors, people };
+  return { ok: true, email, role, people };
+}
+
 /** Staff card buttons: invite or revoke. Re-validated against this shop; ends in a proposal. */
 export async function submitStaffAction(
   userId: string,
@@ -2041,19 +2121,14 @@ export async function submitStaffAction(
   if (!canManageStaff(shop)) return { text: denied('gestionar el equipo', shop) };
   const op = String(raw.op || '');
   if (op === 'invite') {
-    const email = String(raw.email ?? '').trim().toLowerCase();
-    const role = String(raw.role ?? '') as StaffRole;
-    const errors: string[] = [];
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) errors.push('Escribe un correo válido.');
-    if (!STAFF_ROLES.includes(role)) errors.push('Elige un rol: Administrador, Caja, Cocina, Marketing o Mesero.');
-    const people = await loadTeam(shop);
-    if (!errors.length && people.some((p) => p.email === email)) errors.push(`*${email}* ya está en el equipo o invitado.`);
-    if (errors.length) {
+    const checked = await validateStaffInvite(shop, String(raw.email ?? ''), String(raw.role ?? ''));
+    if (checked.ok === false) {
       return {
-        text: `Revisa la invitación 👥\n\n${errors.map((e) => `• ${e}`).join('\n')}\n\nNo preparé ningún cambio.`,
-        card: buildStaffCard(shop, people, userId),
+        text: `Revisa la invitación 👥\n\n${checked.errors.map((e) => `• ${e}`).join('\n')}\n\nNo preparé ningún cambio.`,
+        card: buildStaffCard(shop, checked.people, userId),
       };
     }
+    const { email, role } = checked;
     return {
       text: `¿Invitamos a *${email}* como *${STAFF_ROLE_LABEL[role]}*? 👥\n\nRecibirá acceso propio — no se comparte contraseña.`,
       proposal: makeProposal(userId, shop, 'invite_staff', { email, role }, `Invitar ${email} como ${role}`),
@@ -2112,15 +2187,22 @@ export async function proposeInviteStaff(
   else if (/\bmesero|waiter/.test(t)) role = 'mesero';
   else if (/\badmin/.test(t)) role = 'administrador';
   else if (/\bcaja|cajer/.test(t)) role = 'caja';
+  const checked = await validateStaffInvite(shop, email, role);
+  if (checked.ok === false) {
+    return {
+      text: `No preparé la invitación 👥\n\n${checked.errors.map((e) => `• ${e}`).join('\n')}`,
+      card: buildStaffCard(shop, checked.people, userId),
+    };
+  }
   const proposal = makeProposal(
     userId,
     shop,
     'invite_staff',
-    { email: email.toLowerCase(), role },
-    `Invitar ${email} como ${role}`,
+    { email: checked.email, role: checked.role },
+    `Invitar ${checked.email} como ${checked.role}`,
   );
   return {
-    text: `¿Invitamos a *${email}* como *${role}*? 👥\n\nRecibirá acceso propio — no se comparte contraseña.`,
+    text: `¿Invitamos a *${checked.email}* como *${STAFF_ROLE_LABEL[checked.role]}*? 👥\n\nRecibirá acceso propio — no se comparte contraseña.`,
     proposal,
   };
 }
@@ -3010,17 +3092,28 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error('[asistente-negocio] menu_pdf_error', msg.slice(0, 160));
+    const plainUrl = shop.slug ? publicMenuPlainUrl(shop.slug) : '';
+    const qrUrl = shop.slug ? publicMenuQrUrl(shop.slug) : plainUrl;
     return {
       text: [
         `No pude generar los PDF ahora 😅`,
-        `En la app: *Compartir / QR* → imprime póster o revisa el menú.`,
+        `Usa *Reintentar PDFs* en la tarjeta de abajo, o en la app: *Compartir / QR*.`,
         `Panel: ${cfg.panelUrl}`,
-        shop.slug
-          ? `Menú: https://elmenuxfa.com/v/${encodeURIComponent(shop.slug)}`
-          : '',
+        plainUrl ? `Menú: ${plainUrl}` : '',
       ]
         .filter(Boolean)
         .join('\n'),
+      ...(shop.slug
+        ? {
+            card: buildShareCard(shop, {
+              plainUrl,
+              qrUrl,
+              qrImageUrl: null,
+              carta: { url: null },
+              kit: { url: null },
+            }),
+          }
+        : {}),
     };
   }
 }

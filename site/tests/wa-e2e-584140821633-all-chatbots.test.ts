@@ -113,6 +113,12 @@ vi.mock('../app/_lib/business-assistant', () => ({
   BUSINESS_ASSISTANT_NEXT_PATH: '/asistente-negocio',
 }));
 
+vi.mock('../app/api/_lib/rate-limit', () => ({
+  consumeRateLimit: vi.fn(() => ({ ok: true, allowed: true, remaining: 999, retryAfterSeconds: 0 })),
+  getClientIp: vi.fn(() => '127.0.0.1'),
+  resetRateLimitStoreForTests: vi.fn(),
+}));
+
 vi.mock('../app/api/_lib/geocode', async (orig) => {
   const actual = await orig<typeof import('../app/api/_lib/geocode')>();
   const world = await import('./fixtures/wa-qa-world');
@@ -198,6 +204,34 @@ async function businessApi(body: Record<string, unknown>) {
   return (await res.json()) as Record<string, unknown>;
 }
 
+/** Product forms require Revisar cambios (cardAction) before a confirm token exists. */
+async function businessPropose(text: string) {
+  const first = await businessApi({
+    comercioId: SHOP_ID,
+    messages: [{ role: 'user', text }],
+  });
+  if ((first.proposal as { confirmToken?: string } | null)?.confirmToken) return first;
+  const card = first.card as
+    | { type?: string; mode?: string; productId?: string; values?: Record<string, unknown> }
+    | null
+    | undefined;
+  if (card?.type === 'product_form' && card.values) {
+    return businessApi({
+      comercioId: SHOP_ID,
+      messages: [{ role: 'user', text: 'Revisar cambios' }],
+      cardAction: {
+        type: 'product_form',
+        data: {
+          mode: card.mode,
+          ...(card.productId ? { productId: card.productId } : {}),
+          ...card.values,
+        },
+      },
+    });
+  }
+  return first;
+}
+
 describe('E2E simulation from WhatsApp +584140821633 to every chatbot & action', () => {
   let handoffStore: WaHandoffStore;
   let memory: WaMasterMemory;
@@ -227,7 +261,9 @@ describe('E2E simulation from WhatsApp +584140821633 to every chatbot & action',
     return res.replies.join('\n');
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // Extra Revisar cambios (cardAction) calls use more assistant quota than the old propose-only path.
+    (await import('../app/api/_lib/rate-limit')).resetRateLimitStoreForTests();
     handoffStore = createMemoryWaHandoffStore();
     (globalThis as unknown as { __waHandoffStore?: WaHandoffStore }).__waHandoffStore =
       handoffStore;
@@ -304,11 +340,8 @@ describe('E2E simulation from WhatsApp +584140821633 to every chatbot & action',
     });
     expect(menu.menuView).toBeTruthy();
 
-    // 5. Change price → propose → confirm → apply
-    const priceProp = await businessApi({
-      comercioId: SHOP_ID,
-      messages: [{ role: 'user', text: 'cambiar precio Pizza Margarita a 10' }],
-    });
+    // 5–8 & availability: product edits go through the form → Revisar cambios → confirm
+    const priceProp = await businessPropose('cambiar precio Pizza Margarita a 10');
     const priceToken = (priceProp.proposal as { confirmToken?: string } | null)?.confirmToken;
     expect(priceToken).toBeTruthy();
     const priceApplied = await businessApi({
@@ -319,42 +352,26 @@ describe('E2E simulation from WhatsApp +584140821633 to every chatbot & action',
     expect(String(priceApplied.text)).toMatch(/10/);
     expect(fakeDb.productos[0]!.precio).toBe(10);
 
-    // 6. Edit product description → propose → apply
-    const descProp = await businessApi({
-      comercioId: SHOP_ID,
-      messages: [
-        {
-          role: 'user',
-          text: 'cambia la descripción de Pizza Margarita a Masa artesanal con albahaca fresca',
-        },
-      ],
-    });
+    const descProp = await businessPropose(
+      'cambia la descripción de Pizza Margarita a Masa artesanal con albahaca fresca',
+    );
     const descToken = (descProp.proposal as { confirmToken?: string } | null)?.confirmToken;
     expect(descToken).toBeTruthy();
     await businessApi({ comercioId: SHOP_ID, confirmToken: descToken, confirmAction: 'apply' });
     expect(fakeDb.productos[0]!.descripcion).toBe('Masa artesanal con albahaca fresca');
 
-    // 7. Move product to another category → propose → apply
-    const catProp = await businessApi({
-      comercioId: SHOP_ID,
-      messages: [{ role: 'user', text: 'mueve Pizza Margarita a la categoría Postres' }],
-    });
+    const catProp = await businessPropose('mueve Pizza Margarita a la categoría Postres');
     const catToken = (catProp.proposal as { confirmToken?: string } | null)?.confirmToken;
     expect(catToken).toBeTruthy();
     await businessApi({ comercioId: SHOP_ID, confirmToken: catToken, confirmAction: 'apply' });
     expect(fakeDb.productos[0]!.categoria_id).toBe('cat-postres');
 
-    // 8. Set compare-at price ("precio tachado") → propose → apply
-    const compProp = await businessApi({
-      comercioId: SHOP_ID,
-      messages: [{ role: 'user', text: 'pon el precio tachado de Pizza Margarita a 14' }],
-    });
+    const compProp = await businessPropose('pon el precio tachado de Pizza Margarita a 14');
     const compToken = (compProp.proposal as { confirmToken?: string } | null)?.confirmToken;
     expect(compToken).toBeTruthy();
     await businessApi({ comercioId: SHOP_ID, confirmToken: compToken, confirmAction: 'apply' });
     expect(fakeDb.productos[0]!.precio_comparacion).toBe(14);
 
-    // 9. Out of stock & back available → propose → apply
     const outProp = await businessApi({
       comercioId: SHOP_ID,
       messages: [{ role: 'user', text: 'agotar Pizza Margarita' }],

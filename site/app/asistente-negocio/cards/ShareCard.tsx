@@ -99,13 +99,19 @@ export function ShareCard({ card, live, busy, onText }: Props) {
         ))}
       </ul>
 
-      {live && (needsPdfs || card.pdfs.some((p) => p.status === 'failed')) ? (
-        <div className="border-t border-[var(--chat-card-border)] px-3 py-2">
-          <CardButton primary disabled={busy} onClick={() => onText('PDF del menú')}>
-            {needsPdfs ? '📄 Generar PDFs' : '🔄 Reintentar PDFs'}
-          </CardButton>
-        </div>
-      ) : null}
+      {(() => {
+        const hasFailed = card.pdfs.some((p) => p.status === 'failed');
+        // Retry stays available even on older (non-live) cards so a later reply does not bury the only recovery path.
+        const showRetry = (live && needsPdfs) || hasFailed;
+        if (!showRetry) return null;
+        return (
+          <div className="border-t border-[var(--chat-card-border)] px-3 py-2">
+            <CardButton primary disabled={busy} onClick={() => onText('PDF del menú')}>
+              {hasFailed ? '🔄 Reintentar PDFs' : '📄 Generar PDFs'}
+            </CardButton>
+          </div>
+        );
+      })()}
       {card.productCount != null ? (
         <p className="border-t border-[var(--chat-card-border)] px-3 py-1.5 text-[11px] text-[var(--chat-text-muted)]">
           La carta incluye {card.productCount} producto(s).
