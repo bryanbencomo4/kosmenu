@@ -16,6 +16,7 @@ const shop: BusinessShop = {
   tasa: null,
   enLinea: true,
   horarios: null,
+  logoUrl: null,
 };
 
 describe('suggestBusinessChips', () => {
@@ -26,6 +27,36 @@ describe('suggestBusinessChips', () => {
       metrics: { ordersToday: 0, salesToday: 0, customersToday: 0 },
     });
     expect(chips[0]?.text).toBe('ver menú');
+  });
+
+  it('boot keeps a short bar plus Más acciones', () => {
+    const chips = suggestBusinessChips({
+      phase: 'boot',
+      shop,
+      metrics: { ordersToday: 0, salesToday: 0, customersToday: 0 },
+    });
+    expect(chips.length).toBeLessThanOrEqual(6);
+    expect(chips.at(-1)?.id).toBe('more_actions');
+    expect(chips.at(-1)?.text).toBe('más acciones');
+  });
+
+  it('price step suggests product/price chips, not the full admin rail', () => {
+    const chips = suggestBusinessChips({
+      phase: 'turn',
+      shop,
+      intent: { kind: 'propose_price', productHint: null, newPrice: null },
+      result: {
+        text: '¿Cuál?',
+        productsSample: [
+          { id: '1', nombre: 'Margarita', precio: 10, disponible: true },
+          { id: '2', nombre: 'Pepperoni', precio: 12, disponible: true },
+        ],
+      },
+    });
+    const texts = chips.map((c) => c.text);
+    expect(texts.some((t) => /Margarita|Pepperoni/i.test(t))).toBe(true);
+    expect(chips.some((c) => c.id === 'more_actions')).toBe(true);
+    expect(chips.length).toBeLessThanOrEqual(8);
   });
 
   it('after menu shows manage actions, not product dump', () => {

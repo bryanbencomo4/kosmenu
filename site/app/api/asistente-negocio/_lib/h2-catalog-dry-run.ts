@@ -151,6 +151,7 @@ function shopFromStore(store: H2CatalogStore, role: string): BusinessShop {
     tasa: null,
     enLinea: true,
     horarios: null,
+    logoUrl: null,
   };
 }
 

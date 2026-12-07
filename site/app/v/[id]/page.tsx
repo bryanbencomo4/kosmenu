@@ -4152,16 +4152,22 @@ export default function PublicMenuPage() {
     () => resolveBusinessScheduleStatus(menuData?.comercio?.horarios),
     [menuData?.comercio?.horarios],
   );
+  // Unconfigured hours must NOT read as "Abierto ahora" (panel shows empty/all closed).
+  // Ordering still follows evaluateBusinessOrdering: en_linea + configured-closed only.
+  const scheduleUnconfigured = !scheduleStatus.configured;
   const scheduleClosed = scheduleStatus.configured && !scheduleStatus.isOpen;
-  const kioskOpenCaption =
-    scheduleStatus.closesAtLabel === '24 horas'
+  const kioskOpenCaption = scheduleUnconfigured
+    ? 'Sin horario publicado'
+    : scheduleStatus.closesAtLabel === '24 horas'
       ? 'Abierto las 24 horas'
       : scheduleStatus.closesAtLabel
         ? `Abierto hasta las ${scheduleStatus.closesAtLabel}`
         : 'Abierto ahora';
-  const kioskClosedCaption = scheduleStatus.nextOpenLabel
-    ? `Cerrado · Abrimos ${scheduleStatus.nextOpenLabel}`
-    : 'Cerrado ahora';
+  const kioskClosedCaption = scheduleUnconfigured
+    ? 'Sin horario publicado'
+    : scheduleStatus.nextOpenLabel
+      ? `Cerrado · Abrimos ${scheduleStatus.nextOpenLabel}`
+      : 'Cerrado ahora';
   const kioskCategories = useMemo(
     () =>
       categoriasConProductos.map((categoria) => {

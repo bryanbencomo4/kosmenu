@@ -80,6 +80,7 @@ function shopFrom(store: H6cStore, role: string): BusinessShop {
     tasa: null,
     enLinea: true,
     horarios: null,
+    logoUrl: null,
   };
 }
 

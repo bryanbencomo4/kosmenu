@@ -435,9 +435,19 @@ String _friendlyInboxError(String raw) {
   if (raw.contains('rate_limited') || raw.contains('429')) {
     return 'Hay mucha actividad ahora. Espera unos segundos e inténtalo de nuevo.';
   }
+  if (raw.contains('Failed to fetch') ||
+      raw.contains('ClientException') ||
+      raw.contains('SocketException') ||
+      raw.contains('XMLHttpRequest') ||
+      raw.contains('Network is unreachable') ||
+      raw.contains('Connection refused')) {
+    return 'No se pudo conectar con el servidor de conversaciones. '
+        'Revisa tu conexión e inténtalo de nuevo.';
+  }
   return raw
       .replaceFirst(RegExp(r'^Bad state:\s*'), '')
-      .replaceFirst(RegExp(r'^Exception:\s*'), '');
+      .replaceFirst(RegExp(r'^Exception:\s*'), '')
+      .replaceFirst(RegExp(r'^ClientException:\s*'), '');
 }
 
 class ChatConversationDetailScreen extends StatefulWidget {

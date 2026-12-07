@@ -109,4 +109,76 @@ void main() {
     expect(find.text('Oficina Zoom'), findsNothing);
     expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
   });
+
+  testWidgets('active membership shows status, not a new $10 purchase summary', (
+    tester,
+  ) async {
+    final previousOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.exceptionAsString().contains('A RenderFlex overflowed')) {
+        return;
+      }
+      previousOnError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = previousOnError);
+
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final methods = mergePaymentCatalog(fallbackPaymentMethods());
+    final periodEnd = DateTime.utc(2027, 11, 22);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BillingPlanCheckoutView(
+            checkout: BillingCheckoutContext(
+              snapshot: BillingSnapshot(
+                plan: plan,
+                subscription: BillingSubscription(
+                  id: 'sub-1',
+                  status: 'active',
+                  currentPeriodStart: DateTime.utc(2026, 11, 22),
+                  currentPeriodEnd: periodEnd,
+                  gracePeriodEnd: null,
+                  cancelAtPeriodEnd: false,
+                  planId: plan.id,
+                ),
+                latestPayment: null,
+                billingExempt: false,
+                businessOnline: true,
+              ),
+              methods: methods,
+              yearlyPlan: yearly,
+              bcvRate: 36.5,
+            ),
+            selectedCode: kCheckoutUiPagoMovil,
+            planCode: 'menu_monthly',
+            paying: false,
+            cancelling: false,
+            error: null,
+            shipping: shipping,
+            onShippingChanged: (_) {},
+            onSelectMethod: (_) {},
+            onSelectPlan: (_) {},
+            onContinue: () {},
+            onCancelPending: () {},
+            onDashboard: () {},
+            onHelp: () {},
+            onRetryCrypto: () {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Membresía activa'), findsWidgets);
+    expect(find.textContaining('No necesitas comprar de nuevo'), findsWidgets);
+    expect(find.text('Resumen de tu compra'), findsNothing);
+    expect(find.text('Elige tu plan'), findsNothing);
+    expect(find.text('Ir al panel'), findsOneWidget);
+  });
 }

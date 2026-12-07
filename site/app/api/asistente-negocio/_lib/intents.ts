@@ -296,9 +296,11 @@ export function isDeterministicBusinessIntent(
     }
     if (intent.setValue == null && looksLikeFxConversion(userText)) return true;
   }
-  // share_menu / read_hours short reads stay deterministic even when Gemini is on.
+  // share_menu / read_hours / AI credits stay deterministic even when Gemini is on.
   if (
-    (intent.kind === 'share_menu' || intent.kind === 'read_hours') &&
+    (intent.kind === 'share_menu' ||
+      intent.kind === 'read_hours' ||
+      intent.kind === 'read_ai_credits') &&
     foldText(userText).split(/\s+/).filter(Boolean).length <= 16
   ) {
     return true;
@@ -743,11 +745,29 @@ export function parseBusinessIntent(
   if (asksShopCount) {
     return { kind: 'list_shops' };
   }
+
+  // AI credits before cancel: "solo consultar créditos" must never close the flow.
+  if (
+    /\b(creditos? ia|créditos? ia|creditos de ia|créditos de ia|saldo ia)\b/.test(t) ||
+    /\b(recargar|comprar(me|nos|les)?)\s+(m[aá]s\s+)?(creditos|créditos)\b/.test(t) ||
+    /\b(quiero|necesito)\s+(m[aá]s\s+)?(creditos|créditos)\b/.test(t) ||
+    /\b(paquetes? de creditos|paquetes? de créditos)\b/.test(t) ||
+    /\b(cuantos|cuántos|cuanto|cuánto)\s+(creditos|créditos)\b/.test(t) ||
+    (/\b(consult\w*|ver|revis\w*|dime|muestr\w*)\b/.test(t) &&
+      /\b(creditos|créditos)\b/.test(t) &&
+      !/\b(a credito|a crédito|fiado)\b/.test(t)) ||
+    (/\b(valen?|cuesta|precio)\b/.test(t) &&
+      /\b(creditos|créditos)\b/.test(t) &&
+      !/\b(a credito|a crédito|fiado)\b/.test(t))
+  ) {
+    return { kind: 'read_ai_credits' };
+  }
+
   // "Solo consulta" as a read-only qualifier on tasa/precio/horario must NOT cancel.
   const soloConsultAsCancel =
     /^(solo\s+(quiero\s+)?consult\w*)[!?.]*$/.test(t) ||
     (/\b(solo\s+(quiero\s+)?consult\w*)\b/.test(t) &&
-      !/\b(tasa|precio|cuesta|vale|horario|enlace|menu|men[uú]|producto|pedido|ventas|delivery|promos?|categoria|categor[ií]a|ficha|agotad|negocio)\b/.test(
+      !/\b(tasa|precio|cuesta|vale|horario|enlace|menu|men[uú]|producto|pedido|ventas|delivery|promos?|categoria|categor[ií]a|ficha|agotad|negocio|creditos?|créditos?|saldo)\b/.test(
         t,
       ));
   if (
@@ -841,19 +861,6 @@ export function parseBusinessIntent(
     return { kind: 'register' };
   }
 
-  // AI credits wallet — not “cobré a crédito” (payment term) nor a product named crédito.
-  if (
-    /\b(creditos? ia|créditos? ia|creditos de ia|créditos de ia|saldo ia)\b/.test(t) ||
-    /\b(recargar|comprar(me|nos|les)?)\s+(m[aá]s\s+)?(creditos|créditos)\b/.test(t) ||
-    /\b(quiero|necesito)\s+(m[aá]s\s+)?(creditos|créditos)\b/.test(t) ||
-    /\b(paquetes? de creditos|paquetes? de créditos)\b/.test(t) ||
-    /\b(cuantos|cuántos|cuanto|cuánto)\s+(creditos|créditos)\b/.test(t) ||
-    (/\b(valen?|cuesta|precio)\b/.test(t) &&
-      /\b(creditos|créditos)\b/.test(t) &&
-      !/\b(a credito|a crédito|fiado)\b/.test(t))
-  ) {
-    return { kind: 'read_ai_credits' };
-  }
   {
     const kioskCtx =
       /\b(kiosk|quiosco|pantalla de inicio|inicio del menu|inicio del menú|botones? de inicio)\b/.test(
@@ -934,7 +941,7 @@ export function parseBusinessIntent(
     return { kind: 'read_notifications' };
   }
   if (
-    /\b(pdf del menu|pdf del menú|exportar menu|exportar menú|descargar menu en pdf|carta en pdf|pdf de la carta|imprimir carta|descargar carta)\b/.test(
+    /\b(pdf del menu|pdf del menú|exportar menu|exportar menú|descargar menu en pdf|carta en pdf|pdf de la carta|imprimir carta|descargar carta|descargar (el )?pdf( del menu| del menú)?|menu en pdf|menú en pdf)\b/.test(
       t,
     )
   ) {
@@ -942,7 +949,7 @@ export function parseBusinessIntent(
   }
 
   if (
-    /\b(enlace|link|qr|codigo qr|compart(ir|e) (mi )?menu|compart(ir|e) (el )?menu|pasame el enlace|imprimir.*(qr|menu))\b/.test(
+    /\b(enlace|link|qr|codigo qr|código qr|descargar qr|descarga(r)? (el )?qr|qr del menu|qr del menú|compart(ir|e) (mi )?menu|compart(ir|e) (el )?menu|pasame el enlace|imprimir.*(qr|menu))\b/.test(
       t,
     )
   ) {

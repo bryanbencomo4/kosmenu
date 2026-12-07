@@ -344,8 +344,20 @@ export async function readBusinessAnalytics(
         label: `Reporte PDF · ${periodLabel}`,
       };
       lines.push('', `📄 *Reporte listo:* ${pdfUrl}`);
-    } catch {
-      lines.push('', 'No pude generar el PDF ahora 😅. El resumen de arriba sí está completo.');
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : String(e);
+      // Short safe hint for support — no paths, keys, or long stack traces.
+      const hint = /ENOENT|font/i.test(raw)
+        ? 'fuente'
+        : /storage|upload|bucket|public_url/i.test(raw)
+          ? 'almacenamiento'
+          : /timeout|aborted|network/i.test(raw)
+            ? 'tiempo'
+            : 'render';
+      lines.push(
+        '',
+        `No pude generar el PDF ahora 😅 (${hint}). El resumen de arriba sí está completo. Prueba de nuevo en un momento.`,
+      );
     }
   }
 

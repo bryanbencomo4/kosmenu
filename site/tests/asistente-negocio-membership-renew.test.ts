@@ -16,6 +16,7 @@ const owner: BusinessShop = {
   tasa: null,
   enLinea: true,
   horarios: null,
+  logoUrl: null,
 };
 
 describe('membership renew from assistant', () => {

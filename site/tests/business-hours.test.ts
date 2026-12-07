@@ -55,6 +55,23 @@ describe('business hours', () => {
     expect(status.caption).toContain('24 horas');
   });
 
+  it('empty / all-closed schedule is unconfigured (never "open now")', () => {
+    const empty = {
+      timezone: 'America/Caracas',
+      days: Object.fromEntries(
+        ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(
+          (d) => [d, { open: false, ranges: [] }],
+        ),
+      ),
+    };
+    const status = resolveBusinessScheduleStatus(empty, new Date('2026-09-14T16:00:00Z'));
+    expect(status.configured).toBe(false);
+    expect(status.isOpen).toBe(false);
+    expect(status.caption).toMatch(/no configurado/i);
+    // Public kiosk must use this flag to avoid "Abierto ahora" when panel has no hours.
+    expect(status.closesAtLabel).toBeNull();
+  });
+
   it('does not invent traffic origin', () => {
     expect(detectMenuOrigin('?src=qr', '')).toBe('qr');
     expect(detectMenuOrigin('?source=qr', '')).toBe('qr');

@@ -2214,22 +2214,23 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
       text: [
         `📄 *PDFs del menú · ${shop.nombre}*`,
         '',
-        `1) *Carta* (categorías + precios desde): ${carta.pdfUrl}`,
-        `2) *Kit QR* (póster A4): ${kit.pdfUrl}`,
+        `1) *Carta* (categorías + precios): ${carta.pdfUrl}`,
+        `2) *Kit QR* (póster A4 para imprimir): ${kit.pdfUrl}`,
         '',
         `Menú online: ${kit.plainUrl}`,
-        `QR: ${kit.menuUrl}`,
+        `QR de mesa: ${kit.menuUrl}`,
         '',
         `Productos listados: *${lines.length}* (máx. 250).`,
-        'Abajo: vista previa del QR + descargas.',
+        'Abajo: *descarga la carta en PDF* + vista previa del QR.',
+        'Para solo el PNG del QR: pide *enlace del menú* o *descargar QR*.',
       ].join('\n'),
       imageUrl: kit.imageUrl,
-      // Primary download: print-kit PDF; QR PNG still shown as imageUrl.
+      // Primary download matches “PDF del menú” / carta; kit URL stays in the text.
       fileAttachment: {
-        url: kit.pdfUrl,
-        name: `kit-qr-${shop.slug}.pdf`,
+        url: carta.pdfUrl,
+        name: `carta-${shop.slug}.pdf`,
         mime: 'application/pdf',
-        label: `Kit QR PDF · ${shop.nombre}`,
+        label: `Carta PDF · ${shop.nombre}`,
       },
     };
   } catch {

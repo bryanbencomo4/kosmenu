@@ -358,6 +358,7 @@ function shopFromMembership(m: H5Membership): BusinessShop {
     tasa: null,
     enLinea: true,
     horarios: null,
+    logoUrl: null,
   };
 }
 

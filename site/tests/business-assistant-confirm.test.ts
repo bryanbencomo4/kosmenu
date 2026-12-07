@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   __resetConfirmNoncesForTests,
+  cancelConfirmToken,
   consumeConfirmNonce,
   issueConfirmToken,
   verifyConfirmToken,
@@ -89,6 +90,55 @@ describe('business assistant confirm tokens', () => {
     expect(expired.ok).toBe(false);
     expect('error' in expired && expired.error).toBe('expired');
   });
+
+  it('cancelConfirmToken consumes nonce so apply cannot replay', () => {
+    const issued = issueConfirmToken(
+      {
+        op: 'set_price',
+        userId: 'user-1',
+        comercioId: 'shop-1',
+        data: { productId: 'p1', newPrice: 9 },
+      },
+      60_000,
+      1_000,
+    );
+    const cancelled = cancelConfirmToken(issued.token, [
+      { userId: 'user-1', comercioId: 'shop-1' },
+    ], 1_200);
+    expect(cancelled.ok).toBe(true);
+    const replay = verifyConfirmToken(
+      issued.token,
+      { userId: 'user-1', comercioId: 'shop-1' },
+      1_500,
+    );
+    expect(replay.ok).toBe(false);
+    expect('error' in replay && replay.error).toBe('replay');
+  });
+
+  it('text-cancel path (cancelConfirmToken) matches structured cancel replay rejection', () => {
+    const issued = issueConfirmToken(
+      {
+        op: 'set_en_linea',
+        userId: 'user-1',
+        comercioId: 'shop-1',
+        data: { enLinea: false },
+      },
+      60_000,
+      2_000,
+    );
+    // Simulates cancel_confirm with confirmToken in the body.
+    expect(
+      cancelConfirmToken(issued.token, [{ userId: 'user-1', comercioId: 'shop-1' }], 2_100)
+        .ok,
+    ).toBe(true);
+    const after = verifyConfirmToken(
+      issued.token,
+      { userId: 'user-1', comercioId: 'shop-1' },
+      2_200,
+    );
+    expect(after.ok).toBe(false);
+    expect('error' in after && after.error).toBe('replay');
+  });
 });
 
 describe('business assistant intents', () => {
@@ -100,5 +150,6 @@ describe('business assistant intents', () => {
     expect(parseBusinessIntent('cerrar local').kind).toBe('propose_en_linea');
     expect(parseBusinessIntent('pedidos recientes').kind).toBe('recent_orders');
     expect(parseBusinessIntent('confirmar').kind).toBe('confirm_apply');
+    expect(parseBusinessIntent('cancelar').kind).toBe('cancel_confirm');
   });
 });

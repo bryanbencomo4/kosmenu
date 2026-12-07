@@ -122,9 +122,37 @@ export function verifyConfirmToken(
   };
 }
 
-/** Mark nonce consumed after a successful apply. */
+/** Mark nonce consumed after a successful apply or cancel. */
 export function consumeConfirmNonce(nonce: string, expiresAt: number) {
   usedNonces.set(nonce, expiresAt);
+}
+
+/**
+ * Invalidate a confirm token without applying (Cancel). Consumes the nonce so a
+ * later Apply from a stale card cannot succeed.
+ */
+export function cancelConfirmToken(
+  token: string,
+  scopes: Array<{ userId: string; comercioId: string }>,
+  now = Date.now(),
+  env: NodeJS.ProcessEnv = process.env,
+): { ok: true } | { ok: false; error: string } {
+  let hardFail: string | null = null;
+  for (const scope of scopes) {
+    const v = verifyConfirmToken(token, scope, now, env);
+    if (v.ok === true) {
+      consumeConfirmNonce(v.nonce, v.expiresAt);
+      return { ok: true };
+    }
+    if (
+      v.error === 'replay' ||
+      v.error === 'expired' ||
+      v.error === 'invalid_signature'
+    ) {
+      hardFail = v.error;
+    }
+  }
+  return { ok: false, error: hardFail || 'invalid_token' };
 }
 
 /** Test helper */

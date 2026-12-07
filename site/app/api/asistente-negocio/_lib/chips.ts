@@ -38,7 +38,8 @@ const CATALOG: BusinessChip[] = [
   { id: 'menu', label: '📋 Ver menú', text: 'ver menú' },
   { id: 'orders', label: '🧾 Pedidos', text: 'pedidos' },
   { id: 'today', label: '📊 Hoy', text: 'resumen de hoy' },
-  { id: 'link', label: '🔗 Enlace', text: 'enlace del menú' },
+  { id: 'link', label: '🔗 Enlace / QR', text: 'enlace del menú' },
+  { id: 'menu_pdf', label: '📄 PDF menú', text: 'PDF del menú' },
   { id: 'price', label: '💵 Precio', text: 'cambiar precio' },
   { id: 'rate', label: '💱 Tasa', text: 'tasa de cambio' },
   { id: 'plan', label: '💳 Membresía', text: 'mi membresía' },
@@ -55,6 +56,14 @@ const CATALOG: BusinessChip[] = [
 ];
 
 const MAX_BAR = 18;
+/** Visible boot / idle chips before “Más acciones”. */
+const PRIMARY_BAR = 5;
+
+const MORE_ACTIONS: BusinessChip = {
+  id: 'more_actions',
+  label: '⋯ Más acciones',
+  text: 'más acciones',
+};
 
 function chip(
   id: string,
@@ -68,6 +77,7 @@ function merge(priority: BusinessChip[], rest: BusinessChip[] = CATALOG, max = M
   const seen = new Set<string>();
   const out: BusinessChip[] = [];
   for (const c of [...priority, ...rest]) {
+    if (c.id === MORE_ACTIONS.id) continue;
     const key = c.text.toLowerCase().trim();
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -75,6 +85,18 @@ function merge(priority: BusinessChip[], rest: BusinessChip[] = CATALOG, max = M
     if (out.length >= max) break;
   }
   return out;
+}
+
+/** Keep a short bar + optional “Más acciones” overflow chip. */
+function compactBar(chips: BusinessChip[], maxPrimary = PRIMARY_BAR): BusinessChip[] {
+  const cleaned = chips.filter((c) => c.id !== MORE_ACTIONS.id);
+  if (cleaned.length <= maxPrimary) return cleaned;
+  return [...cleaned.slice(0, maxPrimary), MORE_ACTIONS];
+}
+
+/** Full admin catalog for the “Más acciones” expand turn. */
+export function moreActionsChips(shop?: BusinessShop | null, metrics?: ShopHomeMetrics | null): BusinessChip[] {
+  return prioritizeCatalog(shop, metrics);
 }
 
 /**
@@ -156,6 +178,13 @@ function contextualPriority(
   if (result?.proposal) {
     return [chip('cancel', '❌ Cancelar', 'cancelar')];
   }
+  if (result?.awaitPhoto) {
+    return [
+      chip('take_photo', '📸 Tomar foto', 'tomar foto'),
+      chip('photo_gallery', '🖼️ Galería', 'usar galería'),
+      chip('cancel', '❌ Cancelar', 'cancelar'),
+    ];
+  }
 
   switch (intent.kind) {
     case 'read_product':
@@ -192,7 +221,10 @@ function contextualPriority(
     case 'update_product':
       return productChips(result?.productsSample, 'pick');
     case 'change_image':
-      return productChips(result?.productsSample, 'photo');
+      return [
+        chip('take_photo', '📸 Tomar foto', 'tomar foto'),
+        ...productChips(result?.productsSample, 'photo'),
+      ];
     case 'read_hours':
       return [
         chip('hours_set', '✏️ Cambiar horario', 'cambiar horario Lun-Vie 10:00-22:00'),
@@ -252,9 +284,15 @@ function contextualPriority(
       ];
     case 'share_menu':
       return [
+        chip('qr', '⬇️ Descargar QR', 'descargar QR'),
+        chip('pdf', '📄 PDF del menú', 'PDF del menú'),
+        chip('menu', '📋 Ver menú', 'ver menú'),
+      ];
+    case 'read_menu_pdf':
+      return [
+        chip('qr', '⬇️ Descargar QR', 'descargar QR'),
         chip('link', '🔗 Enlace', 'enlace del menú'),
         chip('menu', '📋 Ver menú', 'ver menú'),
-        chip('open', '🟢 Abrir', 'abrir'),
       ];
     case 'account':
       return [
@@ -312,22 +350,28 @@ export function suggestBusinessChips(ctx: ChipContext): BusinessChip[] {
 
   if (ctx.phase === 'boot') {
     if (ctx.handoffPending === 'edit_price') {
-      return merge(
-        [chip('price_go', '💵 Seguir con el precio', 'cambiar precio')],
-        catalog,
+      return compactBar(
+        merge([chip('price_go', '💵 Seguir con el precio', 'cambiar precio')], catalog),
       );
     }
     if (ctx.handoffPending === 'membership') {
-      return merge([chip('plan_go', '💳 Ver mi membresía', 'mi membresía')], catalog);
+      return compactBar(
+        merge([chip('plan_go', '💳 Ver mi membresía', 'mi membresía')], catalog),
+      );
     }
-    return catalog;
+    return compactBar(catalog);
   }
 
   if (ctx.phase === 'after_apply' || ctx.phase === 'after_cancel') {
-    return catalog;
+    return compactBar(catalog);
   }
 
   if (ctx.shop && ctx.intent) {
+    // Explicit expand of the admin catalog.
+    if (ctx.intent.kind === 'help' && ctx.phase === 'turn') {
+      // Caller may pass help for "más acciones" — show the full compact-free catalog.
+      return catalog;
+    }
     // After "ver menú", keep the bar focused on menu management — not the whole OS.
     if (ctx.intent.kind === 'list_menu') {
       return merge(contextualPriority(ctx.intent, ctx.shop, ctx.result), [
@@ -335,10 +379,15 @@ export function suggestBusinessChips(ctx: ChipContext): BusinessChip[] {
         chip('hours', '🕒 Horario', 'horario'),
       ]);
     }
-    return merge(contextualPriority(ctx.intent, ctx.shop, ctx.result), catalog);
+    const priority = contextualPriority(ctx.intent, ctx.shop, ctx.result);
+    if (priority.length > 0) {
+      // Step-focused suggestions; overflow goes behind “Más acciones”.
+      return compactBar(merge(priority, catalog, MAX_BAR), Math.max(priority.length, PRIMARY_BAR));
+    }
+    return compactBar(catalog);
   }
 
-  return catalog;
+  return compactBar(catalog);
 }
 
 /** Exposed for tests / UI that want the raw catalog size. */

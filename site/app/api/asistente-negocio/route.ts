@@ -26,7 +26,7 @@ import {
   noBusinessText,
   rateLimitText,
 } from './_lib/copy';
-import { suggestBusinessChips } from './_lib/chips';
+import { moreActionsChips, suggestBusinessChips } from './_lib/chips';
 import { classifyBusinessTurnWithGemini } from './_lib/gemini-nlu';
 import {
   FAKE_SALE_REGISTERED_REPLY,
@@ -101,6 +101,7 @@ import {
 } from './_lib/propose-extended';
 import {
   applyConfirm,
+  cancelConfirm,
   guideBusinessLogo,
   guideChangeImage,
   listMenu,
@@ -808,6 +809,7 @@ async function handlePost(req: Request) {
       comercioId: c.comercioId,
       nombre: c.nombre,
       role: c.role,
+      logoUrl: c.logoUrl,
     })),
     selectedComercioId: selectedShop?.comercioId ?? null,
     handoffValid: Boolean(payload) && !handoffError,
@@ -918,10 +920,18 @@ async function handlePost(req: Request) {
 
   // Structured confirm from UI (does not require last user text).
   if (body.confirmToken && body.confirmAction === 'cancel') {
+    if (user) {
+      cancelConfirm({
+        userId: user.id,
+        shops: membership.list,
+        token: body.confirmToken,
+      });
+    }
     return json(req, {
       ...baseAuth,
-      text: 'Listo, cancelado ❌ No toqué nada.',
+      text: 'Cambio cancelado. No toqué nada.',
       proposal: null,
+      proposalResolved: 'cancelled',
       chips: suggestBusinessChips({ phase: 'after_cancel', shop: selectedShop }),
     });
   }
@@ -947,6 +957,7 @@ async function handlePost(req: Request) {
         {
           ...baseAuth,
           selectedComercioId: selectedShop?.comercioId ?? null,
+          proposalResolved: 'applied',
           chips: suggestBusinessChips({
             phase: 'after_apply',
             shop: selectedShop,
@@ -1019,6 +1030,17 @@ async function handlePost(req: Request) {
   }
 
   const shop = selectedShop;
+
+  // Chip bar overflow: expand the full action catalog without a long help essay.
+  if (/^m[aá]s acciones$/i.test((lastUser?.text || '').trim())) {
+    return json(req, {
+      ...baseAuth,
+      selectedComercioId: shop.comercioId,
+      text: 'Elige una acción:',
+      chips: moreActionsChips(shop),
+    });
+  }
+
   // The handoff op only seeds the FIRST message; later turns follow what the owner actually says.
   const userTurns = (body.messages || []).filter((m) => m.role === 'user').length;
   const pendingOp = userTurns <= 1 ? payload?.pendingOperation : null;
@@ -1094,13 +1116,49 @@ async function handlePost(req: Request) {
       intent = veto;
       geminiReply = undefined;
     }
+    // Créditos IA never become cancel_confirm (“Cerré el flujo”).
+    if (
+      veto.kind === 'read_ai_credits' &&
+      (intent.kind === 'cancel_confirm' ||
+        intent.kind === 'chat' ||
+        intent.kind === 'help' ||
+        intent.kind === 'unsupported' ||
+        intent.kind === 'register')
+    ) {
+      intent = veto;
+      geminiReply = undefined;
+    }
   }
 
   if (intent.kind === 'confirm_apply') {
+    // Verbal confirm only applies when the client sends the pending token (exactly one).
+    if (body.confirmToken) {
+      const result = await applyConfirm({
+        userId: user.id,
+        shops: membership.list,
+        token: body.confirmToken,
+      });
+      return json(
+        req,
+        withResult(
+          {
+            ...baseAuth,
+            selectedComercioId: shop.comercioId,
+            proposalResolved: 'applied',
+            chips: suggestBusinessChips({
+              phase: 'after_apply',
+              shop,
+              result,
+            }),
+          },
+          result,
+        ),
+      );
+    }
     return json(req, {
       ...baseAuth,
       selectedComercioId: shop.comercioId,
-      text: 'Toca *Confirmar* en la tarjetita de arriba ✅ (o pide el cambio otra vez).',
+      text: 'No hay un cambio pendiente claro para confirmar. Toca *Confirmar* en la tarjetita ✅ (o pide el cambio otra vez).',
       chips: [
         { id: 'cancel', label: '❌ Cancelar', text: 'cancelar' },
         { id: 'menu', label: '📋 Ver menú', text: 'ver menú' },
@@ -1109,11 +1167,19 @@ async function handlePost(req: Request) {
     });
   }
   if (intent.kind === 'cancel_confirm') {
+    if (body.confirmToken) {
+      cancelConfirm({
+        userId: user.id,
+        shops: membership.list,
+        token: body.confirmToken,
+      });
+    }
     return json(req, {
       ...baseAuth,
       selectedComercioId: shop.comercioId,
-      text: 'Listo, cancelado ❌ Cerré el flujo (sin registro ni cambios). ¿Qué consultamos?',
+      text: 'Cambio cancelado. No toqué nada.',
       proposal: null,
+      proposalResolved: 'cancelled',
       showNewBusiness: false,
       showBusinessSetup: false,
       chips: suggestBusinessChips({ phase: 'after_cancel', shop }),
@@ -1137,7 +1203,7 @@ async function handlePost(req: Request) {
     });
   }
 
-  // Safe multi: reads first, then up to two write proposals (confirm card = first write).
+  // Safe multi: reads first, then at most ONE write proposal (honest: no phantom "segunda parte").
   let result: BusinessToolResult;
   if (multiIntents.length >= 2) {
     const chunks = splitMultiUtterance(lastUser!.text);
@@ -1147,7 +1213,8 @@ async function handlePost(req: Request) {
     }));
     const reads = paired.filter((p) => !isWriteBusinessIntent(p.step));
     const writes = paired.filter((p) => isWriteBusinessIntent(p.step));
-    const ordered = [...reads, ...writes.slice(0, 2)].slice(0, 3);
+    const firstWrite = writes[0] ? [writes[0]] : [];
+    const ordered = [...reads, ...firstWrite].slice(0, 3);
     const parts: BusinessToolResult[] = [];
     for (const item of ordered) {
       parts.push(
@@ -1161,11 +1228,10 @@ async function handlePost(req: Request) {
         }),
       );
     }
-    const writeCount = ordered.filter((p) => isWriteBusinessIntent(p.step)).length;
-    const extraWrite =
-      writeCount > 1
-        ? '\n\nConfirma la *primera* tarjeta; al confirmar te queda lista la segunda parte ✅'
-        : '';
+    const deferredWrites = writes.length > 1;
+    const extraWrite = deferredWrites
+      ? '\n\nPrimero confirmamos esto; después pedimos lo otro.'
+      : '';
     result = {
       text: parts.map((p) => p.text).join('\n\n') + extraWrite,
       proposal: parts.find((p) => p.proposal)?.proposal,

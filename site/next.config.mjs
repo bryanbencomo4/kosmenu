@@ -70,9 +70,17 @@ function buildSecurityHeaders({ allowAppFrame = false } = {}) {
 const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  // Keep DM Sans woff files for server-side @react-pdf menu carta/print-kit.
+  // Keep DM Sans woff files for server-side @react-pdf (menu + finance reports).
   outputFileTracingIncludes: {
     '/api/asistente-negocio': [
+      './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',
+      './node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff',
+    ],
+    '/api/asistente-negocio/route': [
+      './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',
+      './node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff',
+    ],
+    './app/api/asistente-negocio/route.ts': [
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff',
     ],
