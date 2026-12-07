@@ -1,11 +1,41 @@
 /**
  * Menu carta + QR kit PDFs via pdfkit (no React).
- * Used on Vercel because @react-pdf/renderer breaks under Next App Router bundling
- * (React element identity / reconciler mismatch → carta_render / kit_render).
+ * Standard fonts are registered from inlined modules so Vercel/NFT does not need
+ * Helvetica metrics on disk (that miss → carta_render / kit_render).
  */
-import PDFDocument from 'pdfkit';
+import * as pdfkitNs from 'pdfkit';
+import Helvetica from 'pdfkit/standard-fonts/Helvetica';
+import HelveticaBold from 'pdfkit/standard-fonts/HelveticaBold';
 
 import type { CartaProductLine } from './menu-pdf-docs';
+
+type PdfKitCtor = new (options?: object) => PDFKit.PDFDocument;
+type PdfKitApi = {
+  PDFDocument?: PdfKitCtor;
+  default?: PdfKitCtor | PdfKitApi;
+  registerStdFonts?: (...fonts: unknown[]) => void;
+};
+
+const pdfkit = pdfkitNs as unknown as PdfKitApi;
+const PDFDocument: PdfKitCtor =
+  pdfkit.PDFDocument ||
+  (typeof pdfkit.default === 'function'
+    ? pdfkit.default
+    : (pdfkit.default as PdfKitApi | undefined)?.PDFDocument)!;
+const registerStdFonts =
+  pdfkit.registerStdFonts ||
+  ((typeof pdfkit.default === 'object' && pdfkit.default?.registerStdFonts) ||
+    (() => {
+      throw new Error('pdfkit_registerStdFonts_missing');
+    }));
+
+let stdFontsReady = false;
+
+function ensureStdFonts(): void {
+  if (stdFontsReady) return;
+  registerStdFonts(Helvetica, HelveticaBold);
+  stdFontsReady = true;
+}
 
 function collectPdf(doc: PDFKit.PDFDocument): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -16,6 +46,16 @@ function collectPdf(doc: PDFKit.PDFDocument): Promise<Buffer> {
   });
 }
 
+function createDoc(title: string): PDFKit.PDFDocument {
+  ensureStdFonts();
+  return new PDFDocument({
+    size: 'A4',
+    margin: 42,
+    font: 'Helvetica',
+    info: { Title: title, Author: 'elmenuxfa' },
+  });
+}
+
 export async function renderMenuCartaPdfKit(input: {
   businessName: string;
   currency: string;
@@ -23,10 +63,9 @@ export async function renderMenuCartaPdfKit(input: {
   plainUrl: string;
   products: CartaProductLine[];
 }): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 42, info: { Title: `${input.businessName} · Carta`, Author: 'elmenuxfa' } });
+  const doc = createDoc(`${input.businessName} · Carta`);
   const done = collectPdf(doc);
 
-  // Accent bar
   doc.rect(0, 0, doc.page.width, 6).fill('#e85d04');
 
   doc.fillColor('#5a5a5a').fontSize(10).text('CARTA / MENÚ · ELMENUXFA', 42, 44);
@@ -89,7 +128,6 @@ export async function renderMenuCartaPdfKit(input: {
   doc.font('Helvetica').fontSize(8).fillColor('#8a8a8a').text(`QR del menú: ${input.menuUrl}`);
   doc.text('Los precios pueden variar con tamaños/extras; el menú digital confirma.');
 
-  // Footer on last page
   const footerY = doc.page.height - 36;
   doc.fontSize(8).fillColor('#8a8a8a').text(input.plainUrl || 'elmenuxfa.com', 42, footerY, { lineBreak: false });
 
@@ -104,14 +142,18 @@ export async function renderMenuPrintKitPdfKit(input: {
   qrPng: Buffer;
   logoPng?: Buffer | null;
 }): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 42, info: { Title: `${input.businessName} · QR`, Author: 'elmenuxfa' } });
+  const doc = createDoc(`${input.businessName} · QR`);
   const done = collectPdf(doc);
 
   doc.rect(0, 0, doc.page.width, 6).fill('#e85d04');
 
   const headerTop = 44;
   doc.fillColor('#5a5a5a').fontSize(10).text('MENÚ DIGITAL · ELMENUXFA', 42, headerTop);
-  doc.fillColor('#141414').font('Helvetica-Bold').fontSize(22).text(input.businessName || 'Tu negocio', { width: input.logoPng ? 420 : 510 });
+  doc
+    .fillColor('#141414')
+    .font('Helvetica-Bold')
+    .fontSize(22)
+    .text(input.businessName || 'Tu negocio', { width: input.logoPng ? 420 : 510 });
   doc.font('Helvetica').fontSize(10).fillColor('#5a5a5a').text('Escanea para ver el menú');
   doc.fillColor('#1f4b99').fontSize(9).text(input.menuUrl, { link: input.menuUrl });
 
@@ -123,7 +165,6 @@ export async function renderMenuPrintKitPdfKit(input: {
     }
   }
 
-  // QR band
   const bandTop = Math.max(doc.y + 28, 160);
   const bandHeight = 340;
   doc.roundedRect(42, bandTop, doc.page.width - 84, bandHeight, 8).fill('#fff7f0');
@@ -139,13 +180,23 @@ export async function renderMenuPrintKitPdfKit(input: {
     .fillColor('#5a5a5a')
     .font('Helvetica')
     .fontSize(12)
-    .text('Escanea para ver el menú', 42, qrY + qrSize + 16, { width: doc.page.width - 84, align: 'center' });
+    .text('Escanea para ver el menú', 42, qrY + qrSize + 16, {
+      width: doc.page.width - 84,
+      align: 'center',
+    });
   doc
     .fillColor('#1f4b99')
     .fontSize(9)
-    .text(input.menuUrl, 42, doc.y + 4, { width: doc.page.width - 84, align: 'center', link: input.menuUrl });
+    .text(input.menuUrl, 42, doc.y + 4, {
+      width: doc.page.width - 84,
+      align: 'center',
+      link: input.menuUrl,
+    });
 
-  doc.fontSize(8).fillColor('#8a8a8a').text(input.plainUrl || 'elmenuxfa.com', 42, doc.page.height - 36, { lineBreak: false });
+  doc
+    .fontSize(8)
+    .fillColor('#8a8a8a')
+    .text(input.plainUrl || 'elmenuxfa.com', 42, doc.page.height - 36, { lineBreak: false });
 
   doc.end();
   return done;
