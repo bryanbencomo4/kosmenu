@@ -21,6 +21,22 @@ export type ProductFormCard = {
   values: ProductFormValues;
 };
 
+/** Read-only product glance for exact price / ficha consults (no writes). */
+export type ProductSheetCard = {
+  type: 'product_sheet';
+  shopName: string;
+  productName: string;
+  currency: string;
+  basePrice: number | null;
+  sizes: Array<{ label: string; price: number }>;
+  /** Size the user asked about, if any (Grande / Normal). */
+  highlightedSize: string | null;
+  available: boolean | null;
+  description: string | null;
+  categoryName: string | null;
+  imageUrl: string | null;
+};
+
 export type HoursCardDay = {
   key: string;
   label: string;
@@ -204,6 +220,7 @@ export type NotificationsCard = {
 
 export type BusinessCard =
   | ProductFormCard
+  | ProductSheetCard
   | HoursCard
   | DeliveryCard
   | OrderDetailCard

@@ -72,6 +72,7 @@ import {
 import { loadShopFx } from './fx-load';
 import type { BusinessPaymentsView } from './payments-view';
 import type { BusinessCard, HoursCard } from './cards';
+import { buildProductSheetCard } from './product-sheet-card';
 import { buildShareCard } from './share-card';
 
 export type { BusinessPaymentsView } from './payments-view';
@@ -473,6 +474,14 @@ export async function showProductSheet(
     }
   }
 
+  const sheet = buildProductSheetCard({
+    shopName: shop.nombre,
+    currency: shop.moneda || 'USD',
+    product: match,
+    category: catRow,
+    productHint,
+  });
+
   return {
     text: [
       `📋 *Ficha — ${match.nombre}*`,
@@ -483,13 +492,10 @@ export async function showProductSheet(
       `• Disponibilidad: ${disponible}`,
       `• Foto: ${foto}`,
       '',
-      '¿Quieres cambiar algo? Dímelo y te preparo la confirmación.',
+      'Abajo tienes la ficha. ¿Quieres cambiar algo? Dímelo y te preparo la confirmación.',
     ].join('\n'),
     productsSample: mapProductsSample([match], 1),
-    menuView: buildMenuView(shop, categories, [match], {
-      promptPrefix: 'Ficha de ',
-      label: 'Ficha del producto',
-    }),
+    card: sheet,
   };
 }
 
@@ -802,7 +808,19 @@ export async function proposePrice(
         shown = `${unit}${mon}`;
         const sizeLabel = wantsGrande ? 'Grande' : 'Normal';
         const priceLine = `*${match.nombre}* (${sizeLabel}) está en *${shown}* 💵`;
-        if (consultOnly) return { text: priceLine };
+        if (consultOnly) {
+          return {
+            text: `${priceLine}\n\nAbajo: ficha del producto.`,
+            productsSample: mapProductsSample([match], 1),
+            card: buildProductSheetCard({
+              shopName: shop.nombre,
+              currency: shop.moneda || 'USD',
+              product: match,
+              category: catRow,
+              productHint: hint,
+            }),
+          };
+        }
         return {
           text: `${priceLine}\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
           productsSample: mapProductsSample([match], 1),
@@ -810,9 +828,19 @@ export async function proposePrice(
       }
     }
     const priceLine = `*${match.nombre}* está en *${shown}* 💵`;
-    // Consult-only: plain text first — avoid looking like a full-menu dump.
+    // Consult-only: short line + product sheet card (no write prompt).
     if (consultOnly) {
-      return { text: priceLine };
+      return {
+        text: `${priceLine}\n\nAbajo: ficha del producto.`,
+        productsSample: mapProductsSample([match], 1),
+        card: buildProductSheetCard({
+          shopName: shop.nombre,
+          currency: shop.moneda || 'USD',
+          product: match,
+          category: catRow,
+          productHint: hint,
+        }),
+      };
     }
     return {
       text: `${priceLine}\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
