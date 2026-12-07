@@ -4,7 +4,7 @@
  */
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
-import type { CartaProductLine } from './menu-pdf-docs';
+import type { CartaProductLine } from './menu-pdf-types';
 
 const PAGE_W = 595.28; // A4
 const PAGE_H = 841.89;
