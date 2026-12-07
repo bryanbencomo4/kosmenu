@@ -47,8 +47,8 @@ Para cada caso: escribe el mensaje, revisa la tarjeta, prueba los botones y anot
    - Invita `qa.tarjetas+1@example.com` como Marketing → Confirmar.
    - Vuelve a pedir invitar el **mismo** correo (por chat: "invita qa.tarjetas+1@example.com como caja") → **rechazo sin** tarjeta Confirmar.
    - Cancela/revoca la invitación al final.
-8. **Compartir / PDF (regresión pdf-lib en prod):** chat nuevo en pizzas el trueno → "comparte mi menú" → "PDF del menú".
-   - Esperado: carta PDF y kit QR **generados** (abrir/descargar). Si falla, copiar el código completo del hint (`carta_render:…` / `kit_render:…`).
+8. **Compartir / PDF (upload a menu-scans):** chat nuevo en pizzas el trueno → "comparte mi menú" → "PDF del menú".
+   - Esperado: carta PDF y kit QR **abrir/descargar**. Si falla, copiar el hint completo (`carta_upload:…` / etc.).
    - Prueba el reintento al menos una vez. Descarga el QR PNG si aparece.
 9. **Créditos IA:** saldo, usados, historial legible; sin recarga desde el chat.
 10. **Notificaciones:** dispositivos, permiso del navegador, pendientes y pedidos de hoy.
