@@ -160,11 +160,11 @@ describe('asistente round-2: menu assets + kiosk', () => {
     }
   });
 
-  it('pdfkit carta renders a real PDF buffer with wrap-friendly rows', async () => {
-    const { renderMenuCartaPdfKit } = await import(
-      '../app/api/asistente-negocio/_lib/menu-pdf-pdfkit'
+  it('pdf-lib carta renders a real PDF buffer with wrap-friendly rows', async () => {
+    const { renderMenuCartaPdfLib } = await import(
+      '../app/api/asistente-negocio/_lib/menu-pdf-pdflib'
     );
-    const buf = await renderMenuCartaPdfKit({
+    const buf = await renderMenuCartaPdfLib({
       businessName: 'Pizzas El Trueno',
       currency: 'USD',
       menuUrl: publicMenuQrUrl('pizzas-el-trueno'),

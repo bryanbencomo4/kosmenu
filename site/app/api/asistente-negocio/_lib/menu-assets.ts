@@ -1,6 +1,6 @@
 /**
  * First-party menu QR PNG + print-kit / carta PDFs for the business assistant.
- * QR: qrcode + sharp. Menu PDFs: pdfkit (avoids react-pdf/Next App Router render crash).
+ * QR: qrcode + sharp. Menu PDFs: pdf-lib (embedded StandardFonts; no Vercel font FS).
  * Finance PDF: @react-pdf/renderer (lazy). Storage: product-images.
  */
 import React from 'react';
@@ -51,8 +51,22 @@ async function renderPdfToBuffer(element: React.ReactElement): Promise<Buffer> {
 }
 
 function stageError(stage: string, e: unknown): Error {
-  const msg = e instanceof Error ? e.message : String(e);
-  return new Error(`menu_pdf_${stage}:${msg.slice(0, 140)}`);
+  let msg = '';
+  if (e instanceof Error) {
+    msg = e.message || e.name || 'Error';
+  } else if (typeof e === 'string') {
+    msg = e;
+  } else {
+    try {
+      msg = JSON.stringify(e);
+    } catch {
+      msg = Object.prototype.toString.call(e);
+    }
+  }
+  if (!msg || msg === '{}' || msg === 'null' || msg === 'undefined') {
+    msg = 'unknown_render_error';
+  }
+  return new Error(`menu_pdf_${stage}:${msg.slice(0, 160)}`);
 }
 
 async function logoPngBuffer(logoUrl: string | null | undefined): Promise<Buffer | null> {
@@ -110,8 +124,8 @@ export async function ensureMenuPrintKitPdfUrl(input: {
   const logoPng = await logoPngBuffer(input.logoUrl);
   let pdfBytes: Buffer;
   try {
-    const { renderMenuPrintKitPdfKit } = await import('./menu-pdf-pdfkit');
-    pdfBytes = await renderMenuPrintKitPdfKit({
+    const { renderMenuPrintKitPdfLib } = await import('./menu-pdf-pdflib');
+    pdfBytes = await renderMenuPrintKitPdfLib({
       businessName: input.businessName,
       menuUrl,
       plainUrl,
@@ -149,8 +163,8 @@ export async function ensureMenuCartaPdfUrl(input: {
 
   let pdfBytes: Buffer;
   try {
-    const { renderMenuCartaPdfKit } = await import('./menu-pdf-pdfkit');
-    pdfBytes = await renderMenuCartaPdfKit({
+    const { renderMenuCartaPdfLib } = await import('./menu-pdf-pdflib');
+    pdfBytes = await renderMenuCartaPdfLib({
       businessName: input.businessName,
       currency: input.currency,
       menuUrl,

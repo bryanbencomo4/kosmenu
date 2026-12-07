@@ -37,6 +37,7 @@
     "libphonenumber-js": "^1.12.41",
     "lucide-react": "^0.542.0",
     "next": "15.5.20",
+    "pdf-lib": "^1.17.1",
     "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
