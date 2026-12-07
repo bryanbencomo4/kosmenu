@@ -91,19 +91,25 @@ const nextConfig = {
     'png-js',
     'jpeg-exif',
   ],
-  // Keep DM Sans woff files for server-side @react-pdf (finance reports).
+  // DM Sans for finance @react-pdf; pdfkit standard-fonts for menu PDFs on Vercel NFT.
   outputFileTracingIncludes: {
     '/api/asistente-negocio': [
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
     ],
     '/api/asistente-negocio/route': [
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
     ],
     './app/api/asistente-negocio/route.ts': [
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
     ],
   },
   async headers() {

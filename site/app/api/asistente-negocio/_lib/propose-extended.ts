@@ -3034,9 +3034,13 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
     const rejectHint = (r: PromiseSettledResult<unknown>): string | null => {
       if (r.status !== 'rejected') return null;
       const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
-      console.error('[asistente-negocio] menu_pdf_failed', msg.slice(0, 160));
-      const staged = msg.match(/^menu_pdf_([a-z0-9_]+):/i)?.[1];
-      return staged || msg.slice(0, 40);
+      console.error('[asistente-negocio] menu_pdf_failed', msg.slice(0, 220));
+      const staged = msg.match(/^menu_pdf_([a-z0-9_]+):(.*)$/i);
+      if (staged) {
+        const cause = staged[2].replace(/\s+/g, ' ').trim().slice(0, 72);
+        return cause ? `${staged[1]}:${cause}` : staged[1];
+      }
+      return msg.slice(0, 80);
     };
 
     const [kitRes, cartaRes] = await Promise.allSettled([
