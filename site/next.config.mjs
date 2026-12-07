@@ -70,7 +70,28 @@ function buildSecurityHeaders({ allowAppFrame = false } = {}) {
 const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  // Keep DM Sans woff files for server-side @react-pdf (menu + finance reports).
+  // Keep react-pdf / pdfkit out of the Next server bundle (avoids React element identity
+  // mismatches that break renderToBuffer in App Router route handlers on Vercel).
+  serverExternalPackages: [
+    '@react-pdf/renderer',
+    '@react-pdf/reconciler',
+    '@react-pdf/pdfkit',
+    '@react-pdf/font',
+    '@react-pdf/layout',
+    '@react-pdf/render',
+    '@react-pdf/image',
+    '@react-pdf/png-js',
+    '@react-pdf/textkit',
+    '@react-pdf/stylesheet',
+    '@react-pdf/primitives',
+    '@react-pdf/fns',
+    'pdfkit',
+    'fontkit',
+    'linebreak',
+    'png-js',
+    'jpeg-exif',
+  ],
+  // Keep DM Sans woff files for server-side @react-pdf (finance reports).
   outputFileTracingIncludes: {
     '/api/asistente-negocio': [
       './node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff',

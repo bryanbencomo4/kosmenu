@@ -1,6 +1,7 @@
 /**
  * First-party menu QR PNG + print-kit / carta PDFs for the business assistant.
- * QR: qrcode + sharp. PDFs: @react-pdf/renderer (lazy). Storage: product-images.
+ * QR: qrcode + sharp. Menu PDFs: pdfkit (avoids react-pdf/Next App Router render crash).
+ * Finance PDF: @react-pdf/renderer (lazy). Storage: product-images.
  */
 import React from 'react';
 import QRCode from 'qrcode';
@@ -22,24 +23,6 @@ export async function generateMenuQrPng(menuUrl: string, width = 512): Promise<B
     errorCorrectionLevel: 'M',
   });
   return sharp(raw).png().toBuffer();
-}
-
-function toPngDataUri(png: Buffer): string {
-  return `data:image/png;base64,${png.toString('base64')}`;
-}
-
-async function fetchLogoDataUri(logoUrl: string | null | undefined): Promise<string | null> {
-  const url = (logoUrl || '').trim();
-  if (!url) return null;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    const png = await sharp(buf).resize(256, 256, { fit: 'inside' }).png().toBuffer();
-    return toPngDataUri(png);
-  } catch {
-    return null;
-  }
 }
 
 async function uploadPublicBytes(
@@ -70,6 +53,19 @@ async function renderPdfToBuffer(element: React.ReactElement): Promise<Buffer> {
 function stageError(stage: string, e: unknown): Error {
   const msg = e instanceof Error ? e.message : String(e);
   return new Error(`menu_pdf_${stage}:${msg.slice(0, 140)}`);
+}
+
+async function logoPngBuffer(logoUrl: string | null | undefined): Promise<Buffer | null> {
+  const url = (logoUrl || '').trim();
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    return sharp(buf).resize(256, 256, { fit: 'inside' }).png().toBuffer();
+  } catch {
+    return null;
+  }
 }
 
 export async function ensureMenuQrPublicUrl(
@@ -111,19 +107,17 @@ export async function ensureMenuPrintKitPdfUrl(input: {
   } catch (e) {
     throw stageError('kit_qr_upload', e);
   }
-  const logoDataUri = await fetchLogoDataUri(input.logoUrl);
+  const logoPng = await logoPngBuffer(input.logoUrl);
   let pdfBytes: Buffer;
   try {
-    const { MenuPrintKitDocument } = await import('./menu-pdf-docs');
-    pdfBytes = await renderPdfToBuffer(
-      React.createElement(MenuPrintKitDocument, {
-        businessName: input.businessName,
-        menuUrl,
-        plainUrl,
-        qrDataUri: toPngDataUri(qrPng),
-        logoDataUri,
-      }),
-    );
+    const { renderMenuPrintKitPdfKit } = await import('./menu-pdf-pdfkit');
+    pdfBytes = await renderMenuPrintKitPdfKit({
+      businessName: input.businessName,
+      menuUrl,
+      plainUrl,
+      qrPng,
+      logoPng,
+    });
   } catch (e) {
     throw stageError('kit_render', e);
   }
@@ -155,16 +149,14 @@ export async function ensureMenuCartaPdfUrl(input: {
 
   let pdfBytes: Buffer;
   try {
-    const { MenuCartaDocument } = await import('./menu-pdf-docs');
-    pdfBytes = await renderPdfToBuffer(
-      React.createElement(MenuCartaDocument, {
-        businessName: input.businessName,
-        currency: input.currency,
-        menuUrl,
-        plainUrl,
-        products: input.products,
-      }),
-    );
+    const { renderMenuCartaPdfKit } = await import('./menu-pdf-pdfkit');
+    pdfBytes = await renderMenuCartaPdfKit({
+      businessName: input.businessName,
+      currency: input.currency,
+      menuUrl,
+      plainUrl,
+      products: input.products,
+    });
   } catch (e) {
     throw stageError('carta_render', e);
   }
