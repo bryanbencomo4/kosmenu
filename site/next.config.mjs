@@ -86,6 +86,7 @@ const nextConfig = {
     '@react-pdf/primitives',
     '@react-pdf/fns',
     'pdfkit',
+    'pdf-lib',
     'fontkit',
     'linebreak',
     'png-js',

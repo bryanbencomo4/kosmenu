@@ -15,6 +15,9 @@ import {
 } from '@react-pdf/renderer';
 
 import { ensureMenuPdfFonts, type MenuPdfFontFamily } from './menu-pdf-fonts';
+import type { CartaProductLine } from './menu-pdf-types';
+
+export type { CartaProductLine } from './menu-pdf-types';
 
 const colors = {
   ink: '#141414',
@@ -164,13 +167,6 @@ function menuPdfStyles(fontFamily: MenuPdfFontFamily) {
     },
   });
 }
-
-export type CartaProductLine = {
-  name: string;
-  priceLabel: string;
-  available: boolean;
-  category: string;
-};
 
 function PageChrome(props: { styles: ReturnType<typeof menuPdfStyles>; plainUrl?: string }) {
   const { styles } = props;

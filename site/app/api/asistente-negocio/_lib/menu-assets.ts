@@ -11,7 +11,7 @@ import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import { publicMenuPlainUrl, publicMenuQrUrl } from './menu-asset-urls';
 
 export { publicMenuPlainUrl, publicMenuQrUrl } from './menu-asset-urls';
-export type { CartaProductLine } from './menu-pdf-docs';
+export type { CartaProductLine } from './menu-pdf-types';
 
 const BUCKET = 'product-images';
 
@@ -124,14 +124,27 @@ export async function ensureMenuPrintKitPdfUrl(input: {
   const logoPng = await logoPngBuffer(input.logoUrl);
   let pdfBytes: Buffer;
   try {
-    const { renderMenuPrintKitPdfLib } = await import('./menu-pdf-pdflib');
-    pdfBytes = await renderMenuPrintKitPdfLib({
-      businessName: input.businessName,
-      menuUrl,
-      plainUrl,
-      qrPng,
-      logoPng,
-    });
+    try {
+      const { renderMenuPrintKitPdfLib } = await import('./menu-pdf-pdflib');
+      pdfBytes = await renderMenuPrintKitPdfLib({
+        businessName: input.businessName,
+        menuUrl,
+        plainUrl,
+        qrPng,
+        logoPng,
+      });
+    } catch (primary) {
+      const { renderMenuPrintKitPdfFallback } = await import('./menu-pdf-fallback');
+      pdfBytes = renderMenuPrintKitPdfFallback({
+        businessName: input.businessName,
+        menuUrl,
+        plainUrl,
+      });
+      console.error(
+        '[asistente-negocio] menu_pdf_kit_fallback',
+        primary instanceof Error ? primary.message.slice(0, 160) : String(primary),
+      );
+    }
   } catch (e) {
     throw stageError('kit_render', e);
   }
@@ -155,7 +168,7 @@ export async function ensureMenuCartaPdfUrl(input: {
   slug: string;
   businessName: string;
   currency: string;
-  products: import('./menu-pdf-docs').CartaProductLine[];
+  products: import('./menu-pdf-types').CartaProductLine[];
 }): Promise<{ menuUrl: string; plainUrl: string; pdfUrl: string }> {
   const menuUrl = publicMenuQrUrl(input.slug);
   const plainUrl = publicMenuPlainUrl(input.slug);
@@ -163,14 +176,28 @@ export async function ensureMenuCartaPdfUrl(input: {
 
   let pdfBytes: Buffer;
   try {
-    const { renderMenuCartaPdfLib } = await import('./menu-pdf-pdflib');
-    pdfBytes = await renderMenuCartaPdfLib({
-      businessName: input.businessName,
-      currency: input.currency,
-      menuUrl,
-      plainUrl,
-      products: input.products,
-    });
+    try {
+      const { renderMenuCartaPdfLib } = await import('./menu-pdf-pdflib');
+      pdfBytes = await renderMenuCartaPdfLib({
+        businessName: input.businessName,
+        currency: input.currency,
+        menuUrl,
+        plainUrl,
+        products: input.products,
+      });
+    } catch (primary) {
+      const { renderMenuCartaPdfFallback } = await import('./menu-pdf-fallback');
+      pdfBytes = renderMenuCartaPdfFallback({
+        businessName: input.businessName,
+        currency: input.currency,
+        plainUrl,
+        products: input.products,
+      });
+      console.error(
+        '[asistente-negocio] menu_pdf_carta_fallback',
+        primary instanceof Error ? primary.message.slice(0, 160) : String(primary),
+      );
+    }
   } catch (e) {
     throw stageError('carta_render', e);
   }
