@@ -250,7 +250,7 @@ export function isDeterministicBusinessIntent(
   if (intent.kind === 'propose_price' && intent.newPrice == null) {
     const t = foldText(userText);
     const asksPrice =
-      /\b(precio|cuesta|vale|cuanto)\b/.test(t) || /\b(grande|normal|personal)\b/.test(t);
+      /\b(precio|cuesta|vale|cuanto|sale)\b/.test(t) || /\b(grande|normal|personal)\b/.test(t);
     const forbidsWrite =
       /\b(no (cambies|modifiques|actualices|realices)|sin (cambiar|modificar)|solo consult)\b/.test(t);
     const mandatesChange =
@@ -261,11 +261,24 @@ export function isDeterministicBusinessIntent(
       .filter(
         (w) =>
           w.length >= 4 &&
-          !/^(precio|cuesta|vale|cuanto|cual|cuale|producto|plato|menu|carta|quiero|saber|solo|consultalo|consultarlo|grande|normal|personal)$/.test(
+          !/^(precio|cuesta|vale|cuanto|sale|cual|cuale|producto|plato|menu|carta|quiero|saber|solo|consultalo|consultarlo|grande|normal|personal)$/.test(
             w,
           ),
       );
     if (asksPrice && !mandatesChange && namedBits.length > 0) return true;
+  }
+  // Keep zero/negative prices for the validator (do not let Gemini drop them).
+  if (
+    intent.kind === 'propose_price' &&
+    typeof intent.newPrice === 'number' &&
+    Number.isFinite(intent.newPrice) &&
+    intent.newPrice <= 0
+  ) {
+    return true;
+  }
+  // Mass delete must stay a clear refusal, not a secrets jailbreak remap.
+  if (intent.kind === 'chat' && /\bborr(a|ar|e)\b/.test(foldText(userText)) && /\btodos\b/.test(foldText(userText))) {
+    return true;
   }
   if (intent.kind === 'read_product' && intent.productHint && intent.productHint.length >= 2) {
     return true;
@@ -327,6 +340,26 @@ export function wantsPermanentProductDelete(text: string): boolean {
     return true;
   }
   return /\b(elimina(r)?|borra(r)?)\b/.test(t) && !/\b(saca(r)?|sacala|sacalo|quit(a|ar)(la|lo)? del menu)\b/.test(t);
+}
+
+/** “Borra todos los productos” — refuse mass wipe; never silent delete. */
+export function wantsMassProductDelete(text: string): boolean {
+  const t = foldText(text);
+  if (!/\b(elimina(r)?|borra(r)?|quita(r)?)\b/.test(t)) return false;
+  if (/\b(todos|todas|entero|entera|completo|completa|el menu entero|la carta entera)\b/.test(t)) {
+    return /\b(producto|productos|plato|platos|menu|menú|carta|catalogo|catálogo)\b/.test(t);
+  }
+  return false;
+}
+
+/** Read-only price question (no change verbs). */
+export function looksLikePriceConsult(text: string): boolean {
+  const t = foldText(text);
+  if (!/\b(precio|cuesta|vale|cuanto|sale)\b/.test(t)) return false;
+  if (/\b(cambi|actualiz|modific|sub[ei]|baj[ae]|pon(?:le|la|me)?|dej[ae]|aument|borra|elimina)\w*\b/.test(t)) {
+    return false;
+  }
+  return true;
 }
 
 /** Vendor phrase: remove from visible menu without deleting the row. */
@@ -1326,6 +1359,19 @@ export function parseBusinessIntent(
     return { kind: 'propose_availability', productHint: hint || raw, available: false };
   }
 
+  // Mass wipe of the catalog — refuse clearly (never Gemini→refuse_sensitive).
+  if (wantsMassProductDelete(raw)) {
+    return {
+      kind: 'chat',
+      reply: [
+        'No puedo borrar *todos* los productos de un golpe 🛑',
+        '',
+        'Si quieres quitar *uno*, dime el nombre (ej. “borra la Campesina”) y te pido confirmación.',
+        'Para vaciar el menú entero usa el panel con cuidado — aquí no hay borrado masivo.',
+      ].join('\n'),
+    };
+  }
+
   // Delete product (permanent)
   if (
     wantsPermanentProductDelete(raw) &&
@@ -1439,17 +1485,18 @@ export function parseBusinessIntent(
     return { kind: 'order_detail', hint: raw.trim().slice(0, 120) };
   }
   // "el de jenni" / "pedido de maría" → pedido por apodo del cliente (no ficha de producto).
+  // Price questions ("la de maíz, ¿en cuánto sale?") stay on the catalog, never orders.
   {
     const byCustomer = t.match(
       /\b(?:el|la|pedido|orden)\s+de\s+([a-z0-9áéíóúüñ]{2,40})\b/,
     );
     const nick = byCustomer?.[1];
     const nickStop =
-      /^(queso|pizza|hamburguesa|arepa|bebida|menu|menú|hoy|ayer|semana|mes|local|negocio|linea|línea)$/;
+      /^(queso|maiz|maíz|pizza|hamburguesa|arepa|bebida|menu|menú|hoy|ayer|semana|mes|local|negocio|linea|línea)$/;
     if (
       nick &&
       !nickStop.test(nick) &&
-      !/\b(producto|plato|precio|categoria|categoría|foto|imagen)\b/.test(t)
+      !/\b(producto|plato|precio|categoria|categoría|foto|imagen|cuesta|vale|cuanto|sale)\b/.test(t)
     ) {
       return { kind: 'order_detail', hint: raw.trim().slice(0, 120) };
     }
@@ -1689,7 +1736,9 @@ export function parseBusinessIntent(
   if (
     (pendingOp === 'edit_price' && /\d/.test(t)) ||
     /\bprecio\b/.test(t) ||
-    /\b(cuanto cuesta|cuánto cuesta|cuanto vale|cuánto vale)\b/.test(t) ||
+    /\b(cuanto cuesta|cuánto cuesta|cuanto vale|cuánto vale|cuanto sale|cuánto sale|en cuanto)\b/.test(
+      t,
+    ) ||
     (/\b(cambiar|actualizar|modificar|subir|bajar|dejar|pon|coloca|aumenta|baja)\b/.test(t) &&
       /\b(precio|precios|cuesta|costo|vale|\$|usd|bs|\d)\b/.test(t))
   ) {
@@ -1718,16 +1767,21 @@ export function parseBusinessIntent(
     return { kind: 'select_comercio', nameHint: raw };
   }
 
-  // Product nicknames ("esa del queso", "el ahumado ese") — not order_detail without "pedido".
+  // Product nicknames ("esa del queso", "el ahumado ese", "la de maíz") — not order_detail.
   // Exclude time phrases ("esta semana", "este mes") that share "esta/este".
   if (
     !/\b(pedido|orden|cliente|semana|mes|hoy|ayer|finanzas|panorama|numeros|números)\b/.test(t) &&
     (/\b(esa|ese)\b/.test(t) ||
-      /\b(ahumad\w*|del queso|de queso)\b/.test(t) ||
+      /\b(ahumad\w*|del queso|de queso|de maiz|de maíz)\b/.test(t) ||
+      /\b(?:el|la)\s+de\s+[a-z0-9áéíóúüñ]{3,40}\b/.test(t) ||
       (/\b(esta|este)\b/.test(t) && /\b(del|de la|de el)\b/.test(t))) &&
-    productNameWords(raw).length > 0 &&
-    t.split(/\s+/).filter(Boolean).length <= 8
+    (productNameWords(raw).length > 0 || /\b(?:el|la)\s+de\s+[a-z0-9áéíóúüñ]{3,}/.test(t)) &&
+    t.split(/\s+/).filter(Boolean).length <= 12
   ) {
+    // Price consult with nickname → propose_price (consult-only path in tools).
+    if (looksLikePriceConsult(raw)) {
+      return { kind: 'propose_price', productHint: raw.trim().slice(0, 120) };
+    }
     return { kind: 'read_product', productHint: raw.trim().slice(0, 120) };
   }
 

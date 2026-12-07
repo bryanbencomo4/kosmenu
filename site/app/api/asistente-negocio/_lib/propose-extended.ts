@@ -512,6 +512,17 @@ export async function proposeDeleteProduct(
   productHint: string,
 ): Promise<BusinessToolResult> {
   if (!canManageCatalog(shop)) return { text: denied('eliminar productos', shop) };
+  const { wantsMassProductDelete } = await import('./intents');
+  if (wantsMassProductDelete(productHint)) {
+    return {
+      text: [
+        'No puedo borrar *todos* los productos de un golpe 🛑',
+        '',
+        'Si quieres quitar *uno*, dime el nombre (ej. “borra la Campesina”) y te pido confirmación.',
+        'Para vaciar el menú entero usa el panel con cuidado — aquí no hay borrado masivo.',
+      ].join('\n'),
+    };
+  }
   const cfg = getBusinessAssistantRuntimeConfig();
   const sb = getServiceSupabaseClient();
   const { data: products } = await sb

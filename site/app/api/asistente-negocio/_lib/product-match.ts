@@ -17,7 +17,7 @@ export type ProductMatchResult =
   | { status: 'none' };
 
 const NOISE =
-  /\b(cambia(r)?|actualiza(r)?|modifica(r)?|pon(er)?|deja(r)?|marca(r)?|activa(r)?|desactiva(r)?|agota(r)?|agotada|agotado|disponible|ocultar|oculta|habilita(r)?|reactiva(r)?|precio|a|de|la|el|los|las|un|una|como|otra?\s+vez|producto|plato|item|foto|imagen)\b/gi;
+  /\b(cambia(r)?|actualiza(r)?|modifica(r)?|pon(er)?|deja(r)?|marca(r)?|activa(r)?|desactiva(r)?|agota(r)?|agotada|agotado|disponible|ocultar|oculta|habilita(r)?|reactiva(r)?|precio|cuanto|cuesta|vale|sale|cual|cuale|es|esta|está|en|me|dime|decir|saber|consult\w*|a|de|la|el|los|las|un|una|como|otra?\s+vez|producto|plato|item|foto|imagen)\b/gi;
 
 /** Strip admin verbs so the remaining tokens look like a product name. */
 export function extractProductHint(raw?: string): string {
@@ -62,6 +62,7 @@ const GENERIC_WORDS = new Set([
   'producto', 'plato', 'item', 'articulo', 'precio', 'valor', 'costo', 'monto', 'nombre', 'descripcion',
   'categoria', 'foto', 'imagen', 'imagene', 'descripcione', 'nuevo', 'nueva', 'disponible', 'agotado', 'agotada', 'oculto',
   'poner', 'ponle', 'ponerle', 'pon', 'subir', 'sube', 'subele', 'subirle', 'bajar', 'baja', 'bajale', 'bajarle',
+  'cuanto', 'cuesta', 'vale', 'sale', 'consultar', 'consultalo', 'consultarlo',
 ]);
 const GENERIC_VERB = /^(cambi|modific|actualiz|edit|elimin|borr|quit|agot|activ|desactiv|ocult|habilit|deshabilit|marc|dej|renombr)/;
 
