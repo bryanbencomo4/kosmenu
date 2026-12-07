@@ -67,6 +67,11 @@ async function renderPdfToBuffer(element: React.ReactElement): Promise<Buffer> {
   return Buffer.from(bytes);
 }
 
+function stageError(stage: string, e: unknown): Error {
+  const msg = e instanceof Error ? e.message : String(e);
+  return new Error(`menu_pdf_${stage}:${msg.slice(0, 140)}`);
+}
+
 export async function ensureMenuQrPublicUrl(
   comercioId: string,
   slug: string,
@@ -94,30 +99,46 @@ export async function ensureMenuPrintKitPdfUrl(input: {
   const plainUrl = publicMenuPlainUrl(input.slug);
   if (!menuUrl) throw new Error('slug_missing');
 
-  const qrPng = await generateMenuQrPng(menuUrl, 420);
-  const imageUrl = await uploadPublicBytes(
-    input.comercioId,
-    'menu_qr.png',
-    qrPng,
-    'image/png',
-  );
+  let qrPng: Buffer;
+  try {
+    qrPng = await generateMenuQrPng(menuUrl, 420);
+  } catch (e) {
+    throw stageError('kit_qr', e);
+  }
+  let imageUrl: string;
+  try {
+    imageUrl = await uploadPublicBytes(input.comercioId, 'menu_qr.png', qrPng, 'image/png');
+  } catch (e) {
+    throw stageError('kit_qr_upload', e);
+  }
   const logoDataUri = await fetchLogoDataUri(input.logoUrl);
-  const { MenuPrintKitDocument } = await import('./menu-pdf-docs');
-  const pdfBytes = await renderPdfToBuffer(
-    React.createElement(MenuPrintKitDocument, {
-      businessName: input.businessName,
-      menuUrl,
-      plainUrl,
-      qrDataUri: toPngDataUri(qrPng),
-      logoDataUri,
-    }),
-  );
-  const pdfUrl = await uploadPublicBytes(
-    input.comercioId,
-    'menu_printkit.pdf',
-    pdfBytes,
-    'application/pdf',
-  );
+  let pdfBytes: Buffer;
+  try {
+    const { MenuPrintKitDocument } = await import('./menu-pdf-docs');
+    pdfBytes = await renderPdfToBuffer(
+      React.createElement(MenuPrintKitDocument, {
+        businessName: input.businessName,
+        menuUrl,
+        plainUrl,
+        qrDataUri: toPngDataUri(qrPng),
+        logoDataUri,
+      }),
+    );
+  } catch (e) {
+    throw stageError('kit_render', e);
+  }
+  if (!pdfBytes?.length) throw new Error('menu_pdf_kit_empty');
+  let pdfUrl: string;
+  try {
+    pdfUrl = await uploadPublicBytes(
+      input.comercioId,
+      'menu_printkit.pdf',
+      pdfBytes,
+      'application/pdf',
+    );
+  } catch (e) {
+    throw stageError('kit_upload', e);
+  }
   return { menuUrl, plainUrl, pdfUrl, imageUrl };
 }
 
@@ -132,22 +153,33 @@ export async function ensureMenuCartaPdfUrl(input: {
   const plainUrl = publicMenuPlainUrl(input.slug);
   if (!menuUrl) throw new Error('slug_missing');
 
-  const { MenuCartaDocument } = await import('./menu-pdf-docs');
-  const pdfBytes = await renderPdfToBuffer(
-    React.createElement(MenuCartaDocument, {
-      businessName: input.businessName,
-      currency: input.currency,
-      menuUrl,
-      plainUrl,
-      products: input.products,
-    }),
-  );
-  const pdfUrl = await uploadPublicBytes(
-    input.comercioId,
-    'menu_carta.pdf',
-    pdfBytes,
-    'application/pdf',
-  );
+  let pdfBytes: Buffer;
+  try {
+    const { MenuCartaDocument } = await import('./menu-pdf-docs');
+    pdfBytes = await renderPdfToBuffer(
+      React.createElement(MenuCartaDocument, {
+        businessName: input.businessName,
+        currency: input.currency,
+        menuUrl,
+        plainUrl,
+        products: input.products,
+      }),
+    );
+  } catch (e) {
+    throw stageError('carta_render', e);
+  }
+  if (!pdfBytes?.length) throw new Error('menu_pdf_carta_empty');
+  let pdfUrl: string;
+  try {
+    pdfUrl = await uploadPublicBytes(
+      input.comercioId,
+      'menu_carta.pdf',
+      pdfBytes,
+      'application/pdf',
+    );
+  } catch (e) {
+    throw stageError('carta_upload', e);
+  }
   return { menuUrl, plainUrl, pdfUrl };
 }
 

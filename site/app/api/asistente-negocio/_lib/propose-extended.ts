@@ -3031,6 +3031,14 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
       };
     });
 
+    const rejectHint = (r: PromiseSettledResult<unknown>): string | null => {
+      if (r.status !== 'rejected') return null;
+      const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
+      console.error('[asistente-negocio] menu_pdf_failed', msg.slice(0, 160));
+      const staged = msg.match(/^menu_pdf_([a-z0-9_]+):/i)?.[1];
+      return staged || msg.slice(0, 40);
+    };
+
     const [kitRes, cartaRes] = await Promise.allSettled([
       ensureMenuPrintKitPdfUrl({
         comercioId: shop.comercioId,
@@ -3046,27 +3054,50 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
         products: lines,
       }),
     ]);
-    for (const r of [kitRes, cartaRes]) {
-      if (r.status === 'rejected') {
-        const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
-        console.error('[asistente-negocio] menu_pdf_failed', msg.slice(0, 160));
-      }
-    }
     const kit = kitRes.status === 'fulfilled' ? kitRes.value : null;
     const carta = cartaRes.status === 'fulfilled' ? cartaRes.value : null;
-    if (!kit && !carta) throw new Error('menu_pdf_all_failed');
+    const kitHint = rejectHint(kitRes);
+    const cartaHint = rejectHint(cartaRes);
+    const plainUrl = (kit || carta)?.plainUrl || publicMenuPlainUrl(shop.slug);
+    const qrUrl = (kit || carta)?.menuUrl || publicMenuQrUrl(shop.slug);
+
+    if (!kit && !carta) {
+      console.error('[asistente-negocio] menu_pdf_error', 'menu_pdf_all_failed', {
+        kit: kitHint,
+        carta: cartaHint,
+      });
+      return {
+        text: [
+          `No pude generar los PDF ahora 😅`,
+          `Falló la *carta*${cartaHint ? ` (${cartaHint})` : ''} y el *kit QR*${kitHint ? ` (${kitHint})` : ''}.`,
+          `Usa *Reintentar PDFs* en la tarjeta de abajo. Si sigue fallando, es temporal del servidor (no de tu menú).`,
+          `Panel: ${cfg.panelUrl}`,
+          plainUrl ? `Menú: ${plainUrl}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        card: buildShareCard(shop, {
+          plainUrl,
+          qrUrl,
+          qrImageUrl: null,
+          carta: { url: null, errorHint: cartaHint },
+          kit: { url: null, errorHint: kitHint },
+          productCount: lines.length,
+        }),
+      };
+    }
+
     const primary = carta
       ? { url: carta.pdfUrl, name: `carta-${shop.slug}.pdf`, label: `Carta PDF · ${shop.nombre}` }
       : { url: kit!.pdfUrl, name: `qr-${shop.slug}.pdf`, label: `Kit QR PDF · ${shop.nombre}` };
 
-    const anyAssets = (kit || carta)!;
     return {
       card: buildShareCard(shop, {
-        plainUrl: anyAssets.plainUrl,
-        qrUrl: anyAssets.menuUrl,
+        plainUrl,
+        qrUrl,
         qrImageUrl: kit?.imageUrl ?? null,
-        carta: { url: carta?.pdfUrl ?? null },
-        kit: { url: kit?.pdfUrl ?? null },
+        carta: { url: carta?.pdfUrl ?? null, errorHint: carta ? null : cartaHint },
+        kit: { url: kit?.pdfUrl ?? null, errorHint: kit ? null : kitHint },
         productCount: lines.length,
       }),
       text: [
@@ -3074,13 +3105,13 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
         '',
         carta
           ? `1) *Carta* (categorías + precios): ${carta.pdfUrl}`
-          : '1) *Carta*: no se pudo generar ahora — intenta de nuevo en un momento.',
+          : `1) *Carta*: no se pudo generar${cartaHint ? ` (${cartaHint})` : ''} — reintenta en un momento.`,
         kit
           ? `2) *Kit QR* (póster A4 para imprimir): ${kit.pdfUrl}`
-          : '2) *Kit QR*: no se pudo generar ahora.',
+          : `2) *Kit QR*: no se pudo generar${kitHint ? ` (${kitHint})` : ''}.`,
         '',
-        `Menú online: ${(kit || carta)!.plainUrl}`,
-        `QR de mesa: ${(kit || carta)!.menuUrl}`,
+        `Menú online: ${plainUrl}`,
+        `QR de mesa: ${qrUrl}`,
         '',
         `Productos listados: *${lines.length}* (máx. 250).`,
         `Abajo: *descarga ${carta ? 'la carta' : 'el kit QR'} en PDF*${kit ? ' + vista previa del QR' : ''}.`,
@@ -3094,9 +3125,11 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
     console.error('[asistente-negocio] menu_pdf_error', msg.slice(0, 160));
     const plainUrl = shop.slug ? publicMenuPlainUrl(shop.slug) : '';
     const qrUrl = shop.slug ? publicMenuQrUrl(shop.slug) : plainUrl;
+    const hint = msg.match(/^menu_pdf_([a-z0-9_]+)/i)?.[1] || msg.slice(0, 40);
     return {
       text: [
         `No pude generar los PDF ahora 😅`,
+        `Detalle: ${hint}`,
         `Usa *Reintentar PDFs* en la tarjeta de abajo, o en la app: *Compartir / QR*.`,
         `Panel: ${cfg.panelUrl}`,
         plainUrl ? `Menú: ${plainUrl}` : '',
@@ -3109,8 +3142,8 @@ export async function readMenuPdfHint(shop: BusinessShop): Promise<BusinessToolR
               plainUrl,
               qrUrl,
               qrImageUrl: null,
-              carta: { url: null },
-              kit: { url: null },
+              carta: { url: null, errorHint: hint },
+              kit: { url: null, errorHint: hint },
             }),
           }
         : {}),

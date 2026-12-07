@@ -175,6 +175,8 @@ export type ShareCard = {
     status: 'ready' | 'failed' | 'not_requested';
     url: string | null;
     fileName: string;
+    /** Short staged reason for support (e.g. kit_render); never secrets. */
+    errorHint?: string | null;
   }>;
   productCount: number | null;
 };

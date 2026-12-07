@@ -1,6 +1,8 @@
 /**
  * Register brand fonts once for @react-pdf/renderer (server-only).
- * Falls back to Helvetica when DM Sans files are missing (common on cold Vercel traces).
+ * On Vercel, always use Helvetica — DM Sans woff files are unreliable in the
+ * serverless filesystem even when outputFileTracingIncludes lists them.
+ * Locally we still try DM Sans when the files exist.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +21,6 @@ function fontFileRoots(): string[] {
     if (dir && !roots.includes(dir)) roots.push(dir);
   };
   push(path.join(process.cwd(), 'node_modules', '@fontsource', 'dm-sans', 'files'));
-  // Monorepo / wrong cwd: repoRoot/site/node_modules/...
   push(path.join(process.cwd(), 'site', 'node_modules', '@fontsource', 'dm-sans', 'files'));
   try {
     const here = path.dirname(fileURLToPath(import.meta.url));
@@ -42,9 +43,19 @@ function resolveDmSansPair(): { regular: string; bold: string } | null {
   return null;
 }
 
+function preferHelveticaOnServerless(): boolean {
+  return process.env.VERCEL === '1' || process.env.MENU_PDF_FORCE_HELVETICA === '1';
+}
+
 /** Returns the font family that documents should use. */
 export function ensureMenuPdfFonts(): MenuPdfFontFamily {
   if (registered) return family;
+
+  if (preferHelveticaOnServerless()) {
+    registered = true;
+    family = 'Helvetica';
+    return family;
+  }
 
   const pair = resolveDmSansPair();
   if (!pair) {
