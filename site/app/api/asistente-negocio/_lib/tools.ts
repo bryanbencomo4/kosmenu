@@ -692,9 +692,33 @@ export async function proposePrice(
       }),
     };
   }
+  const hintForConsult = opts.productHint || '';
+  const looksConsult =
+    opts.newPrice == null &&
+    (/\b(solo consult|sin (cambiar|modificar|mostrarme el men[uú])|no (cambies|modifiques|actualices|realices cambios)|unicamente|únicamente|solo (el )?precio|dime (unicamente|únicamente|solo))\b/i.test(
+      hintForConsult,
+    ) ||
+      /\bcuanto\b|\bcuánto\b|\bcuesta\b|\bvale\b|\bsale\b|\bprecio (de|del|de la)\b/i.test(hintForConsult) ||
+      /\bgrande\b/i.test(hintForConsult) ||
+      /\bnormal\b/i.test(hintForConsult));
+
   if (!match) {
     const example = String(products[0]?.nombre || 'Pizza margarita');
     const categories = await loadCategories(shop.comercioId);
+    if (looksConsult) {
+      return {
+        text: whichProductText(
+          `¿De cuál producto quieres saber el precio? 💵\n\nTócalo abajo o escribe el nombre (ej. “${example}”).`,
+          opts.productHint,
+        ),
+        productsSample: mapProductsSample(products),
+        menuView: buildMenuView(shop, categories, products, {
+          promptPrefix: '¿Cuánto cuesta ',
+          promptSuffix: '?',
+          label: 'Toca el producto para ver su precio',
+        }),
+      };
+    }
     return {
       text: whichProductText(
         `¿De cuál producto quieres cambiar el precio? 💵\n\nTócalo en tu menú aquí abajo o escríbeme el nombre (por ejemplo: “${example} a 12”).`,
@@ -710,13 +734,7 @@ export async function proposePrice(
   }
   if (opts.newPrice == null) {
     const hint = opts.productHint || '';
-    const consultOnly =
-      /\b(solo consult|sin (cambiar|modificar|mostrarme el men[uú])|no (cambies|modifiques|actualices|realices cambios)|unicamente|únicamente|solo (el )?precio|dime (unicamente|únicamente|solo))\b/i.test(
-        hint,
-      ) ||
-      /\bcuanto cuesta\b|\bcuánto cuesta\b|\bprecio (de|del|de la)\b/i.test(hint) ||
-      /\bgrande\b/i.test(hint) ||
-      /\bnormal\b/i.test(hint);
+    const consultOnly = looksConsult;
     const mon = shop.moneda ? ` ${shop.moneda}` : '';
     const hintFold = hint
       .normalize('NFD')
@@ -782,7 +800,12 @@ export async function proposePrice(
   }
   if (!Number.isFinite(opts.newPrice) || opts.newPrice <= 0) {
     return {
-      text: `El precio de *${match.nombre}* tiene que ser mayor que 0 — no preparé ningún cambio.\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
+      text: [
+        `No puedo poner *${match.nombre}* a *${opts.newPrice}* ${shop.moneda || 'USD'}.`,
+        'El precio tiene que ser *mayor que 0* — no preparé ningún cambio.',
+        '',
+        '¿A cuánto lo dejamos? (ej. “a 12”)',
+      ].join('\n'),
     };
   }
   const proposal = makeProposal(

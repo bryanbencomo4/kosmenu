@@ -542,12 +542,16 @@ export function mapGeminiClassifyToTurn(
           source: 'gemini',
         };
       }
-      const newPrice = literalOrUndefined(
-        typeof raw.newPrice === 'number' && Number.isFinite(raw.newPrice) && raw.newPrice > 0
-          ? raw.newPrice
-          : undefined,
-        userText,
-      );
+      // Keep 0 / negative so proposePrice can refuse with a clear message (V-004).
+      const candidate =
+        typeof raw.newPrice === 'number' && Number.isFinite(raw.newPrice) ? raw.newPrice : undefined;
+      let newPrice = literalOrUndefined(candidate, userText);
+      if (newPrice == null && userText) {
+        const zero = userText.match(
+          /(?:a|por|precio(?:\s+a)?|=)\s*\$?\s*(0(?:[.,]0+)?)\b|\b(0(?:[.,]0+)?)\s*(?:usd|\$)?\s*$/i,
+        );
+        if (zero) newPrice = 0;
+      }
       return {
         intent: {
           kind: 'propose_price',
