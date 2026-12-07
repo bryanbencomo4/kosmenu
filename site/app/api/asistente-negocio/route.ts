@@ -260,7 +260,11 @@ async function executeBusinessIntent(params: {
         if (!fx) {
           return { text: 'No pude leer la tasa de tu negocio ahora mismo. Intenta de nuevo en un momento 🙏' };
         }
-        const target = resolveFxTarget(fx, intent.currency ? normalizeCurrency(intent.currency) : null);
+        const said =
+          (intent.currency ? normalizeCurrency(intent.currency) : '') ||
+          detectMentionedCurrencies(userText).find((c) => c !== fx.primary) ||
+          null;
+        const target = resolveFxTarget(fx, said);
         if (target.ok === false) {
           return {
             text: `💱 Estas son tus tasas ahora:\n${describeFx(fx)}\n\nDime cuál moneda quieres escalar.`,
@@ -395,7 +399,11 @@ async function executeBusinessIntent(params: {
         showNewBusiness: true,
       };
     case 'add_product':
-      return proposeCreateProduct(userId, shop, userText);
+      return proposeCreateProduct(userId, shop, userText, {
+        nameHint: intent.nameHint,
+        price: intent.price,
+        categoryHint: intent.categoryHint,
+      });
     case 'update_product':
       return proposeUpdateProduct(userId, shop, userText, {
         productHint: intent.productHint,

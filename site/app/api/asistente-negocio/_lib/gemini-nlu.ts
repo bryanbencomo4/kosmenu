@@ -1112,8 +1112,25 @@ export function mapGeminiClassifyToTurn(
       return { intent: { kind: 'share_menu' }, source: 'gemini' };
     case 'refuse_sensitive':
       return { intent: { kind: 'refuse_sensitive' }, source: 'gemini' };
-    case 'add_product':
-      return { intent: { kind: 'add_product' }, source: 'gemini' };
+    case 'add_product': {
+      // The model names the product; code keeps only what the person literally wrote.
+      const said = fold(userText || '');
+      const name = typeof raw.nameHint === 'string' ? raw.nameHint.trim().slice(0, 80) : '';
+      const nameOk = name.length >= 2 && said.includes(fold(name));
+      const price = typeof raw.newPrice === 'number' ? raw.newPrice : Number(raw.newPrice);
+      const priceOk = Number.isFinite(price) && price > 0 && numberIsLiteralInText(price, userText || '');
+      const cat = typeof raw.categoria === 'string' ? raw.categoria.trim().slice(0, 60) : '';
+      const catOk = cat.length >= 2 && said.includes(fold(cat));
+      return {
+        intent: {
+          kind: 'add_product',
+          ...(nameOk ? { nameHint: name } : {}),
+          ...(priceOk ? { price } : {}),
+          ...(catOk ? { categoryHint: cat } : {}),
+        },
+        source: 'gemini',
+      };
+    }
     case 'unsupported': {
       const topicRaw = String(raw.mode || raw.productHint || raw.reply || '').toLowerCase();
       const u = fold(userText || '');
@@ -1202,6 +1219,7 @@ function buildSystemPrompt(
     '- Si el usuario quiere escribir (precio/horario/abrir/cerrar/disponibilidad), usa el intent de propuesta correspondiente.',
     '- Preguntar el precio actual de un producto ("¿cuál es el precio de la Campesina?", "cuánto cuesta la margarita") → propose_price con productHint del producto y SIN newPrice (el sistema lee el precio). NUNCA list_menu para eso.',
     '- Cambiar PRECIO (aunque haya typos: "presio", "preico", "arepa reyna") → propose_price con productHint + newPrice.',
+    '- CREAR un producto nuevo → add_product con nameHint = SOLO el nombre del producto tal como lo escribió (sin verbos, sin "producto", sin la categoría, sin el precio), newPrice = el precio dicho y categoria = la categoría dicha. Ej: "crea un producto QA Temporal en PIZZAS a 35" → nameHint "QA Temporal", newPrice 35, categoria "PIZZAS".',
     '- Mensaje solo "promos" / "promociones" / "ofertas" → list_promos. NUNCA create_promo con nameHint="promos".',
     '- LEER ficha (sin cambiar): "ficha de la Campesina", "qué lleva…", "descripción de…", "en qué categoría está…" → read_product con productHint. NUNCA update_product si no hay verbo de cambio.',
     '- FICHA DEL PRODUCTO — ESCRIBIR (igual que el panel) → update_product. Puede llevar varios campos: nameHint, descripcion, categoria, precioTachado, available. productHint = el producto. Solo si el usuario pide CAMBIAR.',

@@ -167,11 +167,12 @@ export async function proposeCreateProduct(
   userId: string,
   shop: BusinessShop,
   userText: string,
+  hints?: { nameHint?: string; price?: number; categoryHint?: string },
 ): Promise<BusinessToolResult> {
   if (!canManageCatalog(shop)) return { text: denied('crear productos', shop) };
   const sb = getServiceSupabaseClient();
-  const precio = parsePriceFromText(userText);
-  let nombre = extractQuotedOrName(userText);
+  const precio = hints?.price ?? parsePriceFromText(userText);
+  let nombre = hints?.nameHint?.trim() || extractQuotedOrName(userText);
   // "pizza margarita" style — keep food words if extract stripped too much
   if (nombre.length < 2) {
     const m = userText.match(
@@ -198,21 +199,28 @@ export async function proposeCreateProduct(
   const catList = (cats || []) as Array<{ id: string; nombre: string }>;
   // Respect explicit "en <categoría>" when the merchant names an existing category.
   let chosenCat = catList[0] ?? null;
-  const catMention = userText.match(
-    /\ben\s+(?:la\s+categor[ií]a\s+)?([a-záéíóúñü0-9][a-záéíóúñü0-9 ]{1,40})\s*$/i,
-  );
-  if (catMention?.[1]) {
-    const wanted = foldText(catMention[1].trim());
+  const catMention =
+    hints?.categoryHint ||
+    userText.match(
+      /\ben\s+(?:la\s+categor[ií]a\s+)?([a-záéíóúñü0-9][a-záéíóúñü0-9 ]{1,40}?)(?:\s+(?:a|por|precio|de)\s+\$?\s*\d[\d.,]*.*)?\s*$/i,
+    )?.[1];
+  if (catMention) {
+    const wanted = foldText(catMention.trim());
     const matched = catList.find(
       (c) => foldText(c.nombre) === wanted || foldText(c.nombre).includes(wanted),
     );
     if (matched) {
       chosenCat = matched;
-      // Avoid leaving "en <categoría>" inside the product name.
+      // Never leave "en <categoría>" inside the product name, wherever it appeared.
+      const esc = catMention.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       nombre = nombre
-        .replace(new RegExp(`\\s+en\\s+(?:la\\s+categor[ií]a\\s+)?${catMention[1].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '')
+        .replace(new RegExp(`\\s*\\ben\\s+(?:la\\s+)?(?:categor[ií]a\\s+)?${esc}\\b`, 'i'), ' ')
+        .replace(/\s+/g, ' ')
         .trim();
     }
+  }
+  if (nombre.length < 2) {
+    return { text: `¿Cómo se llama el producto nuevo? 🍽️\n\nEj: “Agrégame una pizza margarita a 8”.` };
   }
   const categoriaId = chosenCat?.id ? String(chosenCat.id) : null;
   const catName = chosenCat?.nombre ? String(chosenCat.nombre) : 'sin categoría';

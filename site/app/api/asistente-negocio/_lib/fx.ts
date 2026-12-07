@@ -278,7 +278,7 @@ export function looksLikeFxConversion(text: string): boolean {
   // “a N” as the target value — no second currency to convert into.
   if (
     /\b(cambi\w*|baj[ae]\w*|sub[ei]\w*|pon(er|le|la|lo)?|dej[ae]\w*|actualiz\w*|aument\w*|rebaj\w*|modific\w*|coloc\w*)\b/.test(t) &&
-    /\b(a|en)\s*\$?\s*\d[\d.,]*\s*(dolares?|usd|dollars?|\$)?(\s|$|[.,!?])/.test(t) &&
+    /\b(a|en)\s*(-|menos\s+)?\s*\$?\s*\d[\d.,]*\s*(dolares?|usd|dollars?|\$)?(\s|$|[.,!?])/.test(t) &&
     detectMentionedCurrencies(text).length <= 1 &&
     !/\b(tasa|cuant[oa]s?|equival|convert|pas[ae]me|pase a|pasar a)\b/.test(t)
   ) {

@@ -769,6 +769,11 @@ export async function proposePrice(
       productsSample: mapProductsSample([match], 1),
     };
   }
+  if (!Number.isFinite(opts.newPrice) || opts.newPrice <= 0) {
+    return {
+      text: `El precio de *${match.nombre}* tiene que ser mayor que 0 — no preparé ningún cambio.\n\n¿A cuánto lo dejamos? (ej. “a 12”)`,
+    };
+  }
   const proposal = makeProposal(
     userId,
     shop,
