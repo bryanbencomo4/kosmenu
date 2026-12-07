@@ -11,6 +11,7 @@ import { PromosCard } from './PromosCard';
 import { ShareCard } from './ShareCard';
 import { StaffCard } from './StaffCard';
 import { ProductFormCard } from './ProductFormCard';
+import { ProductSheetCard } from './ProductSheetCard';
 
 type Props = {
   card: BusinessCard;
@@ -27,6 +28,8 @@ export function BusinessCardView({ card, live, busy, onText, onAction }: Props) 
   switch (card.type) {
     case 'product_form':
       return <ProductFormCard card={card} live={live} busy={busy} onAction={onAction} />;
+    case 'product_sheet':
+      return <ProductSheetCard card={card} live={live} busy={busy} onText={onText} />;
     case 'hours':
       return <HoursCard card={card} live={live} busy={busy} onAction={onAction} />;
     case 'delivery':
