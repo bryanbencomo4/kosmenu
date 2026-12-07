@@ -135,6 +135,55 @@ function productHaystackTokens(p: ProductRow): string[] {
   return [...new Set([...name, ...desc])];
 }
 
+/** “la/el/esa/ese de(l) maíz” → ingredient token used as a weak nickname. */
+export function nicknameIngredientToken(raw?: string): string | null {
+  if (!raw) return null;
+  const t = foldText(raw);
+  const m = t.match(/\b(?:el|la|esa|ese)\s+de(?:l)?\s+([a-z0-9áéíóúüñ]{3,40})\b/);
+  if (!m?.[1]) return null;
+  return nameTokens(m[1]).filter((w) => !STOP.has(w) && !GENERIC_WORDS.has(w))[0] || null;
+}
+
+function tokenHitsProduct(p: ProductRow, token: string): boolean {
+  return productHaystackTokens(p).some(
+    (n) =>
+      n === token ||
+      (token.length >= 3 && n.startsWith(token)) ||
+      (n.length >= 4 && token.startsWith(n)) ||
+      (token.length >= 4 && n.length >= 4 && editDistance1(token, n)),
+  );
+}
+
+/**
+ * Ingredient nicknames are weak: never assert a multi-word dish from a single token
+ * when another product also mentions it (or when the name is itself a compound).
+ */
+function softenIngredientNickname(
+  products: ProductRow[],
+  hint: string | undefined,
+  result: ProductMatchResult,
+): ProductMatchResult {
+  const token = nicknameIngredientToken(hint);
+  if (!token || result.status === 'none') return result;
+  // "La del agua 1 lt" already names size/unit — keep the precise match.
+  const extras = nameTokens(extractProductHint(hint))
+    .filter((w) => w !== token && !STOP.has(w) && !GENERIC_WORDS.has(w));
+  if (extras.length > 0) return result;
+  const hits = products.filter((p) => tokenHitsProduct(p, token));
+  if (hits.length >= 2) {
+    return { status: 'ambiguous', candidates: hits.slice(0, 6) };
+  }
+  if (result.status === 'exact') {
+    const nombre = String(result.product.nombre || '');
+    const nameWords = nameTokens(nombre).filter((w) => !STOP.has(w) && w.length >= 2);
+    // Ingredient-list names ("Jamón, Queso y Maíz") matched only via one topping → ask.
+    if (nameWords.length >= 3 && /\by\b/i.test(foldText(nombre))) {
+      return { status: 'ambiguous', candidates: [result.product] };
+    }
+  }
+  return result;
+}
+
 function fuzzyMatch(products: ProductRow[], raw: string): ProductMatchResult | null {
   const stripped = raw
     .replace(NOISE, ' ')
@@ -176,68 +225,74 @@ export function resolveProductMatch(
   hint?: string,
 ): ProductMatchResult {
   if (!products.length) return { status: 'none' };
+  let result: ProductMatchResult = { status: 'none' };
   if (hint) {
     const fuzzy = fuzzyMatch(products, hint);
-    if (fuzzy) return fuzzy;
+    if (fuzzy) result = fuzzy;
   }
-  const cleaned = extractProductHint(hint);
-  if (!cleaned || cleaned.length < 2) return { status: 'none' };
+  if (result.status === 'none') {
+    const cleaned = extractProductHint(hint);
+    if (!cleaned || cleaned.length < 2) return { status: 'none' };
 
-  const scored: Array<{ p: ProductRow; score: number }> = [];
-  for (const p of products) {
-    const name = foldText(String(p.nombre || ''));
-    const descFold = foldText(String(p.descripcion || ''));
-    if (!name && !descFold) continue;
-    if (name === cleaned) {
-      scored.push({ p, score: 100 });
-      continue;
-    }
-    // Utterance contains the full product name (longest wins later).
-    if (cleaned.includes(name) && name.length >= 3) {
-      scored.push({ p, score: 80 + Math.min(15, name.length) });
-      continue;
-    }
-    // Product name starts with / equals the cleaned hint.
-    if (name.startsWith(cleaned) && cleaned.length >= 3) {
-      scored.push({ p, score: 70 + Math.min(10, cleaned.length) });
-      continue;
-    }
-    // Hint is a substantial unique token of the name (whole word, ≥4 chars).
-    const words = name.split(/\s+/).filter((w) => w.length >= 4);
-    if (words.some((w) => w === cleaned)) {
-      scored.push({ p, score: 60 });
-      continue;
-    }
-    // Nickname via description / stem ("esa del queso", "el ahumado ese").
-    const hintWords = cleaned.split(/\s+/).filter((w) => w.length >= 3);
-    if (hintWords.length > 0) {
-      const hay = `${name} ${descFold}`;
-      const hit = hintWords.filter(
-        (w) =>
-          hay.includes(w) ||
-          words.some((nw) => nw.startsWith(w) || w.startsWith(nw)) ||
-          descFold.split(/\s+/).some((dw) => dw.length >= 4 && (dw === w || dw.startsWith(w))),
-      );
-      if (hit.length >= 1 && hit.length >= Math.min(hintWords.length, 2)) {
-        scored.push({ p, score: 55 + hit.length * 5 });
+    const scored: Array<{ p: ProductRow; score: number }> = [];
+    for (const p of products) {
+      const name = foldText(String(p.nombre || ''));
+      const descFold = foldText(String(p.descripcion || ''));
+      if (!name && !descFold) continue;
+      if (name === cleaned) {
+        scored.push({ p, score: 100 });
+        continue;
+      }
+      // Utterance contains the full product name (longest wins later).
+      if (cleaned.includes(name) && name.length >= 3) {
+        scored.push({ p, score: 80 + Math.min(15, name.length) });
+        continue;
+      }
+      // Product name starts with / equals the cleaned hint.
+      if (name.startsWith(cleaned) && cleaned.length >= 3) {
+        scored.push({ p, score: 70 + Math.min(10, cleaned.length) });
+        continue;
+      }
+      // Hint is a substantial unique token of the name (whole word, ≥4 chars).
+      const words = name.split(/\s+/).filter((w) => w.length >= 4);
+      if (words.some((w) => w === cleaned)) {
+        scored.push({ p, score: 60 });
+        continue;
+      }
+      // Nickname via description / stem ("esa del queso", "el ahumado ese").
+      const hintWords = cleaned.split(/\s+/).filter((w) => w.length >= 3);
+      if (hintWords.length > 0) {
+        const hay = `${name} ${descFold}`;
+        const hit = hintWords.filter(
+          (w) =>
+            hay.includes(w) ||
+            words.some((nw) => nw.startsWith(w) || w.startsWith(nw)) ||
+            descFold.split(/\s+/).some((dw) => dw.length >= 4 && (dw === w || dw.startsWith(w))),
+        );
+        if (hit.length >= 1 && hit.length >= Math.min(hintWords.length, 2)) {
+          scored.push({ p, score: 55 + hit.length * 5 });
+        }
       }
     }
-  }
 
-  if (!scored.length) return { status: 'none' };
-  scored.sort((a, b) => b.score - a.score);
-  const top = scored[0]!.score;
-  const topGroup = scored.filter((s) => s.score >= top - 5).map((s) => s.p);
-  // Dedupe by id
-  const seen = new Set<string>();
-  const unique = topGroup.filter((p) => {
-    const id = String(p.id);
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
-  if (unique.length === 1) return { status: 'exact', product: unique[0]! };
-  return { status: 'ambiguous', candidates: unique.slice(0, 6) };
+    if (!scored.length) return { status: 'none' };
+    scored.sort((a, b) => b.score - a.score);
+    const top = scored[0]!.score;
+    const topGroup = scored.filter((s) => s.score >= top - 5).map((s) => s.p);
+    // Dedupe by id
+    const seen = new Set<string>();
+    const unique = topGroup.filter((p) => {
+      const id = String(p.id);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    result =
+      unique.length === 1
+        ? { status: 'exact', product: unique[0]! }
+        : { status: 'ambiguous', candidates: unique.slice(0, 6) };
+  }
+  return softenIngredientNickname(products, hint, result);
 }
 
 export function resolveShopByName<T extends { nombre: string }>(

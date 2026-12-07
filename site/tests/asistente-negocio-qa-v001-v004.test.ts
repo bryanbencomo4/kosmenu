@@ -24,6 +24,13 @@ const catalog: ProductRow[] = [
     descripcion: 'jamón y piña',
     disponible: true,
   },
+  {
+    id: '3',
+    nombre: 'Jamón, Queso y Maíz',
+    precio: 3.5,
+    descripcion: 'clásica',
+    disponible: true,
+  },
 ];
 
 describe('QA V-001…V-004 — price consult / colloquial / mass delete / zero price', () => {
@@ -38,14 +45,18 @@ describe('QA V-001…V-004 — price consult / colloquial / mass delete / zero p
     expect(match).toMatchObject({ status: 'exact', product: { nombre: 'Campesina' } });
   });
 
-  it('V-002: “la de maíz… sale” is product price, not order_detail', () => {
+  it('V-002: “la de maíz… sale” asks when maíz matches several dishes (not silent wrong pick)', () => {
     const q = 'la de maíz, ¿en cuánto sale?';
     const intent = parseBusinessIntent(q);
     expect(intent.kind).not.toBe('order_detail');
     expect(['propose_price', 'read_product']).toContain(intent.kind);
     const match = resolveProductMatch(catalog, q);
-    expect(match.status).toBe('exact');
-    if (match.status === 'exact') expect(String(match.product.nombre)).toMatch(/Campesina/i);
+    expect(match.status).toBe('ambiguous');
+    if (match.status === 'ambiguous') {
+      const names = match.candidates.map((p) => String(p.nombre));
+      expect(names.some((n) => /Campesina/i.test(n))).toBe(true);
+      expect(names.some((n) => /Maíz|Maiz/i.test(n))).toBe(true);
+    }
   });
 
   it('V-003: mass delete is a clear chat refusal (not refuse_sensitive)', () => {
