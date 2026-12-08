@@ -48,7 +48,12 @@ npx vitest run tests/spa-wa-web-invite.test.ts tests/spa-wa-web-invite-sim.test.
 
 Esperado: apply + smoke OK; vitest PASS. **No** activar `wa_web_invite` en el Spa demo para la corrida pública salvo un caso controlado y reversible.
 
-**Estado 2026-12-07 (agente):** preview schema `19` aplicado (`has_table=true`); smoke REST upsert/resolve/delete PASS; Spa demo `wa_web_invite_enabled=false`; vitest invite+preview **26/26 PASS**. Prod migration **no** aplicada.
+**Estado 2026-12-08 (agente):**
+- Browser túnel Spa cliente: **PASS** (bienvenida, catálogo, mensaje con precio, cita=solicitud).
+- Vitest invite+preview **26/26 PASS**; preview bindings schema+smoke **PASS**; `wa_web_invite` **OFF**.
+- **Vercel prod deploy DONE** → `https://elmenuxfa.com` (commits `56a0530`+).
+- Trueno prod `?chatbot=1`: **PASS** (sigue restaurante).
+- Spa en `elmenuxfa.com/v/qa-chatbot-2026-trueno`: **BLOCKED** (`Comercio not found` — demo vive en DB preview). No se mutó Trueno ni env vars.
 
 ## Checklist browser (en orden)
 
