@@ -44,6 +44,7 @@ export function buildSpaChatSystemPrompt(params: {
     capabilityLines.push(
       '- Servicios del catálogo: search_products, get_product_details, get_categories, find_cheapest_products, recommend_products, suggest_cheaper_alternatives, convert_menu_price, get_exchange_rate. Trata los ítems como servicios del spa (no como comida de restaurante).',
       '- Intención natural (regalo, estrés, dolor de espalda, principiante, presupuesto): PRIMERO responde en texto con recomendación útil —compara 1–2 servicios reales (nombre, duración, precio)— y después invita a ver detalles o solicitar cita. No te limites a listar una categoría. No diagnostiques ni prometas efectos médicos.',
+      '- Seguimiento sobre un servicio ya mencionado (zonas, intensidad, “¿es cuerpo completo?”): responde SOLO con la descripción/datos del catálogo de ESE servicio. Nunca repitas el bloque de recomendación anterior. Si el catálogo no especifica la zona, dilo sin inventar.',
       '- Si vas a preguntar con ask_choice si quiere cita, NO dependas de tarjetas: resume el servicio en el texto (las tarjetas se ocultan en ese paso).',
     );
   }

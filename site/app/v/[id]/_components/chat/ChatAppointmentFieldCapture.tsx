@@ -306,6 +306,7 @@ function DateStep({
 function TimeStep({
   prompt,
   dateHint,
+  selectedTime,
   comercioId,
   step,
   total,
@@ -315,6 +316,8 @@ function TimeStep({
 }: {
   prompt: SpaAppointmentFieldPrompt;
   dateHint: string | null;
+  /** Previously chosen HH:mm — highlighted when returning to this step. */
+  selectedTime?: string | null;
   comercioId?: string | null;
   step: number;
   total: number;
@@ -395,6 +398,15 @@ function TimeStep({
           <span className="font-medium text-[var(--chat-text)]">
             {formatDateHuman(dateHint)}
           </span>
+          {selectedTime ? (
+            <>
+              {' · '}
+              Elegida:{' '}
+              <span className="font-medium text-[var(--chat-text)]">
+                {formatSpaWallTimeAmPm(selectedTime)}
+              </span>
+            </>
+          ) : null}
         </p>
       ) : null}
       {loadState === 'loading' || slots === null ? (
@@ -419,17 +431,26 @@ function TimeStep({
           className="grid max-h-44 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain pr-0.5"
           data-chat-appt-time-grid="1"
         >
-          {slots.map((slot) => (
-            <button
-              key={slot}
-              type="button"
-              disabled={disabled}
-              onClick={() => onChoose(slot)}
-              className="rounded-lg bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] px-2 py-2 text-[12.5px] font-semibold tabular-nums text-[var(--chat-text)] active:opacity-80 disabled:opacity-40"
-            >
-              {formatSpaWallTimeAmPm(slot)}
-            </button>
-          ))}
+          {slots.map((slot) => {
+            const isSelected = Boolean(selectedTime && selectedTime === slot);
+            return (
+              <button
+                key={slot}
+                type="button"
+                disabled={disabled}
+                aria-pressed={isSelected}
+                onClick={() => onChoose(slot)}
+                className={[
+                  'rounded-lg px-2 py-2 text-[12.5px] font-semibold tabular-nums active:opacity-80 disabled:opacity-40',
+                  isSelected
+                    ? 'bg-[var(--chat-send)] text-[var(--chat-send-fg)] ring-2 ring-[var(--chat-send)]'
+                    : 'bg-[color-mix(in_srgb,var(--chat-text)_8%,transparent)] text-[var(--chat-text)]',
+                ].join(' ')}
+              >
+                {formatSpaWallTimeAmPm(slot)}
+              </button>
+            );
+          })}
         </div>
       )}
     </Shell>
@@ -584,6 +605,7 @@ export function ChatAppointmentFieldCapture({
       <TimeStep
         prompt={current}
         dateHint={draft.date || current.dateHint || null}
+        selectedTime={draft.time || null}
         comercioId={comercioId}
         step={stepNum}
         total={total}

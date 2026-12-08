@@ -1848,7 +1848,8 @@ export function ChatAssistantView({
   const onSelectCategory = useCallback(
     (categoryId: string) => {
       const msg = buildCategoryMessage(categoryId);
-      if (!msg || isTyping) return;
+      // Local catalog carousel — do not drop the tap while Gemini is typing.
+      if (!msg) return;
       const categoryName =
         effectiveCatalog?.categories.find((c) => c.id === categoryId)?.name ||
         'categoría';
@@ -1868,7 +1869,6 @@ export function ChatAssistantView({
     [
       buildCategoryMessage,
       playAssistantReceivedOnce,
-      isTyping,
       effectiveCatalog,
       mirrorLocalTurn,
     ],

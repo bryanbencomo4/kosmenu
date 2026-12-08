@@ -27,6 +27,7 @@ import {
   sanitizeAssistantHonesty,
 } from './food-safety';
 import {
+  buildAppointmentFieldPrompt,
   claimsPrematureAppointmentConfirmation,
   stripInternalAssistantNotes,
   type SpaAppointmentActionCard,
@@ -41,11 +42,17 @@ import {
 import { buildChatSystemPrompt } from './prompt';
 import { buildSpaChatSystemPrompt } from './spa-prompt';
 import {
+  buildSpaServiceFollowUpReply,
   buildSpaSoftAskChoices,
   collectSpaAdviceCards,
   ensureSpaAdviceText,
+  findSpaProductMention,
   isSpaWaitingOnlyReply,
   matchSpaAdviceIntent,
+  matchSpaAppointmentStartIntent,
+  matchSpaServiceFollowUp,
+  spaDisplayServiceName,
+  toSpaAdviceCard,
 } from './spa-advice';
 import { buildThinkingConfigForModel } from './thinking';
 import {
@@ -354,6 +361,89 @@ export async function runChatWithGemini(params: {
   const useSpa =
     Boolean(assistantConfig?.isServicesTemplate) &&
     assistantConfig?.template === 'spa';
+
+  // Spa follow-up about a named service (zones / intensity): catalog only.
+  if (
+    useSpa &&
+    assistantConfig?.components.includes('catalog') &&
+    matchSpaServiceFollowUp(lastUserText)
+  ) {
+    const askAppt = assistantConfig.components.includes('appointment_request');
+    const { text, card } = buildSpaServiceFollowUpReply(
+      toolCtx.menu,
+      lastUserText,
+      { askAppointment: askAppt },
+    );
+    const ledger = endRequestCallLedger();
+    return {
+      text,
+      model: 'deterministic',
+      tokensInput: 0,
+      tokensOutput: 0,
+      toolCalls: 0,
+      geminiHttpCalls: 0,
+      cartActions: [],
+      productCards: [],
+      categoryCards: [],
+      choiceButtons: askAppt && card
+        ? buildSpaSoftAskChoices(card.name)
+        : [],
+      attribution: publicCallAttribution(ledger),
+      skippedLlm: true,
+    };
+  }
+
+  // Spa: explicit “cita para {servicio}” → stepper without LLM round-trip.
+  if (
+    useSpa &&
+    assistantConfig?.components.includes('appointment_request')
+  ) {
+    const serviceHint = matchSpaAppointmentStartIntent(lastUserText);
+    if (serviceHint) {
+      const product =
+        findSpaProductMention(toolCtx.menu, serviceHint) ||
+        findSpaProductMention(toolCtx.menu, lastUserText);
+      const card = product ? toSpaAdviceCard(toolCtx.menu, product) : null;
+      const serviceName =
+        card?.name || spaDisplayServiceName(serviceHint) || serviceHint;
+      const serviceProductId = product?.id || null;
+      const prompts: SpaAppointmentFieldPrompt[] = [
+        buildAppointmentFieldPrompt('date', {
+          serviceName,
+          serviceProductId,
+        }),
+        buildAppointmentFieldPrompt('time', {
+          serviceName,
+          serviceProductId,
+        }),
+        buildAppointmentFieldPrompt('name', {
+          serviceName,
+          serviceProductId,
+        }),
+        buildAppointmentFieldPrompt('phone', {
+          serviceName,
+          serviceProductId,
+        }),
+      ];
+      toolCtx.pendingAppointmentFieldPrompts = prompts;
+      const ledger = endRequestCallLedger();
+      return {
+        text: `Perfecto. Completa el paso de abajo para solicitar *${serviceName}* (el spa confirma después).`,
+        model: 'deterministic',
+        tokensInput: 0,
+        tokensOutput: 0,
+        toolCalls: 0,
+        geminiHttpCalls: 0,
+        cartActions: [],
+        productCards: [],
+        categoryCards: [],
+        appointmentFieldPrompts: prompts,
+        choiceButtons: [],
+        attribution: publicCallAttribution(ledger),
+        skippedLlm: true,
+      };
+    }
+  }
 
   // Spa advice (gift / stress / recommend / price): answer from catalog first —
   // do not wait on a multi-tool LLM round that only returns “Aguardando…”.

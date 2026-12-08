@@ -356,17 +356,26 @@ export async function POST(
 
   // Spa: preload busy windows so prepare_appointment_request rejects
   // free-text duplicates / outside-hours before showing the submit card.
+  // Skip on pure advice/follow-up turns (no slot validation needed) to cut latency.
   try {
     if (
       assistantConfig.isServicesTemplate &&
       assistantConfig.template === 'spa' &&
       assistantConfig.components.includes('appointment_request')
     ) {
-      const { loadSpaBusyAppointmentSlots } = await import(
-        '../_lib/load-spa-appointments'
+      const { matchSpaAdviceIntent, matchSpaServiceFollowUp } = await import(
+        '../_lib/spa-advice'
       );
-      const busy = await loadSpaBusyAppointmentSlots(commerceId);
-      if (busy.ok) toolCtx.spaBusySlots = busy.slots;
+      const skipBusy =
+        matchSpaAdviceIntent(lastUserFromBody) ||
+        matchSpaServiceFollowUp(lastUserFromBody);
+      if (!skipBusy) {
+        const { loadSpaBusyAppointmentSlots } = await import(
+          '../_lib/load-spa-appointments'
+        );
+        const busy = await loadSpaBusyAppointmentSlots(commerceId);
+        if (busy.ok) toolCtx.spaBusySlots = busy.slots;
+      }
     }
   } catch {
     /* fail open on preload — create endpoint still hard-blocks */

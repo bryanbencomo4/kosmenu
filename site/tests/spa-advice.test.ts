@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { LoadedPublicMenu } from '../app/api/menu/_lib/load-public-menu';
 import {
   buildSpaAdviceReplyFromCards,
+  buildSpaServiceFollowUpReply,
   collectSpaAdviceCards,
   ensureSpaAdviceText,
   isSpaWaitingOnlyReply,
   matchSpaAdviceIntent,
+  matchSpaAppointmentStartIntent,
+  matchSpaServiceFollowUp,
+  spaDisplayServiceName,
 } from '../app/api/chat/_lib/spa-advice';
 
 function menuFixture(): LoadedPublicMenu {
@@ -16,15 +20,16 @@ function menuFixture(): LoadedPublicMenu {
     productos: [
       {
         id: 'p-desc',
-        nombre: 'Masaje Descontracturante',
-        descripcion: 'Cuello, espalda y hombros',
+        nombre: 'Masaje Descontracturante 45 min',
+        descripcion:
+          'Enfoque en cuello, espalda y hombros para liberar tensión muscular',
         disponible: true,
         precio: 40,
         opciones_menu: { duracion_minutos: 45 },
       },
       {
         id: 'p-rel',
-        nombre: 'Masaje Relajante',
+        nombre: 'Masaje Relajante 60 min',
         descripcion: 'Suave y largo',
         disponible: true,
         precio: 35,
@@ -44,6 +49,9 @@ function menuFixture(): LoadedPublicMenu {
 const GIFT_QUERY =
   'Hola, estoy buscando regalarle algo a mi mamá. Tiene mucho estrés en la espalda y nunca se ha hecho un masaje. ¿Qué me recomiendas y cuánto cuesta?';
 
+const FOLLOW_UP =
+  'El descontracturante suena un poco intenso. ¿El relajante también trabaja la espalda o es para todo el cuerpo?';
+
 describe('matchSpaAdviceIntent', () => {
   it('matches gift / back stress / recommend / price', () => {
     expect(matchSpaAdviceIntent(GIFT_QUERY)).toBe(true);
@@ -52,6 +60,29 @@ describe('matchSpaAdviceIntent', () => {
   it('skips mid-booking turns', () => {
     expect(matchSpaAdviceIntent('Sí, quiero solicitar una cita')).toBe(false);
     expect(matchSpaAdviceIntent('hoy a las 14:00')).toBe(false);
+  });
+
+  it('skips service follow-ups (those use a different path)', () => {
+    expect(matchSpaAdviceIntent(FOLLOW_UP)).toBe(false);
+    expect(matchSpaServiceFollowUp(FOLLOW_UP)).toBe(true);
+  });
+});
+
+describe('matchSpaAppointmentStartIntent', () => {
+  it('extracts service from explicit cita request', () => {
+    expect(
+      matchSpaAppointmentStartIntent(
+        'Sí, quiero solicitar una cita para Masaje Relajante',
+      ),
+    ).toMatch(/Relajante/i);
+  });
+});
+
+describe('spaDisplayServiceName', () => {
+  it('strips trailing duration so UI does not show “45 min — 45 min”', () => {
+    expect(spaDisplayServiceName('Masaje Relajante 60 min')).toBe(
+      'Masaje Relajante',
+    );
   });
 });
 
@@ -76,6 +107,7 @@ describe('collectSpaAdviceCards + ensureSpaAdviceText', () => {
     expect(cards.length).toBe(2);
     expect(cards[0]!.name).toMatch(/Descontracturante/i);
     expect(cards[1]!.name).toMatch(/Relajante/i);
+    expect(cards[0]!.name).not.toMatch(/45 min/i);
   });
 
   it('replaces waiting-only soft asks with real recommendation + prices', () => {
@@ -90,6 +122,7 @@ describe('collectSpaAdviceCards + ensureSpaAdviceText', () => {
     expect(text).toMatch(/Relajante/i);
     expect(text).toMatch(/40|35|min/i);
     expect(text).toMatch(/solicitar una cita/i);
+    expect(text).not.toMatch(/45 min — 45 min/i);
   });
 
   it('buildSpaAdviceReplyFromCards compares two services', () => {
@@ -97,5 +130,21 @@ describe('collectSpaAdviceCards + ensureSpaAdviceText', () => {
     const built = buildSpaAdviceReplyFromCards(cards, { askAppointment: true });
     expect(built.split('\n').length).toBeGreaterThanOrEqual(3);
     expect(built).toMatch(/espalda|cuello|suave/i);
+  });
+});
+
+describe('buildSpaServiceFollowUpReply', () => {
+  it('answers about Relajante from catalog without repeating gift template', () => {
+    const { text, card } = buildSpaServiceFollowUpReply(
+      menuFixture(),
+      FOLLOW_UP,
+      { askAppointment: true },
+    );
+    expect(card?.name).toMatch(/Relajante/i);
+    expect(text).toMatch(/Relajante/i);
+    expect(text).toMatch(/Suave y largo/i);
+    expect(text).toMatch(/no especifica|no invent/i);
+    expect(text).not.toMatch(/Para regalo o primera vez/i);
+    expect(text).not.toMatch(/Descontracturante/i);
   });
 });
