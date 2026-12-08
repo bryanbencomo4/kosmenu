@@ -556,13 +556,73 @@ export function buildAppointmentRequestCopy(
   return 'Solicitud enviada. El spa la revisará; aún no está confirmada.';
 }
 
+/**
+ * Google Calendar “Add event” URL (UTC dates=YYYYMMDDTHHMMSSZ/…).
+ * Professional calendar handoff without OAuth — same UX pattern as Calendar invites.
+ */
+export function buildSpaGoogleCalendarUrl(params: {
+  serviceName: string;
+  startIso: string;
+  endIso: string;
+  customerName?: string | null;
+  location?: string | null;
+  details?: string | null;
+}): string | null {
+  const start = new Date(params.startIso);
+  const end = new Date(params.endIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  const stamp = (d: Date) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d{3}Z$/, 'Z');
+  const text = encodeURIComponent(params.serviceName || 'Cita spa');
+  const dates = `${stamp(start)}/${stamp(end)}`;
+  const details = encodeURIComponent(
+    [
+      params.details?.trim() || 'Cita confirmada con el spa.',
+      params.customerName ? `Cliente: ${params.customerName}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  );
+  const location = params.location
+    ? `&location=${encodeURIComponent(params.location)}`
+    : '';
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${dates}&details=${details}${location}`;
+}
+
+/** Alert the spa staff when a new request arrives (organizer side). */
+export function buildSpaMerchantNewRequestBody(params: {
+  serviceName: string;
+  customerName: string;
+  customerPhone?: string | null;
+  whenIso: string;
+  panelHint?: string | null;
+}): string {
+  const whenLabel = formatSpaDateTime(params.whenIso);
+  const phone = (params.customerPhone || '').trim();
+  const panel =
+    (params.panelHint || '').trim() || 'Revisa y confirma en el panel de Citas.';
+  return [
+    `Nueva *solicitud de cita* (aún no confirmada)`,
+    `Servicio: *${params.serviceName}*`,
+    `Cliente: *${params.customerName}*${phone ? ` · ${phone}` : ''}`,
+    `Horario pedido: *${whenLabel}*`,
+    panel,
+  ].join('\n');
+}
+
 export function buildStatusNotificationBody(params: {
   status: SpaAppointmentStatus;
   serviceName: string;
   customerName: string;
   whenIso: string;
+  endIso?: string | null;
   proposedIso?: string | null;
   merchantNote?: string | null;
+  /** Optional Google Calendar deep link (confirmed only). */
+  calendarUrl?: string | null;
 }): string {
   const whenLabel = formatSpaDateTime(params.whenIso);
   const name = params.customerName || 'hola';
@@ -570,9 +630,23 @@ export function buildStatusNotificationBody(params: {
 
   switch (params.status) {
     case 'pending':
-      return `${name}, recibimos tu solicitud de “${service}” para ${whenLabel}. El spa aún no la confirma.`;
-    case 'confirmed':
-      return `${name}, el spa *confirmó* tu cita de “${service}” para ${whenLabel}.${params.merchantNote ? ` Nota: ${params.merchantNote}` : ''}`;
+      return `${name}, recibimos tu solicitud de “${service}” para ${whenLabel}. El spa aún no la confirma; te avisamos cuando la revisen.`;
+    case 'confirmed': {
+      const cal =
+        params.calendarUrl ||
+        (params.endIso
+          ? buildSpaGoogleCalendarUrl({
+              serviceName: service,
+              startIso: params.whenIso,
+              endIso: params.endIso,
+              customerName: name,
+            })
+          : null);
+      const calLine = cal
+        ? `\n\n📅 Agregar a Google Calendar:\n${cal}`
+        : '';
+      return `${name}, el spa *confirmó* tu cita de “${service}” para ${whenLabel}.${params.merchantNote ? ` Nota: ${params.merchantNote}` : ''} Te enviaremos recordatorios antes de la hora.${calLine}`;
+    }
     case 'rejected':
       return `${name}, el spa no pudo aceptar tu solicitud de “${service}” (${whenLabel}).${params.merchantNote ? ` Motivo: ${params.merchantNote}` : ''} Puedes pedir otro horario.`;
     case 'reschedule_proposed': {
@@ -1167,7 +1241,9 @@ export type SpaReminderSettings = {
 };
 
 export const DEFAULT_SPA_REMINDER_SETTINGS: SpaReminderSettings = {
-  enabled: false,
+  // Enqueue reminder jobs when a cita is confirmed (Google Calendar–style).
+  // Real WhatsApp delivery stays hard-off until Bitech arms allowlist sends.
+  enabled: true,
   realSendEnabled: false,
   offsetsMinutes: [24 * 60, 2 * 60],
   templates: {

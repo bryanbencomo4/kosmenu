@@ -329,7 +329,7 @@ export function CitasPanelClient() {
         return;
       }
       setStatus(
-        'Actualizado. Se registró el aviso al cliente (WhatsApp real solo en allowlist; si no, queda en simulación).',
+        'Actualizado. Aviso al cliente registrado (WhatsApp real solo en allowlist; si no, simulación). Si confirmaste, también se programaron recordatorios 24h/2h.',
       );
       setProposeFor(null);
       setProposeIso('');

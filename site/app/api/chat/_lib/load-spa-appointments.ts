@@ -8,13 +8,19 @@ import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import {
   appendDecisionHistory,
   asBusyBlockingSlots,
+  buildSpaGoogleCalendarUrl,
+  buildSpaMerchantNewRequestBody,
   buildStatusNotificationBody,
   canTransitionSpaAppointmentStatus,
   evaluateSpaPreferredSlotAvailability,
+  formatSpaDateTime,
   hasConfirmedSlotConflictWithBuffer,
   isSameSpaMinute,
   notificationEventTypeForStatus,
   parseSpaPreferredStartAt,
+  parseSpaReminderSettings,
+  planReminderJobs,
+  renderReminderTemplate,
   resolveSpaServiceTiming,
   sanitizeSpaAppointmentDraft,
   spaLocalDayParts,
@@ -27,6 +33,7 @@ import {
   type SpaAppointmentStatus,
   type SpaDecisionEvent,
 } from './spa-appointments';
+import { resolveSupervisionNotifyDestination } from './supervision-shared';
 
 type DbRow = {
   id: string;
@@ -101,30 +108,18 @@ function digitsOnly(value: string | null | undefined): string {
 
 /**
  * Prefer real WhatsApp when Wasender is armed AND recipient is allowlisted.
- * Everyone else stays on channel=sim (fail-closed; no blast to random customers).
+ * Everyone else stays on channel=sim (fail-closed; no blast to random numbers).
  */
-async function enqueueAppointmentNotification(params: {
-  appointmentId: string;
-  comercioId: string;
-  status: SpaAppointmentStatus;
-  serviceName: string;
-  customerName: string;
-  whenIso: string;
-  proposedIso?: string | null;
-  merchantNote?: string | null;
+async function deliverSpaWhatsAppOrSim(params: {
+  body: string;
   recipient?: string | null;
-}): Promise<void> {
-  const body = buildStatusNotificationBody({
-    status: params.status,
-    serviceName: params.serviceName,
-    customerName: params.customerName,
-    whenIso: params.whenIso,
-    proposedIso: params.proposedIso,
-    merchantNote: params.merchantNote,
-  });
+}): Promise<{
+  channel: 'sim' | 'whatsapp';
+  deliveryStatus: 'queued' | 'sent' | 'failed' | 'skipped';
+  meta: Record<string, unknown>;
+}> {
   const recipient = params.recipient || null;
   const digits = digitsOnly(recipient);
-
   let channel: 'sim' | 'whatsapp' = 'sim';
   let deliveryStatus: 'queued' | 'sent' | 'failed' | 'skipped' = 'sent';
   let meta: Record<string, unknown> = {
@@ -141,7 +136,7 @@ async function enqueueAppointmentNotification(params: {
     );
     const cfg = loadWaEntryConfig();
     if (cfg.allowRealWasender && digits && isAllowlisted(cfg, digits)) {
-      const plain = body.replace(/\*/g, '');
+      const plain = params.body.replace(/\*/g, '');
       const sent = await sendWasenderDirect({
         toDigits: digits,
         text: plain,
@@ -169,6 +164,13 @@ async function enqueueAppointmentNotification(params: {
         whatsapp_real: false,
         reason: 'recipient_not_allowlisted',
       };
+    } else if (!digits) {
+      deliveryStatus = 'skipped';
+      meta = {
+        simulated: true,
+        whatsapp_real: false,
+        reason: 'missing_recipient',
+      };
     }
   } catch (err) {
     meta = {
@@ -178,15 +180,28 @@ async function enqueueAppointmentNotification(params: {
     };
   }
 
-  const eventType = notificationEventTypeForStatus(params.status);
+  return { channel, deliveryStatus, meta };
+}
+
+async function insertSpaNotificationRow(params: {
+  appointmentId: string;
+  comercioId: string;
+  eventType: string;
+  body: string;
+  recipient?: string | null;
+  metaExtra?: Record<string, unknown>;
+}): Promise<void> {
+  const delivered = await deliverSpaWhatsAppOrSim({
+    body: params.body,
+    recipient: params.recipient,
+  });
   try {
     const sb = getServiceSupabaseClient();
-    // Idempotency: never enqueue the same status event twice for one appointment.
     const { data: existing } = await sb
       .from('spa_appointment_notifications')
       .select('id')
       .eq('appointment_id', params.appointmentId)
-      .eq('event_type', eventType)
+      .eq('event_type', params.eventType)
       .limit(1)
       .maybeSingle();
     if (existing?.id) return;
@@ -194,16 +209,257 @@ async function enqueueAppointmentNotification(params: {
     await sb.from('spa_appointment_notifications').insert({
       appointment_id: params.appointmentId,
       comercio_id: params.comercioId,
-      channel,
-      event_type: eventType,
-      status: deliveryStatus,
-      recipient,
-      body,
-      meta,
+      channel: delivered.channel,
+      event_type: params.eventType,
+      status: delivered.deliveryStatus,
+      recipient: params.recipient || null,
+      body: params.body,
+      meta: { ...delivered.meta, ...(params.metaExtra || {}) },
     });
   } catch {
     /* notifications must not break the decision path */
   }
+}
+
+async function enqueueAppointmentNotification(params: {
+  appointmentId: string;
+  comercioId: string;
+  status: SpaAppointmentStatus;
+  serviceName: string;
+  customerName: string;
+  whenIso: string;
+  endIso?: string | null;
+  proposedIso?: string | null;
+  merchantNote?: string | null;
+  recipient?: string | null;
+}): Promise<void> {
+  const calendarUrl =
+    params.status === 'confirmed'
+      ? buildSpaGoogleCalendarUrl({
+          serviceName: params.serviceName,
+          startIso: params.whenIso,
+          endIso:
+            params.endIso ||
+            new Date(
+              new Date(params.whenIso).getTime() + 60 * 60_000,
+            ).toISOString(),
+          customerName: params.customerName,
+        })
+      : null;
+  const body = buildStatusNotificationBody({
+    status: params.status,
+    serviceName: params.serviceName,
+    customerName: params.customerName,
+    whenIso: params.whenIso,
+    endIso: params.endIso,
+    proposedIso: params.proposedIso,
+    merchantNote: params.merchantNote,
+    calendarUrl,
+  });
+  await insertSpaNotificationRow({
+    appointmentId: params.appointmentId,
+    comercioId: params.comercioId,
+    eventType: notificationEventTypeForStatus(params.status),
+    body,
+    recipient: params.recipient,
+  });
+}
+
+/** Organizer alert: spa admin WhatsApp (supervision / comercio.whatsapp). */
+async function enqueueMerchantNewAppointmentAlert(params: {
+  appointmentId: string;
+  comercioId: string;
+  serviceName: string;
+  customerName: string;
+  customerPhone?: string | null;
+  whenIso: string;
+}): Promise<void> {
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data: row } = await sb
+      .from('comercios')
+      .select('nombre,whatsapp,slug,branding_ia')
+      .eq('id', params.comercioId)
+      .maybeSingle();
+    const branding = (row?.branding_ia || null) as {
+      config_negocio?: Record<string, unknown>;
+    } | null;
+    const resolved = resolveSupervisionNotifyDestination({
+      configNegocio: branding?.config_negocio || null,
+      registeredWhatsapp:
+        row?.whatsapp == null ? null : String(row.whatsapp),
+    });
+    if (!resolved?.phone) return;
+
+    const slug = row?.slug ? String(row.slug) : '';
+    const panelHint = slug
+      ? `Revisa y confirma en el panel de Citas (elmenuxfa.com/panel/citas).`
+      : 'Revisa y confirma en el panel de Citas.';
+    const body = buildSpaMerchantNewRequestBody({
+      serviceName: params.serviceName,
+      customerName: params.customerName,
+      customerPhone: params.customerPhone,
+      whenIso: params.whenIso,
+      panelHint,
+    });
+    await insertSpaNotificationRow({
+      appointmentId: params.appointmentId,
+      comercioId: params.comercioId,
+      eventType: 'merchant_new_request',
+      body,
+      recipient: resolved.phone,
+      metaExtra: { audience: 'merchant', notify_source: resolved.source },
+    });
+  } catch {
+    /* merchant alert is best-effort */
+  }
+}
+
+/** Schedule 24h / 2h reminder jobs after confirm (sim until real send is armed). */
+async function enqueueReminderJobsForConfirmed(params: {
+  appointment: SpaAppointmentRecord;
+}): Promise<void> {
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data: shop } = await sb
+      .from('comercios')
+      .select('spa_reminder_settings')
+      .eq('id', params.appointment.comercioId)
+      .maybeSingle();
+    const settings = parseSpaReminderSettings(shop?.spa_reminder_settings);
+    const planned = planReminderJobs({
+      appointmentId: params.appointment.id,
+      preferredStartAt: params.appointment.preferredStartAt,
+      settings,
+    });
+    if (planned.length === 0) return;
+
+    const whenLabel = formatSpaDateTime(params.appointment.preferredStartAt);
+    for (const job of planned) {
+      const template =
+        settings.templates[job.templateKey] ||
+        settings.templates.reminder_24h ||
+        '';
+      const body = renderReminderTemplate(template, {
+        customerName: params.appointment.customerName,
+        serviceName: params.appointment.serviceName,
+        whenLabel,
+      });
+      await sb.from('spa_appointment_reminder_jobs').upsert(
+        {
+          appointment_id: job.appointmentId,
+          comercio_id: params.appointment.comercioId,
+          remind_at: job.remindAt,
+          offset_minutes: job.offsetMinutes,
+          template_key: job.templateKey,
+          idempotency_key: job.idempotencyKey,
+          channel: 'sim',
+          status: 'pending',
+          body,
+          meta: {
+            real_send_enabled: settings.realSendEnabled,
+            audience: 'customer',
+          },
+        },
+        { onConflict: 'idempotency_key', ignoreDuplicates: true },
+      );
+    }
+  } catch {
+    /* reminder table may be missing until P0 migration — fail soft */
+  }
+}
+
+/**
+ * Process due reminder jobs (cron / panel). Real Wasender only if armed + allowlisted.
+ */
+export async function processDueSpaReminderJobs(params?: {
+  limit?: number;
+  now?: Date;
+}): Promise<{ processed: number; sent: number; skipped: number; failed: number }> {
+  const out = { processed: 0, sent: 0, skipped: 0, failed: 0 };
+  try {
+    const sb = getServiceSupabaseClient();
+    const now = (params?.now || new Date()).toISOString();
+    const limit = Math.min(50, Math.max(1, params?.limit || 20));
+    const { data: due, error } = await sb
+      .from('spa_appointment_reminder_jobs')
+      .select(
+        'id,appointment_id,comercio_id,body,meta,idempotency_key',
+      )
+      .eq('status', 'pending')
+      .lte('remind_at', now)
+      .order('remind_at', { ascending: true })
+      .limit(limit);
+    if (error || !due?.length) return out;
+
+    for (const row of due) {
+      out.processed += 1;
+      const { data: appt } = await sb
+        .from('spa_appointment_requests')
+        .select('id,status,customer_phone,customer_email')
+        .eq('id', row.appointment_id)
+        .maybeSingle();
+      if (!appt || String(appt.status) !== 'confirmed') {
+        await sb
+          .from('spa_appointment_reminder_jobs')
+          .update({
+            status: 'cancelled',
+            updated_at: new Date().toISOString(),
+            meta: {
+              ...(typeof row.meta === 'object' && row.meta ? row.meta : {}),
+              reason: 'appointment_not_confirmed',
+            },
+          })
+          .eq('id', row.id);
+        out.skipped += 1;
+        continue;
+      }
+
+      const recipient =
+        (appt.customer_phone as string | null) ||
+        (appt.customer_email as string | null) ||
+        null;
+      const delivered = await deliverSpaWhatsAppOrSim({
+        body: String(row.body || ''),
+        recipient,
+      });
+      const nextStatus =
+        delivered.deliveryStatus === 'sent'
+          ? 'sent'
+          : delivered.deliveryStatus === 'failed'
+            ? 'failed'
+            : 'skipped';
+      if (nextStatus === 'sent') out.sent += 1;
+      else if (nextStatus === 'failed') out.failed += 1;
+      else out.skipped += 1;
+
+      await sb
+        .from('spa_appointment_reminder_jobs')
+        .update({
+          status: nextStatus,
+          channel: delivered.channel,
+          updated_at: new Date().toISOString(),
+          meta: {
+            ...(typeof row.meta === 'object' && row.meta ? row.meta : {}),
+            ...delivered.meta,
+          },
+        })
+        .eq('id', row.id);
+
+      // Mirror into notifications ledger for the panel (best-effort).
+      await insertSpaNotificationRow({
+        appointmentId: String(row.appointment_id),
+        comercioId: String(row.comercio_id),
+        eventType: String(row.idempotency_key || `reminder:${row.id}`),
+        body: String(row.body || ''),
+        recipient,
+        metaExtra: { audience: 'customer', from_reminder_job: row.id },
+      });
+    }
+  } catch {
+    /* cron must never throw into callers */
+  }
+  return out;
 }
 
 /** Confirmed + pending windows for overlap checks (public create / tools). */
@@ -384,6 +640,7 @@ export async function createSpaAppointmentRequest(params: {
     if (!data) return { ok: false, error: 'save_failed', status: 502 };
 
     const appointment = mapRow(data as DbRow);
+    // Customer ack (sim unless allowlisted + real Wasender armed).
     await enqueueAppointmentNotification({
       appointmentId: appointment.id,
       comercioId: appointment.comercioId,
@@ -391,7 +648,17 @@ export async function createSpaAppointmentRequest(params: {
       serviceName: appointment.serviceName,
       customerName: appointment.customerName,
       whenIso: appointment.preferredStartAt,
+      endIso: appointment.preferredEndAt,
       recipient: appointment.customerPhone || appointment.customerEmail,
+    });
+    // Spa admin / organizer alert — separate event (this was missing).
+    await enqueueMerchantNewAppointmentAlert({
+      appointmentId: appointment.id,
+      comercioId: appointment.comercioId,
+      serviceName: appointment.serviceName,
+      customerName: appointment.customerName,
+      customerPhone: appointment.customerPhone,
+      whenIso: appointment.preferredStartAt,
     });
     return { ok: true, appointment };
   } catch {
@@ -598,10 +865,14 @@ export async function decideSpaAppointmentRequest(params: {
           serviceName: appointment.serviceName,
           customerName: appointment.customerName,
           whenIso: appointment.preferredStartAt,
+          endIso: appointment.preferredEndAt,
           proposedIso: appointment.proposedStartAt,
           merchantNote: appointment.merchantNote,
           recipient: appointment.customerPhone || appointment.customerEmail,
         });
+        if (appointment.status === 'confirmed') {
+          await enqueueReminderJobsForConfirmed({ appointment });
+        }
         return { ok: true, appointment };
       }
     } else if (params.action === 'propose_reschedule') {
@@ -744,10 +1015,14 @@ export async function decideSpaAppointmentRequest(params: {
       serviceName: appointment.serviceName,
       customerName: appointment.customerName,
       whenIso: appointment.preferredStartAt,
+      endIso: appointment.preferredEndAt,
       proposedIso: appointment.proposedStartAt,
       merchantNote: appointment.merchantNote,
       recipient: appointment.customerPhone || appointment.customerEmail,
     });
+    if (appointment.status === 'confirmed') {
+      await enqueueReminderJobsForConfirmed({ appointment });
+    }
     return { ok: true, appointment };
   } catch {
     return { ok: false, error: 'save_failed', status: 502 };

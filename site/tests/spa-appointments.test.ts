@@ -17,6 +17,8 @@ import {
   listSpaAvailabilitySlots,
   notificationEventTypeForStatus,
   parseSpaReminderSettings,
+  buildSpaGoogleCalendarUrl,
+  buildSpaMerchantNewRequestBody,
   planReminderJobs,
   rangesOverlap,
   resolveSpaServiceTiming,
@@ -329,6 +331,27 @@ describe('spa appointments domain', () => {
     expect(notificationEventTypeForStatus('confirmed')).toBe(
       'status_confirmed',
     );
+  });
+
+  it('builds Google Calendar deep link and merchant new-request copy', () => {
+    const url = buildSpaGoogleCalendarUrl({
+      serviceName: 'Masaje Relajante',
+      startIso: '2030-07-01T15:00:00.000Z',
+      endIso: '2030-07-01T16:00:00.000Z',
+      customerName: 'Ana',
+    });
+    expect(url).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?/);
+    expect(url).toMatch(/action=TEMPLATE/);
+    expect(url).toMatch(/Masaje/);
+    const merchant = buildSpaMerchantNewRequestBody({
+      serviceName: 'Masaje Relajante',
+      customerName: 'Ana',
+      customerPhone: '04121234567',
+      whenIso: '2030-07-01T15:00:00.000Z',
+    });
+    expect(merchant).toMatch(/solicitud de cita/i);
+    expect(merchant).toMatch(/Ana/);
+    expect(merchant).toMatch(/Masaje Relajante/);
   });
 });
 
