@@ -68,22 +68,21 @@ export async function POST(
     typeof body.serviceName === 'string' ? body.serviceName.trim() : '';
   try {
     const menu = await loadPublicMenuByIdentifier(comercioId);
-    const products = Array.isArray(menu?.productos) ? menu.productos : [];
+    type CatalogProduct = { id?: string; nombre?: string | null };
+    const products: CatalogProduct[] = Array.isArray(menu?.productos)
+      ? (menu.productos as CatalogProduct[])
+      : [];
     if (serviceProductId) {
-      const hit = products.find(
-        (p: { id?: string }) => String(p.id) === serviceProductId,
-      );
+      const hit = products.find((p) => String(p.id) === serviceProductId);
       if (!hit) {
         return json({ ok: false, error: 'service_not_in_catalog' }, 400);
       }
       if (!serviceName) {
-        serviceName = String(
-          (hit as { nombre?: string }).nombre || '',
-        ).trim();
+        serviceName = String(hit.nombre || '').trim();
       }
     } else if (serviceName) {
       const norm = serviceName.toLowerCase();
-      const hit = products.find((p: { nombre?: string | null }) =>
+      const hit = products.find((p) =>
         String(p.nombre || '')
           .toLowerCase()
           .includes(norm),
