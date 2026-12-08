@@ -357,7 +357,9 @@ export async function listSpaAppointmentRequests(params: {
       .order('created_at', { ascending: false })
       .limit(limit);
     if (params.status) q = q.eq('status', params.status);
-    let { data, error } = await q;
+    const first = await q;
+    let rows: DbRow[] | null = (first.data as DbRow[] | null) || null;
+    let error = first.error;
     if (
       error &&
       /buffer_minutes|decision_history|column .* does not exist/i.test(
@@ -372,7 +374,7 @@ export async function listSpaAppointmentRequests(params: {
         .limit(limit);
       if (params.status) q2 = q2.eq('status', params.status);
       const legacy = await q2;
-      data = legacy.data;
+      rows = (legacy.data as DbRow[] | null) || null;
       error = legacy.error;
     }
     if (error) {
@@ -383,7 +385,7 @@ export async function listSpaAppointmentRequests(params: {
     }
     return {
       ok: true,
-      appointments: (data || []).map((row) => mapRow(row as DbRow)),
+      appointments: (rows || []).map((row) => mapRow(row)),
     };
   } catch {
     return { ok: false, error: 'load_failed', status: 502 };
