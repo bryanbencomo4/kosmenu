@@ -43,17 +43,18 @@ export async function GET(request: Request) {
   }
 
   const loaded = await loadWaSessionBindingForComercio(access.comercioId);
-  if (!loaded.ok) {
+  if (loaded.ok === false) {
+    const err = loaded.error;
     return json(
       {
         ok: false,
-        error: loaded.error,
-        migrationPending: loaded.error === 'migration_pending',
+        error: err,
+        migrationPending: err === 'migration_pending',
         comercioId: access.comercioId,
         canWrite: access.role === 'administrador',
         binding: null,
       },
-      loaded.error === 'migration_pending' ? 503 : 502,
+      err === 'migration_pending' ? 503 : 502,
     );
   }
   const binding = loaded.binding;
