@@ -2,16 +2,20 @@ import { NextResponse } from 'next/server';
 
 import { consumeRateLimit, getClientIp } from '../../_lib/rate-limit';
 import { requireMerchantConversationAccess } from '../conversaciones/_lib/auth';
+import { parseBusinessSchedule } from '../../_lib/business-hours';
 import {
   decideSpaAppointmentRequest,
   listSpaAppointmentNotifications,
   listSpaAppointmentRequests,
 } from '../../chat/_lib/load-spa-appointments';
 import {
+  listSpaAvailabilitySlots,
+  resolveSpaServiceTiming,
   SPA_APPOINTMENT_MERCHANT_ACTIONS,
   type SpaAppointmentMerchantAction,
   type SpaAppointmentStatus,
 } from '../../chat/_lib/spa-appointments';
+import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 
 export const runtime = 'nodejs';
 
@@ -71,6 +75,64 @@ export async function GET(request: Request) {
     limit: 30,
   });
 
+  // Optional verified slots for a day (?day=YYYY-MM-DD&durationMinutes=60).
+  let availability: {
+    day: string;
+    slots: Array<{ startAt: string; endAt: string }>;
+  } | null = null;
+  const day = (url.searchParams.get('day') || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+    try {
+      const sb = getServiceSupabaseClient();
+      const { data: comercio } = await sb
+        .from('comercios')
+        .select('horarios')
+        .eq('id', access.comercioId)
+        .maybeSingle();
+      const schedule = parseBusinessSchedule(comercio?.horarios);
+      const weekdayKeys = [
+        'sunday',
+        'monday',
+        'tuesday',
+        'wednesday',
+        'thursday',
+        'friday',
+        'saturday',
+      ] as const;
+      // Approximate weekday from UTC noon of that date (Caracas-friendly enough for panel hints).
+      const probe = new Date(`${day}T12:00:00.000Z`);
+      const key = weekdayKeys[probe.getUTCDay()];
+      const daySched = schedule.days[key];
+      const timing = resolveSpaServiceTiming({
+        durationMinutes: url.searchParams.get('durationMinutes'),
+      });
+      const confirmed = listed.appointments
+        .filter((a) => a.status === 'confirmed')
+        .map((a) => ({
+          id: a.id,
+          status: a.status,
+          startAt: a.preferredStartAt,
+          endAt: a.preferredEndAt,
+        }));
+      availability = {
+        day,
+        slots:
+          daySched?.open && daySched.ranges.length
+            ? listSpaAvailabilitySlots({
+                dayIsoDate: day,
+                openRanges: daySched.ranges,
+                durationMinutes: timing.durationMinutes,
+                bufferMinutes: timing.bufferMinutes,
+                confirmed,
+                timeZone: schedule.timezone || 'America/Caracas',
+              })
+            : [],
+      };
+    } catch {
+      availability = { day, slots: [] };
+    }
+  }
+
   return json({
     ok: true,
     comercioId: access.comercioId,
@@ -80,8 +142,9 @@ export async function GET(request: Request) {
       notifs.ok === true
         ? notifs.notifications
         : [],
+    availability,
     channelNote:
-      'Notificaciones: WhatsApp real si el destinatario está en allowlist; si no, sim. El bot no confirma citas solo.',
+      'Notificaciones: WhatsApp real si el destinatario está en allowlist; si no, sim. El bot no confirma citas solo. Slots = opciones verificadas (horario + citas confirmadas); confirmar sigue siendo manual.',
   });
 }
 

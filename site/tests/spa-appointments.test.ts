@@ -6,11 +6,20 @@ import {
   SPA_ONLY_CHAT_TOOLS,
 } from '../app/api/chat/_lib/assistant-service-config';
 import {
+  appendDecisionHistory,
   buildAppointmentRequestCopy,
+  buildReminderIdempotencyKey,
   buildStatusNotificationBody,
+  canTransitionSpaAppointmentStatus,
   claimsPrematureAppointmentConfirmation,
   hasConfirmedSlotConflict,
+  hasConfirmedSlotConflictWithBuffer,
+  listSpaAvailabilitySlots,
+  notificationEventTypeForStatus,
+  parseSpaReminderSettings,
+  planReminderJobs,
   rangesOverlap,
+  resolveSpaServiceTiming,
   sanitizeSpaAppointmentDraft,
 } from '../app/api/chat/_lib/spa-appointments';
 import {
@@ -138,6 +147,103 @@ describe('spa appointments domain', () => {
       whenIso: '2030-01-10T15:00:00.000Z',
     });
     expect(pending.toLowerCase()).toMatch(/aún no|solicitud/);
+  });
+
+  it('resolves service duration from product name and opciones', () => {
+    expect(
+      resolveSpaServiceTiming({ serviceName: 'Masaje Relajante 60 min' })
+        .durationMinutes,
+    ).toBe(60);
+    expect(
+      resolveSpaServiceTiming({
+        opcionesMenu: { duration_minutes: 45 },
+        defaultBufferMinutes: 10,
+      }),
+    ).toMatchObject({
+      durationMinutes: 45,
+      bufferMinutes: 10,
+      source: 'opciones_menu',
+    });
+  });
+
+  it('lists availability slots that avoid confirmed + buffer', () => {
+    const confirmed = [
+      {
+        id: 'c1',
+        status: 'confirmed' as const,
+        startAt: '2030-06-10T14:00:00.000Z', // 10:00 Caracas (UTC-4)
+        endAt: '2030-06-10T15:00:00.000Z',
+      },
+    ];
+    const slots = listSpaAvailabilitySlots({
+      dayIsoDate: '2030-06-10',
+      openRanges: [{ start: '09:00', end: '17:00' }],
+      durationMinutes: 60,
+      bufferMinutes: 15,
+      stepMinutes: 60,
+      confirmed,
+      timeZone: 'America/Caracas',
+      now: new Date('2030-06-01T12:00:00.000Z'),
+    });
+    expect(slots.length).toBeGreaterThan(0);
+    // The 10:00 Caracas block (+15m buffer) must not be offered.
+    expect(
+      slots.some((s) => s.startAt === '2030-06-10T14:00:00.000Z'),
+    ).toBe(false);
+    for (const slot of slots) {
+      expect(
+        hasConfirmedSlotConflictWithBuffer(slot, confirmed, 15),
+      ).toBe(false);
+    }
+  });
+
+  it('enforces explicit status transitions (reject/cancel never confirm)', () => {
+    expect(canTransitionSpaAppointmentStatus('pending', 'confirm')).toEqual({
+      ok: true,
+      to: 'confirmed',
+    });
+    expect(canTransitionSpaAppointmentStatus('pending', 'reject')).toEqual({
+      ok: true,
+      to: 'rejected',
+    });
+    expect(canTransitionSpaAppointmentStatus('rejected', 'confirm').ok).toBe(
+      false,
+    );
+    expect(canTransitionSpaAppointmentStatus('confirmed', 'cancel')).toEqual({
+      ok: true,
+      to: 'cancelled',
+    });
+    const hist = appendDecisionHistory([], {
+      at: '2030-01-01T00:00:00.000Z',
+      action: 'reject',
+      fromStatus: 'pending',
+      toStatus: 'rejected',
+    });
+    expect(hist).toHaveLength(1);
+    expect(hist[0].toStatus).toBe('rejected');
+  });
+
+  it('plans idempotent reminder jobs with real send hard-off', () => {
+    const settings = parseSpaReminderSettings({
+      enabled: true,
+      realSendEnabled: true,
+      offsetsMinutes: [1440, 120],
+    });
+    expect(settings.realSendEnabled).toBe(false);
+    const start = '2030-07-01T15:00:00.000Z';
+    const jobs = planReminderJobs({
+      appointmentId: 'appt-1',
+      preferredStartAt: start,
+      settings,
+      now: new Date('2030-06-01T00:00:00.000Z'),
+    });
+    expect(jobs.length).toBe(2);
+    expect(jobs[0].idempotencyKey).toBe(
+      buildReminderIdempotencyKey('appt-1', jobs[0].offsetMinutes),
+    );
+    expect(notificationEventTypeForStatus('confirmed')).toBe(
+      'status_confirmed',
+    );
   });
 });
 

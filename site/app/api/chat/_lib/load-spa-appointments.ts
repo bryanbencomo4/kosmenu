@@ -2,14 +2,19 @@ import 'server-only';
 
 import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import {
+  appendDecisionHistory,
   buildStatusNotificationBody,
+  canTransitionSpaAppointmentStatus,
   hasConfirmedSlotConflict,
+  notificationEventTypeForStatus,
+  resolveSpaServiceTiming,
   sanitizeSpaAppointmentDraft,
   type SpaAppointmentDraft,
   type SpaAppointmentDraftInput,
   type SpaAppointmentMerchantAction,
   type SpaAppointmentRecord,
   type SpaAppointmentStatus,
+  type SpaDecisionEvent,
 } from './spa-appointments';
 
 type DbRow = {
@@ -20,6 +25,7 @@ type DbRow = {
   preferred_start_at: string;
   preferred_end_at: string | null;
   duration_minutes: number | null;
+  buffer_minutes?: number | null;
   customer_name: string;
   customer_phone: string | null;
   customer_email: string | null;
@@ -29,6 +35,7 @@ type DbRow = {
   proposed_start_at: string | null;
   proposed_end_at: string | null;
   merchant_note: string | null;
+  decision_history?: SpaDecisionEvent[] | null;
   created_at: string;
   updated_at: string;
 };
@@ -47,6 +54,7 @@ function mapRow(row: DbRow): SpaAppointmentRecord {
           (row.duration_minutes || 60) * 60_000,
       ).toISOString(),
     durationMinutes: row.duration_minutes || 60,
+    bufferMinutes: row.buffer_minutes ?? 0,
     customerName: row.customer_name,
     customerPhone: row.customer_phone,
     customerEmail: row.customer_email,
@@ -56,12 +64,18 @@ function mapRow(row: DbRow): SpaAppointmentRecord {
     proposedStartAt: row.proposed_start_at,
     proposedEndAt: row.proposed_end_at,
     merchantNote: row.merchant_note,
+    decisionHistory: Array.isArray(row.decision_history)
+      ? row.decision_history
+      : [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
 const SELECT_COLS =
+  'id,comercio_id,service_product_id,service_name,preferred_start_at,preferred_end_at,duration_minutes,buffer_minutes,customer_name,customer_phone,customer_email,customer_notes,consumer_session_id,status,proposed_start_at,proposed_end_at,merchant_note,decision_history,created_at,updated_at';
+
+const SELECT_COLS_LEGACY =
   'id,comercio_id,service_product_id,service_name,preferred_start_at,preferred_end_at,duration_minutes,customer_name,customer_phone,customer_email,customer_notes,consumer_session_id,status,proposed_start_at,proposed_end_at,merchant_note,created_at,updated_at';
 
 function isMissingTable(message: string): boolean {
@@ -153,13 +167,24 @@ async function enqueueAppointmentNotification(params: {
     };
   }
 
+  const eventType = notificationEventTypeForStatus(params.status);
   try {
     const sb = getServiceSupabaseClient();
+    // Idempotency: never enqueue the same status event twice for one appointment.
+    const { data: existing } = await sb
+      .from('spa_appointment_notifications')
+      .select('id')
+      .eq('appointment_id', params.appointmentId)
+      .eq('event_type', eventType)
+      .limit(1)
+      .maybeSingle();
+    if (existing?.id) return;
+
     await sb.from('spa_appointment_notifications').insert({
       appointment_id: params.appointmentId,
       comercio_id: params.comercioId,
       channel,
-      event_type: `status_${params.status}`,
+      event_type: eventType,
       status: deliveryStatus,
       recipient,
       body,
@@ -223,24 +248,72 @@ export async function createSpaAppointmentRequest(params: {
       return { ok: false, error: 'slot_unavailable', status: 409 };
     }
 
-    const { data, error } = await sb
-      .from('spa_appointment_requests')
-      .insert({
-        comercio_id: params.comercioId,
-        service_product_id: draft.serviceProductId,
-        service_name: draft.serviceName,
-        preferred_start_at: draft.preferredStartAt,
-        preferred_end_at: draft.preferredEndAt,
-        duration_minutes: draft.durationMinutes,
-        customer_name: draft.customerName,
-        customer_phone: draft.customerPhone,
-        customer_email: draft.customerEmail,
-        customer_notes: draft.customerNotes,
-        consumer_session_id: draft.consumerSessionId,
-        status: 'pending',
-      })
-      .select(SELECT_COLS)
-      .maybeSingle();
+    const timing = resolveSpaServiceTiming({
+      durationMinutes: draft.durationMinutes,
+      serviceName: draft.serviceName,
+    });
+    const createdEvent: SpaDecisionEvent = {
+      at: new Date().toISOString(),
+      action: 'created',
+      fromStatus: null,
+      toStatus: 'pending',
+      note: 'Solicitud creada por el cliente (aún no confirmada).',
+    };
+
+    let data: DbRow | null = null;
+    let error: { message: string } | null = null;
+    {
+      const inserted = await sb
+        .from('spa_appointment_requests')
+        .insert({
+          comercio_id: params.comercioId,
+          service_product_id: draft.serviceProductId,
+          service_name: draft.serviceName,
+          preferred_start_at: draft.preferredStartAt,
+          preferred_end_at: draft.preferredEndAt,
+          duration_minutes: timing.durationMinutes,
+          buffer_minutes: timing.bufferMinutes,
+          customer_name: draft.customerName,
+          customer_phone: draft.customerPhone,
+          customer_email: draft.customerEmail,
+          customer_notes: draft.customerNotes,
+          consumer_session_id: draft.consumerSessionId,
+          status: 'pending',
+          decision_history: [createdEvent],
+        })
+        .select(SELECT_COLS)
+        .maybeSingle();
+      data = (inserted.data as DbRow | null) || null;
+      error = inserted.error;
+      // Migration P0 columns may be missing — retry without them.
+      if (
+        error &&
+        /buffer_minutes|decision_history|column .* does not exist/i.test(
+          error.message,
+        )
+      ) {
+        const legacy = await sb
+          .from('spa_appointment_requests')
+          .insert({
+            comercio_id: params.comercioId,
+            service_product_id: draft.serviceProductId,
+            service_name: draft.serviceName,
+            preferred_start_at: draft.preferredStartAt,
+            preferred_end_at: draft.preferredEndAt,
+            duration_minutes: timing.durationMinutes,
+            customer_name: draft.customerName,
+            customer_phone: draft.customerPhone,
+            customer_email: draft.customerEmail,
+            customer_notes: draft.customerNotes,
+            consumer_session_id: draft.consumerSessionId,
+            status: 'pending',
+          })
+          .select(SELECT_COLS_LEGACY)
+          .maybeSingle();
+        data = (legacy.data as DbRow | null) || null;
+        error = legacy.error;
+      }
+    }
 
     if (error) {
       if (isMissingTable(error.message)) {
@@ -284,7 +357,24 @@ export async function listSpaAppointmentRequests(params: {
       .order('created_at', { ascending: false })
       .limit(limit);
     if (params.status) q = q.eq('status', params.status);
-    const { data, error } = await q;
+    let { data, error } = await q;
+    if (
+      error &&
+      /buffer_minutes|decision_history|column .* does not exist/i.test(
+        error.message,
+      )
+    ) {
+      let q2 = sb
+        .from('spa_appointment_requests')
+        .select(SELECT_COLS_LEGACY)
+        .eq('comercio_id', params.comercioId)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (params.status) q2 = q2.eq('status', params.status);
+      const legacy = await q2;
+      data = legacy.data;
+      error = legacy.error;
+    }
     if (error) {
       if (isMissingTable(error.message)) {
         return { ok: false, error: 'migration_pending', status: 503 };
@@ -314,12 +404,33 @@ export async function decideSpaAppointmentRequest(params: {
 > {
   try {
     const sb = getServiceSupabaseClient();
-    const { data: existing, error: loadErr } = await sb
-      .from('spa_appointment_requests')
-      .select(SELECT_COLS)
-      .eq('id', params.appointmentId)
-      .eq('comercio_id', params.comercioId)
-      .maybeSingle();
+    let existing: DbRow | null = null;
+    let loadErr: { message: string } | null = null;
+    {
+      const loaded = await sb
+        .from('spa_appointment_requests')
+        .select(SELECT_COLS)
+        .eq('id', params.appointmentId)
+        .eq('comercio_id', params.comercioId)
+        .maybeSingle();
+      existing = (loaded.data as DbRow | null) || null;
+      loadErr = loaded.error;
+      if (
+        loadErr &&
+        /buffer_minutes|decision_history|column .* does not exist/i.test(
+          loadErr.message,
+        )
+      ) {
+        const legacy = await sb
+          .from('spa_appointment_requests')
+          .select(SELECT_COLS_LEGACY)
+          .eq('id', params.appointmentId)
+          .eq('comercio_id', params.comercioId)
+          .maybeSingle();
+        existing = (legacy.data as DbRow | null) || null;
+        loadErr = legacy.error;
+      }
+    }
     if (loadErr) {
       if (isMissingTable(loadErr.message)) {
         return { ok: false, error: 'migration_pending', status: 503 };
@@ -329,11 +440,19 @@ export async function decideSpaAppointmentRequest(params: {
     if (!existing) return { ok: false, error: 'not_found', status: 404 };
 
     const current = mapRow(existing as DbRow);
-    if (current.status === 'cancelled') {
-      return { ok: false, error: 'already_cancelled', status: 409 };
+    const transition = canTransitionSpaAppointmentStatus(
+      current.status,
+      params.action,
+    );
+    if (transition.ok === false) {
+      return {
+        ok: false,
+        error: transition.error,
+        status: transition.error === 'already_cancelled' ? 409 : 400,
+      };
     }
 
-    let nextStatus: SpaAppointmentStatus = current.status;
+    let nextStatus: SpaAppointmentStatus = transition.to;
     let proposedStartAt: string | null = current.proposedStartAt;
     let proposedEndAt: string | null = current.proposedEndAt;
     const preferredStartAt = current.preferredStartAt;
@@ -422,10 +541,6 @@ export async function decideSpaAppointmentRequest(params: {
         });
         return { ok: true, appointment };
       }
-    } else if (params.action === 'reject') {
-      nextStatus = 'rejected';
-    } else if (params.action === 'cancel') {
-      nextStatus = 'cancelled';
     } else if (params.action === 'propose_reschedule') {
       const start = params.proposedStartAt
         ? new Date(params.proposedStartAt)
@@ -443,9 +558,6 @@ export async function decideSpaAppointmentRequest(params: {
       proposedEndAt = new Date(
         start.getTime() + duration * 60_000,
       ).toISOString();
-      nextStatus = 'reschedule_proposed';
-    } else {
-      return { ok: false, error: 'invalid_action', status: 400 };
     }
 
     const note =
@@ -453,23 +565,70 @@ export async function decideSpaAppointmentRequest(params: {
         ? params.merchantNote.trim().slice(0, 500) || null
         : null;
 
-    const { data: updated, error: updErr } = await sb
-      .from('spa_appointment_requests')
-      .update({
-        status: nextStatus,
-        proposed_start_at: proposedStartAt,
-        proposed_end_at: proposedEndAt,
-        preferred_start_at: preferredStartAt,
-        preferred_end_at: preferredEndAt,
-        merchant_note: note,
-        decided_at: new Date().toISOString(),
-        decided_by: params.decidedBy || null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', current.id)
-      .eq('comercio_id', params.comercioId)
-      .select(SELECT_COLS)
-      .maybeSingle();
+    const historyEvent: SpaDecisionEvent = {
+      at: new Date().toISOString(),
+      action: params.action,
+      fromStatus: current.status,
+      toStatus: nextStatus,
+      by: params.decidedBy || null,
+      note,
+      proposedStartAt,
+    };
+    const decisionHistory = appendDecisionHistory(
+      current.decisionHistory,
+      historyEvent,
+    );
+
+    let updated: DbRow | null = null;
+    let updErr: { message: string } | null = null;
+    {
+      const res = await sb
+        .from('spa_appointment_requests')
+        .update({
+          status: nextStatus,
+          proposed_start_at: proposedStartAt,
+          proposed_end_at: proposedEndAt,
+          preferred_start_at: preferredStartAt,
+          preferred_end_at: preferredEndAt,
+          merchant_note: note,
+          decision_history: decisionHistory,
+          decided_at: new Date().toISOString(),
+          decided_by: params.decidedBy || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', current.id)
+        .eq('comercio_id', params.comercioId)
+        .select(SELECT_COLS)
+        .maybeSingle();
+      updated = (res.data as DbRow | null) || null;
+      updErr = res.error;
+      if (
+        updErr &&
+        /decision_history|buffer_minutes|column .* does not exist/i.test(
+          updErr.message,
+        )
+      ) {
+        const legacy = await sb
+          .from('spa_appointment_requests')
+          .update({
+            status: nextStatus,
+            proposed_start_at: proposedStartAt,
+            proposed_end_at: proposedEndAt,
+            preferred_start_at: preferredStartAt,
+            preferred_end_at: preferredEndAt,
+            merchant_note: note,
+            decided_at: new Date().toISOString(),
+            decided_by: params.decidedBy || null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', current.id)
+          .eq('comercio_id', params.comercioId)
+          .select(SELECT_COLS_LEGACY)
+          .maybeSingle();
+        updated = (legacy.data as DbRow | null) || null;
+        updErr = legacy.error;
+      }
+    }
 
     if (updErr) return { ok: false, error: 'save_failed', status: 502 };
     if (!updated) return { ok: false, error: 'save_failed', status: 502 };
