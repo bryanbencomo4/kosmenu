@@ -121,6 +121,11 @@ export type WaMasterSummary = {
   /** Last issued handoff URL (avoid repeat spam). */
   lastHandoffUrl: string | null;
   lastHandoffAtMs: number | null;
+  /**
+   * Spa WA→web invite already sent for this comercioId in the session
+   * (component `wa_web_invite`; fail-closed / once per shop).
+   */
+  spaWaWebInviteSentFor?: string | null;
   /** Smart menu navigation (numbered, contextual). */
   menuId: string | null;
   menuProfile: string | null;

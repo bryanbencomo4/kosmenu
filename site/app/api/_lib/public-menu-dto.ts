@@ -42,6 +42,9 @@ const PUBLIC_COMERCIO_KEYS = [
   'exchange_rate_quote_currency',
   'horario',
   'horarios',
+  'assistant_operation_template',
+  'assistant_welcome_message',
+  'assistant_enabled_components',
 ] as const;
 
 const PUBLIC_METODO_PAGO_KEYS = [
@@ -75,6 +78,7 @@ const SENSITIVE_COMERCIO_KEYS = [
   'documento_fiscal',
   'direccion_fiscal',
   'telefono_interno',
+  'assistant_custom_instructions',
 ] as const;
 
 const PRIVATE_METODO_PAGO_KEYS = [

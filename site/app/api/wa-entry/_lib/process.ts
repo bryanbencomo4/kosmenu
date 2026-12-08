@@ -39,6 +39,12 @@ import {
 } from '../../wa-master/_lib';
 import type { WaMasterDiscoveryCtx, WaMasterDiscoveryExecute } from '../../wa-master/_lib/discovery-bridge';
 import type { AdminMenuLoader } from '../../wa-master/_lib/specialists/admin';
+import {
+  buildSpaWaWebInviteMessage,
+  markSpaWaWebInviteSent,
+  resolveSpaWaWebInviteChatUrl,
+  shouldSendSpaWaWebInvite,
+} from '../../wa-master/_lib/spa-wa-web-invite';
 import { isPlatformWaAutoReplyAllowed } from './auto-reply-policy';
 import { understandInboundWaMedia } from './inbound-media';
 import { tryCaptureQaWaTurn } from '../../_lib/qa-wa-capture';
@@ -104,6 +110,13 @@ export type ProcessWaEntryParams = {
   sendLockWaitsMs?: number[];
   /** Burst control for the Master pilot: `false` turns it off; undefined → default (off under Vitest). */
   burst?: BurstOptions | false;
+  /**
+   * Test/sim override: resolve comercioId from Wasender sessionId only.
+   * Production path uses DB table comercio_wa_session_bindings.
+   */
+  spaWaResolveComercioFromSession?: (
+    sessionId: string,
+  ) => Promise<string | null> | string | null;
 };
 
 function safeParseJson(raw: string): { ok: true; value: unknown } | { ok: false; error: string } {
@@ -439,6 +452,7 @@ async function processWaEntryEventInner(
       masterRouterInterpretVisitor: params.masterRouterInterpretVisitor,
       sendLockWaitsMs: params.sendLockWaitsMs,
       floodGuard: Boolean(burst),
+      spaWaResolveComercioFromSession: params.spaWaResolveComercioFromSession,
     });
     if (!burst) return runMaster();
     if (!event.media) {
@@ -542,6 +556,7 @@ async function processMasterAssistantBranch(params: {
   sendLockWaitsMs?: number[];
   /** Apply the per-minute / per-hour reply ceiling (on together with burst control). */
   floodGuard?: boolean;
+  spaWaResolveComercioFromSession?: ProcessWaEntryParams['spaWaResolveComercioFromSession'];
 }): Promise<WaEntryProcessResult> {
   const { config, store, sender, event, nowMs } = params;
   let storeOps = params.storeOps;
@@ -691,6 +706,148 @@ async function processMasterAssistantBranch(params: {
   let turnCalls: ModelCallRecord[] = [];
   let turnSkipped = 0;
   const turnStartedMs = Date.now();
+
+  // Spa builder → WA first reply: business welcome + public /v/{slug}/chat (default off).
+  // Comercio ONLY from validated Wasender session binding (not fromDigits / memory).
+  // Dynamic imports keep server-only loaders out of unit-test graphs.
+  {
+    const sessionId = String(event.sessionId || '').trim();
+    let inviteComercioId: string | null = null;
+    if (params.spaWaResolveComercioFromSession) {
+      inviteComercioId =
+        (await params.spaWaResolveComercioFromSession(sessionId)) || null;
+    } else if (
+      process.env.VITEST === 'true' ||
+      process.env.VITEST === '1' ||
+      (process.env.NODE_ENV || '').toLowerCase() === 'test'
+    ) {
+      // Unit tests: no DB binding unless injected (keeps server-only out of Vitest).
+      inviteComercioId = null;
+    } else {
+      const { loadComercioIdFromWaSessionBinding } = await import(
+        '../../wa-master/_lib/load-wa-session-comercio-binding'
+      );
+      const bound = await loadComercioIdFromWaSessionBinding({ sessionId });
+      inviteComercioId = bound?.comercioId || null;
+    }
+
+    if (inviteComercioId) {
+      const { loadSpaWaWebInviteTarget } = await import(
+        '../../wa-master/_lib/load-spa-wa-web-invite'
+      );
+      const inviteTarget = await loadSpaWaWebInviteTarget(inviteComercioId);
+      const siteUrl = resolveSpaWaWebInviteChatUrl(
+        inviteTarget?.slug || '',
+        process.env,
+      );
+      if (
+        siteUrl.ok &&
+        shouldSendSpaWaWebInvite({ memory, target: inviteTarget })
+      ) {
+        const inviteText = buildSpaWaWebInviteMessage({
+          businessName: inviteTarget!.nombre,
+          welcomeMessage: inviteTarget!.config.welcomeMessage,
+          chatUrl: siteUrl.chatUrl,
+        });
+        const nextMemory = markSpaWaWebInviteSent(
+          memory,
+          inviteTarget!.comercioId,
+          nowMs,
+        );
+        orch = {
+          replies: [inviteText],
+          intents: ['greeting'],
+          specialist: 'orchestrator',
+          memory: nextMemory,
+          escalateHuman: false,
+          toolsUsed: ['spa_wa_web_invite'],
+          mode: 'deterministic',
+          dedupeKey: `wa-master:spa-web-invite:${inviteTarget!.comercioId}:${event.fromDigits}:${event.messageId}`,
+          voiceScript: null,
+        };
+        // Skip brain/orchestrator for this first invite turn.
+        const persistInviteMemory = async () => {
+          if (loaded.degraded || erased) return;
+          await saveMemorySafe(memStore, event.fromDigits, orch.memory);
+          storeOps += 1;
+        };
+        const attentionForSend = expectedAttentionVersion;
+        await store.saveThread({
+          fromDigits: event.fromDigits,
+          state: 'awaiting_audience',
+          updatedAtMs: nowMs,
+          expiresAtMs: nowMs + config.threadTtlMs,
+          humanPausedUntilMs: null,
+          repliesLastHour: [
+            ...(params.threadBefore?.repliesLastHour ?? []).filter(
+              (t) => nowMs - t < 3_600_000,
+            ),
+            nowMs,
+          ].slice(-120),
+          lastOutboundDedupeKey: stampAttentionVersion(
+            expectedAttentionVersion,
+            orch.dedupeKey,
+          ),
+        });
+        storeOps += 1;
+
+        if (config.masterAssistantShadow || masterConfig.shadowMode) {
+          await persistInviteMemory();
+          return {
+            accepted: true,
+            action: 'ignored',
+            reason: 'master_shadow',
+            eventId: event.messageId,
+            chatId: event.fromDigits,
+            state: 'awaiting_audience',
+            replies: [],
+            metrics: { receivedAtMs: nowMs, repliedAtMs: null, storeOps },
+          };
+        }
+
+        const dispatchedInvite = await dispatchReplies({
+          sender,
+          store,
+          event,
+          nextState: 'awaiting_audience',
+          repliesText: orch.replies,
+          dedupeKey: orch.dedupeKey,
+          nowMs,
+          storeOps,
+          forceSendFail: params.forceSendFail,
+          sendLockWaitsMs: params.sendLockWaitsMs,
+          expectedAttentionVersion: attentionForSend,
+        });
+        storeOps = dispatchedInvite.metrics.storeOps;
+        if (dispatchedInvite.action !== 'error') await persistInviteMemory();
+        if (dispatchedInvite.action === 'replied' && dispatchedInvite.replies.length) {
+          tryCaptureQaWaTurn({
+            fromDigits: event.fromDigits,
+            userMessage: event.text,
+            assistantReply: dispatchedInvite.replies.map((r) => r.text).join('\n'),
+            assistant: 'wa_master',
+            intentDetected: 'greeting',
+            intents: ['greeting'],
+            toolsUsed: ['spa_wa_web_invite'],
+            handoffs: [],
+            operationResult: 'deterministic',
+            latencyMs:
+              dispatchedInvite.metrics.repliedAtMs != null
+                ? dispatchedInvite.metrics.repliedAtMs -
+                  dispatchedInvite.metrics.receivedAtMs
+                : Date.now() - nowMs,
+            source: 'wa-entry',
+            messageId: event.messageId,
+          });
+        }
+        return {
+          ...dispatchedInvite,
+          metrics: { ...dispatchedInvite.metrics, storeOps },
+        };
+      }
+    }
+  }
+
   try {
   const runOrch = () => runWaMasterOrchestrator(
     {

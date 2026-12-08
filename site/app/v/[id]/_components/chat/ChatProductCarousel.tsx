@@ -15,6 +15,8 @@ type ChatProductCarouselProps = {
   onOpenImage?: (src: string, alt: string) => void;
   onSeeAll?: () => void;
   seeAllLabel?: string;
+  /** Spa/services copy + blank thumbs. */
+  servicesMode?: boolean;
 };
 
 const btnPrimary =
@@ -26,12 +28,14 @@ export function ChatProductCarouselCard({
   onAddSimple,
   onOpenImage,
   priority = false,
+  servicesMode = false,
 }: {
   card: ChatProductCardData;
   onConfigure?: (productId: string) => void;
   onAddSimple?: (productId: string) => void;
   onOpenImage?: (src: string, alt: string) => void;
   priority?: boolean;
+  servicesMode?: boolean;
 }) {
   const canConfigure =
     card.available && card.requires_configuration && typeof onConfigure === 'function';
@@ -71,6 +75,7 @@ export function ChatProductCarouselCard({
           sourceUrl={card.image_source_url || card.image_url}
           priority={priority}
           fallbackLetter={card.name}
+          showLetterFallback={!servicesMode}
         />
         {!card.available ? (
           <span className="absolute left-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -124,13 +129,20 @@ export function ChatProductCarousel({
   onAddSimple,
   onOpenImage,
   onSeeAll,
-  seeAllLabel = 'Ver todos los productos',
+  seeAllLabel,
+  servicesMode = false,
 }: ChatProductCarouselProps) {
   if (products.length === 0) return null;
   const canSeeAll = typeof onSeeAll === 'function';
+  const resolvedSeeAll =
+    seeAllLabel ||
+    (servicesMode ? 'Ver todos los servicios' : 'Ver todos los productos');
   return (
     <div data-chat-product-carousel="1">
-      <ChatHorizontalScroller ariaLabel="Productos" className="py-1">
+      <ChatHorizontalScroller
+        ariaLabel={servicesMode ? 'Servicios' : 'Productos'}
+        className="py-1"
+      >
         {products.map((card, index) => (
           <ChatProductCarouselCard
             key={card.product_id}
@@ -139,6 +151,7 @@ export function ChatProductCarousel({
             onAddSimple={onAddSimple}
             onOpenImage={onOpenImage}
             priority={index < 2}
+            servicesMode={servicesMode}
           />
         ))}
       </ChatHorizontalScroller>
@@ -151,7 +164,7 @@ export function ChatProductCarousel({
             className="inline-flex w-full min-h-[42px] items-center justify-center gap-2 rounded-full bg-[var(--chat-send)] px-4 py-2 text-[13px] font-semibold text-[var(--chat-send-fg)] shadow-sm active:opacity-90"
           >
             <LayoutGrid className="h-4 w-4 shrink-0" strokeWidth={2.1} aria-hidden />
-            {seeAllLabel}
+            {resolvedSeeAll}
           </button>
         </div>
       ) : null}

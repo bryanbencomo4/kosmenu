@@ -14,6 +14,8 @@ type ChatProductCardProps = {
   onOpenImage?: (src: string, alt: string) => void;
   /** Skip outer chrome when embedded in a proposal card. */
   bare?: boolean;
+  /** Spa/services: blank thumb, no letter tile. */
+  servicesMode?: boolean;
 };
 
 export function ChatProductCard({
@@ -22,6 +24,7 @@ export function ChatProductCard({
   onAddSimple,
   onOpenImage,
   bare = false,
+  servicesMode = false,
 }: ChatProductCardProps) {
   const showAdd =
     card.available &&
@@ -61,6 +64,7 @@ export function ChatProductCard({
             src={card.image_url}
             sourceUrl={card.image_source_url || card.image_url}
             fallbackLetter={card.name}
+            showLetterFallback={!servicesMode}
           />
         </button>
         <div className="min-w-0 flex-1">

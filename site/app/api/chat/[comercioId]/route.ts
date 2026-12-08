@@ -37,12 +37,71 @@ import {
   runSimulatedChat,
 } from '../_lib/simulate-gemini';
 import type { ChatToolContext } from '../_lib/tools';
+import {
+  isSpaBlockedDeterministicAction,
+  resolveAssistantConfigFromPublicHint,
+  resolveAssistantServiceConfig,
+  toPublicAssistantSurface,
+  type AssistantConfigLoadResult,
+  type ResolvedAssistantServiceConfig,
+} from '../_lib/assistant-service-config';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status });
+}
+
+async function loadAssistantServiceConfigForCommerce(
+  commerceId: string,
+): Promise<AssistantConfigLoadResult> {
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data, error } = await sb
+      .from('comercios')
+      .select(
+        'assistant_operation_template,assistant_custom_instructions,assistant_welcome_message,assistant_enabled_components',
+      )
+      .eq('id', commerceId)
+      .maybeSingle();
+    if (error) {
+      if (/assistant_operation_template|column .* does not exist/i.test(error.message)) {
+        return {
+          status: 'migration_pending',
+          config: resolveAssistantServiceConfig(null),
+        };
+      }
+      return { status: 'unavailable' };
+    }
+    if (!data) return { status: 'unavailable' };
+    return { status: 'ok', config: resolveAssistantServiceConfig(data) };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+
+/**
+ * Never fall back to full restaurant tools when the commerce may be Spa.
+ * - migration_pending → restaurant defaults (columns absent)
+ * - unavailable + public Spa hint → Spa-safe config without instructions
+ * - unavailable + no Spa hint → stop (caller returns 503)
+ */
+function resolveAssistantConfigForChat(params: {
+  loaded: AssistantConfigLoadResult;
+  publicComercio: Record<string, unknown> | null | undefined;
+}):
+  | { ok: true; config: ResolvedAssistantServiceConfig }
+  | { ok: false; reason: 'assistant_config_unavailable' } {
+  const { loaded, publicComercio } = params;
+  if (loaded.status === 'ok' || loaded.status === 'migration_pending') {
+    return { ok: true, config: loaded.config };
+  }
+  const hint = resolveAssistantConfigFromPublicHint(publicComercio);
+  if (hint.isServicesTemplate) {
+    return { ok: true, config: hint };
+  }
+  return { ok: false, reason: 'assistant_config_unavailable' };
 }
 
 /**
@@ -107,6 +166,39 @@ export async function GET(
   const { comercioId: rawId } = await context.params;
   const pathId = decodeURIComponent(rawId || '').trim();
 
+  let assistantSurface = toPublicAssistantSurface(
+    resolveAssistantServiceConfig(null),
+  );
+  let assistantConfigStatus: 'ok' | 'migration_pending' | 'unavailable' | 'hint' =
+    'ok';
+  if (pathId) {
+    try {
+      const menu = await loadPublicMenuByIdentifier(pathId);
+      if (menu?.resolvedComercioId) {
+        const loaded = await loadAssistantServiceConfigForCommerce(
+          menu.resolvedComercioId,
+        );
+        const publicRow = (menu.comercio || menu.comercioRow || null) as
+          | Record<string, unknown>
+          | null;
+        if (loaded.status === 'ok' || loaded.status === 'migration_pending') {
+          assistantSurface = toPublicAssistantSurface(loaded.config);
+          assistantConfigStatus = loaded.status;
+        } else {
+          const hint = resolveAssistantConfigFromPublicHint(publicRow);
+          if (hint.isServicesTemplate) {
+            assistantSurface = toPublicAssistantSurface(hint);
+            assistantConfigStatus = 'hint';
+          } else {
+            assistantConfigStatus = 'unavailable';
+          }
+        }
+      }
+    } catch {
+      assistantConfigStatus = 'unavailable';
+    }
+  }
+
   return json({
     ok: true,
     pathComercioId: pathId || null,
@@ -117,7 +209,9 @@ export async function GET(
     quotaBackend: config.quotaBackend,
     model: config.model,
     modelFallback: config.modelFallback,
-    // Never echo API keys, allowlist UUIDs, or internal paths
+    // Public surface only — never custom instructions or secrets.
+    assistantSurface,
+    assistantConfigStatus,
   });
 }
 
@@ -197,6 +291,19 @@ export async function POST(
     en_linea?: boolean;
     whatsapp?: string | null;
   };
+  const loadedAssistant = await loadAssistantServiceConfigForCommerce(commerceId);
+  const resolvedAssistant = resolveAssistantConfigForChat({
+    loaded: loadedAssistant,
+    publicComercio: (comercio || null) as Record<string, unknown> | null,
+  });
+  if (!resolvedAssistant.ok) {
+    return publicError(
+      503,
+      'assistant_config_unavailable',
+      'No pude cargar la configuración del asistente de este negocio. Intenta de nuevo en unos minutos.',
+    );
+  }
+  const assistantConfig = resolvedAssistant.config;
 
   const isOnline = comercio.en_linea === true || menu.isOnline === true;
   if (
@@ -456,6 +563,28 @@ export async function POST(
       ...extra,
     });
 
+  // Spa template: never run cart/delivery deterministic shortcuts.
+  if (
+    assistantConfig.isServicesTemplate &&
+    isSpaBlockedDeterministicAction(body.deterministic_action)
+  ) {
+    return json({
+      ok: true,
+      reply:
+        'En este negocio el chat web no arma pedidos ni cotiza delivery. Puedo ayudarte con información, servicios u horarios según lo habilitado. Las citas en línea aún no están disponibles.',
+      sessionId,
+      model: 'deterministic',
+      commerceId,
+      requestId,
+      skipped_llm: true,
+      cart_actions: [],
+      product_cards: [],
+      category_cards: [],
+      order_actions: [],
+      pending_configuration: null,
+    });
+  }
+
   // Deterministic paths — zero Gemini HTTP (cost control).
   if (body.deterministic_action === 'complete_pending_config') {
     const discardedDet = await discardInFlightAssistantReply({
@@ -624,6 +753,7 @@ export async function POST(
       currency: (comercio.moneda || 'COP').toString().trim().toUpperCase() || 'COP',
       messages,
       requestId,
+      assistantConfig,
     });
 
     await recordChatbotTokensAsync({

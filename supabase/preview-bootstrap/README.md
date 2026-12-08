@@ -55,6 +55,8 @@ If `db query -f` is unavailable in your CLI version, pipe file contents with an 
 | `05-private-storage.sql` | Private `comprobantes` bucket |
 | `06-preview-seed.sql` | Synthetic test data only |
 | `12-wa-entry-router.sql` | Wa-entry threads / dedupe / bot-echo / send locks (optional) |
+| `18-comercio-assistant-service-config.sql` | Spa builder columns on `comercios` (optional; prefer apply script) |
+| `19-comercio-wa-session-bindings.sql` | Wasender session → comercio 1:1 for `wa_web_invite` (optional; prefer apply script) |
 
 ## Not included
 

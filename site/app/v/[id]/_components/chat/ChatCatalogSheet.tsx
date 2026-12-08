@@ -32,6 +32,8 @@ type ChatCatalogSheetProps = {
   initialQuery?: string;
   onConfigureProduct?: (productId: string) => void;
   onAddSimpleProduct?: (productId: string) => void;
+  /** Spa: "servicios" labels + blank thumbs. */
+  servicesMode?: boolean;
 };
 
 const FOCUSABLE =
@@ -51,6 +53,7 @@ function ChatCatalogSheetBody({
   initialQuery = '',
   onConfigureProduct,
   onAddSimpleProduct,
+  servicesMode = false,
 }: ChatCatalogSheetProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -245,7 +248,13 @@ function ChatCatalogSheetBody({
                 role="status"
                 aria-live="polite"
               >
-                {page.total === 1 ? '1 producto' : `${page.total} productos`}
+                {page.total === 1
+                  ? servicesMode
+                    ? '1 servicio'
+                    : '1 producto'
+                  : servicesMode
+                    ? `${page.total} servicios`
+                    : `${page.total} productos`}
               </p>
               {isEmpty ? (
                 <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
@@ -275,6 +284,7 @@ function ChatCatalogSheetBody({
                       card={card}
                       onConfigure={onConfigureProduct}
                       onAddSimple={onAddSimpleProduct}
+                      servicesMode={servicesMode}
                     />
                   ))}
                 </ul>
@@ -327,10 +337,12 @@ function CatalogRow({
   card,
   onConfigure,
   onAddSimple,
+  servicesMode = false,
 }: {
   card: ChatProductCardData;
   onConfigure?: (productId: string) => void;
   onAddSimple?: (productId: string) => void;
+  servicesMode?: boolean;
 }) {
   const canConfigure =
     card.available && card.requires_configuration && typeof onConfigure === 'function';
@@ -353,6 +365,7 @@ function CatalogRow({
           src={card.image_url}
           sourceUrl={card.image_source_url || card.image_url}
           fallbackLetter={card.name}
+          showLetterFallback={!servicesMode}
         />
       </div>
       <div className="min-w-0 flex-1">

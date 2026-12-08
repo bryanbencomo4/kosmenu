@@ -112,6 +112,10 @@ const COMERCIO_COLUMNS = [
   'exchange_rate_quote_currency',
   'horarios',
   'upsell_config',
+  // Public assistant surface (no custom instructions — those stay server-only).
+  'assistant_operation_template',
+  'assistant_welcome_message',
+  'assistant_enabled_components',
 ];
 
 function comercioSelect(includeFullBranding: boolean) {
@@ -205,10 +209,20 @@ async function loadComercioRow(
 
   const withoutUpsellConfig = comercioSelect(false).replace(',upsell_config', '');
   const fallback = await query(withoutUpsellConfig);
-  if (fallback.error) {
+  if (!fallback.error) {
+    return ((fallback.data ?? [])[0] ?? null) as unknown as Record<string, unknown> | null;
+  }
+
+  // Pre-migration DBs: assistant_* columns may not exist yet.
+  const withoutAssistant = withoutUpsellConfig
+    .replace(',assistant_operation_template', '')
+    .replace(',assistant_welcome_message', '')
+    .replace(',assistant_enabled_components', '');
+  const legacy = await query(withoutAssistant);
+  if (legacy.error) {
     throw new Error(full.error.message);
   }
-  return ((fallback.data ?? [])[0] ?? null) as unknown as Record<string, unknown> | null;
+  return ((legacy.data ?? [])[0] ?? null) as unknown as Record<string, unknown> | null;
 }
 
 export async function isOwnerEmailVerified(
@@ -311,9 +325,16 @@ async function loadPublicMenuByIdentifierUncached(
       .order('orden', { ascending: true })
       .then(async (result) => {
         if (!result.error) return result;
-        return supabase
+        // Preview/older DBs may lack rol and/or imagen_url.
+        const withoutRol = await supabase
           .from('categorias')
           .select('id,comercio_id,nombre,orden,icono,imagen_url,opciones_menu')
+          .eq('comercio_id', resolvedComercioId)
+          .order('orden', { ascending: true });
+        if (!withoutRol.error) return withoutRol;
+        return supabase
+          .from('categorias')
+          .select('id,comercio_id,nombre,orden,icono,opciones_menu')
           .eq('comercio_id', resolvedComercioId)
           .order('orden', { ascending: true });
       }),

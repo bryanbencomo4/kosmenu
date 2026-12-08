@@ -26,7 +26,13 @@ import {
   looksLikeAmbiguousSlangMoney,
   sanitizeAssistantHonesty,
 } from './food-safety';
+import {
+  filterChatToolDeclarations,
+  isChatToolAllowedForConfig,
+  type ResolvedAssistantServiceConfig,
+} from './assistant-service-config';
 import { buildChatSystemPrompt } from './prompt';
+import { buildSpaChatSystemPrompt } from './spa-prompt';
 import { buildThinkingConfigForModel } from './thinking';
 import {
   CHAT_TOOL_DECLARATIONS,
@@ -268,6 +274,11 @@ export async function runChatWithGemini(params: {
   requestId: string;
   /** BL-G3 continuity appendix (handoff items / shop). */
   handoffContinuityAppendix?: string | null;
+  /**
+   * When Spa: use Spa prompt + filtered tools.
+   * When restaurant / omitted: classic food prompt + full tool set (unchanged).
+   */
+  assistantConfig?: ResolvedAssistantServiceConfig | null;
 }): Promise<GeminiChatResult> {
   const { config, toolCtx, messages, requestId } = params;
   ensureLiveBudgetBootstrapped();
@@ -301,22 +312,37 @@ export async function runChatWithGemini(params: {
     throw new GeminiChatError('GEMINI_API_KEY missing', 503, 'gemini_unconfigured');
   }
 
+  const assistantConfig = params.assistantConfig ?? null;
+  const useSpa =
+    Boolean(assistantConfig?.isServicesTemplate) &&
+    assistantConfig?.template === 'spa';
+
+  const systemText = useSpa
+    ? buildSpaChatSystemPrompt({
+        businessName: params.businessName,
+        currency: params.currency,
+        catalogDigest: buildCatalogDigest(params.toolCtx.menu),
+        enabledComponents: assistantConfig!.components,
+        merchantInstructions: assistantConfig!.instructions,
+      })
+    : buildChatSystemPrompt({
+        businessName: params.businessName,
+        currency: params.currency,
+        catalogDigest: buildCatalogDigest(params.toolCtx.menu),
+        handoffContinuityAppendix: params.handoffContinuityAppendix,
+      });
+
   const systemInstruction = {
-    parts: [
-      {
-        text: buildChatSystemPrompt({
-          businessName: params.businessName,
-          currency: params.currency,
-          catalogDigest: buildCatalogDigest(params.toolCtx.menu),
-          handoffContinuityAppendix: params.handoffContinuityAppendix,
-        }),
-      },
-    ],
+    parts: [{ text: systemText }],
   };
+
+  const toolDeclarations = useSpa
+    ? filterChatToolDeclarations(CHAT_TOOL_DECLARATIONS, assistantConfig!)
+    : [...CHAT_TOOL_DECLARATIONS];
 
   const tools = [
     {
-      functionDeclarations: CHAT_TOOL_DECLARATIONS.map((t) => ({
+      functionDeclarations: toolDeclarations.map((t) => ({
         name: t.name,
         description: t.description,
         parameters: t.parameters,
@@ -518,7 +544,20 @@ export async function runChatWithGemini(params: {
         bumpAttributedToolCalls(1);
         let result: unknown;
         try {
-          result = executeChatTool(toolCtx, call.name, call.args || {});
+          if (
+            useSpa &&
+            assistantConfig &&
+            !isChatToolAllowedForConfig(assistantConfig, call.name)
+          ) {
+            result = {
+              ok: false,
+              error: 'tool_not_enabled_for_spa_template',
+              message:
+                'Esta capacidad no está habilitada en la plantilla Spa (sin pedidos, carrito ni delivery).',
+            };
+          } else {
+            result = executeChatTool(toolCtx, call.name, call.args || {});
+          }
           for (const card of collectProductCardsFromToolResult(
             toolCtx.menu,
             call.name,

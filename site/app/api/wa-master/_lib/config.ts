@@ -112,7 +112,26 @@ export function loadWaMasterConfig(env: NodeJS.ProcessEnv = process.env): WaMast
       'PLATFORM_WA_BUSINESS_ASSISTANT_URL',
       'https://app.elmenuxfa.com/asistente',
     ),
-    publicSiteUrl: envStr(env, 'NEXT_PUBLIC_SITE_URL', 'https://elmenuxfa.com'),
+    // Prefer SITE_URL / public site URL from QA env; keep legacy default only outside QA invite path.
+    publicSiteUrl: (() => {
+      const candidates = [
+        env.SITE_URL,
+        env.NEXT_PUBLIC_PUBLIC_SITE_URL,
+        env.NEXT_PUBLIC_SITE_URL,
+      ];
+      for (const raw of candidates) {
+        const trimmed = String(raw || '')
+          .trim()
+          .replace(/\/$/, '');
+        if (!trimmed) continue;
+        try {
+          return new URL(trimmed).origin;
+        } catch {
+          /* ignore */
+        }
+      }
+      return 'https://elmenuxfa.com';
+    })(),
     routerEnabled: envBool(env, 'PLATFORM_WA_MASTER_ROUTER', false),
     routerDigits: envStr(env, 'PLATFORM_WA_MASTER_ROUTER_DIGITS', '')
       .split(/[,\s]+/)

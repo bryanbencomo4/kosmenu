@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   buildChatbotDemoReply,
   buildChatbotWelcomeMessage,
+  buildPublicChatEntryPath,
   isChatbotPreviewEnabled,
   isChatbotQueryEnabled,
   isChatbotUxEnabledForSlug,
+  isPublicAssistantEntryAllowed,
   shouldOpenChatbotFromQuery,
 } from '../app/_lib/chatbot-preview';
 
@@ -13,9 +15,32 @@ describe('chatbot preview gate', () => {
   it('enables public UX only for allowlisted commerce slugs', () => {
     expect(isChatbotUxEnabledForSlug('pizzas-el-trueno')).toBe(true);
     expect(isChatbotUxEnabledForSlug('Pizzas-El-Trueno')).toBe(true);
+    expect(isChatbotUxEnabledForSlug('qa-chatbot-2026-trueno')).toBe(true);
     expect(isChatbotUxEnabledForSlug('otro-comercio')).toBe(false);
     expect(isChatbotUxEnabledForSlug('')).toBe(false);
     expect(isChatbotUxEnabledForSlug(null)).toBe(false);
+  });
+
+  it('allows Spa template public /chat even outside restaurant allowlist', () => {
+    expect(
+      isPublicAssistantEntryAllowed({
+        slug: 'spa-nuevo',
+        operationTemplate: 'spa',
+      }),
+    ).toBe(true);
+    expect(
+      isPublicAssistantEntryAllowed({
+        slug: 'spa-nuevo',
+        operationTemplate: 'restaurant',
+      }),
+    ).toBe(false);
+  });
+
+  it('builds a path-based chat entry that survives query-stripping tunnels', () => {
+    expect(buildPublicChatEntryPath('qa-chatbot-2026-trueno')).toBe(
+      '/v/qa-chatbot-2026-trueno/chat',
+    );
+    expect(buildPublicChatEntryPath('')).toBe('/');
   });
 
   it('enables preview outside production by default', () => {

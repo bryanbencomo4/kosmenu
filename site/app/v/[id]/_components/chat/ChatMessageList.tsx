@@ -53,6 +53,8 @@ type ChatMessageListProps = {
   onSelectCategory?: (categoryId: string) => void;
   /** "Ver todos" under a product carousel (null = whole catalog). */
   onSeeAllCatalog?: (categoryId: string | null) => void;
+  /** Spa template: "servicios" labels + blank thumbs. */
+  servicesMode?: boolean;
   /** CTA under payment-methods card. */
   onOpenCheckout?: () => void;
   onCloseSaleWantMore?: (messageId: string) => void;
@@ -89,6 +91,7 @@ export function ChatMessageList({
   onReact,
   onSelectCategory,
   onSeeAllCatalog,
+  servicesMode = false,
   onOpenCheckout,
   onCloseSaleWantMore,
   onCloseSaleReadyToPay,
@@ -467,6 +470,7 @@ export function ChatMessageList({
                 onReact={onReact}
                 onSelectCategory={onSelectCategory}
                 onSeeAllCatalog={onSeeAllCatalog}
+                servicesMode={servicesMode}
                 onOpenCheckout={onOpenCheckout}
                 onCloseSaleWantMore={onCloseSaleWantMore}
                 onCloseSaleReadyToPay={onCloseSaleReadyToPay}

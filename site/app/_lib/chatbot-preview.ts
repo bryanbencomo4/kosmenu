@@ -22,6 +22,22 @@ export function isChatbotUxEnabledForSlug(
   return (CHATBOT_UX_ENABLED_SLUGS as readonly string[]).includes(normalized);
 }
 
+/**
+ * Public `/v/{slug}/chat` and `?chatbot=1` entry.
+ * Allowlisted restaurant slugs OR Spa operation template (for wa_web_invite links).
+ * Does not flip commercial Plan Pro / CHATBOT_ENABLED API flags.
+ */
+export function isPublicAssistantEntryAllowed(params: {
+  slug?: string | null;
+  operationTemplate?: string | null;
+}): boolean {
+  if (isChatbotUxEnabledForSlug(params.slug)) return true;
+  const template = String(params.operationTemplate || '')
+    .trim()
+    .toLowerCase();
+  return template === 'spa';
+}
+
 export type ChatbotQueryConflict =
   | 'preview_disabled'
   | 'assisted_priority'
@@ -91,7 +107,17 @@ export function shouldOpenChatbotFromQuery(params: {
 }
 
 /** Bump when welcome copy changes so persisted chats refresh the first bubble. */
-export const CHATBOT_WELCOME_VERSION = 8;
+export const CHATBOT_WELCOME_VERSION = 9;
+
+/**
+ * Public URL that opens the assistant even when a tunnel interstitial strips
+ * query strings (Serveo free tier). Prefer this over `?chatbot=1` alone.
+ */
+export function buildPublicChatEntryPath(slugOrId: string): string {
+  const id = (slugOrId ?? '').trim();
+  if (!id) return '/';
+  return `/v/${encodeURIComponent(id)}/chat`;
+}
 
 export function buildChatbotWelcomeMessage(
   restaurantName: string,

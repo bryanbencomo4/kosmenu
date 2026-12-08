@@ -73,6 +73,14 @@ export function buildWhatDoYouFeelLike(guestName?: string | null): string {
     : '¿Qué te provoca hoy?';
 }
 
+/** Spa / services catalog prompt — no restaurant “antojo” wording. */
+export function buildServicesMenuPrompt(guestName?: string | null): string {
+  const guest = firstName(guestName);
+  return guest
+    ? `¿Qué servicio te interesa hoy, ${guest}?`
+    : '¿Qué servicio te interesa hoy?';
+}
+
 export function estimateTtsDurationMs(text: string): number {
   const words = clean(text).split(/\s+/).filter(Boolean).length;
   // ~2.6 words/sec spoken Spanish + pad

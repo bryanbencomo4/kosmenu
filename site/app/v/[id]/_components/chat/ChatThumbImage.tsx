@@ -1,6 +1,6 @@
 'use client';
 
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Sparkles } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -42,6 +42,11 @@ type ChatThumbImageProps = {
   className?: string;
   priority?: boolean;
   fallbackLetter?: string;
+  /**
+   * When false, empty/error thumbs skip the letter tile (Spa / services).
+   * Shows a soft icon placeholder instead of a blank box. Default true.
+   */
+  showLetterFallback?: boolean;
 };
 
 function buildCascade(
@@ -94,6 +99,7 @@ export function ChatThumbImage({
   className = 'h-full w-full object-cover',
   priority = false,
   fallbackLetter = '?',
+  showLetterFallback = true,
 }: ChatThumbImageProps) {
   const imageRef = useRef<HTMLImageElement | null>(null);
   const loadGenRef = useRef(0);
@@ -135,6 +141,17 @@ export function ChatThumbImage({
 
   const letter = (fallbackLetter || '?').trim().charAt(0).toUpperCase() || '?';
   const shown = Boolean(activeSrc) && !failed && sharpReady;
+  const letterNode = showLetterFallback ? (
+    <span className="text-xl font-semibold leading-none" aria-hidden>
+      {letter}
+    </span>
+  ) : (
+    <Sparkles
+      className="h-5 w-5 opacity-55"
+      strokeWidth={1.75}
+      aria-hidden
+    />
+  );
 
   function clearPhaseTimer() {
     if (phaseTimerRef.current != null) {
@@ -333,16 +350,14 @@ export function ChatThumbImage({
     );
   }
 
-  // A dish that never had a photo has nothing to retry: just the letter tile, no button.
+  // No photo: letter tile (restaurant) or clean blank tile (Spa / servicesMode).
   if (!(src || '').trim() && !(sourceUrl || '').trim()) {
     return (
       <span
         className="relative z-20 flex h-full w-full items-center justify-center bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
         data-chat-thumb="empty"
       >
-        <span className="text-xl font-semibold leading-none" aria-hidden>
-          {letter}
-        </span>
+        {letterNode}
       </span>
     );
   }
@@ -353,9 +368,7 @@ export function ChatThumbImage({
         className="relative z-20 flex h-full w-full flex-col items-center justify-center gap-1 bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
         data-chat-thumb="error"
       >
-        <span className="text-xl font-semibold leading-none" aria-hidden>
-          {letter}
-        </span>
+        {letterNode}
         <button
           type="button"
           data-chat-thumb-retry="1"

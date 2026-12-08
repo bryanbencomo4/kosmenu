@@ -67,6 +67,7 @@ import {
   buildIdentityThanks,
   buildOnboardingHello,
   buildReturnGreeting,
+  buildServicesMenuPrompt,
   buildWhatDoYouFeelLike,
   consumeChatAfterOrder,
   estimateTtsDurationMs,
@@ -263,6 +264,16 @@ export type ChatAssistantViewProps = {
   /** Parent signals a finished order so the chat can mark the thread. */
   orderCompletedSignal?: { orderId: string; at: number } | null;
   onOrderCompletedSignalConsumed?: () => void;
+  /**
+   * Optional Spa/services surface from public menu / GET /api/chat.
+   * Restaurant / missing → classic welcome and onboarding unchanged.
+   */
+  assistantSurface?: {
+    template?: string | null;
+    welcomeMessage?: string | null;
+    components?: string[] | null;
+    bookingsAvailable?: boolean;
+  } | null;
 };
 
 function createMessage(
@@ -482,10 +493,16 @@ export function ChatAssistantView({
   onIncomingAppliedNoticeConsumed,
   orderCompletedSignal = null,
   onOrderCompletedSignalConsumed,
+  assistantSurface = null,
 }: ChatAssistantViewProps) {
   const [serverAuthorized, setServerAuthorized] = useState(chatRuntimeEnabled);
   const [authReason, setAuthReason] = useState<string | null>(null);
+  const [surface, setSurface] = useState(assistantSurface);
   const live = serverAuthorized;
+
+  useEffect(() => {
+    setSurface(assistantSurface);
+  }, [assistantSurface]);
   const [theme, setTheme] = useState<ChatThemeMode>('light');
   const [confirmedProposalIds, setConfirmedProposalIds] = useState(
     () => new Set<string>(),
@@ -509,14 +526,38 @@ export function ChatAssistantView({
     () => readChatConsumerIdentity(comercioId),
     [comercioId],
   );
-  const welcome = useMemo(
-    () =>
-      buildChatbotWelcomeMessage(businessName, {
-        runtimeEnabled: live,
-        guestName: guestIdentity?.name || null,
-      }),
-    [businessName, live, guestIdentity?.name],
-  );
+  const isServicesTemplate =
+    (surface?.template || '').trim().toLowerCase() === 'spa';
+  const spaComponents = surface?.components || [];
+  const spaCatalogEnabled =
+    !isServicesTemplate || spaComponents.includes('catalog');
+  /** Spa: no cart / checkout / delivery UI or deterministic order flows. */
+  const commerceOrderingEnabled = !isServicesTemplate;
+  const effectiveCatalog = spaCatalogEnabled ? catalog : null;
+  const effectiveFulfillmentOptions = commerceOrderingEnabled
+    ? fulfillmentOptions
+    : null;
+  const effectiveOnOpenCheckout = commerceOrderingEnabled
+    ? onOpenCheckout
+    : undefined;
+  const welcome = useMemo(() => {
+    if (isServicesTemplate) {
+      const custom = (surface?.welcomeMessage || '').trim();
+      if (custom) return custom;
+      const name = businessName.trim() || 'nuestro spa';
+      return `¡Hola! Bienvenido a ${name}. ¿En qué te puedo ayudar hoy?`;
+    }
+    return buildChatbotWelcomeMessage(businessName, {
+      runtimeEnabled: live,
+      guestName: guestIdentity?.name || null,
+    });
+  }, [
+    isServicesTemplate,
+    surface?.welcomeMessage,
+    businessName,
+    live,
+    guestIdentity?.name,
+  ]);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const stored = loadChatHistory(comercioId);
@@ -755,10 +796,14 @@ export function ChatAssistantView({
         const data = (await res.json().catch(() => null)) as {
           authorized?: boolean;
           reason?: string | null;
+          assistantSurface?: ChatAssistantViewProps['assistantSurface'];
         } | null;
         if (cancelled) return;
         setServerAuthorized(Boolean(data?.authorized));
         setAuthReason(data?.reason ?? null);
+        if (data?.assistantSurface) {
+          setSurface(data.assistantSurface);
+        }
       } catch {
         if (!cancelled) {
           setServerAuthorized(false);
@@ -858,7 +903,7 @@ export function ChatAssistantView({
 
   // Categories attach to the “¿qué te provoca?” prompt — not the first hello.
   useEffect(() => {
-    const categories = welcomeCategories(catalog);
+    const categories = welcomeCategories(effectiveCatalog);
     setMessages((prev) => {
       const idx = prev.findIndex((m) => m.isMenuPrompt);
       if (idx < 0) return prev;
@@ -867,7 +912,7 @@ export function ChatAssistantView({
       next[idx] = { ...next[idx], catalogCategories: categories };
       return next;
     });
-  }, [catalog]);
+  }, [effectiveCatalog]);
 
   useEffect(() => {
     writeChatLastActive(comercioId);
@@ -1101,7 +1146,7 @@ export function ChatAssistantView({
       createMessage('assistant', welcome, {
         demo: !live,
         isWelcome: true,
-        catalogCategories: welcomeCategories(catalog),
+        catalogCategories: welcomeCategories(effectiveCatalog),
       }),
     ]);
     setConfirmedProposalIds(new Set());
@@ -1112,7 +1157,7 @@ export function ChatAssistantView({
     setCatalogSheetCategoryId(null);
     setDeclinedComplements(false);
     setComplementsShownCount(0);
-  }, [comercioId, welcome, live, catalog]);
+  }, [comercioId, welcome, live, effectiveCatalog]);
 
   const openCatalogSheet = useCallback((categoryId?: string | null) => {
     setCatalogSheetCategoryId(categoryId ?? null);
@@ -1327,19 +1372,23 @@ export function ChatAssistantView({
       menuPromptSentRef.current = true;
       setIsTyping(true);
       await sleep(humanLocalReplyMs());
-      const prompt = createMessage(
-        'assistant',
-        buildWhatDoYouFeelLike(guestName),
-        {
-          isMenuPrompt: true,
-          catalogCategories: welcomeCategories(catalog),
-        },
-      );
+      const promptText = isServicesTemplate
+        ? buildServicesMenuPrompt(guestName)
+        : buildWhatDoYouFeelLike(guestName);
+      const prompt = createMessage('assistant', promptText, {
+        isMenuPrompt: true,
+        catalogCategories: welcomeCategories(effectiveCatalog),
+      });
       appendAssistantLocal(prompt);
       setIsTyping(false);
     },
-    [appendAssistantLocal, catalog],
+    [appendAssistantLocal, effectiveCatalog, isServicesTemplate],
   );
+
+  // Spa surface / welcome can resolve after first paint — reopen the onboarding gate.
+  useEffect(() => {
+    onboardingRanRef.current = false;
+  }, [comercioId, isServicesTemplate, welcome]);
 
   /**
    * First open: typing + 2–3 brief natural bubbles (hello → identity → voice note).
@@ -1350,6 +1399,7 @@ export function ChatAssistantView({
     if (onboardingRanRef.current) return;
     onboardingRanRef.current = true;
     let cancelled = false;
+    let settled = false;
 
     const existing = readChatConsumerIdentity(comercioId);
     const knownLabel = buildConsumerLabel(existing || {});
@@ -1397,6 +1447,26 @@ export function ChatAssistantView({
       const handoffCtx = await resolveHandoffContext();
       if (cancelled) return;
 
+      // Spa: stale restaurant / partial history without the Spa welcome → cold start.
+      if (
+        isServicesTemplate &&
+        !handoffCtx &&
+        messagesRef.current.length > 0 &&
+        !messagesRef.current.some(
+          (m) => m.isWelcome && (m.text || '').trim() === welcome.trim(),
+        )
+      ) {
+        clearChatHistory(comercioId);
+        rotateChatSessionId(comercioId);
+        supervisionFeedTokenRef.current = null;
+        supervisionAfterSeqRef.current = 0;
+        supervisionConversationIdRef.current = null;
+        supervisionSeenIdsRef.current = new Set();
+        menuPromptSentRef.current = false;
+        messagesRef.current = [];
+        setMessages([]);
+      }
+
       const hasHistory = messagesRef.current.length > 0;
       const afterOrder = consumeChatAfterOrder(comercioId);
       const lastActive = readChatLastActive(comercioId);
@@ -1421,6 +1491,7 @@ export function ChatAssistantView({
         appendAssistantLocal(greet);
         setIsTyping(false);
         writeChatLastActive(comercioId);
+        settled = true;
         return;
       }
 
@@ -1432,6 +1503,7 @@ export function ChatAssistantView({
         if (messagesRef.current.some((m) => m.isIdentityAsk)) {
           identityAwaitingRef.current = needsIdentityCapture(existing);
         }
+        settled = true;
         return;
       }
 
@@ -1485,6 +1557,7 @@ export function ChatAssistantView({
           setDraft((prev) => prev || `Quiero ${summaryLine}`);
         }
         writeChatLastActive(comercioId);
+        settled = true;
         return;
       }
 
@@ -1492,11 +1565,13 @@ export function ChatAssistantView({
       setIsTyping(true);
       await sleep(humanTypingMinMs(36));
       if (cancelled) return;
-      const hello = createMessage(
-        'assistant',
-        buildOnboardingHello(businessName, existing?.name),
-        { demo: !live, isWelcome: true },
-      );
+      const helloText = isServicesTemplate
+        ? welcome
+        : buildOnboardingHello(businessName, existing?.name);
+      const hello = createMessage('assistant', helloText, {
+        demo: !live,
+        isWelcome: true,
+      });
       appendAssistantLocal(hello);
       setIsTyping(false);
 
@@ -1508,7 +1583,9 @@ export function ChatAssistantView({
       setIsTyping(true);
       await sleep(humanTypingMinMs(70));
       if (cancelled) return;
-      const script = buildHumanHelpVoiceScript(businessName);
+      const script = isServicesTemplate
+        ? `Puedo ayudarte con información de ${businessName.trim() || 'nuestro negocio'}, servicios y horarios. Las reservas en línea aún no están disponibles; si necesitas una cita, te indico el WhatsApp del local.`
+        : buildHumanHelpVoiceScript(businessName);
       const voice = createMessage('assistant', '', {
         voiceTtsText: script,
         voiceDurationMs: estimateTtsDurationMs(script),
@@ -1516,20 +1593,26 @@ export function ChatAssistantView({
       appendAssistantLocal(voice);
       setIsTyping(false);
 
-      // Always offer the menu — identity is soft; never leave the user stuck.
-      await sleep(420);
-      if (cancelled) return;
-      await sendMenuPrompt(existing?.name);
+      // Restaurant: always offer the menu. Spa: only if catalog component is enabled.
+      if (spaCatalogEnabled) {
+        await sleep(420);
+        if (cancelled) return;
+        await sendMenuPrompt(existing?.name);
+      }
 
       writeChatLastActive(comercioId);
+      settled = true;
     };
 
     void run();
     return () => {
       cancelled = true;
+      // Strict Mode runs effect → cleanup → effect. Allow the second pass
+      // when the first async pass never settled (otherwise welcome never shows).
+      if (!settled) onboardingRanRef.current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount
-  }, [comercioId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount / spa surface
+  }, [comercioId, isServicesTemplate, welcome]);
 
   // Order completed divider (from in-chat checkout).
   useEffect(() => {
@@ -1601,10 +1684,10 @@ export function ChatAssistantView({
   /** Deterministic (no Gemini): show the category's products as a carousel. */
   const buildCategoryMessage = useCallback(
     (categoryId: string): ChatMessage | null => {
-      if (!catalog) return null;
-      const category = catalog.categories.find((c) => c.id === categoryId);
+      if (!effectiveCatalog) return null;
+      const category = effectiveCatalog.categories.find((c) => c.id === categoryId);
       if (!category) return null;
-      const items = productsInCategory(catalog, categoryId);
+      const items = productsInCategory(effectiveCatalog, categoryId);
       // Cap DOM size; the full list stays reachable through the sheet.
       const cards = items
         .slice(0, CHAT_CATALOG_PAGE_SIZE)
@@ -1612,12 +1695,16 @@ export function ChatAssistantView({
       return createMessage(
         'assistant',
         cards.length > 0
-          ? `¡Claro! 🍕 Estas son las opciones de ${category.name}.`
-          : `Por ahora no tengo productos en ${category.name}.`,
+          ? isServicesTemplate
+            ? `Estas son las opciones de ${category.name}.`
+            : `¡Claro! 🍕 Estas son las opciones de ${category.name}.`
+          : isServicesTemplate
+            ? `Por ahora no tengo servicios en ${category.name}.`
+            : `Por ahora no tengo productos en ${category.name}.`,
         { catalogProducts: cards, catalogCategoryId: categoryId },
       );
     },
-    [catalog],
+    [effectiveCatalog, isServicesTemplate],
   );
 
   const onSelectCategory = useCallback(
@@ -1625,7 +1712,7 @@ export function ChatAssistantView({
       const msg = buildCategoryMessage(categoryId);
       if (!msg || isTyping) return;
       const categoryName =
-        catalog?.categories.find((c) => c.id === categoryId)?.name ||
+        effectiveCatalog?.categories.find((c) => c.id === categoryId)?.name ||
         'categoría';
       setIsTyping(true);
       void (async () => {
@@ -1644,7 +1731,7 @@ export function ChatAssistantView({
       buildCategoryMessage,
       playAssistantReceivedOnce,
       isTyping,
-      catalog,
+      effectiveCatalog,
       mirrorLocalTurn,
     ],
   );
@@ -1656,13 +1743,13 @@ export function ChatAssistantView({
    */
   const answerCatalogIntent = useCallback(
     async (text: string, consumerMessageId?: string): Promise<boolean> => {
-      const intent = matchCatalogIntent(text, catalog);
-      if (!intent || !catalog) return false;
+      const intent = matchCatalogIntent(text, effectiveCatalog);
+      if (!intent || !effectiveCatalog) return false;
       const reply =
         intent.kind === 'category'
           ? buildCategoryMessage(intent.categoryId)
           : createMessage('assistant', 'Estas son nuestras categorías:', {
-              catalogCategories: catalog.categories,
+              catalogCategories: effectiveCatalog.categories,
             });
       if (!reply) return false;
       setIsTyping(true);
@@ -1677,7 +1764,12 @@ export function ChatAssistantView({
       setIsTyping(false);
       return true;
     },
-    [catalog, buildCategoryMessage, playAssistantReceivedOnce, mirrorLocalTurn],
+    [
+      effectiveCatalog,
+      buildCategoryMessage,
+      playAssistantReceivedOnce,
+      mirrorLocalTurn,
+    ],
   );
 
   /** Deterministic "dónde están / cómo llego" → WhatsApp-like location pin. */
@@ -2004,6 +2096,33 @@ export function ChatAssistantView({
   const answerDeliveryEtaIntent = useCallback(
     async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchDeliveryEtaIntent(text)) return false;
+      if (!commerceOrderingEnabled) {
+        setIsTyping(true);
+        await sleep(humanLocalReplyMs());
+        const reply = createMessage(
+          'assistant',
+          'Este negocio no gestiona delivery ni pedidos desde el chat. Si necesitas una cita u otro detalle, te indico el WhatsApp del local (las reservas en línea aún no están disponibles).',
+          whatsappUrl
+            ? {
+                contactCard: buildRestaurantContactCard({
+                  whatsappUrl,
+                  phoneDisplay: whatsappDisplay,
+                  businessName,
+                  avatarUrl: logoUrl,
+                }),
+              }
+            : undefined,
+        );
+        setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+        playAssistantReceivedOnce(reply);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: reply,
+        });
+        setIsTyping(false);
+        return true;
+      }
       const options = fulfillmentOptions ?? {
         delivery: false,
         pickup: true,
@@ -2045,6 +2164,23 @@ export function ChatAssistantView({
   const answerFulfillmentIntent = useCallback(
     async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchFulfillmentIntent(text)) return false;
+      if (!commerceOrderingEnabled) {
+        setIsTyping(true);
+        await sleep(humanLocalReplyMs());
+        const reply = createMessage(
+          'assistant',
+          'Este chat no ofrece delivery ni pedidos en línea para este negocio. Puedo ayudarte con información, servicios u horarios según lo habilitado.',
+        );
+        setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+        playAssistantReceivedOnce(reply);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: reply,
+        });
+        setIsTyping(false);
+        return true;
+      }
       const options = fulfillmentOptions ?? {
         delivery: false,
         pickup: true,
@@ -2092,6 +2228,33 @@ export function ChatAssistantView({
   const answerDeliveryCoverageIntent = useCallback(
     async (text: string, consumerMessageId?: string): Promise<boolean> => {
       if (!matchDeliveryCoverageIntent(text)) return false;
+      if (!commerceOrderingEnabled) {
+        setIsTyping(true);
+        await sleep(humanLocalReplyMs());
+        const reply = createMessage(
+          'assistant',
+          'Este negocio no confirma cobertura de delivery desde el chat. Las reservas en línea aún no están disponibles; usa el WhatsApp del local si lo necesitas.',
+          whatsappUrl
+            ? {
+                contactCard: buildRestaurantContactCard({
+                  whatsappUrl,
+                  phoneDisplay: whatsappDisplay,
+                  businessName,
+                  avatarUrl: logoUrl,
+                }),
+              }
+            : undefined,
+        );
+        setMessages((prev) => [...markLatestUserMessage(prev, 'read'), reply]);
+        playAssistantReceivedOnce(reply);
+        mirrorLocalTurn({
+          consumerText: text,
+          consumerMessageId,
+          assistant: reply,
+        });
+        setIsTyping(false);
+        return true;
+      }
       const options = fulfillmentOptions ?? {
         delivery: false,
         pickup: true,
@@ -2319,6 +2482,16 @@ export function ChatAssistantView({
 
   const confirmCartAction = useCallback(
     (action: ChatCartActionData) => {
+      if (!commerceOrderingEnabled) {
+        setMessages((prev) => [
+          ...prev,
+          createMessage(
+            'assistant',
+            'En la plantilla Spa el chat no agrega al carrito ni abre checkout. Puedo ayudarte con información o servicios publicados.',
+          ),
+        ]);
+        return;
+      }
       if (action.proposal_id && confirmedProposalIds.has(action.proposal_id)) {
         return;
       }
@@ -2736,9 +2909,10 @@ export function ChatAssistantView({
           (data?.category_cards && data.category_cards.length > 0
             ? data.category_cards
             : null) ||
-          (matchCatalogIntent(userText, catalog)?.kind === 'categories' &&
-          catalog
-            ? catalog.categories
+          (matchCatalogIntent(userText, effectiveCatalog)?.kind ===
+            'categories' &&
+          effectiveCatalog
+            ? effectiveCatalog.categories
             : undefined);
         if (data?.pending_configuration) {
           setPendingConfiguration({
@@ -2804,7 +2978,7 @@ export function ChatAssistantView({
       businessName,
       comercioId,
       cartSnapshot,
-      catalog,
+      effectiveCatalog,
       whatsappUrl,
       whatsappDisplay,
       logoUrl,
@@ -3082,14 +3256,14 @@ export function ChatAssistantView({
           onSelectCategory(action.categoryId);
           break;
         case 'catalog':
-          if (catalog) openCatalogSheet(action.categoryId);
-          else onOpenMenu();
+          if (effectiveCatalog) openCatalogSheet(action.categoryId);
+          else if (!isServicesTemplate) onOpenMenu();
           break;
         case 'cart':
-          onOpenCart();
+          if (commerceOrderingEnabled) onOpenCart();
           break;
         case 'checkout':
-          onOpenCheckout?.();
+          if (commerceOrderingEnabled) effectiveOnOpenCheckout?.();
           break;
         case 'configure_product':
           onConfigureProduct?.(action.productId);
@@ -3112,12 +3286,14 @@ export function ChatAssistantView({
       }
     },
     [
-      catalog,
+      effectiveCatalog,
+      isServicesTemplate,
       onSelectCategory,
       openCatalogSheet,
       onOpenMenu,
       onOpenCart,
-      onOpenCheckout,
+      commerceOrderingEnabled,
+      effectiveOnOpenCheckout,
       onConfigureProduct,
       sendText,
     ],
@@ -3591,7 +3767,7 @@ export function ChatAssistantView({
   /** Pull-to-refresh: re-attach welcome categories from the live catalog. */
   const refreshConversation = useCallback(() => {
     setErrorText(null);
-    const categories = welcomeCategories(catalog);
+    const categories = welcomeCategories(effectiveCatalog);
     setMessages((prev) => {
       const idx = prev.findIndex((m) => m.isWelcome);
       if (idx < 0) return prev;
@@ -3599,31 +3775,48 @@ export function ChatAssistantView({
       next[idx] = { ...next[idx], catalogCategories: categories };
       return next;
     });
-  }, [catalog]);
+  }, [effectiveCatalog]);
+
+  const spaHoursEnabled =
+    !isServicesTemplate || spaComponents.includes('hours');
+  const spaWhatsAppEnabled =
+    !isServicesTemplate ||
+    spaComponents.includes('whatsapp') ||
+    spaComponents.includes('human_contact');
+  const spaBusinessInfoEnabled =
+    !isServicesTemplate || spaComponents.includes('business_info');
 
   const suggestedChips = useMemo(() => {
     const built = buildContextualQuickReplies({
-      catalog,
-      cartCount,
+      catalog: effectiveCatalog,
+      cartCount: commerceOrderingEnabled ? cartCount : 0,
       messages,
       activeCategoryId:
         messages[messages.length - 1]?.catalogCategoryId ?? null,
-      hasPaymentMethods: paymentMethods.length > 0,
-      hasBusinessLocation: Boolean(businessLocation),
-      hasBusinessHours: Boolean(businessHours),
-      hasWhatsApp: Boolean(whatsappUrl),
-      suppressComplements: declinedComplements,
-      pendingSizeChoices: pendingConfiguration?.size_choices ?? null,
+      hasPaymentMethods:
+        commerceOrderingEnabled && paymentMethods.length > 0,
+      hasBusinessLocation:
+        spaBusinessInfoEnabled && Boolean(businessLocation),
+      hasBusinessHours: spaHoursEnabled && Boolean(businessHours),
+      hasWhatsApp: spaWhatsAppEnabled && Boolean(whatsappUrl),
+      suppressComplements: declinedComplements || !commerceOrderingEnabled,
+      pendingSizeChoices: commerceOrderingEnabled
+        ? pendingConfiguration?.size_choices ?? null
+        : null,
     });
     quickReplyContextIdRef.current = built.context?.id ?? null;
     return built.chips;
   }, [
-    catalog,
+    effectiveCatalog,
     cartCount,
+    commerceOrderingEnabled,
     messages,
     paymentMethods.length,
+    spaBusinessInfoEnabled,
     businessLocation,
+    spaHoursEnabled,
     businessHours,
+    spaWhatsAppEnabled,
     whatsappUrl,
     declinedComplements,
     pendingConfiguration,
@@ -3632,6 +3825,16 @@ export function ChatAssistantView({
   const shareLocation = useCallback(
     async (location: ChatSharedLocation) => {
       if (isTyping) return;
+      if (!commerceOrderingEnabled) {
+        setMessages((prev) => [
+          ...prev,
+          createMessage(
+            'assistant',
+            'Gracias por compartir tu ubicación. En este negocio el chat no cotiza delivery ni abre checkout; usa el WhatsApp del local si necesitas coordinar una visita (las citas en línea aún no están disponibles).',
+          ),
+        ]);
+        return;
+      }
       setErrorText(null);
       setIsTyping(true);
       const geocoded = await reverseGeocodeLabel(location.lat, location.lng);
@@ -3778,7 +3981,7 @@ export function ChatAssistantView({
         businessName={businessName}
         logoUrl={logoUrl}
         initialLetter={initialLetter}
-        cartCount={cartCount}
+        cartCount={commerceOrderingEnabled ? cartCount : 0}
         cartTotalLabel={cartTotalLabel}
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -3786,9 +3989,14 @@ export function ChatAssistantView({
         onOpenMenu={onOpenMenu}
         onOpenCart={onOpenCart}
         onNewConversation={resetConversation}
-        onOpenCheckout={onOpenCheckout}
+        onOpenCheckout={effectiveOnOpenCheckout}
         whatsappUrl={whatsappUrl}
-        showCheckoutHint={cartCount > 0 && Boolean(onOpenCheckout)}
+        showCheckoutHint={
+          commerceOrderingEnabled &&
+          cartCount > 0 &&
+          Boolean(effectiveOnOpenCheckout)
+        }
+        hideCommerceActions={!commerceOrderingEnabled}
         isTyping={isTyping || (humanSupervisionActive && peerTyping)}
         subtitle={
           humanSupervisionActive && !peerTyping && !isTyping
@@ -3830,10 +4038,18 @@ export function ChatAssistantView({
         errorText={errorText}
         theme={theme}
         confirmedProposalIds={confirmedProposalIds}
-        onConfirmCartAction={confirmCartAction}
-        onDismissCartAction={dismissCartAction}
-        onConfigureProduct={onConfigureProduct}
-        onAddSimpleProduct={onAddSimpleProduct}
+        onConfirmCartAction={
+          commerceOrderingEnabled ? confirmCartAction : undefined
+        }
+        onDismissCartAction={
+          commerceOrderingEnabled ? dismissCartAction : undefined
+        }
+        onConfigureProduct={
+          commerceOrderingEnabled ? onConfigureProduct : undefined
+        }
+        onAddSimpleProduct={
+          commerceOrderingEnabled ? onAddSimpleProduct : undefined
+        }
         cartActionBusy={cartBusy}
         onReply={(m) =>
           setReplyTo(
@@ -3848,9 +4064,10 @@ export function ChatAssistantView({
           )
         }
         onReact={(m, emoji) => void reactToMessage(m, emoji)}
-        onSelectCategory={catalog ? onSelectCategory : undefined}
-        onSeeAllCatalog={catalog ? openCatalogSheet : undefined}
-        onOpenCheckout={onOpenCheckout}
+        onSelectCategory={effectiveCatalog ? onSelectCategory : undefined}
+        onSeeAllCatalog={effectiveCatalog ? openCatalogSheet : undefined}
+        servicesMode={isServicesTemplate}
+        onOpenCheckout={effectiveOnOpenCheckout}
         onCloseSaleWantMore={handleCloseSaleWantMore}
         onCloseSaleReadyToPay={handleCloseSaleReadyToPay}
         onOpenImage={openImage}
@@ -3931,18 +4148,21 @@ export function ChatAssistantView({
       )}
       </div>
 
-      {catalog ? (
+      {effectiveCatalog ? (
         <ChatCatalogSheet
           open={catalogSheetOpen}
-          catalog={catalog}
+          catalog={effectiveCatalog}
           initialCategoryId={catalogSheetCategoryId}
+          servicesMode={isServicesTemplate}
           onClose={() => setCatalogSheetOpen(false)}
           onConfigureProduct={(productId) => {
             // Close first so ProductOptionsSheet (parent overlay) isn't hidden behind it.
             setCatalogSheetOpen(false);
             onConfigureProduct?.(productId);
           }}
-          onAddSimpleProduct={onAddSimpleProduct}
+          onAddSimpleProduct={
+            commerceOrderingEnabled ? onAddSimpleProduct : undefined
+          }
         />
       ) : null}
 

@@ -61,6 +61,8 @@ type ChatMessageBubbleProps = {
   onSelectCategory?: (categoryId: string) => void;
   /** "Ver todos" on a product carousel; null = whole catalog. */
   onSeeAllCatalog?: (categoryId: string | null) => void;
+  /** Spa template: "servicios" copy + blank thumbs. */
+  servicesMode?: boolean;
   /** CTA under payment-methods card. */
   onOpenCheckout?: () => void;
   /** Close-sale: guest wants more complements. */
@@ -160,6 +162,7 @@ export function ChatMessageBubble({
   onReact,
   onSelectCategory,
   onSeeAllCatalog,
+  servicesMode = false,
   onOpenCheckout,
   onCloseSaleWantMore,
   onCloseSaleReadyToPay,
@@ -449,6 +452,7 @@ export function ChatMessageBubble({
               onConfigure={onConfigureProduct}
               onAddSimple={onAddSimpleProduct}
               onOpenImage={onOpenImage}
+              servicesMode={servicesMode}
               onSeeAll={
                 onSeeAllCatalog
                   ? () => onSeeAllCatalog(message.catalogCategoryId ?? null)
@@ -461,6 +465,7 @@ export function ChatMessageBubble({
               onConfigure={onConfigureProduct}
               onAddSimple={onAddSimpleProduct}
               onOpenImage={onOpenImage}
+              servicesMode={servicesMode}
               onSeeAll={
                 onSeeAllCatalog ? () => onSeeAllCatalog(null) : undefined
               }

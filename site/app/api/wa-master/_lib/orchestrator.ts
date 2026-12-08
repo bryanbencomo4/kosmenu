@@ -87,7 +87,14 @@ export async function runWaMasterOrchestrator(
   const text = imageTurn ? describeImageTurn(imageTurn) : brainText;
   let memory: WaMasterMemory = {
     ...input.memory,
-    summary: restart ? emptySummary(nowMs) : normalizeSummary(input.memory.summary, nowMs),
+    summary: restart
+      ? {
+          ...emptySummary(nowMs),
+          // Keep Spa WA→web invite once-per-commerce stamp across main-menu restart.
+          spaWaWebInviteSentFor:
+            input.memory.summary?.spaWaWebInviteSentFor ?? null,
+        }
+      : normalizeSummary(input.memory.summary, nowMs),
   };
   memory = appendTurn(memory, { role: 'user', text, atMs: nowMs });
 

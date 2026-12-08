@@ -70,6 +70,7 @@ import {
 } from '../../_lib/kiosk-home-config';
 import {
   isChatbotUxEnabledForSlug,
+  isPublicAssistantEntryAllowed,
   shouldOpenChatbotFromQuery,
 } from '../../_lib/chatbot-preview';
 import { foldSearchText } from '../../_lib/search-text';
@@ -380,6 +381,9 @@ type ComercioRow = {
   horarios?: unknown;
   /** Never exposed by public DTO; kept optional only for type compatibility. */
   branding_ia?: BrandingConfig | null;
+  assistant_operation_template?: string | null;
+  assistant_welcome_message?: string | null;
+  assistant_enabled_components?: string[] | null;
 };
 
 type MetodoPagoRow = {
@@ -1988,12 +1992,16 @@ export default function PublicMenuPage() {
     modo: searchParams.get('modo'),
     qr: searchParams.get('qr'),
   });
-  const chatbotUxEnabled = isChatbotUxEnabledForSlug(commerceIdentifier);
+  const chatbotUxEnabled = isPublicAssistantEntryAllowed({
+    slug: menuData?.comercio?.slug || commerceIdentifier,
+    operationTemplate: menuData?.comercio?.assistant_operation_template,
+  });
   const chatbotDecision = shouldOpenChatbotFromQuery({
     chatbot: searchParams.get('chatbot'),
     mode: searchParams.get('mode'),
     catalogForced: catalogFromUrl,
-    previewEnabled: chatbotUxEnabled,
+    previewEnabled:
+      chatbotUxEnabled || isChatbotUxEnabledForSlug(commerceIdentifier),
   });
   const isChatbotMode = chatbotDecision.open;
   const [chatIncomingProposal, setChatIncomingProposal] =
@@ -4295,6 +4303,30 @@ export default function PublicMenuPage() {
         : null,
     [isChatbotMode, menuData?.comercio?.horarios],
   );
+  const chatAssistantSurface = useMemo(() => {
+    if (!isChatbotMode || !menuData?.comercio) return null;
+    const c = menuData.comercio as Record<string, unknown>;
+    const template =
+      typeof c.assistant_operation_template === 'string'
+        ? c.assistant_operation_template
+        : null;
+    const welcomeMessage =
+      typeof c.assistant_welcome_message === 'string'
+        ? c.assistant_welcome_message
+        : null;
+    const components = Array.isArray(c.assistant_enabled_components)
+      ? c.assistant_enabled_components.filter(
+          (item): item is string => typeof item === 'string',
+        )
+      : null;
+    if (!template && !welcomeMessage && !components) return null;
+    return {
+      template,
+      welcomeMessage,
+      components,
+      bookingsAvailable: false as const,
+    };
+  }, [isChatbotMode, menuData?.comercio]);
   const chatFulfillmentOptions = useMemo(() => {
     if (!isChatbotMode) return null;
     const delivery = supportsDelivery && kioskHomeConfig.delivery !== false;
@@ -7547,6 +7579,7 @@ export default function PublicMenuPage() {
             businessHours={chatBusinessHours}
             fulfillmentOptions={chatFulfillmentOptions}
             exchangeRateLabel={chatExchangeRateLabel}
+            assistantSurface={chatAssistantSurface}
             cartCount={cartCount}
             cartTotalLabel={formatAmountByCurrency(cartTotalConverted, selectedCurrencyCode)}
             cartSnapshot={cartItems.map((item) => ({
