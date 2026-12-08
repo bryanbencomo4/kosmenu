@@ -81,7 +81,11 @@ type ChatMessageListProps = {
     messageId: string,
     action: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard,
   ) => void;
-  onCompleteAppointmentFields?: (payload: { displayText: string }) => void;
+  onCompleteAppointmentFields?: (payload: {
+    messageId: string;
+    draft: import('./ChatAppointmentFieldCapture').AppointmentFieldDraft;
+    displayText: string;
+  }) => void | boolean | Promise<void | boolean>;
   onPickChoice?: (
     choice: import('./ChatChoiceButtons').ChatChoiceButton,
   ) => void;

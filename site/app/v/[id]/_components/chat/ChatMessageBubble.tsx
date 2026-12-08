@@ -95,8 +95,10 @@ type ChatMessageBubbleProps = {
     action: SpaAppointmentActionCard,
   ) => void;
   onCompleteAppointmentFields?: (payload: {
+    messageId: string;
+    draft: import('./ChatAppointmentFieldCapture').AppointmentFieldDraft;
     displayText: string;
-  }) => void;
+  }) => void | boolean | Promise<void | boolean>;
   onPickChoice?: (choice: ChatChoiceButton) => void;
   appointmentSubmitBusyId?: string | null;
 };
@@ -618,11 +620,19 @@ export function ChatMessageBubble({
         </div>
       ) : null}
 
-      {appointmentFieldPrompts.length > 0 && onCompleteAppointmentFields ? (
+      {appointmentFieldPrompts.length > 0 &&
+      onCompleteAppointmentFields &&
+      !(message.appointmentSubmittedIds || []).includes('fields') ? (
         <ChatAppointmentFieldCapture
           prompts={appointmentFieldPrompts}
           comercioId={comercioId}
-          onComplete={onCompleteAppointmentFields}
+          onComplete={(payload) =>
+            onCompleteAppointmentFields({
+              messageId: message.id,
+              draft: payload.draft,
+              displayText: payload.displayText,
+            })
+          }
         />
       ) : null}
 

@@ -150,7 +150,13 @@ import {
   humanTypingMinMs,
   sleep,
 } from './chat-timing';
-import { stripInternalAssistantNotes } from '../../../../api/chat/_lib/spa-appointments';
+import {
+  caracasDateTimeLocalToUtcIso,
+  formatSpaDateTime,
+  resolveSpaServiceTiming,
+  stripInternalAssistantNotes,
+} from '../../../../api/chat/_lib/spa-appointments';
+import type { AppointmentFieldDraft } from './ChatAppointmentFieldCapture';
 import {
   CHAT_CATALOG_PAGE_SIZE,
   matchCatalogIntent,
@@ -2618,6 +2624,22 @@ export function ChatAssistantView({
     offerCloseSaleAfterAdd,
   ]);
 
+  const mapAppointmentSubmitError = useCallback((err: string) => {
+    if (err === 'slot_unavailable') {
+      return 'Ese horario ya está ocupado (otra solicitud o cita). Elige otra hora.';
+    }
+    if (err === 'outside_business_hours') {
+      return 'Esa hora está fuera del horario de atención. Elige otro momento.';
+    }
+    if (err === 'preferred_in_past') {
+      return 'Esa hora ya pasó. Elige un horario futuro.';
+    }
+    if (err === 'missing_fields') {
+      return 'Faltan datos de la solicitud. Revisa fecha, hora, nombre y teléfono.';
+    }
+    return err || 'No se pudo enviar la solicitud.';
+  }, []);
+
   const submitAppointmentRequest = useCallback(
     async (
       messageId: string,
@@ -2645,16 +2667,7 @@ export function ChatAssistantView({
           error?: string;
         } | null;
         if (!res.ok || !data?.ok) {
-          const err = data?.error || '';
-          setErrorText(
-            err === 'slot_unavailable'
-              ? 'Ese horario ya está ocupado (otra solicitud o cita). Elige otra hora.'
-              : err === 'outside_business_hours'
-                ? 'Esa hora está fuera del horario de atención. Elige otro momento.'
-                : err === 'preferred_in_past'
-                  ? 'Esa hora ya pasó. Elige un horario futuro.'
-                  : err || 'No se pudo enviar la solicitud.',
-          );
+          setErrorText(mapAppointmentSubmitError(data?.error || ''));
           return;
         }
         const submittedKey = `${key}|0`;
@@ -2683,7 +2696,138 @@ export function ChatAssistantView({
         setAppointmentSubmitBusyId(null);
       }
     },
-    [comercioId],
+    [comercioId, mapAppointmentSubmitError],
+  );
+
+  /**
+   * Stepper “Listo” → create pending appointment via API.
+   * Must NOT sendText to Gemini (that restarted the form without persisting).
+   */
+  const submitAppointmentFromFields = useCallback(
+    async (payload: {
+      messageId: string;
+      draft: AppointmentFieldDraft;
+      displayText: string;
+    }): Promise<boolean> => {
+      if (!comercioId) {
+        setErrorText('No se pudo enviar la solicitud de cita.');
+        return false;
+      }
+      const date = (payload.draft.date || '').trim();
+      const time = (payload.draft.time || '').trim();
+      const name = (payload.draft.name || '').trim();
+      const phone = (payload.draft.phone || '').trim();
+      const serviceName = (payload.draft.serviceName || '').trim();
+      if (!date || !time || !name || phone.length < 7 || !serviceName) {
+        setErrorText('Completa fecha, hora, nombre y un teléfono válido.');
+        return false;
+      }
+      const preferredStartAt = caracasDateTimeLocalToUtcIso(`${date}T${time}`);
+      if (!preferredStartAt) {
+        setErrorText('La fecha u hora no son válidas. Elige otro horario.');
+        return false;
+      }
+
+      const fromCatalog = effectiveCatalog?.products.find(
+        (p) =>
+          p.id === payload.draft.serviceProductId ||
+          p.name.toLowerCase().includes(serviceName.toLowerCase()),
+      );
+      const timing = resolveSpaServiceTiming({
+        serviceName,
+        opcionesMenu: fromCatalog?.opcionesMenu,
+      });
+      const durationMinutes =
+        timing.durationMinutes >= 15 ? timing.durationMinutes : undefined;
+
+      setAppointmentSubmitBusyId(`fields|${payload.messageId}`);
+      setErrorText(null);
+      try {
+        const sessionId = ensureChatSessionId(comercioId);
+        const res = await fetch(
+          `/api/chat/${encodeURIComponent(comercioId)}/appointments`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              serviceName,
+              serviceProductId:
+                payload.draft.serviceProductId || fromCatalog?.id || null,
+              preferredStartAt,
+              durationMinutes,
+              customerName: name,
+              customerPhone: phone,
+              sessionId,
+            }),
+          },
+        );
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          reply?: string;
+          error?: string;
+          appointment?: {
+            id?: string;
+            status?: string;
+            preferredStartAt?: string;
+            serviceName?: string;
+          };
+        } | null;
+        if (!res.ok || !data?.ok) {
+          setErrorText(mapAppointmentSubmitError(data?.error || ''));
+          return false;
+        }
+
+        // Hide stepper on this bubble; show local summary + server ack.
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === payload.messageId
+              ? {
+                  ...m,
+                  appointmentFieldPrompts: [],
+                  appointmentSubmittedIds: [
+                    ...(m.appointmentSubmittedIds || []),
+                    'fields',
+                  ],
+                }
+              : m,
+          ),
+        );
+        const whenLabel = formatSpaDateTime(
+          data.appointment?.preferredStartAt || preferredStartAt,
+        );
+        const userSummary = createMessage(
+          'user',
+          payload.displayText ||
+            `Quiero solicitar una cita para ${serviceName}: ${whenLabel}, me llamo ${name}`,
+          { deliveryStatus: 'read' },
+        );
+        const ack = createMessage(
+          'assistant',
+          (data.reply || '').trim() ||
+            [
+              `✅ *Solicitud enviada* (pendiente de confirmación del spa).`,
+              `• Servicio: *${data.appointment?.serviceName || serviceName}*`,
+              `• Horario pedido: *${whenLabel}*`,
+              `• A nombre de: *${name}*`,
+              `El spa la revisará en su agenda; aún no está confirmada.`,
+            ].join('\n'),
+        );
+        setMessages((prev) => [...prev, userSummary, ack]);
+        playAssistantReceivedOnce(ack);
+        return true;
+      } catch {
+        setErrorText('No se pudo enviar la solicitud de cita.');
+        return false;
+      } finally {
+        setAppointmentSubmitBusyId(null);
+      }
+    },
+    [
+      comercioId,
+      effectiveCatalog,
+      mapAppointmentSubmitError,
+      playAssistantReceivedOnce,
+    ],
   );
 
   const confirmCartAction = useCallback(
@@ -4365,11 +4509,7 @@ export function ChatAssistantView({
           isServicesTemplate ? submitAppointmentRequest : undefined
         }
         onCompleteAppointmentFields={
-          spaAppointmentEnabled
-            ? (payload) => {
-                void sendText(payload.displayText);
-              }
-            : undefined
+          spaAppointmentEnabled ? submitAppointmentFromFields : undefined
         }
         onPickChoice={
           spaAppointmentEnabled

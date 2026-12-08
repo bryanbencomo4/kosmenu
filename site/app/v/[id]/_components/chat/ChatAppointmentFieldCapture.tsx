@@ -31,6 +31,7 @@ export type AppointmentFieldDraft = {
   name?: string | null;
   phone?: string | null;
   serviceName?: string | null;
+  serviceProductId?: string | null;
 };
 
 type Props = {
@@ -39,13 +40,13 @@ type Props = {
   comercioId?: string | null;
   disabled?: boolean;
   /**
-   * Fired once when the stepper finishes — one packed user turn,
-   * not one message per field.
+   * Fired when the stepper finishes. Return `false` to keep the form
+   * visible after a failed submit (do not hide/reset).
    */
   onComplete: (payload: {
     draft: AppointmentFieldDraft;
     displayText: string;
-  }) => void;
+  }) => void | boolean | Promise<void | boolean>;
 };
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -554,28 +555,49 @@ export function ChatAppointmentFieldCapture({
   }, [prompts]);
 
   const serviceName = ordered.find((p) => p.serviceName)?.serviceName || null;
+  const serviceProductId =
+    ordered.find((p) => p.serviceProductId)?.serviceProductId || null;
   const [stepIndex, setStepIndex] = useState(0);
   const [draft, setDraft] = useState<AppointmentFieldDraft>(() => ({
     date: ordered.find((p) => p.kind === 'time')?.dateHint || null,
     serviceName,
+    serviceProductId,
   }));
   const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   if (ordered.length === 0 || done) return null;
 
   const total = ordered.length;
   const current = ordered[Math.min(stepIndex, total - 1)]!;
   const stepNum = Math.min(stepIndex, total - 1) + 1;
+  const controlsDisabled = Boolean(disabled || submitting);
 
   const advance = (patch: AppointmentFieldDraft) => {
-    const nextDraft = { ...draft, ...patch, serviceName };
+    const nextDraft = {
+      ...draft,
+      ...patch,
+      serviceName,
+      serviceProductId,
+    };
     setDraft(nextDraft);
     if (stepIndex + 1 >= total) {
-      setDone(true);
-      onComplete({
-        draft: nextDraft,
-        displayText: packDisplayText(nextDraft),
-      });
+      setSubmitting(true);
+      void (async () => {
+        try {
+          const result = await onComplete({
+            draft: nextDraft,
+            displayText: packDisplayText(nextDraft),
+          });
+          if (result === false) {
+            setSubmitting(false);
+            return;
+          }
+          setDone(true);
+        } catch {
+          setSubmitting(false);
+        }
+      })();
       return;
     }
     setStepIndex((i) => i + 1);
@@ -594,7 +616,7 @@ export function ChatAppointmentFieldCapture({
         prompt={current}
         step={stepNum}
         total={total}
-        disabled={disabled}
+        disabled={controlsDisabled}
         onBack={goBack}
         onChoose={(ymd) => advance({ date: ymd })}
       />
@@ -609,7 +631,7 @@ export function ChatAppointmentFieldCapture({
         comercioId={comercioId}
         step={stepNum}
         total={total}
-        disabled={disabled}
+        disabled={controlsDisabled}
         onBack={goBack}
         onChoose={(slot) => advance({ time: slot })}
       />
@@ -626,14 +648,24 @@ export function ChatAppointmentFieldCapture({
       onChange={(next) => {
         // Persist while typing so back/forward never drops name or phone.
         if (current.kind === 'phone') {
-          setDraft((d) => ({ ...d, phone: next, serviceName }));
+          setDraft((d) => ({
+            ...d,
+            phone: next,
+            serviceName,
+            serviceProductId,
+          }));
         } else {
-          setDraft((d) => ({ ...d, name: next, serviceName }));
+          setDraft((d) => ({
+            ...d,
+            name: next,
+            serviceName,
+            serviceProductId,
+          }));
         }
       }}
       step={stepNum}
       total={total}
-      disabled={disabled}
+      disabled={controlsDisabled}
       onBack={goBack}
       onChoose={(value) =>
         advance(current.kind === 'phone' ? { phone: value } : { name: value })

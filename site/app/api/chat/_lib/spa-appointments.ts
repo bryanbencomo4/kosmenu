@@ -551,9 +551,15 @@ export function stripInternalAssistantNotes(text: string): string {
 export function buildAppointmentRequestCopy(
   draft: SpaAppointmentDraft,
 ): string {
-  void draft;
-  // Keep the structured details on the appointment card; ack stays brief.
-  return 'Solicitud enviada. El spa la revisará; aún no está confirmada.';
+  const when = formatSpaDateTime(draft.preferredStartAt);
+  const phone = draft.customerPhone ? ` · ${draft.customerPhone}` : '';
+  return [
+    `✅ *Solicitud enviada* (pendiente de confirmación del spa).`,
+    `• Servicio: *${draft.serviceName}*`,
+    `• Horario pedido: *${when}*`,
+    `• A nombre de: *${draft.customerName}*${phone}`,
+    `El spa la revisará en su agenda; aún no está confirmada.`,
+  ].join('\n');
 }
 
 /**
