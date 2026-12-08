@@ -28,7 +28,9 @@ import {
 } from './food-safety';
 import {
   claimsPrematureAppointmentConfirmation,
+  stripInternalAssistantNotes,
   type SpaAppointmentActionCard,
+  type SpaAppointmentFieldPrompt,
 } from './spa-appointments';
 import {
   filterChatToolDeclarations,
@@ -38,6 +40,13 @@ import {
 } from './assistant-service-config';
 import { buildChatSystemPrompt } from './prompt';
 import { buildSpaChatSystemPrompt } from './spa-prompt';
+import {
+  buildSpaSoftAskChoices,
+  collectSpaAdviceCards,
+  ensureSpaAdviceText,
+  isSpaWaitingOnlyReply,
+  matchSpaAdviceIntent,
+} from './spa-advice';
 import { buildThinkingConfigForModel } from './thinking';
 import {
   CHAT_TOOL_DECLARATIONS,
@@ -90,6 +99,8 @@ export type GeminiChatResult = {
   productCards: ChatProductCard[];
   categoryCards: GeminiCategoryCard[];
   appointmentActions?: SpaAppointmentActionCard[];
+  appointmentFieldPrompts?: SpaAppointmentFieldPrompt[];
+  choiceButtons?: Array<{ id: string; label: string; text: string }>;
   attribution: ReturnType<typeof publicCallAttribution>;
   skippedLlm?: boolean;
 };
@@ -98,9 +109,9 @@ function sanitizeSpaAppointmentReply(
   text: string,
   hasAppointmentAction = false,
 ): string {
-  let out = text;
+  let out = stripInternalAssistantNotes(text);
   if (claimsPrematureAppointmentConfirmation(out)) {
-    out = `${out.trim()}\n\n(Nota: esto es solo una *solicitud*; el spa debe confirmarla. Aún no está agendada.)`;
+    out = `${out.trim()}\n\n(Esto es solo una *solicitud*; el spa debe confirmarla. Aún no está agendada.)`;
   }
   // Model sometimes claims the submit card exists without calling the tool.
   if (
@@ -110,9 +121,9 @@ function sanitizeSpaAppointmentReply(
     )
   ) {
     out =
-      'Aún no registré la solicitud en el sistema. Indica de nuevo servicio, fecha/hora (ISO) y nombre para preparar el botón “Enviar solicitud al spa”. No está confirmada.';
+      'Aún no registré la solicitud en el sistema. Indica de nuevo servicio, fecha/hora y nombre para preparar el botón “Enviar solicitud al spa”. No está confirmada.';
   }
-  return out;
+  return stripInternalAssistantNotes(out);
 }
 
 export class GeminiChatError extends Error {
@@ -344,6 +355,79 @@ export async function runChatWithGemini(params: {
     Boolean(assistantConfig?.isServicesTemplate) &&
     assistantConfig?.template === 'spa';
 
+  // Spa advice (gift / stress / recommend / price): answer from catalog first —
+  // do not wait on a multi-tool LLM round that only returns “Aguardando…”.
+  if (
+    useSpa &&
+    assistantConfig?.components.includes('catalog') &&
+    matchSpaAdviceIntent(lastUserText)
+  ) {
+    const cards = collectSpaAdviceCards(toolCtx.menu, lastUserText, 2);
+    const ledger = endRequestCallLedger();
+    if (cards.length === 0) {
+      // Only share admin contact when we truly lack a catalog answer.
+      const contactEnabled =
+        assistantConfig.components.includes('whatsapp') ||
+        assistantConfig.components.includes('human_contact');
+      let wa: string | null = null;
+      if (contactEnabled) {
+        const contactTool = executeChatTool(
+          toolCtx,
+          'get_business_information',
+          {},
+        );
+        wa =
+          contactTool &&
+          typeof contactTool === 'object' &&
+          typeof (contactTool as { whatsapp_url?: unknown }).whatsapp_url ===
+            'string'
+            ? String((contactTool as { whatsapp_url: string }).whatsapp_url).trim() ||
+              null
+            : null;
+      }
+      return {
+        text: wa
+          ? `No encontré un servicio claro en el catálogo para eso. Te dejo el *WhatsApp del spa* para que te orienten:\n${wa}`
+          : 'No encontré un servicio claro en el catálogo para eso. ¿Me das un poco más de detalle (masaje, facial, ritual)?',
+        model: 'deterministic',
+        tokensInput: 0,
+        tokensOutput: 0,
+        toolCalls: wa ? 1 : 0,
+        geminiHttpCalls: 0,
+        cartActions: [],
+        productCards: [],
+        categoryCards: [],
+        attribution: publicCallAttribution(ledger),
+        skippedLlm: true,
+      };
+    }
+    const askAppt = assistantConfig.components.includes('appointment_request');
+    const text = ensureSpaAdviceText({
+      text: '',
+      cards,
+      askAppointment: askAppt,
+    });
+    toolCtx.pendingCards = cards;
+    if (askAppt) {
+      toolCtx.pendingChoiceButtons = buildSpaSoftAskChoices(cards[0]?.name);
+    }
+    return {
+      text,
+      model: 'deterministic',
+      tokensInput: 0,
+      tokensOutput: 0,
+      toolCalls: 0,
+      geminiHttpCalls: 0,
+      cartActions: [],
+      // Soft ask: details live in text; keep cards off the bubble.
+      productCards: askAppt ? [] : cards,
+      categoryCards: [],
+      choiceButtons: askAppt ? buildSpaSoftAskChoices(cards[0]?.name) : [],
+      attribution: publicCallAttribution(ledger),
+      skippedLlm: true,
+    };
+  }
+
   const systemText = useSpa
     ? buildSpaChatSystemPrompt({
         businessName: params.businessName,
@@ -545,19 +629,65 @@ export async function runChatWithGemini(params: {
           );
         }
         const ledger = endRequestCallLedger();
+        const appointmentFieldPrompts = [
+          ...(toolCtx.pendingAppointmentFieldPrompts || []),
+        ];
+        // Soft ask (Sí/No) only when we are NOT already collecting fields.
+        const choiceButtons =
+          appointmentFieldPrompts.length > 0
+            ? []
+            : [...(toolCtx.pendingChoiceButtons || [])];
+        let softAsk = choiceButtons.length > 0;
+        let finalText = text;
+        let finalChoices = choiceButtons;
+        const wantsAdvice =
+          useSpa &&
+          Boolean(assistantConfig?.components.includes('catalog')) &&
+          matchSpaAdviceIntent(lastUserText);
+        if (useSpa && (softAsk || wantsAdvice)) {
+          const adviceCards =
+            dedupeCards(toolCtx.pendingCards || []).length > 0
+              ? dedupeCards(toolCtx.pendingCards || [])
+              : collectSpaAdviceCards(toolCtx.menu, lastUserText, 2);
+          const askAppt =
+            softAsk ||
+            Boolean(assistantConfig?.components.includes('appointment_request'));
+          finalText = ensureSpaAdviceText({
+            text,
+            cards: adviceCards,
+            askAppointment: askAppt,
+          });
+          // Only attach Sí/No when the model stalled on waiting copy (or already asks).
+          if (
+            wantsAdvice &&
+            !softAsk &&
+            askAppt &&
+            adviceCards.length > 0 &&
+            appointmentFieldPrompts.length === 0 &&
+            (isSpaWaitingOnlyReply(text) ||
+              /solicitar (una )?cita|te gustar[ií]a/i.test(finalText))
+          ) {
+            finalChoices = buildSpaSoftAskChoices(adviceCards[0]?.name);
+            softAsk = true;
+          }
+        }
         return {
-          text,
+          text: finalText,
           model,
           tokensInput,
           tokensOutput,
           toolCalls,
           geminiHttpCalls,
           cartActions: pendingActions,
-          productCards: dedupeCards(toolCtx.pendingCards || []),
-          categoryCards: [...(toolCtx.pendingCategories || [])],
+          productCards: softAsk ? [] : dedupeCards(toolCtx.pendingCards || []),
+          categoryCards: softAsk
+            ? []
+            : [...(toolCtx.pendingCategories || [])],
           appointmentActions: [
             ...(toolCtx.pendingAppointmentActions || []),
           ],
+          appointmentFieldPrompts,
+          choiceButtons: finalChoices,
           attribution: publicCallAttribution(ledger),
         };
       }
@@ -638,6 +768,10 @@ export async function runChatWithGemini(params: {
             productCards: cards,
             categoryCards: [...(toolCtx.pendingCategories || [])],
             appointmentActions: appt,
+            appointmentFieldPrompts: [
+              ...(toolCtx.pendingAppointmentFieldPrompts || []),
+            ],
+            choiceButtons: [...(toolCtx.pendingChoiceButtons || [])],
             attribution: publicCallAttribution(ledger),
           };
         }
@@ -667,6 +801,84 @@ export async function runChatWithGemini(params: {
             geminiHttpCalls,
             cartActions: [],
             productCards: cards,
+            categoryCards: [...(toolCtx.pendingCategories || [])],
+            attribution: publicCallAttribution(ledger),
+          };
+        }
+        const fieldPrompts = [
+          ...(toolCtx.pendingAppointmentFieldPrompts || []),
+        ];
+        if (fieldPrompts.length > 0) {
+          return {
+            text: 'Completa el paso de abajo para tu solicitud de cita (un dato a la vez).',
+            model,
+            tokensInput,
+            tokensOutput,
+            toolCalls,
+            geminiHttpCalls,
+            cartActions: [],
+            productCards: cards,
+            categoryCards: [...(toolCtx.pendingCategories || [])],
+            appointmentFieldPrompts: fieldPrompts,
+            choiceButtons: [...(toolCtx.pendingChoiceButtons || [])],
+            attribution: publicCallAttribution(ledger),
+          };
+        }
+        const choiceButtons = [...(toolCtx.pendingChoiceButtons || [])];
+        if (choiceButtons.length > 0) {
+          const adviceCards =
+            cards.length > 0
+              ? cards
+              : useSpa
+                ? collectSpaAdviceCards(toolCtx.menu, lastUserText, 2)
+                : [];
+          return {
+            text: useSpa
+              ? ensureSpaAdviceText({
+                  text: '',
+                  cards: adviceCards,
+                  askAppointment: true,
+                })
+              : 'Elige una opción en los botones de abajo.',
+            model,
+            tokensInput,
+            tokensOutput,
+            toolCalls,
+            geminiHttpCalls,
+            cartActions: [],
+            productCards: useSpa ? [] : cards,
+            categoryCards: [...(toolCtx.pendingCategories || [])],
+            choiceButtons,
+            attribution: publicCallAttribution(ledger),
+          };
+        }
+        if (useSpa) {
+          // Fail-closed contact: only when the turn produced nothing useful.
+          const contactEnabled =
+            Boolean(assistantConfig?.components.includes('whatsapp')) ||
+            Boolean(assistantConfig?.components.includes('human_contact'));
+          let wa: string | null = null;
+          let extraTools = 0;
+          if (contactEnabled) {
+            const contact = executeChatTool(
+              toolCtx,
+              'get_business_information',
+              {},
+            ) as { whatsapp_url?: string | null };
+            wa = (contact?.whatsapp_url || '').trim() || null;
+            extraTools = 1;
+          }
+          return {
+            text: wa
+              ? `No pude armar una respuesta clara con el catálogo. Te dejo el *WhatsApp del spa*:\n${wa}`
+              : 'No pude armar una respuesta clara. ¿Me reformulas la pregunta (servicio o síntoma)?',
+            model,
+            tokensInput,
+            tokensOutput,
+            toolCalls: toolCalls + extraTools,
+            geminiHttpCalls,
+            cartActions: [],
+            productCards: [],
             categoryCards: [...(toolCtx.pendingCategories || [])],
             attribution: publicCallAttribution(ledger),
           };

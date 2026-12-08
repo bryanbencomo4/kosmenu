@@ -20,6 +20,8 @@ import {
   toChatProductCard,
 } from './chat-catalog';
 import type { ChatCatalogSnapshot } from './chat-catalog';
+import { spaDisplayServiceName } from '../../../../api/chat/_lib/spa-service-extras';
+import { hasSpaServicePhoto } from './chat-spa-media';
 import type { ChatProductCardData } from './chat-types';
 
 type ChatCatalogSheetProps = {
@@ -32,6 +34,9 @@ type ChatCatalogSheetProps = {
   initialQuery?: string;
   onConfigureProduct?: (productId: string) => void;
   onAddSimpleProduct?: (productId: string) => void;
+  /** Spa: start appointment request for a service. */
+  onRequestAppointment?: (productId: string, serviceName: string) => void;
+  onOpenServiceDetails?: (card: ChatProductCardData) => void;
   /** Spa: "servicios" labels + blank thumbs. */
   servicesMode?: boolean;
 };
@@ -53,6 +58,8 @@ function ChatCatalogSheetBody({
   initialQuery = '',
   onConfigureProduct,
   onAddSimpleProduct,
+  onRequestAppointment,
+  onOpenServiceDetails,
   servicesMode = false,
 }: ChatCatalogSheetProps) {
   const titleId = useId();
@@ -284,6 +291,8 @@ function ChatCatalogSheetBody({
                       card={card}
                       onConfigure={onConfigureProduct}
                       onAddSimple={onAddSimpleProduct}
+                      onRequestAppointment={onRequestAppointment}
+                      onOpenServiceDetails={onOpenServiceDetails}
                       servicesMode={servicesMode}
                     />
                   ))}
@@ -337,47 +346,108 @@ function CatalogRow({
   card,
   onConfigure,
   onAddSimple,
+  onRequestAppointment,
+  onOpenServiceDetails,
   servicesMode = false,
 }: {
   card: ChatProductCardData;
   onConfigure?: (productId: string) => void;
   onAddSimple?: (productId: string) => void;
+  onRequestAppointment?: (productId: string, serviceName: string) => void;
+  onOpenServiceDetails?: (card: ChatProductCardData) => void;
   servicesMode?: boolean;
 }) {
+  const canRequestAppointment =
+    servicesMode &&
+    card.available &&
+    typeof onRequestAppointment === 'function';
+  const canOpenDetails =
+    servicesMode && typeof onOpenServiceDetails === 'function';
   const canConfigure =
-    card.available && card.requires_configuration && typeof onConfigure === 'function';
+    !servicesMode &&
+    card.available &&
+    card.requires_configuration &&
+    typeof onConfigure === 'function';
   const canAdd =
-    card.available && !card.requires_configuration && typeof onAddSimple === 'function';
+    !servicesMode &&
+    card.available &&
+    !card.requires_configuration &&
+    typeof onAddSimple === 'function';
   const price =
     card.price_label ||
     (card.price_unit != null ? `${card.price_unit} ${card.currency}` : 'Ver precio');
+  const compactSpa = servicesMode && !hasSpaServicePhoto(card.image_url);
+  const duration =
+    servicesMode && card.spa?.durationMinutes != null
+      ? `${card.spa.durationMinutes} min`
+      : null;
+  const displayName = servicesMode
+    ? spaDisplayServiceName(card.name, card.spa?.durationMinutes)
+    : card.name;
 
   return (
     <li
       data-chat-catalog-row="1"
       data-chat-product-card={card.product_id}
+      data-chat-product-compact={compactSpa ? '1' : '0'}
       className={`flex items-center gap-3 rounded-xl border border-[var(--chat-card-border)] bg-[var(--chat-card)] p-2 ${
         card.available ? '' : 'opacity-70'
       }`}
     >
-      <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-lg bg-[var(--chat-input)]">
-        <ChatThumbImage
-          src={card.image_url}
-          sourceUrl={card.image_source_url || card.image_url}
-          fallbackLetter={card.name}
-          showLetterFallback={!servicesMode}
-        />
-      </div>
+      {compactSpa ? (
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[linear-gradient(160deg,#1f3a2e,#2f6f53)] text-[#d7e8dc]">
+          <span className="text-[15px]" aria-hidden>
+            ✦
+          </span>
+        </div>
+      ) : (
+        <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-lg bg-[var(--chat-input)]">
+          <ChatThumbImage
+            src={card.image_url}
+            sourceUrl={card.image_source_url || card.image_url}
+            fallbackLetter={displayName}
+            showLetterFallback={!servicesMode}
+          />
+        </div>
+      )}
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-[14px] font-semibold leading-snug">{card.name}</h3>
-        {card.description ? (
-          <p className="line-clamp-1 text-[12px] leading-snug text-[var(--chat-text-muted)]">
-            {card.description}
+        <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug" title={card.name}>
+          {displayName}
+        </h3>
+        {duration ? (
+          <p className="text-[11.5px] font-semibold tabular-nums text-[var(--chat-text-muted)]">
+            {duration}
+          </p>
+        ) : null}
+        {card.spa?.teaserText || card.description ? (
+          <p className="line-clamp-2 text-[12px] leading-snug text-[var(--chat-text-muted)]">
+            {card.spa?.teaserText || card.description}
           </p>
         ) : null}
         <p className="mt-0.5 text-[13px] font-semibold tabular-nums">{price}</p>
       </div>
-      {canConfigure ? (
+      {canRequestAppointment ? (
+        <div className="flex shrink-0 flex-col items-stretch gap-1.5">
+          <button
+            type="button"
+            data-chat-request-appointment={card.product_id}
+            onClick={() => onRequestAppointment?.(card.product_id, card.name)}
+            className="rounded-full bg-[var(--chat-send)] px-3 py-1.5 text-[12px] font-semibold text-[var(--chat-send-fg)] active:opacity-90"
+          >
+            Solicitar cita
+          </button>
+          {canOpenDetails ? (
+            <button
+              type="button"
+              data-chat-spa-details-open={card.product_id}
+              onClick={() => onOpenServiceDetails?.(card)}
+              className="rounded-full border border-[var(--chat-card-border)] px-3 py-1.5 text-[12px] font-semibold text-[var(--chat-text)] active:opacity-90"
+            >
+              Ver detalles
+            </button>
+          ) : null}
+        </div>
+      ) : canConfigure ? (
         <button
           type="button"
           data-chat-configure={card.product_id}

@@ -350,12 +350,17 @@ export function ChatThumbImage({
     );
   }
 
-  // No photo: letter tile (restaurant) or clean blank tile (Spa / servicesMode).
+  // No photo: letter tile (restaurant) or soft spa icon tile (services).
   if (!(src || '').trim() && !(sourceUrl || '').trim()) {
     return (
       <span
-        className="relative z-20 flex h-full w-full items-center justify-center bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
+        className={`relative z-20 flex h-full w-full items-center justify-center ${
+          showLetterFallback
+            ? 'bg-[var(--chat-input)] text-[var(--chat-text-muted)]'
+            : 'bg-[linear-gradient(160deg,#1f3a2e_0%,#2f6f53_100%)] text-[#d7e8dc]'
+        }`}
         data-chat-thumb="empty"
+        data-chat-thumb-spa={showLetterFallback ? '0' : '1'}
       >
         {letterNode}
       </span>
@@ -365,26 +370,33 @@ export function ChatThumbImage({
   if (failed || !activeSrc) {
     return (
       <span
-        className="relative z-20 flex h-full w-full flex-col items-center justify-center gap-1 bg-[var(--chat-input)] text-[var(--chat-text-muted)]"
+        className={`relative z-20 flex h-full w-full flex-col items-center justify-center gap-1 ${
+          showLetterFallback
+            ? 'bg-[var(--chat-input)] text-[var(--chat-text-muted)]'
+            : 'bg-[linear-gradient(160deg,#1a3328,#2f6f53)] text-[#f3faf6]'
+        }`}
         data-chat-thumb="error"
+        data-chat-thumb-spa={showLetterFallback ? '0' : '1'}
       >
         {letterNode}
-        <button
-          type="button"
-          data-chat-thumb-retry="1"
-          data-chat-no-swipe="1"
-          data-chat-no-drag="1"
-          aria-label="Reintentar carga de imagen"
-          className="relative z-30 inline-flex items-center gap-1 rounded-full bg-[var(--chat-send)] px-2.5 py-1 text-[10px] font-bold text-[var(--chat-send-fg)] shadow-sm pointer-events-auto"
-          onClick={handleManualRetry}
-          onPointerDown={(event) => {
-            event.stopPropagation();
-          }}
-          onPointerUp={(event) => event.stopPropagation()}
-        >
-          <RefreshCw className="h-3 w-3" strokeWidth={2.4} aria-hidden />
-          Reintentar
-        </button>
+        {showLetterFallback ? (
+          <button
+            type="button"
+            data-chat-thumb-retry="1"
+            data-chat-no-swipe="1"
+            data-chat-no-drag="1"
+            aria-label="Reintentar carga de imagen"
+            className="relative z-30 inline-flex items-center gap-1 rounded-full bg-[var(--chat-send)] px-2.5 py-1 text-[10px] font-bold text-[var(--chat-send-fg)] shadow-sm pointer-events-auto"
+            onClick={handleManualRetry}
+            onPointerDown={(event) => {
+              event.stopPropagation();
+            }}
+            onPointerUp={(event) => event.stopPropagation()}
+          >
+            <RefreshCw className="h-3 w-3" strokeWidth={2.4} aria-hidden />
+            Reintentar
+          </button>
+        ) : null}
       </span>
     );
   }

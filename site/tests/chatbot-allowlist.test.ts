@@ -226,4 +226,117 @@ describe('chatbot_enabled kill switch (no cache)', () => {
       }),
     ).resolves.toBeUndefined();
   });
+
+  it('allows Spa template off allowlist when chatbot_enabled=true', async () => {
+    const spaId = OTHER;
+    const supabase = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                chatbot_enabled: true,
+                assistant_operation_template: 'spa',
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    } as any;
+
+    await expect(
+      assertChatbotCommerceAccess({
+        config: {
+          ...getChatbotConfig({
+            NODE_ENV: 'production',
+            CHATBOT_ENABLED: '1',
+            CHATBOT_REQUIRE_COMMERCE_FLAG: '1',
+            CHATBOT_ALLOWED_COMMERCE_IDS: ALLOWED,
+            GEMINI_API_KEY: 'x',
+          } as NodeJS.ProcessEnv),
+          requireCommerceFlag: true,
+          allowedCommerceIds: new Set([ALLOWED]),
+        },
+        commerceId: spaId,
+        supabase,
+        nodeEnv: 'production',
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('denies Spa template off allowlist when chatbot_enabled=false', async () => {
+    const spaId = OTHER;
+    const supabase = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                chatbot_enabled: false,
+                assistant_operation_template: 'spa',
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    } as any;
+
+    await expect(
+      assertChatbotCommerceAccess({
+        config: {
+          ...getChatbotConfig({
+            NODE_ENV: 'production',
+            CHATBOT_ENABLED: '1',
+            CHATBOT_REQUIRE_COMMERCE_FLAG: '1',
+            CHATBOT_ALLOWED_COMMERCE_IDS: ALLOWED,
+            GEMINI_API_KEY: 'x',
+          } as NodeJS.ProcessEnv),
+          requireCommerceFlag: true,
+          allowedCommerceIds: new Set([ALLOWED]),
+        },
+        commerceId: spaId,
+        supabase,
+        nodeEnv: 'production',
+      }),
+    ).rejects.toMatchObject({ code: 'commerce_chatbot_disabled', status: 403 });
+  });
+
+  it('denies non-spa commerce that is not allowlisted', async () => {
+    const supabase = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                chatbot_enabled: true,
+                assistant_operation_template: 'restaurant',
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    } as any;
+
+    await expect(
+      assertChatbotCommerceAccess({
+        config: {
+          ...getChatbotConfig({
+            NODE_ENV: 'production',
+            CHATBOT_ENABLED: '1',
+            CHATBOT_REQUIRE_COMMERCE_FLAG: '1',
+            CHATBOT_ALLOWED_COMMERCE_IDS: ALLOWED,
+            GEMINI_API_KEY: 'x',
+          } as NodeJS.ProcessEnv),
+          requireCommerceFlag: true,
+          allowedCommerceIds: new Set([ALLOWED]),
+        },
+        commerceId: OTHER,
+        supabase,
+        nodeEnv: 'production',
+      }),
+    ).rejects.toMatchObject({ code: 'commerce_not_allowlisted', status: 403 });
+  });
 });

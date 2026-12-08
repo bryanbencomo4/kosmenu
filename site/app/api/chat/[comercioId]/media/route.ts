@@ -8,9 +8,10 @@ import { NextResponse } from 'next/server';
 
 import {
   allowsLocalOfflineChatbotCommerce,
+  assertChatbotCommerceAccess,
+  CommerceAccessError,
   LOCAL_OFFLINE_CHATBOT_COMMERCE_ID,
   LOCAL_OFFLINE_CHATBOT_SLUG,
-  parseAllowedCommerceIds,
 } from '../../_lib/commerce-auth';
 import { getChatbotConfig, isChatbotRuntimeAllowed } from '../../_lib/config';
 import { getLiveBudgetSnapshot } from '../../_lib/live-budget';
@@ -25,6 +26,7 @@ import {
   resolveChatMediaMode,
 } from '../../_lib/media-gates';
 import { isChatbotStagingMode } from '../../../_lib/staging-guards';
+import { getServiceSupabaseClient } from '../../../_lib/supabase-server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,19 +34,15 @@ export const dynamic = 'force-dynamic';
 const MAX_AUDIO_DURATION_SEC = 60;
 
 /**
- * Media is only for the chatbot allowlist (same UUID set as chat) plus the
- * local Trueno offline smoke slug/id. Never opens arbitrary commerces.
+ * Local offline smoke only. Production uses assertChatbotCommerceAccess
+ * (env allowlist OR spa+chatbot_enabled).
  */
-function commerceAllowed(comercioId: string): boolean {
+function localOfflineCommerceAllowed(comercioId: string): boolean {
   const id = comercioId.trim().toLowerCase();
   if (!id) return false;
   if (id === LOCAL_OFFLINE_CHATBOT_COMMERCE_ID) return true;
   if (id === LOCAL_OFFLINE_CHATBOT_SLUG) return true;
-  if (allowsLocalOfflineChatbotCommerce({ commerceId: id })) return true;
-  const allowed = parseAllowedCommerceIds(
-    process.env.CHATBOT_ALLOWED_COMMERCE_IDS,
-  );
-  return allowed.has(id);
+  return allowsLocalOfflineChatbotCommerce({ commerceId: id });
 }
 
 export async function POST(
@@ -59,8 +57,9 @@ export async function POST(
   // Production: same chatbot runtime gates as text chat (allowlist / postgres /
   // ALLOW_PRODUCTION). Media still needs CHATBOT_MEDIA_LIVE via chatMediaLiveAllowed.
   const nodeEnv = (process.env.NODE_ENV || '').trim().toLowerCase();
+  const config = getChatbotConfig();
   if (nodeEnv === 'production') {
-    const runtime = isChatbotRuntimeAllowed(getChatbotConfig());
+    const runtime = isChatbotRuntimeAllowed(config);
     if (!runtime.ok) {
       return NextResponse.json(
         { ok: false, error: runtime.reason || 'production_blocked' },
@@ -69,11 +68,30 @@ export async function POST(
     }
   }
 
-  if (!commerceAllowed(comercioId)) {
-    return NextResponse.json(
-      { ok: false, error: 'commerce_not_allowlisted' },
-      { status: 403 },
-    );
+  if (!localOfflineCommerceAllowed(comercioId)) {
+    try {
+      const supabase =
+        nodeEnv === 'production' || config.requireCommerceFlag
+          ? getServiceSupabaseClient()
+          : null;
+      await assertChatbotCommerceAccess({
+        config,
+        commerceId: comercioId.trim(),
+        supabase,
+        nodeEnv,
+      });
+    } catch (err) {
+      if (err instanceof CommerceAccessError) {
+        return NextResponse.json(
+          { ok: false, error: err.code },
+          { status: err.status },
+        );
+      }
+      return NextResponse.json(
+        { ok: false, error: 'commerce_not_allowlisted' },
+        { status: 403 },
+      );
+    }
   }
 
   purgeExpiredMedia();

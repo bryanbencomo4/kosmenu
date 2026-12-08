@@ -1,14 +1,25 @@
 import 'server-only';
 
+import {
+  isScheduleConfigured,
+  parseBusinessSchedule,
+} from '../../_lib/business-hours';
 import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import {
   appendDecisionHistory,
+  asBusyBlockingSlots,
   buildStatusNotificationBody,
   canTransitionSpaAppointmentStatus,
-  hasConfirmedSlotConflict,
+  evaluateSpaPreferredSlotAvailability,
+  hasConfirmedSlotConflictWithBuffer,
+  isSameSpaMinute,
   notificationEventTypeForStatus,
+  parseSpaPreferredStartAt,
   resolveSpaServiceTiming,
   sanitizeSpaAppointmentDraft,
+  spaLocalDayParts,
+  weekdayKeyForDayIso,
+  type AppointmentSlot,
   type SpaAppointmentDraft,
   type SpaAppointmentDraftInput,
   type SpaAppointmentMerchantAction,
@@ -195,6 +206,46 @@ async function enqueueAppointmentNotification(params: {
   }
 }
 
+/** Confirmed + pending windows for overlap checks (public create / tools). */
+export async function loadSpaBusyAppointmentSlots(
+  comercioId: string,
+): Promise<
+  | { ok: true; slots: AppointmentSlot[] }
+  | { ok: false; error: string; status: number }
+> {
+  try {
+    const sb = getServiceSupabaseClient();
+    const { data: busyRows, error: confErr } = await sb
+      .from('spa_appointment_requests')
+      .select(
+        'id,preferred_start_at,preferred_end_at,duration_minutes,status,buffer_minutes',
+      )
+      .eq('comercio_id', comercioId)
+      .in('status', ['confirmed', 'pending']);
+    if (confErr && isMissingTable(confErr.message)) {
+      return { ok: false, error: 'migration_pending', status: 503 };
+    }
+    if (confErr) return { ok: false, error: 'load_failed', status: 502 };
+
+    const mapped: AppointmentSlot[] = (busyRows || []).map((r) => ({
+      id: String(r.id),
+      status: String(r.status || 'pending') as AppointmentSlot['status'],
+      startAt: String(r.preferred_start_at),
+      endAt:
+        (r.preferred_end_at as string) ||
+        new Date(
+          new Date(String(r.preferred_start_at)).getTime() +
+            (Number(r.duration_minutes) || 60) * 60_000,
+        ).toISOString(),
+    }));
+    const confirmed = mapped.filter((r) => r.status === 'confirmed');
+    const pending = mapped.filter((r) => r.status === 'pending');
+    return { ok: true, slots: asBusyBlockingSlots(confirmed, pending) };
+  } catch {
+    return { ok: false, error: 'load_failed', status: 502 };
+  }
+}
+
 export async function createSpaAppointmentRequest(params: {
   comercioId: string;
   input: SpaAppointmentDraftInput;
@@ -202,7 +253,10 @@ export async function createSpaAppointmentRequest(params: {
   | { ok: true; appointment: SpaAppointmentRecord }
   | { ok: false; error: string; status: number; missing?: string[] }
 > {
-  const sanitized = sanitizeSpaAppointmentDraft(params.input);
+  // Client submits an already-sanitized draft ISO — parse absolute (no 2nd Caracas shift).
+  const sanitized = sanitizeSpaAppointmentDraft(params.input, {
+    preferredTimeMode: 'absolute',
+  });
   if (sanitized.ok === false) {
     return {
       ok: false,
@@ -212,46 +266,52 @@ export async function createSpaAppointmentRequest(params: {
     };
   }
   const draft = sanitized.draft;
+  const timing = resolveSpaServiceTiming({
+    durationMinutes: draft.durationMinutes,
+    serviceName: draft.serviceName,
+  });
 
   try {
     const sb = getServiceSupabaseClient();
 
-    // Soft conflict: warn if another CONFIRMED overlaps preferred window.
-    const { data: confirmedRows, error: confErr } = await sb
-      .from('spa_appointment_requests')
-      .select('id,preferred_start_at,preferred_end_at,duration_minutes,status')
-      .eq('comercio_id', params.comercioId)
-      .eq('status', 'confirmed');
-    if (confErr && isMissingTable(confErr.message)) {
-      return { ok: false, error: 'migration_pending', status: 503 };
-    }
-    if (confErr) return { ok: false, error: 'load_failed', status: 502 };
+    const { data: shopRow } = await sb
+      .from('comercios')
+      .select('horarios')
+      .eq('id', params.comercioId)
+      .maybeSingle();
+    const schedule = parseBusinessSchedule(shopRow?.horarios);
+    const configured = isScheduleConfigured(schedule);
+    const tz = schedule.timezone || 'America/Caracas';
+    const dayIso = spaLocalDayParts(
+      new Date(draft.preferredStartAt),
+      tz,
+    ).dayIso;
+    const dayKey = weekdayKeyForDayIso(dayIso, tz);
+    const daySched = schedule.days[dayKey];
 
-    const conflict = hasConfirmedSlotConflict(
-      {
-        startAt: draft.preferredStartAt,
-        endAt: draft.preferredEndAt,
-      },
-      (confirmedRows || []).map((r) => ({
-        id: String(r.id),
-        status: 'confirmed' as const,
-        startAt: String(r.preferred_start_at),
-        endAt:
-          (r.preferred_end_at as string) ||
-          new Date(
-            new Date(String(r.preferred_start_at)).getTime() +
-              (Number(r.duration_minutes) || 60) * 60_000,
-          ).toISOString(),
-      })),
-    );
-    if (conflict) {
-      return { ok: false, error: 'slot_unavailable', status: 409 };
+    const busy = await loadSpaBusyAppointmentSlots(params.comercioId);
+    if (busy.ok === false) {
+      return { ok: false, error: busy.error, status: busy.status };
     }
 
-    const timing = resolveSpaServiceTiming({
-      durationMinutes: draft.durationMinutes,
-      serviceName: draft.serviceName,
+    const gate = evaluateSpaPreferredSlotAvailability({
+      preferredStartAt: draft.preferredStartAt,
+      preferredEndAt: draft.preferredEndAt,
+      durationMinutes: timing.durationMinutes,
+      bufferMinutes: timing.bufferMinutes,
+      scheduleConfigured: configured,
+      dayOpen: Boolean(daySched?.open),
+      openRanges: daySched?.ranges || [],
+      busy: busy.slots,
+      timeZone: tz,
     });
+    if (gate.ok === false) {
+      return {
+        ok: false,
+        error: gate.error,
+        status: gate.error === 'slot_unavailable' ? 409 : 400,
+      };
+    }
     const createdEvent: SpaDecisionEvent = {
       at: new Date().toISOString(),
       action: 'created',
@@ -491,7 +551,7 @@ export async function decideSpaAppointmentRequest(params: {
             }
             return { ok: false, error: 'load_failed', status: 502 };
           }
-          const clash = hasConfirmedSlotConflict(
+          const clash = hasConfirmedSlotConflictWithBuffer(
             {
               startAt: preferredStartAt,
               endAt: preferredEndAt,
@@ -508,6 +568,7 @@ export async function decideSpaAppointmentRequest(params: {
                     (Number(r.duration_minutes) || 60) * 60_000,
                 ).toISOString(),
             })),
+            current.bufferMinutes || 0,
           );
           if (clash) {
             return { ok: false, error: 'slot_unavailable', status: 409 };
@@ -544,11 +605,16 @@ export async function decideSpaAppointmentRequest(params: {
         return { ok: true, appointment };
       }
     } else if (params.action === 'propose_reschedule') {
+      // Merchant panel sends absolute UTC ISO (Caracas wall already converted).
+      // Honor Z / offsets as-is — never re-apply model wall-clock shifting.
       const start = params.proposedStartAt
-        ? new Date(params.proposedStartAt)
+        ? parseSpaPreferredStartAt(params.proposedStartAt, 'absolute')
         : null;
       if (!start || Number.isNaN(start.getTime())) {
         return { ok: false, error: 'proposed_start_required', status: 400 };
+      }
+      if (isSameSpaMinute(start.toISOString(), current.preferredStartAt)) {
+        return { ok: false, error: 'same_slot', status: 400 };
       }
       const duration =
         params.durationMinutes &&
@@ -560,6 +626,41 @@ export async function decideSpaAppointmentRequest(params: {
       proposedEndAt = new Date(
         start.getTime() + duration * 60_000,
       ).toISOString();
+
+      const { data: shopRow } = await sb
+        .from('comercios')
+        .select('horarios')
+        .eq('id', params.comercioId)
+        .maybeSingle();
+      const schedule = parseBusinessSchedule(shopRow?.horarios);
+      const configured = isScheduleConfigured(schedule);
+      const tz = schedule.timezone || 'America/Caracas';
+      const dayIso = spaLocalDayParts(start, tz).dayIso;
+      const dayKey = weekdayKeyForDayIso(dayIso, tz);
+      const daySched = schedule.days[dayKey];
+      const busy = await loadSpaBusyAppointmentSlots(params.comercioId);
+      if (busy.ok === false) {
+        return { ok: false, error: busy.error, status: busy.status };
+      }
+      const gate = evaluateSpaPreferredSlotAvailability({
+        preferredStartAt: proposedStartAt,
+        preferredEndAt: proposedEndAt,
+        durationMinutes: duration,
+        bufferMinutes: current.bufferMinutes || 0,
+        scheduleConfigured: configured,
+        dayOpen: Boolean(daySched?.open),
+        openRanges: daySched?.ranges || [],
+        busy: busy.slots,
+        timeZone: tz,
+        ignoreId: current.id,
+      });
+      if (gate.ok === false) {
+        return {
+          ok: false,
+          error: gate.error,
+          status: gate.error === 'slot_unavailable' ? 409 : 400,
+        };
+      }
     }
 
     const note =

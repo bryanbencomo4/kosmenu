@@ -13,11 +13,15 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
     expect(voice).toMatch(/data-chat-voice-wave/);
     expect(voice).toMatch(/data-chat-voice-play/);
     expect(voice).toMatch(/data-chat-voice-avatar/);
+    expect(voice).toMatch(/data-chat-voice-avatar-spa-mark/);
     expect(voice).toMatch(/data-chat-voice-speed/);
+    expect(voice).toMatch(/data-chat-voice-side/);
     expect(voice).toMatch(/playbackRate/);
     expect(voice).toMatch(/1\.5/);
     expect(voice).toMatch(/1x/);
-    expect(voice).toMatch(/rounded-full px-2\.5/);
+    // Speed control replaces the avatar slot while playing (WhatsApp).
+    expect(voice).toMatch(/showSpeed \? speedChip : avatar/);
+    expect(voice).toMatch(/interrupted/);
     expect(voice).toMatch(/data-chat-voice-cancel/);
     expect(voice).toMatch(/data-chat-voice-meta-row/);
     expect(voice).toMatch(/formatVoiceTranscriptQuote/);
@@ -26,6 +30,7 @@ describe('WhatsApp-like voice notes + jump-to-latest', () => {
 
     const bubble = read('app/v/[id]/_components/chat/ChatMessageBubble.tsx');
     expect(bubble).toMatch(/ChatVoiceNote/);
+    expect(bubble).toMatch(/servicesMode=\{servicesMode\}/);
     expect(bubble).toMatch(/data-chat-voice-transcript/);
     expect(bubble).toMatch(/formatVoiceTranscriptQuote/);
     expect(bubble).toMatch(/ChatBubbleInteractionShell/);

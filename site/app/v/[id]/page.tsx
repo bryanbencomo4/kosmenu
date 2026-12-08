@@ -4285,7 +4285,12 @@ export default function PublicMenuPage() {
       }
       for (const product of sorted) {
         const price = getProductMinimumPrice(product);
+        const basePrice = Number(product.precio ?? 0) || 0;
         const rawImage = (product.imagen_url ?? '').trim() || null;
+        const requiresConfiguration = productRequiresConfiguration(
+          product,
+          categoria,
+        );
         products.push({
           id: product.id,
           categoryId: categoria.id,
@@ -4298,10 +4303,17 @@ export default function PublicMenuPage() {
               MENU_IMAGE_WIDTH.thumb,
             ) || null,
           imageSourceUrl: rawImage,
-          price: Number.isFinite(price) && price > 0 ? price : Number(product.precio ?? 0) || 0,
+          price: Number.isFinite(price) && price > 0 ? price : basePrice,
           currency,
           available: product.disponible !== false,
-          requiresConfiguration: productRequiresConfiguration(product, categoria),
+          requiresConfiguration,
+          opcionesMenu: product.opciones_menu ?? null,
+          priceFrom:
+            requiresConfiguration ||
+            (Number.isFinite(price) &&
+              price > 0 &&
+              basePrice > 0 &&
+              price + 0.0001 < basePrice),
         });
       }
     }

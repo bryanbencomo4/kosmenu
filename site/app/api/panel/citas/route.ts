@@ -1,5 +1,9 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 
+import {
+  appCorsPreflight,
+  withAppCors,
+} from '../../_lib/app-cors';
 import { consumeRateLimit, getClientIp } from '../../_lib/rate-limit';
 import { requireMerchantConversationAccess } from '../conversaciones/_lib/auth';
 import { parseBusinessSchedule } from '../../_lib/business-hours';
@@ -19,8 +23,18 @@ import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 
 export const runtime = 'nodejs';
 
-function json(data: unknown, status = 200) {
-  return NextResponse.json(data, { status });
+/** CORS: Flutter web on app.elmenuxfa.com → elmenuxfa.com API. */
+const CORS = {
+  methods: 'GET, PATCH, OPTIONS',
+  headers: 'authorization, content-type, accept',
+};
+
+export async function OPTIONS(request: Request) {
+  return appCorsPreflight(request, CORS);
+}
+
+function json(request: Request, data: unknown, status = 200) {
+  return withAppCors(request, NextResponse.json(data, { status }), CORS);
 }
 
 function readComercioId(request: Request, body?: { comercioId?: unknown }) {
@@ -39,15 +53,15 @@ function readComercioId(request: Request, body?: { comercioId?: unknown }) {
 export async function GET(request: Request) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:citas:get:${ip}`, 60, 60_000);
-  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
 
   const url = new URL(request.url);
   const comercioId = readComercioId(request);
-  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+  if (!comercioId) return json(request, { ok: false, error: 'missing_comercio' }, 400);
 
   const access = await requireMerchantConversationAccess(request, comercioId);
   if ('error' in access) {
-    return json({ ok: false, error: access.error }, access.status);
+    return json(request, { ok: false, error: access.error }, access.status);
   }
 
   const statusRaw = (url.searchParams.get('status') || '').trim();
@@ -60,7 +74,7 @@ export async function GET(request: Request) {
     status,
   });
   if (listed.ok === false) {
-    return json(
+    return json(request, 
       {
         ok: false,
         error: listed.error,
@@ -133,7 +147,7 @@ export async function GET(request: Request) {
     }
   }
 
-  return json({
+  return json(request, {
     ok: true,
     comercioId: access.comercioId,
     canWrite: access.role === 'administrador' || access.role === 'caja',
@@ -155,30 +169,30 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:citas:patch:${ip}`, 40, 60_000);
-  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
 
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return json({ ok: false, error: 'invalid_body' }, 400);
+    return json(request, { ok: false, error: 'invalid_body' }, 400);
   }
 
   const comercioId = readComercioId(request, body);
-  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+  if (!comercioId) return json(request, { ok: false, error: 'missing_comercio' }, 400);
 
   const access = await requireMerchantConversationAccess(request, comercioId);
   if ('error' in access) {
-    return json({ ok: false, error: access.error }, access.status);
+    return json(request, { ok: false, error: access.error }, access.status);
   }
   if (!['administrador', 'caja'].includes(access.role)) {
-    return json({ ok: false, error: 'forbidden_role' }, 403);
+    return json(request, { ok: false, error: 'forbidden_role' }, 403);
   }
 
   const appointmentId =
     typeof body.appointmentId === 'string' ? body.appointmentId.trim() : '';
   if (!appointmentId) {
-    return json({ ok: false, error: 'missing_appointment' }, 400);
+    return json(request, { ok: false, error: 'missing_appointment' }, 400);
   }
 
   const actionRaw =
@@ -188,7 +202,7 @@ export async function PATCH(request: Request) {
       actionRaw,
     )
   ) {
-    return json({ ok: false, error: 'invalid_action' }, 400);
+    return json(request, { ok: false, error: 'invalid_action' }, 400);
   }
 
   const decided = await decideSpaAppointmentRequest({
@@ -205,10 +219,10 @@ export async function PATCH(request: Request) {
   });
 
   if (decided.ok === false) {
-    return json({ ok: false, error: decided.error }, decided.status);
+    return json(request, { ok: false, error: decided.error }, decided.status);
   }
 
-  return json({
+  return json(request, {
     ok: true,
     appointment: decided.appointment,
     note: 'Estado actualizado. Notificación registrada (WA real allowlist / sim en resto).',

@@ -16,6 +16,13 @@ describe('formatChatText (WhatsApp-like)', () => {
     expect(html('`hola`')).toContain('<code>hola</code>');
   });
 
+  it('normalizes dash/asterisk bullets to • and marks the line', () => {
+    const out = html('- Masajes\n* Faciales');
+    expect(out).toContain('• Masajes');
+    expect(out).toContain('• Faciales');
+    expect(out).toContain('data-chat-bullet="1"');
+  });
+
   it('formats inside a sentence and supports nesting', () => {
     const out = html('Pide una *pizza grande* y _bien_ caliente, *_ya_*');
     expect(out).toContain('<strong>pizza grande</strong>');

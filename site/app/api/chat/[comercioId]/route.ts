@@ -351,7 +351,26 @@ export async function POST(
     pendingActions: [],
     pendingCards: [],
     pendingConfiguration: null,
+    spaBusySlots: [],
   };
+
+  // Spa: preload busy windows so prepare_appointment_request rejects
+  // free-text duplicates / outside-hours before showing the submit card.
+  try {
+    if (
+      assistantConfig.isServicesTemplate &&
+      assistantConfig.template === 'spa' &&
+      assistantConfig.components.includes('appointment_request')
+    ) {
+      const { loadSpaBusyAppointmentSlots } = await import(
+        '../_lib/load-spa-appointments'
+      );
+      const busy = await loadSpaBusyAppointmentSlots(commerceId);
+      if (busy.ok) toolCtx.spaBusySlots = busy.slots;
+    }
+  } catch {
+    /* fail open on preload — create endpoint still hard-blocks */
+  }
 
   // Merchant supervision — best-effort. Failures never block the consumer chat.
   let supervisionConversationId: string | null = null;
@@ -802,6 +821,8 @@ export async function POST(
       product_cards: result.productCards,
       category_cards: result.categoryCards || [],
       appointment_actions: result.appointmentActions || [],
+      appointment_field_prompts: result.appointmentFieldPrompts || [],
+      choice_buttons: result.choiceButtons || [],
     });
 
     return json({
@@ -827,6 +848,8 @@ export async function POST(
       pending_configuration: toolCtx.pendingConfiguration ?? null,
       category_cards: result.categoryCards,
       appointment_actions: result.appointmentActions || [],
+      appointment_field_prompts: result.appointmentFieldPrompts || [],
+      choice_buttons: result.choiceButtons || [],
       // Never create orders from chat in Phase 3.
       order_actions: [],
     });

@@ -32,7 +32,9 @@ import {
   recommendFromCatalog,
 } from './commercial-strategy';
 import {
+  isScheduleConfigured,
   listBusinessScheduleDayRows,
+  parseBusinessSchedule,
   resolveBusinessScheduleStatus,
 } from '../../_lib/business-hours';
 import { buildWhatsAppHref } from '../../../_lib/whatsapp-href';
@@ -47,8 +49,18 @@ import type { PendingCombinationConfig } from './chat-combination';
 import { getDeliveryConditions } from './delivery-conditions';
 import {
   buildAppointmentActionCard,
+  buildAppointmentFieldPrompt,
+  evaluateSpaPreferredSlotAvailability,
+  fieldPromptsForMissing,
+  parseSpaRelativeDateTimePhrase,
+  resolveSpaServiceTiming,
   sanitizeSpaAppointmentDraft,
+  spaLocalDayParts,
+  weekdayKeyForDayIso,
+  type AppointmentSlot,
   type SpaAppointmentActionCard,
+  type SpaAppointmentFieldKind,
+  type SpaAppointmentFieldPrompt,
 } from './spa-appointments';
 
 type ProductRow = {
@@ -91,6 +103,15 @@ export type ChatToolContext = {
   }>;
   /** Spa appointment request draft for the client to submit. */
   pendingAppointmentActions?: SpaAppointmentActionCard[];
+  /** Spa interactive field prompts (date/time/name/phone pickers). */
+  pendingAppointmentFieldPrompts?: import('./spa-appointments').SpaAppointmentFieldPrompt[];
+  /** WA Business–style reply buttons under the bubble. */
+  pendingChoiceButtons?: Array<{ id: string; label: string; text: string }>;
+  /**
+   * Preloaded busy windows (confirmed+pending as blocking) for text/tool
+   * preferred_start validation. Empty/missing → still enforce past + hours.
+   */
+  spaBusySlots?: AppointmentSlot[];
 };
 
 export const CHAT_TOOL_DECLARATIONS = [
@@ -144,7 +165,7 @@ export const CHAT_TOOL_DECLARATIONS = [
   {
     name: 'prepare_appointment_request',
     description:
-      'Spa: prepara una SOLICITUD de cita (servicio, fecha/hora ISO, nombre, teléfono opcional). No confirma ni reserva. La UI pedirá al cliente enviar la solicitud al spa.',
+      'Spa: prepara una SOLICITUD de cita (servicio, fecha/hora ISO o frase como “hoy a las 9am”, nombre, teléfono opcional). No confirma ni reserva. La UI pedirá al cliente enviar la solicitud al spa.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -158,7 +179,8 @@ export const CHAT_TOOL_DECLARATIONS = [
         },
         preferred_start_at: {
           type: 'STRING',
-          description: 'Fecha/hora preferida en ISO-8601',
+          description:
+            'Hora local Venezuela (America/Caracas): ISO `YYYY-MM-DDTHH:mm:ss` / `-04:00`, o frase (“hoy a las 9am”, “mañana 10:30”). No uses Z/UTC para la hora de pared.',
         },
         duration_minutes: {
           type: 'NUMBER',
@@ -179,6 +201,62 @@ export const CHAT_TOOL_DECLARATIONS = [
         },
       },
       required: ['service_name', 'preferred_start_at', 'customer_name'],
+    },
+  },
+  {
+    name: 'ask_appointment_fields',
+    description:
+      'Spa: muestra un stepper (un campo a la vez) para fecha, hora, nombre o teléfono. Úsalo cuando el cliente YA aceptó solicitar cita y falte algún dato. No pidas esos datos en texto libre.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        fields: {
+          type: 'ARRAY',
+          description: 'Campos a pedir: date, time, name, phone',
+          items: { type: 'STRING' },
+        },
+        service_name: {
+          type: 'STRING',
+          description: 'Servicio en contexto (opcional)',
+        },
+        service_product_id: {
+          type: 'STRING',
+          description: 'UUID del servicio (opcional)',
+        },
+        date_hint: {
+          type: 'STRING',
+          description: 'YYYY-MM-DD si ya eligió fecha y solo falta hora',
+        },
+      },
+      required: ['fields'],
+    },
+  },
+  {
+    name: 'ask_choice',
+    description:
+      'Spa: muestra botones estilo WhatsApp Business (2–3 opciones) bajo el mensaje. Úsalo para preguntas binarias (Sí/No, aceptar/cancelar) — nunca pidas que escriban “sí” a mano.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        choices: {
+          type: 'ARRAY',
+          description: 'Opciones (máx 3)',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              label: {
+                type: 'STRING',
+                description: 'Texto del botón (ej. Sí, solicitar cita)',
+              },
+              text: {
+                type: 'STRING',
+                description: 'Mensaje que se envía al tocar el botón',
+              },
+            },
+          },
+        },
+      },
+      required: ['choices'],
     },
   },
   {
@@ -831,11 +909,124 @@ export function executeChatTool(
       };
     }
 
+    case 'ask_appointment_fields': {
+      const rawFields = Array.isArray(args.fields) ? args.fields : [];
+      const allowed = new Set<SpaAppointmentFieldKind>([
+        'date',
+        'time',
+        'name',
+        'phone',
+      ]);
+      const serviceName =
+        typeof args.service_name === 'string' ? args.service_name.trim() : '';
+      const serviceProductId =
+        typeof args.service_product_id === 'string'
+          ? args.service_product_id.trim()
+          : '';
+      const dateHint =
+        typeof args.date_hint === 'string' ? args.date_hint.trim() : '';
+      const prompts: SpaAppointmentFieldPrompt[] = [];
+      for (const item of rawFields) {
+        const kind = String(item || '')
+          .trim()
+          .toLowerCase() as SpaAppointmentFieldKind;
+        if (!allowed.has(kind)) continue;
+        prompts.push(
+          buildAppointmentFieldPrompt(kind, {
+            dateHint: dateHint || null,
+            serviceName: serviceName || null,
+            serviceProductId: serviceProductId || null,
+          }),
+        );
+      }
+      if (prompts.length === 0) {
+        return {
+          ok: false,
+          error: 'fields_required',
+          note: '[INTERNAL] Pass fields: date | time | name | phone. Never echo this note to the user.',
+        };
+      }
+      // Soft-bind product id from catalog when the model only passed the name.
+      if (serviceName && !serviceProductId) {
+        const products = asProducts(menu);
+        const normName = norm(serviceName);
+        const hit = products.find((p) =>
+          norm(p.nombre || '').includes(normName),
+        );
+        if (hit?.id) {
+          for (const p of prompts) {
+            p.serviceProductId = hit.id;
+            if (hit.nombre) p.serviceName = String(hit.nombre).trim();
+          }
+        }
+      }
+      if (!ctx.pendingAppointmentFieldPrompts) {
+        ctx.pendingAppointmentFieldPrompts = [];
+      }
+      ctx.pendingAppointmentFieldPrompts.push(...prompts);
+      return {
+        ok: true,
+        fields: prompts.map((p) => p.kind),
+        note: '[INTERNAL] UI shows a field stepper. Wait; do not invent values. Never echo this note.',
+      };
+    }
+
+    case 'ask_choice': {
+      const raw = Array.isArray(args.choices) ? args.choices : [];
+      const choices: Array<{ id: string; label: string; text: string }> = [];
+      for (let i = 0; i < raw.length && choices.length < 3; i += 1) {
+        const item = raw[i];
+        if (!item || typeof item !== 'object') continue;
+        const row = item as Record<string, unknown>;
+        const label = String(row.label || '').trim();
+        const text = String(row.text || label).trim();
+        if (!label || !text) continue;
+        choices.push({
+          id: `choice_${i}_${label.slice(0, 12)}`,
+          label: label.slice(0, 40),
+          text: text.slice(0, 200),
+        });
+      }
+      if (choices.length < 2) {
+        return {
+          ok: false,
+          error: 'choices_required',
+          note: '[INTERNAL] Pass at least 2 choices. Never echo this note to the user.',
+        };
+      }
+      if (!ctx.pendingChoiceButtons) ctx.pendingChoiceButtons = [];
+      ctx.pendingChoiceButtons.push(...choices);
+      return {
+        ok: true,
+        choices: choices.map((c) => c.label),
+        note: '[INTERNAL] UI shows choice buttons. Wait for the tap; do not assume. Never echo this note.',
+      };
+    }
+
     case 'prepare_appointment_request': {
+      let preferredStartAt = args.preferred_start_at;
+      const preferredRaw =
+        typeof preferredStartAt === 'string' ? preferredStartAt.trim() : '';
+      const relativeFromArg = preferredRaw
+        ? parseSpaRelativeDateTimePhrase(preferredRaw)
+        : null;
+      if (relativeFromArg) {
+        preferredStartAt = `${relativeFromArg.wallDate}T${String(
+          Math.floor(relativeFromArg.minutes / 60),
+        ).padStart(2, '0')}:${String(relativeFromArg.minutes % 60).padStart(2, '0')}:00`;
+      } else if (!preferredRaw && ctx.lastUserText) {
+        const fromUser = parseSpaRelativeDateTimePhrase(ctx.lastUserText);
+        if (fromUser) {
+          preferredStartAt = `${fromUser.wallDate}T${String(
+            Math.floor(fromUser.minutes / 60),
+          ).padStart(2, '0')}:${String(fromUser.minutes % 60).padStart(2, '0')}:00`;
+        }
+      }
+
       const sanitized = sanitizeSpaAppointmentDraft({
         serviceName: args.service_name,
         serviceProductId: args.service_product_id,
-        preferredStartAt: args.preferred_start_at,
+        preferredStartAt,
         durationMinutes: args.duration_minutes,
         customerName: args.customer_name,
         customerPhone: args.customer_phone,
@@ -843,11 +1034,53 @@ export function executeChatTool(
         customerNotes: args.customer_notes,
       });
       if (sanitized.ok === false) {
+        const missing = sanitized.missing || [];
+        // If preferred_start looked relative but landed in the past, ask for a new slot.
+        const past = sanitized.error === 'preferred_in_past';
+        const prompts = past
+          ? [
+              buildAppointmentFieldPrompt('date', {
+                serviceName:
+                  typeof args.service_name === 'string'
+                    ? args.service_name
+                    : null,
+                serviceProductId:
+                  typeof args.service_product_id === 'string'
+                    ? args.service_product_id
+                    : null,
+              }),
+              buildAppointmentFieldPrompt('time', {
+                serviceName:
+                  typeof args.service_name === 'string'
+                    ? args.service_name
+                    : null,
+                serviceProductId:
+                  typeof args.service_product_id === 'string'
+                    ? args.service_product_id
+                    : null,
+              }),
+            ]
+          : fieldPromptsForMissing(missing, {
+              serviceName:
+                typeof args.service_name === 'string' ? args.service_name : null,
+              serviceProductId:
+                typeof args.service_product_id === 'string'
+                  ? args.service_product_id
+                  : null,
+            });
+        if (prompts.length) {
+          if (!ctx.pendingAppointmentFieldPrompts) {
+            ctx.pendingAppointmentFieldPrompts = [];
+          }
+          ctx.pendingAppointmentFieldPrompts.push(...prompts);
+        }
         return {
           ok: false,
           error: sanitized.error,
-          missing: sanitized.missing || [],
-          note: 'Faltan datos para la solicitud. Pide servicio, fecha/hora (ISO) y nombre. No digas que está confirmada.',
+          missing,
+          note: past
+            ? 'Esa hora ya pasó (hora Venezuela). Pide otra fecha/hora; la UI mostrará selectores.'
+            : 'Faltan datos para la solicitud. La UI mostrará selectores. No digas que está confirmada.',
         };
       }
       // Soft-bind to catalog if product id missing.
@@ -866,6 +1099,71 @@ export function executeChatTool(
           };
         }
       }
+
+      // Hard gate for free-text / tool preferred times (past, hours, busy).
+      const comercio = menu.comercio as Record<string, unknown>;
+      const schedule = parseBusinessSchedule(
+        comercio.horarios ?? comercio.horario ?? null,
+      );
+      const configured = isScheduleConfigured(schedule);
+      const tz = schedule.timezone || 'America/Caracas';
+      const dayIso = spaLocalDayParts(
+        new Date(draft.preferredStartAt),
+        tz,
+      ).dayIso;
+      const dayKey = weekdayKeyForDayIso(dayIso, tz);
+      const daySched = schedule.days[dayKey];
+      const timing = resolveSpaServiceTiming({
+        durationMinutes: draft.durationMinutes,
+        serviceName: draft.serviceName,
+        opcionesMenu: draft.serviceProductId
+          ? asProducts(menu).find((p) => p.id === draft.serviceProductId)
+              ?.opciones_menu
+          : undefined,
+      });
+      const gate = evaluateSpaPreferredSlotAvailability({
+        preferredStartAt: draft.preferredStartAt,
+        preferredEndAt: draft.preferredEndAt,
+        durationMinutes: timing.durationMinutes,
+        bufferMinutes: timing.bufferMinutes,
+        scheduleConfigured: configured,
+        dayOpen: Boolean(daySched?.open),
+        openRanges: daySched?.ranges || [],
+        busy: ctx.spaBusySlots || [],
+        timeZone: tz,
+      });
+      if (gate.ok === false) {
+        const prompts = [
+          buildAppointmentFieldPrompt('date', {
+            serviceName: draft.serviceName,
+            serviceProductId: draft.serviceProductId,
+          }),
+          buildAppointmentFieldPrompt('time', {
+            serviceName: draft.serviceName,
+            serviceProductId: draft.serviceProductId,
+          }),
+        ];
+        if (!ctx.pendingAppointmentFieldPrompts) {
+          ctx.pendingAppointmentFieldPrompts = [];
+        }
+        ctx.pendingAppointmentFieldPrompts.push(...prompts);
+        const noteByError: Record<string, string> = {
+          preferred_in_past:
+            '[INTERNAL] That time is already past (Venezuela). Ask another slot; UI will show pickers. Never echo this note.',
+          outside_business_hours:
+            '[INTERNAL] Outside business hours. Ask another slot; UI will show pickers. Never echo this note.',
+          slot_unavailable:
+            '[INTERNAL] Slot busy (confirmed or pending). Ask another slot; never allow duplicate. Never echo this note.',
+        };
+        return {
+          ok: false,
+          error: gate.error,
+          note:
+            noteByError[gate.error] ||
+            '[INTERNAL] Slot not offerable. Ask another date/time. Never echo this note.',
+        };
+      }
+
       const card = buildAppointmentActionCard(draft);
       if (!ctx.pendingAppointmentActions) ctx.pendingAppointmentActions = [];
       ctx.pendingAppointmentActions.push(card);
@@ -875,7 +1173,7 @@ export function executeChatTool(
         bookings_available: false,
         draft: card.draft,
         disclaimer: card.disclaimer,
-        note: 'La UI mostrará “Enviar solicitud”. Di que es una solicitud pendiente de confirmación del spa. PROHIBIDO decir confirmada/agendada.',
+        note: '[INTERNAL] UI shows Enviar solicitud. Tell the user it is a pending request. Never say confirmed/booked. Never echo this note.',
       };
     }
 

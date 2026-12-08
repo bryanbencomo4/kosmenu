@@ -1,6 +1,6 @@
 'use client';
 
-import { Mic, Pause, Play, User, X } from 'lucide-react';
+import { Mic, Pause, Play, Sparkles, X } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -30,6 +30,8 @@ type ChatVoiceNoteProps = {
   incoming?: boolean;
   avatarUrl?: string | null;
   avatarLetter?: string;
+  /** Spa chats: keep a visible mark under transparent / blank logos. */
+  servicesMode?: boolean;
   /**
    * WhatsApp Desktop puts the clock + ticks on the same row as the duration
    * (under the waveform, right side) — not under the transcript.
@@ -94,11 +96,11 @@ export function ChatVoiceNote({
   onCancel,
   incoming = false,
   avatarUrl = null,
-  avatarLetter: _avatarLetter = '?',
+  avatarLetter = '?',
+  servicesMode = false,
   time = '',
   ticks = null,
 }: ChatVoiceNoteProps) {
-  void _avatarLetter;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const waveRef = useRef<HTMLDivElement | null>(null);
   const speedRef = useRef<PlaybackSpeed>(1);
@@ -106,12 +108,21 @@ export function ChatVoiceNote({
   const [currentMs, setCurrentMs] = useState(0);
   const [knownDurationMs, setKnownDurationMs] = useState(durationMs);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [avatarBroken, setAvatarBroken] = useState(false);
   const ttsTimerRef = useRef<number | null>(null);
+  const ttsSpeakTimerRef = useRef<number | null>(null);
+  const ttsTokenRef = useRef(0);
   const ttsAnchorWallRef = useRef(0);
   const ttsAnchorPosRef = useRef(0);
   const canPlay = Boolean(src) || Boolean((ttsText || '').trim());
+  const letter = (avatarLetter || '?').trim().charAt(0).toUpperCase() || '?';
+  const showAvatarImage = Boolean(avatarUrl) && !avatarBroken;
 
   speedRef.current = speed;
+
+  useEffect(() => {
+    setAvatarBroken(false);
+  }, [avatarUrl]);
 
   const bars = useMemo(
     () => waveformBars(src || ttsText || String(durationMs), BAR_COUNT),
@@ -188,7 +199,9 @@ export function ChatVoiceNote({
 
   useEffect(() => {
     return () => {
+      ttsTokenRef.current += 1;
       if (ttsTimerRef.current) window.clearInterval(ttsTimerRef.current);
+      if (ttsSpeakTimerRef.current) window.clearTimeout(ttsSpeakTimerRef.current);
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
@@ -202,12 +215,21 @@ export function ChatVoiceNote({
     }
   }, []);
 
+  const clearTtsSpeakTimer = useCallback(() => {
+    if (ttsSpeakTimerRef.current) {
+      window.clearTimeout(ttsSpeakTimerRef.current);
+      ttsSpeakTimerRef.current = null;
+    }
+  }, []);
+
   const readTtsPositionMs = useCallback(() => {
     const rate = Math.max(0.1, speedRef.current);
     return ttsAnchorPosRef.current + (Date.now() - ttsAnchorWallRef.current) * rate;
   }, []);
 
   const stopTts = useCallback(() => {
+    ttsTokenRef.current += 1;
+    clearTtsSpeakTimer();
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -216,7 +238,7 @@ export function ChatVoiceNote({
     setCurrentMs(0);
     ttsAnchorPosRef.current = 0;
     ttsAnchorWallRef.current = Date.now();
-  }, [clearTtsTimer]);
+  }, [clearTtsSpeakTimer, clearTtsTimer]);
 
   const startTtsProgress = useCallback(
     (fromMs: number, totalMs: number) => {
@@ -247,6 +269,9 @@ export function ChatVoiceNote({
       if (!text || typeof window === 'undefined' || !window.speechSynthesis) {
         return;
       }
+      const token = ++ttsTokenRef.current;
+      clearTtsSpeakTimer();
+      // Chrome drops speak() in the same turn as cancel(); wait a tick.
       window.speechSynthesis.cancel();
       const total = durationMs > 0 ? durationMs : Math.max(3000, text.length * 55);
       setKnownDurationMs(total);
@@ -264,6 +289,7 @@ export function ChatVoiceNote({
       setPlaying(true);
       startTtsProgress(startAt, total);
       utter.onend = () => {
+        if (ttsTokenRef.current !== token) return;
         clearTtsTimer();
         setPlaying(false);
         setCurrentMs(0);
@@ -271,10 +297,25 @@ export function ChatVoiceNote({
         speedRef.current = 1;
         ttsAnchorPosRef.current = 0;
       };
-      utter.onerror = () => stopTts();
-      window.speechSynthesis.speak(utter);
+      utter.onerror = (event) => {
+        // Speed changes cancel the previous utterance; ignore that race.
+        if (event.error === 'interrupted' || event.error === 'canceled') return;
+        if (ttsTokenRef.current !== token) return;
+        stopTts();
+      };
+      ttsSpeakTimerRef.current = window.setTimeout(() => {
+        ttsSpeakTimerRef.current = null;
+        if (ttsTokenRef.current !== token) return;
+        try {
+          window.speechSynthesis.speak(utter);
+          // Chromium can freeze long utterances unless periodically resumed.
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        } catch {
+          if (ttsTokenRef.current === token) stopTts();
+        }
+      }, 60);
     },
-    [ttsText, durationMs, startTtsProgress, clearTtsTimer, stopTts],
+    [ttsText, durationMs, startTtsProgress, clearTtsSpeakTimer, clearTtsTimer, stopTts],
   );
 
   const toggle = useCallback(() => {
@@ -321,14 +362,10 @@ export function ChatVoiceNote({
       // SpeechSynthesis rate is fixed per utterance — restart from current spot.
       if (ttsText && playing) {
         const pos = readTtsPositionMs();
-        if (typeof window !== 'undefined' && window.speechSynthesis) {
-          window.speechSynthesis.cancel();
-        }
-        clearTtsTimer();
         playTts(pos, next);
       }
     },
-    [src, ttsText, playing, playTts, clearTtsTimer, readTtsPositionMs],
+    [src, ttsText, playing, playTts, readTtsPositionMs],
   );
 
   const seekFromClientX = useCallback(
@@ -392,26 +429,43 @@ export function ChatVoiceNote({
       aria-hidden
     >
       <div
-        className="grid h-11 w-11 place-items-center overflow-hidden rounded-full"
+        className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-full"
         style={{
-          backgroundColor: avatarUrl
-            ? '#111B21'
-            : incoming
-              ? 'color-mix(in srgb, var(--chat-text) 14%, #111B21)'
-              : '#3B4A54',
+          background: servicesMode
+            ? 'linear-gradient(160deg,#1a3328,#2f6f53)'
+            : showAvatarImage
+              ? '#111B21'
+              : incoming
+                ? 'color-mix(in srgb, var(--chat-text) 14%, #111B21)'
+                : '#3B4A54',
+          boxShadow: servicesMode ? 'inset 0 0 0 1px rgba(201,230,212,0.35)' : undefined,
         }}
       >
-        {avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+        {/* Visible mark under transparent / blank logos (same idea as ChatHeader). */}
+        {servicesMode ? (
+          <span
+            className="pointer-events-none absolute inset-0 z-0 grid place-items-center text-[#f3faf6]"
+            data-chat-voice-avatar-spa-mark="1"
+          >
+            <Sparkles className="h-5 w-5 drop-shadow-sm" strokeWidth={2} />
+          </span>
         ) : (
-          <User
-            className="h-7 w-7"
-            style={{ color: '#DFE5E7' }}
-            strokeWidth={1.5}
-            fill="currentColor"
-          />
+          <span
+            className="pointer-events-none absolute inset-0 z-0 grid place-items-center text-[15px] font-semibold text-[#DFE5E7]"
+            data-chat-voice-avatar-letter="1"
+          >
+            {letter}
+          </span>
         )}
+        {showAvatarImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={avatarUrl!}
+            alt=""
+            className="relative z-10 h-full w-full object-cover"
+            onError={() => setAvatarBroken(true)}
+          />
+        ) : null}
       </div>
       <span
         className="absolute -bottom-0.5 grid h-[18px] w-[18px] place-items-center rounded-full text-white shadow-sm"
@@ -426,17 +480,17 @@ export function ChatVoiceNote({
     </div>
   );
 
-  /** WA Desktop: dark capsule, white label (1x / 1.5x / 2x). */
+  /** WA: speed control replaces the avatar while playing / scrubbed. */
   const speedChip = (
     <button
       type="button"
       onClick={cycleSpeed}
       onPointerDown={(e) => e.stopPropagation()}
-      className="inline-flex h-7 min-w-[2.35rem] shrink-0 items-center justify-center rounded-full px-2.5 text-[12.5px] font-semibold tabular-nums tracking-tight text-[#E9EDEF] transition hover:brightness-125 active:scale-95"
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[13px] font-semibold tabular-nums tracking-tight text-[#E9EDEF] transition hover:brightness-110 active:scale-95"
       style={{
         backgroundColor: incoming
-          ? 'color-mix(in srgb, #000 45%, #202C33)'
-          : 'color-mix(in srgb, #000 55%, #0B141A)',
+          ? 'color-mix(in srgb, #000 42%, #202C33)'
+          : 'color-mix(in srgb, #000 50%, #0B141A)',
       }}
       aria-label={`Velocidad de reproducción ${formatSpeed(speed)}. Cambia a la siguiente.`}
       data-chat-voice-speed="1"
@@ -446,7 +500,12 @@ export function ChatVoiceNote({
     </button>
   );
 
-  const sideSlot = pending ? avatar : showSpeed ? speedChip : avatar;
+  // WhatsApp: avatar when idle; 1x/1.5x/2x takes the avatar slot once playback starts.
+  const sideSlot = (
+    <div className="flex shrink-0 items-center" data-chat-voice-side="1">
+      {!pending && showSpeed ? speedChip : avatar}
+    </div>
+  );
   const pendingPct = Math.max(0.1, Math.min(0.95, localProgress));
   const ringR = 13;
   const ringC = 2 * Math.PI * ringR;

@@ -2,6 +2,20 @@ import type { CartLineSelection } from '../../../../_lib/menu-product-options';
 
 export type ChatRole = 'assistant' | 'user' | 'system';
 
+/** Optional Spa fields — only real catalog/opciones data, never invented. */
+export type ChatSpaServiceMeta = {
+  durationMinutes: number | null;
+  benefit: string | null;
+  includes: string[];
+  preparation: string | null;
+  policies: string | null;
+  /** Show “desde” only when true (real variants / configuration). */
+  priceFrom: boolean;
+  /** Prefer benefit; else first description sentence for the card teaser. */
+  teaserKind: 'benefit' | 'description' | null;
+  teaserText: string | null;
+};
+
 export type ChatProductCardData = {
   product_id: string;
   name: string;
@@ -20,6 +34,7 @@ export type ChatProductCardData = {
   option_hints: string[];
   selected_options?: string[];
   quantity?: number;
+  spa?: ChatSpaServiceMeta | null;
 };
 
 type ProposalMeta = {
@@ -193,6 +208,10 @@ export type ChatMessage = {
   contactCard?: import('./chat-contact').ChatContactCardData | null;
   /** Spa appointment request draft(s) awaiting client submit. */
   appointmentActions?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard[];
+  /** Interactive field prompts (date/time/name/phone) under the bubble. */
+  appointmentFieldPrompts?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentFieldPrompt[];
+  /** WhatsApp Business–style reply buttons (Sí / No, etc.). */
+  choiceButtons?: import('./ChatChoiceButtons').ChatChoiceButton[];
   /** Ids of appointment drafts already submitted from this bubble. */
   appointmentSubmittedIds?: string[];
   /** Sticker sent as a message (id + accessible label). */

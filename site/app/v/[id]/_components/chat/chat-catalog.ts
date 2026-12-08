@@ -1,4 +1,12 @@
-import type { ChatCatalogCategory, ChatProductCardData } from './chat-types';
+import {
+  readSpaServiceExtras,
+  spaCardTeaser,
+} from '../../../../api/chat/_lib/spa-service-extras';
+import type {
+  ChatCatalogCategory,
+  ChatProductCardData,
+  ChatSpaServiceMeta,
+} from './chat-types';
 
 export type { ChatCatalogCategory } from './chat-types';
 
@@ -14,6 +22,10 @@ export type ChatCatalogProduct = {
   currency: string;
   available: boolean;
   requiresConfiguration: boolean;
+  /** Raw opciones_menu for Spa extras (duration / includes / policies). */
+  opcionesMenu?: unknown;
+  /** When true, price label may use “desde”. */
+  priceFrom?: boolean;
 };
 
 export type ChatCatalogSnapshot = {
@@ -57,8 +69,42 @@ export function normalizeCatalogText(value: string | null | undefined): string {
     .trim();
 }
 
+export function buildChatSpaMeta(
+  p: Pick<
+    ChatCatalogProduct,
+    'name' | 'description' | 'opcionesMenu' | 'requiresConfiguration' | 'priceFrom'
+  >,
+): ChatSpaServiceMeta {
+  const extras = readSpaServiceExtras({
+    serviceName: p.name,
+    description: p.description,
+    opcionesMenu: p.opcionesMenu,
+    requiresConfiguration: p.requiresConfiguration,
+    hasPriceVariants: p.priceFrom,
+  });
+  const teaser = spaCardTeaser({
+    benefit: extras.benefit,
+    description: p.description,
+  });
+  return {
+    durationMinutes: extras.durationMinutes,
+    benefit: extras.benefit,
+    includes: extras.includes,
+    preparation: extras.preparation,
+    policies: extras.policies,
+    priceFrom: extras.priceFrom,
+    teaserKind: teaser.kind,
+    teaserText: teaser.text,
+  };
+}
+
 export function toChatProductCard(p: ChatCatalogProduct): ChatProductCardData {
   const price = Number.isFinite(p.price) ? p.price : 0;
+  const spa = buildChatSpaMeta(p);
+  const priceLabel =
+    price > 0
+      ? `${spa.priceFrom ? 'Desde ' : ''}${moneyLabel(price, p.currency)}`
+      : null;
   return {
     product_id: p.id,
     name: p.name,
@@ -68,10 +114,11 @@ export function toChatProductCard(p: ChatCatalogProduct): ChatProductCardData {
     currency: p.currency,
     price_base: price > 0 ? price : null,
     price_unit: price > 0 ? price : null,
-    price_label: price > 0 ? moneyLabel(price, p.currency) : null,
+    price_label: priceLabel,
     available: p.available,
     requires_configuration: p.requiresConfiguration,
     option_hints: [],
+    spa,
   };
 }
 

@@ -259,15 +259,20 @@ function renderLine(line: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
+/** True when a line looks like a WhatsApp-style bullet list item. */
+function isBulletLine(line: string): boolean {
+  return /^\s*[•\-\u2013\u2014]\s+\S/.test(line);
+}
+
 /**
  * Formats chat text. Paragraphs (blank-line separated) become block-level
- * wrappers; single newlines become `<br />`.
+ * wrappers; single newlines become `<br />`. Bullet lines get a slight indent.
  */
 export function formatChatText(text: string): ReactNode {
-  // Gemini often emits **bold** and "* bullet" lines; normalize to WhatsApp style.
+  // Gemini often emits **bold** and "* bullet" / "- bullet" lines; normalize to WhatsApp style.
   const normalized = (text ?? '')
     .replace(/\r\n?/g, '\n')
-    .replace(/^(\s*)\*\s+/gm, '$1• ')
+    .replace(/^(\s*)[\*\-]\s+/gm, '$1• ')
     .replace(/\*\*([^*\n]+)\*\*/g, '*$1*');
   if (!normalized.trim()) return null;
   const paragraphs = normalized.split(/\n{2,}/);
@@ -285,7 +290,13 @@ export function formatChatText(text: string): ReactNode {
             {lines.map((line, li) => (
               <Fragment key={`p${pi}-l${li}`}>
                 {li > 0 ? <br /> : null}
-                {renderLine(line, `p${pi}-l${li}`)}
+                {isBulletLine(line) ? (
+                  <span className="inline-block pl-0.5" data-chat-bullet="1">
+                    {renderLine(line, `p${pi}-l${li}`)}
+                  </span>
+                ) : (
+                  renderLine(line, `p${pi}-l${li}`)
+                )}
               </Fragment>
             ))}
           </span>

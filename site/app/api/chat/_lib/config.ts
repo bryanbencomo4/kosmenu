@@ -8,6 +8,8 @@
  * 3) CHATBOT_QUOTA_BACKEND=postgres (default in production)
  * 4) GEMINI_API_KEY present
  * 5) Commerce UUID in CHATBOT_ALLOWED_COMMERCE_IDS (fail-closed if empty in prod)
+ *    OR Spa alternate: assistant_operation_template=spa + chatbot_enabled=true
+ *    (does not widen env allowlist to other restaurants)
  * 6) comercios.chatbot_enabled = true (fresh DB read; forced in production)
  * 7) Quota reserve succeeds
  *

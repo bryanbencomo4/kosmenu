@@ -140,6 +140,28 @@ export async function isCommerceChatbotEnabled(params: {
   }
 }
 
+type CommerceChatGateRow = {
+  chatbot_enabled?: boolean | null;
+  assistant_operation_template?: string | null;
+};
+
+function mapCommerceGateDbError(error: { message?: string }): never {
+  const msg = (error.message || '').toLowerCase();
+  if (
+    msg.includes('chatbot_enabled') ||
+    msg.includes('assistant_operation_template') ||
+    msg.includes('column') ||
+    msg.includes('does not exist')
+  ) {
+    throw new CommerceAccessError(
+      'chatbot_enabled column unavailable',
+      503,
+      'commerce_flag_unavailable',
+    );
+  }
+  throw new CommerceAccessError(error.message || 'quota_db_error', 503, 'quota_db_error');
+}
+
 /**
  * Fresh DB read of comercios.chatbot_enabled — no in-memory cache.
  * Used as immediate kill switch without redeploy.
@@ -154,24 +176,58 @@ export async function assertCommerceChatbotEnabled(params: {
     .eq('id', params.commerceId)
     .maybeSingle();
 
-  if (error) {
-    // Column missing (migration not applied) → fail closed when flag is required.
-    const msg = (error.message || '').toLowerCase();
-    if (
-      msg.includes('chatbot_enabled') ||
-      msg.includes('column') ||
-      msg.includes('does not exist')
-    ) {
-      throw new CommerceAccessError(
-        'chatbot_enabled column unavailable',
-        503,
-        'commerce_flag_unavailable',
-      );
-    }
-    throw new CommerceAccessError(error.message, 503, 'quota_db_error');
-  }
+  if (error) mapCommerceGateDbError(error);
 
-  if (!data || (data as { chatbot_enabled?: boolean }).chatbot_enabled !== true) {
+  if (!data || (data as CommerceChatGateRow).chatbot_enabled !== true) {
+    throw new CommerceAccessError(
+      'Chatbot not enabled for this restaurant',
+      403,
+      'commerce_chatbot_disabled',
+    );
+  }
+}
+
+/**
+ * Spa pilot path: template=spa + chatbot_enabled=true.
+ * Does not require CHATBOT_ALLOWED_COMMERCE_IDS membership and does not
+ * open chat for non-spa commerces. Kill switch remains the DB flag.
+ */
+export async function isSpaChatbotAccessAllowed(params: {
+  supabase: SupabaseClient;
+  commerceId: string;
+}): Promise<boolean> {
+  try {
+    await assertSpaChatbotAccess(params);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function assertSpaChatbotAccess(params: {
+  supabase: SupabaseClient;
+  commerceId: string;
+}): Promise<void> {
+  const { data, error } = await params.supabase
+    .from('comercios')
+    .select('chatbot_enabled, assistant_operation_template')
+    .eq('id', params.commerceId)
+    .maybeSingle();
+
+  if (error) mapCommerceGateDbError(error);
+
+  const row = (data || null) as CommerceChatGateRow | null;
+  const template = String(row?.assistant_operation_template || '')
+    .trim()
+    .toLowerCase();
+  if (template !== 'spa') {
+    throw new CommerceAccessError(
+      'Commerce not on chatbot allowlist',
+      403,
+      'commerce_not_allowlisted',
+    );
+  }
+  if (row?.chatbot_enabled !== true) {
     throw new CommerceAccessError(
       'Chatbot not enabled for this restaurant',
       403,
@@ -187,23 +243,49 @@ export async function assertChatbotCommerceAccess(params: {
   supabase: SupabaseClient | null;
   nodeEnv?: string | null;
 }): Promise<void> {
-  assertCommerceAllowlist({
-    allowedIds: params.config.allowedCommerceIds,
-    commerceId: params.commerceId,
-    nodeEnv: params.nodeEnv,
-  });
-
-  if (!params.config.requireCommerceFlag) return;
-
-  if (!params.supabase) {
-    throw new CommerceAccessError(
-      'Commerce flag requires postgres client',
-      503,
-      'quota_unavailable',
-    );
+  let allowlisted = false;
+  try {
+    assertCommerceAllowlist({
+      allowedIds: params.config.allowedCommerceIds,
+      commerceId: params.commerceId,
+      nodeEnv: params.nodeEnv,
+    });
+    allowlisted = true;
+  } catch (err) {
+    if (
+      !(err instanceof CommerceAccessError) ||
+      (err.code !== 'commerce_not_allowlisted' &&
+        err.code !== 'commerce_allowlist_empty')
+    ) {
+      throw err;
+    }
   }
 
-  await assertCommerceChatbotEnabled({
+  if (allowlisted) {
+    if (!params.config.requireCommerceFlag) return;
+    if (!params.supabase) {
+      throw new CommerceAccessError(
+        'Commerce flag requires postgres client',
+        503,
+        'quota_unavailable',
+      );
+    }
+    await assertCommerceChatbotEnabled({
+      supabase: params.supabase,
+      commerceId: params.commerceId,
+    });
+    return;
+  }
+
+  // Alternate Spa path: no env widen; requires spa template + DB kill switch.
+  if (!params.supabase) {
+    throw new CommerceAccessError(
+      'Commerce not on chatbot allowlist',
+      403,
+      'commerce_not_allowlisted',
+    );
+  }
+  await assertSpaChatbotAccess({
     supabase: params.supabase,
     commerceId: params.commerceId,
   });

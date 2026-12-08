@@ -20,15 +20,19 @@ export function formatChatClock(ts?: number | null): string {
 }
 
 /**
- * WhatsApp bubble corners: 7.5px everywhere; the first bubble of a run has a
- * square top corner on the sender side where the tail attaches.
+ * WhatsApp bubble corners (current mobile): ~16px everywhere; the first bubble
+ * of a run keeps a square top corner on the sender side so the pico/tail seals.
  */
 export function chatBubbleRadius(isUser: boolean, groupedWithPrev: boolean): string {
-  if (groupedWithPrev) return 'rounded-[7.5px]';
-  return isUser ? 'rounded-[7.5px] rounded-tr-none' : 'rounded-[7.5px] rounded-tl-none';
+  if (groupedWithPrev) return 'rounded-[16px]';
+  return isUser ? 'rounded-[16px] rounded-tr-none' : 'rounded-[16px] rounded-tl-none';
 }
 
-/** Tail on the first bubble of a run; the parent bubble must be `relative`. */
+/**
+ * WhatsApp “pico” on the first bubble of a run.
+ * Parent must be `relative overflow-visible`. Overlaps the square corner by 1px
+ * so wallpaper never shows through the joint.
+ */
 export function ChatBubbleTail({ isUser }: { isUser: boolean }) {
   return (
     <svg
@@ -36,7 +40,9 @@ export function ChatBubbleTail({ isUser }: { isUser: boolean }) {
       viewBox="0 0 8 13"
       width="8"
       height="13"
-      className={`pointer-events-none absolute top-0 ${isUser ? '-right-[8px]' : '-left-[8px]'}`}
+      className={`pointer-events-none absolute top-0 z-[1] ${
+        isUser ? '-right-[7px]' : '-left-[7px]'
+      }`}
       data-chat-bubble-tail={isUser ? 'out' : 'in'}
     >
       {isUser ? (
@@ -112,7 +118,7 @@ export function ChatBubbleMetaRow({ time, ticks }: ChatBubbleMetaProps) {
 export function ChatTypingBubble({ groupedWithPrev = false }: { groupedWithPrev?: boolean }) {
   return (
     <div
-      className={`relative bg-[var(--chat-bubble-in)] px-3.5 py-2.5 shadow-sm ${chatBubbleRadius(false, groupedWithPrev)}`}
+      className={`relative overflow-visible bg-[var(--chat-bubble-in)] px-3.5 py-2.5 shadow-sm ${chatBubbleRadius(false, groupedWithPrev)}`}
     >
       {groupedWithPrev ? null : <ChatBubbleTail isUser={false} />}
       <span className="inline-flex items-center gap-1.5">

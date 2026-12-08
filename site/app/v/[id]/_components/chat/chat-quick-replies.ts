@@ -17,7 +17,10 @@ export type ChatQuickReplyContextKind =
   | 'close_sale'
   | 'discovery'
   | 'claim'
-  | 'checkout_ready';
+  | 'checkout_ready'
+  | 'spa_choice'
+  | 'spa_appointment'
+  | 'spa_service';
 
 export type ChatQuickReplyContext = {
   id: string;
@@ -94,6 +97,8 @@ export function buildContextualQuickReplies(input: {
   suppressComplements?: boolean;
   /** Real size choices from pending combinación / needs_options */
   pendingSizeChoices?: string[] | null;
+  /** Spa / services template — no cart chips; cita-aware suggestions. */
+  servicesMode?: boolean;
 }): {
   chips: ChatContextualChip[];
   context: ChatQuickReplyContext | null;
@@ -104,6 +109,7 @@ export function buildContextualQuickReplies(input: {
     messages,
     suppressComplements = false,
     pendingSizeChoices = null,
+    servicesMode = false,
   } = input;
 
   // Pending size attribute — highest priority over product carousels.
@@ -131,6 +137,115 @@ export function buildContextualQuickReplies(input: {
   const lastAssistant = [...messages]
     .reverse()
     .find((m) => m.role === 'assistant');
+
+  // Spa: WA choice buttons live inside the bubble — hide the bottom strip
+  // so we do not duplicate Sí / Ahora no.
+  if (servicesMode && lastAssistant?.choiceButtons?.length) {
+    const contextId = `qr_spa_choice_${lastAssistant.id}`;
+    return {
+      chips: [],
+      context: {
+        id: contextId,
+        kind: 'spa_choice',
+        createdAt: Date.now(),
+      },
+    };
+  }
+
+  // Spa: appointment stepper open → date shortcuts / hide catalog noise
+  if (servicesMode && lastAssistant?.appointmentFieldPrompts?.length) {
+    const kinds = new Set(
+      lastAssistant.appointmentFieldPrompts.map((p) => p.kind),
+    );
+    const contextId = `qr_spa_appt_${lastAssistant.id}`;
+    const chips: ChatContextualChip[] = [];
+    if (kinds.has('date')) {
+      chips.push(
+        chip(
+          'hoy',
+          'Hoy',
+          { type: 'text', text: 'Hoy' },
+          contextId,
+        ),
+        chip(
+          'manana',
+          'Mañana',
+          { type: 'text', text: 'Mañana' },
+          contextId,
+        ),
+      );
+    }
+    if (input.hasBusinessHours) {
+      chips.push(
+        chip(
+          'hours',
+          'Horario',
+          { type: 'hours' },
+          contextId,
+        ),
+      );
+    }
+    if (input.hasWhatsApp) {
+      chips.push(
+        chip(
+          'wa',
+          'WhatsApp',
+          { type: 'contact' },
+          contextId,
+        ),
+      );
+    }
+    return {
+      chips: chips.slice(0, MAX_VISIBLE),
+      context: {
+        id: contextId,
+        kind: 'spa_appointment',
+        createdAt: Date.now(),
+      },
+    };
+  }
+
+  // Spa: recommended service card → cita-focused chips
+  if (servicesMode && lastAssistant?.productCards?.length) {
+    const svc = lastAssistant.productCards[0]!;
+    const contextId = `qr_spa_svc_${svc.product_id || lastAssistant.id}`;
+    const chips: ChatContextualChip[] = [
+      chip(
+        'book',
+        'Solicitar cita',
+        {
+          type: 'text',
+          text: `Quiero solicitar una cita para ${svc.name}`,
+        },
+        contextId,
+      ),
+      chip(
+        'other',
+        'Otro servicio',
+        { type: 'text', text: 'Muéstrame otros servicios' },
+        contextId,
+      ),
+    ];
+    if (input.hasBusinessHours) {
+      chips.push(
+        chip('hours', 'Horario', { type: 'hours' }, contextId),
+      );
+    }
+    if (input.hasWhatsApp) {
+      chips.push(
+        chip('wa', 'WhatsApp', { type: 'contact' }, contextId),
+      );
+    }
+    return {
+      chips: chips.slice(0, MAX_VISIBLE),
+      context: {
+        id: contextId,
+        kind: 'spa_service',
+        productId: svc.product_id,
+        createdAt: Date.now(),
+      },
+    };
+  }
 
   // Claim / human support — no commercial chips
   if (lastUser && matchContactIntent(lastUser.text)) {
@@ -297,30 +412,45 @@ export function buildContextualQuickReplies(input: {
   // Discovery / recommend
   if (
     lastUser &&
-    /\b(recomiend|no s[eé] qu[eé]|tengo hambre|qu[eé] me sugieres)\b/i.test(
+    /\b(recomiend|no s[eé] qu[eé]|tengo hambre|dolor|tensi[oó]n|qu[eé] me sugieres)\b/i.test(
       lastUser.text,
     )
   ) {
     const contextId = newContextId('disc');
-    const chips: ChatContextualChip[] = [
-      chip(
-        'rec',
-        'Recomiéndame',
-        { type: 'text', text: 'Recomiéndame algo' },
-        contextId,
-      ),
-      chip(
-        'cheap',
-        'Más económicos',
-        { type: 'text', text: '¿Qué es lo más económico?' },
-        contextId,
-      ),
-    ];
+    const chips: ChatContextualChip[] = servicesMode
+      ? [
+          chip(
+            'cita',
+            'Quiero una cita',
+            { type: 'text', text: 'Quiero solicitar una cita' },
+            contextId,
+          ),
+          chip(
+            'masajes',
+            'Ver masajes',
+            { type: 'text', text: 'Muéstrame los masajes' },
+            contextId,
+          ),
+        ]
+      : [
+          chip(
+            'rec',
+            'Recomiéndame',
+            { type: 'text', text: 'Recomiéndame algo' },
+            contextId,
+          ),
+          chip(
+            'cheap',
+            'Más económicos',
+            { type: 'text', text: '¿Qué es lo más económico?' },
+            contextId,
+          ),
+        ];
     if (catalog?.categories.length) {
       chips.push(
         chip(
           'cats',
-          'Ver categorías',
+          servicesMode ? 'Ver servicios' : 'Ver categorías',
           { type: 'catalog', categoryId: null },
           contextId,
         ),
@@ -329,6 +459,50 @@ export function buildContextualQuickReplies(input: {
     return {
       chips: chips.slice(0, MAX_VISIBLE),
       context: { id: contextId, kind: 'discovery', createdAt: Date.now() },
+    };
+  }
+
+  // Spa idle: categories + cita + utilities (no food “Recomiéndame”)
+  if (servicesMode) {
+    const contextId = 'qr_spa_idle';
+    const chips: ChatContextualChip[] = [];
+    for (const c of (catalog?.categories ?? []).slice(0, 2)) {
+      chips.push(
+        chip(
+          `cat-${c.id}`,
+          c.name,
+          { type: 'category', categoryId: c.id },
+          contextId,
+        ),
+      );
+    }
+    chips.push(
+      chip(
+        'menu',
+        'Ver servicios',
+        { type: 'catalog', categoryId: null },
+        contextId,
+      ),
+      chip(
+        'book',
+        'Quiero una cita',
+        { type: 'text', text: 'Quiero solicitar una cita' },
+        contextId,
+      ),
+    );
+    if (input.hasBusinessHours) {
+      chips.push(
+        chip('hours', 'Horario', { type: 'hours' }, contextId),
+      );
+    }
+    if (input.hasWhatsApp) {
+      chips.push(
+        chip('wa', 'WhatsApp', { type: 'contact' }, contextId),
+      );
+    }
+    return {
+      chips: chips.slice(0, MAX_VISIBLE),
+      context: { id: contextId, kind: 'idle', createdAt: Date.now() },
     };
   }
 

@@ -6,6 +6,7 @@ import {
   MoreVertical,
   Moon,
   ShoppingBag,
+  Sparkles,
   Sun,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -62,6 +63,8 @@ type ChatHeaderProps = {
   rightActions?: React.ReactNode;
   /** Hide the left back arrow on desktop (md+) when a persistent Chats sidebar is shown. */
   hideBackOnDesktop?: boolean;
+  /** Spa: branded sage avatar when the commerce has no logo_url. */
+  servicesMode?: boolean;
 };
 
 export function ChatHeader({
@@ -92,6 +95,7 @@ export function ChatHeader({
   extraMenuActions,
   rightActions,
   hideBackOnDesktop = false,
+  servicesMode = false,
 }: ChatHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [soundsOn, setSoundsOn] = useState(true);
@@ -149,25 +153,58 @@ export function ChatHeader({
 
       <button
         type="button"
-        className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[var(--chat-input)] ring-1 ring-black/5 dark:ring-white/10"
+        className={`relative h-10 w-10 shrink-0 overflow-hidden rounded-full ${
+          servicesMode
+            ? 'bg-[linear-gradient(160deg,#1a3328,#2f6f53)] ring-2 ring-[#c9e6d4]/55'
+            : 'bg-[var(--chat-input)] ring-1 ring-black/5 dark:ring-white/10'
+        }`}
         onClick={() => {
           if (logoUrl && onOpenAvatar) onOpenAvatar();
           else onOpenProfile?.();
         }}
         aria-label={logoUrl ? 'Ver foto de perfil' : 'Ver info del negocio'}
         data-chat-header-avatar="1"
+        data-chat-header-spa={servicesMode ? '1' : '0'}
       >
+        {/* Spa mark sits under the logo so a transparent/blank upload still
+            shows a visible avatar instead of an empty circle. */}
+        {servicesMode ? (
+          <span
+            className="pointer-events-none absolute inset-0 z-0 grid place-items-center text-[#f3faf6]"
+            aria-hidden
+            data-chat-header-spa-mark="1"
+          >
+            <Sparkles className="h-5 w-5 drop-shadow-sm" strokeWidth={2} />
+          </span>
+        ) : null}
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logoUrl} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <span
-            className="grid h-full w-full place-items-center text-sm font-semibold text-[var(--chat-text)]"
-            aria-hidden
-          >
-            {initialLetter}
-          </span>
-        )}
+          <img
+            src={logoUrl}
+            alt=""
+            className={`relative z-10 h-full w-full object-cover ${
+              servicesMode ? '' : ''
+            }`}
+            onError={(event) => {
+              // Broken logo URL → keep spa mark / reveal letter fallback.
+              const img = event.currentTarget;
+              img.style.display = 'none';
+              const sibling = img.nextElementSibling as HTMLElement | null;
+              if (sibling) sibling.hidden = false;
+            }}
+          />
+        ) : null}
+        <span
+          className={`relative z-0 grid h-full w-full place-items-center text-sm font-semibold ${
+            servicesMode
+              ? 'text-[#f3faf6]'
+              : 'text-[var(--chat-text)]'
+          }`}
+          aria-hidden
+          hidden={Boolean(logoUrl) || servicesMode}
+        >
+          {initialLetter}
+        </span>
       </button>
 
       <button

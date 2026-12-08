@@ -120,6 +120,8 @@ export const SPA_COMPONENT_TOOL_MAP: Record<
   appointment_request: [
     'get_business_information',
     'prepare_appointment_request',
+    'ask_appointment_fields',
+    'ask_choice',
   ],
   /** Channel flag only — no Gemini tools on the web chat. */
   wa_web_invite: [],
@@ -158,7 +160,11 @@ const DEFAULT_RESTAURANT_COMPONENTS: AssistantComponentKey[] = [
 ];
 
 /** Tools only for Spa template — never declared for restaurant. */
-export const SPA_ONLY_CHAT_TOOLS = ['prepare_appointment_request'] as const;
+export const SPA_ONLY_CHAT_TOOLS = [
+  'prepare_appointment_request',
+  'ask_appointment_fields',
+  'ask_choice',
+] as const;
 
 export type AssistantServiceConfigRow = {
   assistant_operation_template?: unknown;

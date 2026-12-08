@@ -40,6 +40,7 @@ import {
 } from './ChatComposer';
 import { ChatBusinessProfileSheet } from './ChatBusinessProfileSheet';
 import { ChatCatalogSheet } from './ChatCatalogSheet';
+import { ChatSpaServiceDetailsSheet } from './ChatSpaServiceDetailsSheet';
 import { buildDeliveryLocationReply } from './chat-delivery-quote';
 import { ChatHeader } from './ChatHeader';
 import { chatRichFieldsFromPayload } from '../../../../panel/_lib/panel-chat-messages';
@@ -66,6 +67,7 @@ import {
   buildIdentityDeclinedAck,
   buildIdentityThanks,
   buildOnboardingHello,
+  buildSpaHelpVoiceScript,
   buildReturnGreeting,
   buildServicesMenuPrompt,
   buildWhatDoYouFeelLike,
@@ -148,6 +150,7 @@ import {
   humanTypingMinMs,
   sleep,
 } from './chat-timing';
+import { stripInternalAssistantNotes } from '../../../../api/chat/_lib/spa-appointments';
 import {
   CHAT_CATALOG_PAGE_SIZE,
   matchCatalogIntent,
@@ -303,6 +306,8 @@ function createMessage(
     sticker?: ChatMessage['sticker'];
     closeSale?: ChatCloseSalePrompt | null;
     appointmentActions?: ChatMessage['appointmentActions'];
+    appointmentFieldPrompts?: ChatMessage['appointmentFieldPrompts'];
+    choiceButtons?: ChatMessage['choiceButtons'];
     appointmentSubmittedIds?: ChatMessage['appointmentSubmittedIds'];
     senderLabel?: string;
     id?: string;
@@ -345,8 +350,57 @@ function createMessage(
     sticker: options?.sticker ?? undefined,
     closeSale: options?.closeSale ?? undefined,
     appointmentActions: options?.appointmentActions,
+    appointmentFieldPrompts: options?.appointmentFieldPrompts,
+    choiceButtons: options?.choiceButtons,
     appointmentSubmittedIds: options?.appointmentSubmittedIds,
   };
+}
+
+/** Infer WA-style Sí/No when Spa recommends a service and asks to book. */
+function inferSpaAppointmentChoiceButtons(input: {
+  text: string;
+  productCards?: ChatMessage['productCards'];
+  appointmentFieldPrompts?: ChatMessage['appointmentFieldPrompts'];
+  choiceButtons?: ChatMessage['choiceButtons'];
+}): ChatMessage['choiceButtons'] | undefined {
+  if (input.choiceButtons?.length) return input.choiceButtons;
+  if (input.appointmentFieldPrompts?.length) return undefined;
+  const t = (input.text || '').toLowerCase();
+  // Only for a soft yes/no ask — not when already collecting date/time/name.
+  if (
+    /(qu[eé]\s+d[ií]a|qu[eé]\s+hora|ind[ií]came|elige\s+la\s+fecha|tu\s+nombre|tel[eé]fono)/i.test(
+      t,
+    )
+  ) {
+    return undefined;
+  }
+  if (
+    !/\?\s*$/.test((input.text || '').trim()) &&
+    !/gustar[ií]a\s+solicitar|quieres\s+(una\s+)?cita|deseas\s+solicitar|te\s+late\s+agendar/i.test(
+      t,
+    )
+  ) {
+    return undefined;
+  }
+  if (!/(cita|agendar|reserv|solicitud)/i.test(t)) return undefined;
+  const svc =
+    input.productCards?.[0]?.name ||
+    (t.match(
+      /masaje\s+[a-záéíóúñ0-9][a-záéíóúñ0-9\s-]{2,40}/i,
+    )?.[0] ||
+      'este servicio');
+  return [
+    {
+      id: 'spa-yes',
+      label: 'Sí, solicitar cita',
+      text: `Sí, quiero solicitar una cita para ${svc}`,
+    },
+    {
+      id: 'spa-no',
+      label: 'Ahora no',
+      text: 'Ahora no, gracias',
+    },
+  ];
 }
 
 /** Close-sale CTAs after suggestions (or alone when there are no complements). */
@@ -418,6 +472,9 @@ function markLatestUserMessage(
 
 const FALLBACK =
   'En este momento no puedo responderte. Puedes consultar nuestro menú o hablar directamente con el restaurante.';
+
+const TIMEOUT_FALLBACK =
+  'Tardé demasiado en responder. Reenvía tu pregunta o elige un servicio del catálogo; si necesitas a una persona, pide el WhatsApp del spa.';
 
 const VOICE_NOT_UNDERSTOOD =
   'No pude entender la nota de voz. ¿Puedes escribirlo o intentar de nuevo?';
@@ -535,6 +592,8 @@ export function ChatAssistantView({
   const spaComponents = surface?.components || [];
   const spaCatalogEnabled =
     !isServicesTemplate || spaComponents.includes('catalog');
+  const spaAppointmentEnabled =
+    isServicesTemplate && spaComponents.includes('appointment_request');
   /** Spa: no cart / checkout / delivery UI or deterministic order flows. */
   const commerceOrderingEnabled = !isServicesTemplate;
   const effectiveCatalog = spaCatalogEnabled ? catalog : null;
@@ -549,7 +608,7 @@ export function ChatAssistantView({
       const custom = (surface?.welcomeMessage || '').trim();
       if (custom) return custom;
       const name = businessName.trim() || 'nuestro spa';
-      return `¡Hola! Bienvenido a ${name}. ¿En qué te puedo ayudar hoy?`;
+      return `¡Hola! Bienvenido a *${name}* ✨\n¿Qué masaje, facial o ritual te gustaría conocer? Puedo ayudarte a *solicitar una cita*.`;
     }
     return buildChatbotWelcomeMessage(businessName, {
       runtimeEnabled: live,
@@ -583,6 +642,8 @@ export function ChatAssistantView({
     useState<ChatMediaLightboxState>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [catalogSheetOpen, setCatalogSheetOpen] = useState(false);
+  const [spaDetailsCard, setSpaDetailsCard] =
+    useState<ChatProductCardData | null>(null);
   const [catalogSheetCategoryId, setCatalogSheetCategoryId] = useState<
     string | null
   >(null);
@@ -626,6 +687,7 @@ export function ChatAssistantView({
   }>({ productIds: [], labels: [] });
   const [draft, setDraft] = useState('');
 
+  const [appointmentSeedHint, setAppointmentSeedHint] = useState(false);
   // Spa public menu → "Solicitar cita" prefill (sessionStorage seed).
   useEffect(() => {
     if (!isServicesTemplate || !comercioId) return;
@@ -635,11 +697,15 @@ export function ChatAssistantView({
       if (!seed) return;
       window.sessionStorage.removeItem(key);
       setDraft((prev) => prev || seed);
+      setAppointmentSeedHint(true);
     } catch {
       /* ignore */
     }
   }, [isServicesTemplate, comercioId]);
   const [isTyping, setIsTyping] = useState(false);
+  /** Draft queued with Enter/Send while the assistant was still typing. */
+  const [pendingSendText, setPendingSendText] = useState<string | null>(null);
+  const pendingSendRef = useRef<string | null>(null);
   /** Mic recording in progress (hides suggested replies). */
   const [recording, setRecording] = useState(false);
   const [composerFocusTick, setComposerFocusTick] = useState(0);
@@ -932,6 +998,48 @@ export function ChatAssistantView({
       const next = prev.slice();
       next[idx] = { ...next[idx], catalogCategories: categories };
       return next;
+    });
+  }, [effectiveCatalog]);
+
+  // Rebuild category product carousels after reload (history used to drop them).
+  useEffect(() => {
+    if (!effectiveCatalog) return;
+    setMessages((prev) => {
+      let changed = false;
+      const next = prev.map((m) => {
+        let categoryId = m.catalogCategoryId || null;
+        if (!categoryId) {
+          const match =
+            /^(?:Estas son las opciones de|Te muestro)\s+(.+?)[:.]?\s*$/i.exec(
+              (m.text || '').trim(),
+            );
+          if (match) {
+            const wanted = match[1].trim().toLowerCase();
+            const hit = effectiveCatalog.categories.find(
+              (c) => c.name.trim().toLowerCase() === wanted,
+            );
+            categoryId = hit?.id || null;
+          }
+        }
+        if (!categoryId) return m;
+        const cards = productsInCategory(effectiveCatalog, categoryId)
+          .slice(0, CHAT_CATALOG_PAGE_SIZE)
+          .map(toChatProductCard);
+        const sameLen = (m.catalogProducts || []).length === cards.length;
+        const sameIds =
+          sameLen &&
+          cards.every(
+            (card, i) => m.catalogProducts?.[i]?.product_id === card.product_id,
+          );
+        if (m.catalogCategoryId === categoryId && sameIds) return m;
+        changed = true;
+        return {
+          ...m,
+          catalogCategoryId: categoryId,
+          catalogProducts: cards,
+        };
+      });
+      return changed ? next : prev;
     });
   }, [effectiveCatalog]);
 
@@ -1583,8 +1691,13 @@ export function ChatAssistantView({
       }
 
       // —— First open ——
+      // Spa: slightly longer beats so the first turn doesn't feel like a dump.
+      const beat = (base: number, span: number) =>
+        base + Math.floor(Math.random() * span);
       setIsTyping(true);
-      await sleep(humanTypingMinMs(36));
+      await sleep(
+        humanTypingMinMs(isServicesTemplate ? 52 : 36),
+      );
       if (cancelled) return;
       const helloText = isServicesTemplate
         ? welcome
@@ -1596,16 +1709,18 @@ export function ChatAssistantView({
       appendAssistantLocal(hello);
       setIsTyping(false);
 
-      await sleep(480 + Math.floor(Math.random() * 220));
+      await sleep(
+        isServicesTemplate ? beat(900, 350) : beat(520, 240),
+      );
       if (cancelled) return;
 
       // Identity (name / WhatsApp) is deferred until cart confirm / checkout — not on first open.
 
       setIsTyping(true);
-      await sleep(humanTypingMinMs(70));
+      await sleep(humanTypingMinMs(isServicesTemplate ? 48 : 70));
       if (cancelled) return;
       const script = isServicesTemplate
-        ? `Puedo ayudarte con información de ${businessName.trim() || 'nuestro negocio'}, servicios y horarios. Las reservas en línea aún no están disponibles; si necesitas una cita, te indico el WhatsApp del local.`
+        ? buildSpaHelpVoiceScript(businessName)
         : buildHumanHelpVoiceScript(businessName);
       const voice = createMessage('assistant', '', {
         voiceTtsText: script,
@@ -1616,7 +1731,9 @@ export function ChatAssistantView({
 
       // Restaurant: always offer the menu. Spa: only if catalog component is enabled.
       if (spaCatalogEnabled) {
-        await sleep(420);
+        await sleep(
+          isServicesTemplate ? beat(850, 320) : beat(420, 180),
+        );
         if (cancelled) return;
         await sendMenuPrompt(existing?.name);
       }
@@ -1717,7 +1834,7 @@ export function ChatAssistantView({
         'assistant',
         cards.length > 0
           ? isServicesTemplate
-            ? `Estas son las opciones de ${category.name}.`
+            ? `Te muestro ${category.name}:`
             : `¡Claro! 🍕 Estas son las opciones de ${category.name}.`
           : isServicesTemplate
             ? `Por ahora no tengo servicios en ${category.name}.`
@@ -2528,10 +2645,15 @@ export function ChatAssistantView({
           error?: string;
         } | null;
         if (!res.ok || !data?.ok) {
+          const err = data?.error || '';
           setErrorText(
-            data?.error === 'slot_unavailable'
-              ? 'Ese horario no está disponible (choca con otra cita confirmada). Prueba otra hora.'
-              : data?.error || 'No se pudo enviar la solicitud.',
+            err === 'slot_unavailable'
+              ? 'Ese horario ya está ocupado (otra solicitud o cita). Elige otra hora.'
+              : err === 'outside_business_hours'
+                ? 'Esa hora está fuera del horario de atención. Elige otro momento.'
+                : err === 'preferred_in_past'
+                  ? 'Esa hora ya pasó. Elige un horario futuro.'
+                  : err || 'No se pudo enviar la solicitud.',
           );
           return;
         }
@@ -2864,42 +2986,50 @@ export function ChatAssistantView({
         const lastUserForReply = [...history]
           .reverse()
           .find((m) => m.role === 'user');
-        const res = await fetch(`/api/chat/${encodeURIComponent(comercioId)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            messages: apiMessages.slice(-24),
-            sessionId,
-            cart_snapshot: cartSnapshot.slice(0, 40),
-            // Clean body for merchant panel; model still gets prefixed text above.
-            display_text: userText,
-            ...(currentConsumerLabel()
-              ? { consumer_label: currentConsumerLabel() }
-              : {}),
-            ...(lastUserForReply?.replyTo
-              ? { reply_to: lastUserForReply.replyTo }
-              : {}),
-            // Always attach pending so the Gemini simulator can complete size
-            // even when it short-circuits deterministic_action.
-            ...(pendingNow
-              ? {
-                  ...(sizeOnly
-                    ? { deterministic_action: 'complete_pending_config' }
-                    : {}),
-                  pending_configuration: {
-                    product_id: pendingNow.product_id,
-                    product_name: pendingNow.product_name,
-                    combine_with_product_id: pendingNow.combine_with_product_id,
-                    combine_with_product_name:
-                      pendingNow.combine_with_product_name,
-                    quantity: pendingNow.quantity,
-                    option_labels: pendingNow.option_labels,
-                    exclude_ingredients: pendingNow.exclude_ingredients,
-                  },
-                }
-              : {}),
-          }),
-        });
+        const turnAbort = new AbortController();
+        const turnTimer = window.setTimeout(() => turnAbort.abort(), 45_000);
+        let res: Response;
+        try {
+          res = await fetch(`/api/chat/${encodeURIComponent(comercioId)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: turnAbort.signal,
+            body: JSON.stringify({
+              messages: apiMessages.slice(-24),
+              sessionId,
+              cart_snapshot: cartSnapshot.slice(0, 40),
+              // Clean body for merchant panel; model still gets prefixed text above.
+              display_text: userText,
+              ...(currentConsumerLabel()
+                ? { consumer_label: currentConsumerLabel() }
+                : {}),
+              ...(lastUserForReply?.replyTo
+                ? { reply_to: lastUserForReply.replyTo }
+                : {}),
+              // Always attach pending so the Gemini simulator can complete size
+              // even when it short-circuits deterministic_action.
+              ...(pendingNow
+                ? {
+                    ...(sizeOnly
+                      ? { deterministic_action: 'complete_pending_config' }
+                      : {}),
+                    pending_configuration: {
+                      product_id: pendingNow.product_id,
+                      product_name: pendingNow.product_name,
+                      combine_with_product_id: pendingNow.combine_with_product_id,
+                      combine_with_product_name:
+                        pendingNow.combine_with_product_name,
+                      quantity: pendingNow.quantity,
+                      option_labels: pendingNow.option_labels,
+                      exclude_ingredients: pendingNow.exclude_ingredients,
+                    },
+                  }
+                : {}),
+            }),
+          });
+        } finally {
+          window.clearTimeout(turnTimer);
+        }
 
         // HTTP response received = server accepted the turn (delivered).
         setMessages((prev) => markLatestUserMessage(prev, 'delivered'));
@@ -2915,6 +3045,8 @@ export function ChatAssistantView({
           product_cards?: ChatProductCardData[];
           category_cards?: ChatCatalogCategory[];
           appointment_actions?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard[];
+          appointment_field_prompts?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentFieldPrompt[];
+          choice_buttons?: import('./ChatChoiceButtons').ChatChoiceButton[];
           pending_configuration?: PendingChatConfiguration | null;
           supervision?: {
             mode?: string;
@@ -2959,7 +3091,9 @@ export function ChatAssistantView({
         }
 
         const replyText =
-          (data?.reply || data?.message || '').trim() || FALLBACK;
+          stripInternalAssistantNotes(
+            (data?.reply || data?.message || '').trim() || FALLBACK,
+          ) || FALLBACK;
 
         // Hold "escribiendo…" until a human-feel minimum, even if Gemini was fast.
         const holdMs = Math.max(
@@ -3033,26 +3167,59 @@ export function ChatAssistantView({
                 avatarUrl: logoUrl,
               })
             : null;
-        const displayReplyText = geminiContactCard
-          ? stripWhatsAppLinksFromText(replyText) ||
-            'Claro, aquí tienes el contacto del local para hablar con una persona:'
-          : replyText;
+        const displayReplyText = stripInternalAssistantNotes(
+          geminiContactCard
+            ? stripWhatsAppLinksFromText(replyText) ||
+                'Claro, aquí tienes el contacto del local para hablar con una persona:'
+            : replyText,
+        );
+        const appointmentFieldPrompts =
+          data?.appointment_field_prompts || [];
+        const rawProductCards = attributeOnly
+          ? []
+          : data?.product_cards || [];
+        // Never mix stepper + Sí/No in the same bubble.
+        const choiceButtons =
+          appointmentFieldPrompts.length > 0
+            ? undefined
+            : data?.choice_buttons?.length
+              ? data.choice_buttons
+              : spaAppointmentEnabled
+                ? inferSpaAppointmentChoiceButtons({
+                    text: displayReplyText,
+                    productCards: rawProductCards,
+                    appointmentFieldPrompts,
+                  })
+                : undefined;
+        // Soft ask: name the service in text + Sí/No in the bubble.
+        // Do not attach the service card until they accept (avoids triple CTA).
+        const softAsk = Boolean(choiceButtons?.length);
         const okMsg = createMessage('assistant', displayReplyText, {
-          productCards: attributeOnly ? [] : data?.product_cards || [],
+          productCards: softAsk ? [] : rawProductCards,
           cartActions: data?.cart_actions || [],
-          catalogCategories: attributeOnly ? undefined : categoryCards,
+          catalogCategories:
+            attributeOnly || softAsk ? undefined : categoryCards,
           contactCard: geminiContactCard,
           appointmentActions: data?.appointment_actions || [],
+          appointmentFieldPrompts,
+          choiceButtons,
         });
         setMessages((prev) => [
           ...markLatestUserMessage(prev, 'read'),
           okMsg,
         ]);
         playAssistantReceivedOnce(okMsg);
-      } catch {
-        // Network failure before accept: leave ticks at "sent" (no fake delivered/read).
-        setErrorText(FALLBACK);
-        const failMsg = createMessage('assistant', FALLBACK);
+      } catch (err) {
+        // Network failure / 45s abort: leave ticks at "sent" (no fake delivered/read).
+        const timedOut =
+          (err instanceof DOMException && err.name === 'AbortError') ||
+          (typeof err === 'object' &&
+            err !== null &&
+            'name' in err &&
+            (err as { name?: string }).name === 'AbortError');
+        const failText = timedOut ? TIMEOUT_FALLBACK : FALLBACK;
+        setErrorText(failText);
+        const failMsg = createMessage('assistant', failText);
         setMessages((prev) => [...prev, failMsg]);
         playAssistantReceivedOnce(failMsg);
       } finally {
@@ -3070,14 +3237,37 @@ export function ChatAssistantView({
       logoUrl,
       currentConsumerLabel,
       playAssistantReceivedOnce,
+      spaAppointmentEnabled,
     ],
   );
 
   /** Sends `rawText` as a user turn (typed draft or a tapped suggestion chip). */
   const sendText = useCallback(
     async (rawText: string) => {
-      const text = rawText.replace(/\s+/g, ' ').trim();
+      let text = rawText.replace(/\s+/g, ' ').trim();
       if (!text || isTyping) return;
+
+      // Spa: bare “sí” after a recommended service → explicit cita intent for the model.
+      if (spaAppointmentEnabled && !commerceOrderingEnabled) {
+        const folded = text
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[!?.]+$/g, '')
+          .trim();
+        if (/^(si|dale|ok|okay|claro|vamos|perfecto)$/.test(folded)) {
+          const lastAsst = [...messages]
+            .reverse()
+            .find((m) => m.role === 'assistant');
+          const svc =
+            lastAsst?.productCards?.[0]?.name ||
+            lastAsst?.catalogProducts?.[0]?.name ||
+            null;
+          if (svc) {
+            text = `Sí, quiero solicitar una cita para ${svc}`;
+          }
+        }
+      }
 
       setErrorText(null);
       if (DECLINE_RE.test(text)) setDeclinedComplements(true);
@@ -3092,8 +3282,8 @@ export function ChatAssistantView({
       setMessages(nextMessages);
 
       // Verbal “dale / sí agrégala / confírmala” → apply latest pending propose_add (C41/C31).
-      // Never let Gemini invent “ya agregué” over an empty cart.
-      {
+      // Restaurant only — Spa must never short-circuit into cart copy.
+      if (commerceOrderingEnabled) {
         const folded = text
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '')
@@ -3313,15 +3503,52 @@ export function ChatAssistantView({
       answerPaymentIntent,
       confirmCartAction,
       confirmedProposalIds,
+      commerceOrderingEnabled,
+      spaAppointmentEnabled,
     ],
   );
 
   const sendMessage = useCallback(async () => {
     const text = draft.replace(/\s+/g, ' ').trim();
-    if (!text || isTyping) return;
+    if (!text) return;
+    if (isTyping) {
+      // Queue instead of silently dropping Enter while “escribiendo…”.
+      pendingSendRef.current = text;
+      setPendingSendText(text);
+      setDraft('');
+      setAppointmentSeedHint(false);
+      return;
+    }
+    pendingSendRef.current = null;
+    setPendingSendText(null);
     setDraft('');
     await sendText(text);
   }, [draft, isTyping, sendText]);
+
+  // Flush queued composer text once the current turn finishes.
+  useEffect(() => {
+    if (isTyping) return;
+    const queued = pendingSendRef.current;
+    if (!queued) return;
+    pendingSendRef.current = null;
+    setPendingSendText(null);
+    void sendText(queued);
+  }, [isTyping, sendText]);
+
+  /** Spa service card → existing conversational appointment request flow. */
+  const requestAppointmentForService = useCallback(
+    (productId: string, serviceName: string) => {
+      if (!spaAppointmentEnabled || isTyping) return;
+      const fromCatalog = effectiveCatalog?.products.find((p) => p.id === productId);
+      const name = (fromCatalog?.name || serviceName || '').trim();
+      if (!name) return;
+      setCatalogSheetOpen(false);
+      setAppointmentSeedHint(false);
+      setDraft('');
+      void sendText(`Quiero solicitar una cita para ${name}`);
+    },
+    [effectiveCatalog, isTyping, sendText, spaAppointmentEnabled],
+  );
 
   const onPickSuggestion = useCallback(
     (chip: ChatSuggestedChip) => {
@@ -3889,6 +4116,7 @@ export function ChatAssistantView({
       pendingSizeChoices: commerceOrderingEnabled
         ? pendingConfiguration?.size_choices ?? null
         : null,
+      servicesMode: isServicesTemplate,
     });
     quickReplyContextIdRef.current = built.context?.id ?? null;
     return built.chips;
@@ -3906,6 +4134,7 @@ export function ChatAssistantView({
     whatsappUrl,
     declinedComplements,
     pendingConfiguration,
+    isServicesTemplate,
   ]);
 
   const shareLocation = useCallback(
@@ -4099,6 +4328,7 @@ export function ChatAssistantView({
           logoUrl ? () => openImage(logoUrl, businessName) : undefined
         }
         onOpenProfile={() => setProfileOpen(true)}
+        servicesMode={isServicesTemplate}
       />
 
       {!live &&
@@ -4134,6 +4364,20 @@ export function ChatAssistantView({
         onSubmitAppointment={
           isServicesTemplate ? submitAppointmentRequest : undefined
         }
+        onCompleteAppointmentFields={
+          spaAppointmentEnabled
+            ? (payload) => {
+                void sendText(payload.displayText);
+              }
+            : undefined
+        }
+        onPickChoice={
+          spaAppointmentEnabled
+            ? (choice) => {
+                void sendText(choice.text);
+              }
+            : undefined
+        }
         appointmentSubmitBusyId={appointmentSubmitBusyId}
         onConfigureProduct={
           commerceOrderingEnabled ? onConfigureProduct : undefined
@@ -4141,6 +4385,13 @@ export function ChatAssistantView({
         onAddSimpleProduct={
           commerceOrderingEnabled ? onAddSimpleProduct : undefined
         }
+        onRequestAppointment={
+          spaAppointmentEnabled ? requestAppointmentForService : undefined
+        }
+        onOpenServiceDetails={
+          spaAppointmentEnabled ? (card) => setSpaDetailsCard(card) : undefined
+        }
+        comercioId={comercioId}
         cartActionBusy={cartBusy}
         onReply={(m) =>
           setReplyTo(
@@ -4213,31 +4464,88 @@ export function ChatAssistantView({
           </button>
         </div>
       ) : (
-        <ChatComposer
-          onRecordingChange={setRecording}
-          value={draft}
-          disabled={isTyping}
-          replyTo={replyTo}
-          onClearReply={() => setReplyTo(null)}
-          replyAuthorFallback={businessName}
-          onTypingActivity={
-            humanSupervisionActive ? () => onConsumerTypingActivity() : undefined
-          }
-          onComposerFocus={() => setComposerFocusTick((t) => t + 1)}
-          onChange={setDraft}
-          onSend={() => {
-            void sendMessage();
-          }}
-          onSendVoice={(payload) => {
-            void sendVoice(payload);
-          }}
-          onSendFile={(payload) => {
-            void sendFile(payload);
-          }}
-          onShareLocation={(location) => {
-            void shareLocation(location);
-          }}
-        />
+        <>
+          {pendingSendText ? (
+            <div
+              className="shrink-0 border-t px-3 py-2 text-[12.5px] leading-snug text-[var(--chat-text)]"
+              style={{
+                backgroundColor:
+                  'color-mix(in srgb, #c9a227 16%, var(--chat-composer))',
+                borderColor: 'var(--chat-header-border)',
+              }}
+              role="status"
+              data-chat-pending-send="1"
+            >
+              <p className="font-medium">Mensaje en espera</p>
+              <p className="mt-0.5 line-clamp-2 text-[var(--chat-text-muted)]">
+                Se enviará al terminar la respuesta: “{pendingSendText}”
+              </p>
+              <button
+                type="button"
+                className="mt-1 text-[12px] font-semibold text-[var(--chat-send)]"
+                onClick={() => {
+                  pendingSendRef.current = null;
+                  setPendingSendText(null);
+                }}
+                data-chat-pending-send-cancel="1"
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : null}
+          {appointmentSeedHint && draft.trim() ? (
+            <div
+              className="shrink-0 border-t px-3 py-2 text-[12.5px] leading-snug text-[var(--chat-text)]"
+              style={{
+                backgroundColor:
+                  'color-mix(in srgb, #2f6f53 14%, var(--chat-composer))',
+                borderColor: 'var(--chat-header-border)',
+              }}
+              role="status"
+              data-chat-appt-seed-hint="1"
+            >
+              <p className="font-medium">
+                Listo: revisa el mensaje y pulsa enviar para solicitar la cita.
+              </p>
+              <p className="mt-0.5 text-[var(--chat-text-muted)]">
+                El spa la revisará; aún no queda confirmada.
+              </p>
+            </div>
+          ) : null}
+          <ChatComposer
+            onRecordingChange={setRecording}
+            value={draft}
+            disabled={isTyping}
+            replyTo={replyTo}
+            onClearReply={() => setReplyTo(null)}
+            replyAuthorFallback={businessName}
+            onTypingActivity={
+              humanSupervisionActive
+                ? () => onConsumerTypingActivity()
+                : undefined
+            }
+            onComposerFocus={() => setComposerFocusTick((t) => t + 1)}
+            onChange={(next) => {
+              setDraft(next);
+              if (!next.trim()) setAppointmentSeedHint(false);
+            }}
+            onSend={() => {
+              setAppointmentSeedHint(false);
+              void sendMessage();
+            }}
+            onSendVoice={(payload) => {
+              setAppointmentSeedHint(false);
+              void sendVoice(payload);
+            }}
+            onSendFile={(payload) => {
+              void sendFile(payload);
+            }}
+            onShareLocation={(location) => {
+              void shareLocation(location);
+            }}
+            servicesMode={isServicesTemplate}
+          />
+        </>
       )}
       </div>
 
@@ -4256,6 +4564,32 @@ export function ChatAssistantView({
           onAddSimpleProduct={
             commerceOrderingEnabled ? onAddSimpleProduct : undefined
           }
+          onRequestAppointment={
+            spaAppointmentEnabled
+              ? (productId, serviceName) => {
+                  setCatalogSheetOpen(false);
+                  requestAppointmentForService(productId, serviceName);
+                }
+              : undefined
+          }
+          onOpenServiceDetails={
+            spaAppointmentEnabled
+              ? (card) => {
+                  setCatalogSheetOpen(false);
+                  setSpaDetailsCard(card);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+
+      {spaAppointmentEnabled ? (
+        <ChatSpaServiceDetailsSheet
+          open={Boolean(spaDetailsCard)}
+          card={spaDetailsCard}
+          comercioId={comercioId}
+          onClose={() => setSpaDetailsCard(null)}
+          onRequestAppointment={requestAppointmentForService}
         />
       ) : null}
 

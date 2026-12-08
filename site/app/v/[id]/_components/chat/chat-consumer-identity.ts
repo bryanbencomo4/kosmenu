@@ -169,6 +169,14 @@ const NAME_BLOCKLIST = new Set([
   'pasar',
   'omitir',
   'skip',
+  'qa',
+  'test',
+  'prueba',
+  'demo',
+  'guest',
+  'user',
+  'anonimo',
+  'anónimo',
 ]);
 
 const DECLINE_RE =

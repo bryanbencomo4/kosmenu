@@ -16,7 +16,7 @@ import { ChatJumpToLatest, ChatTypingBubble } from './chat-bubble-parts';
 import type { ChatThemeMode } from './chat-theme';
 import type { ChatCartActionData, ChatMessage } from './chat-types';
 
-/** Transparent doodle wallpaper (figures only; no solid fill). */
+/** Transparent doodle wallpaper (WhatsApp-style figures; no solid fill). */
 const CHAT_DOODLE_URL = '/chat/doodle-pattern.png';
 
 /** Messages rendered initially (the window grows when scrolling up). */
@@ -44,6 +44,10 @@ type ChatMessageListProps = {
   cartActionsReadOnly?: boolean;
   onConfigureProduct?: (productId: string) => void;
   onAddSimpleProduct?: (productId: string) => void;
+  /** Spa: start appointment request for a service card. */
+  onRequestAppointment?: (productId: string, serviceName: string) => void;
+  onOpenServiceDetails?: (card: import('./chat-types').ChatProductCardData) => void;
+  comercioId?: string | null;
   cartActionBusy?: boolean;
   /** Swipe / button reply on a bubble. */
   onReply?: (message: ChatMessage) => void;
@@ -77,6 +81,10 @@ type ChatMessageListProps = {
     messageId: string,
     action: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard,
   ) => void;
+  onCompleteAppointmentFields?: (payload: { displayText: string }) => void;
+  onPickChoice?: (
+    choice: import('./ChatChoiceButtons').ChatChoiceButton,
+  ) => void;
   appointmentSubmitBusyId?: string | null;
 };
 
@@ -89,10 +97,15 @@ export function ChatMessageList({
   onConfirmCartAction,
   onDismissCartAction,
   onSubmitAppointment,
+  onCompleteAppointmentFields,
+  onPickChoice,
   appointmentSubmitBusyId = null,
   cartActionsReadOnly = false,
   onConfigureProduct,
   onAddSimpleProduct,
+  onRequestAppointment,
+  onOpenServiceDetails,
+  comercioId = null,
   cartActionBusy = false,
   onReply,
   onReact,
@@ -129,6 +142,35 @@ export function ChatMessageList({
   const pullStartRef = useRef<number | null>(null);
   const pullRef = useRef(0);
   const refreshTimerRef = useRef<number | null>(null);
+  /** Skip enter animation for the first history hydrate. */
+  const enterSeededRef = useRef(false);
+  const seenMessageIdsRef = useRef<Set<string>>(new Set());
+  const [enteringIds, setEnteringIds] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    const ids = messages.map((m) => m.id);
+    if (!enterSeededRef.current) {
+      enterSeededRef.current = true;
+      seenMessageIdsRef.current = new Set(ids);
+      return;
+    }
+    const fresh = ids.filter((id) => !seenMessageIdsRef.current.has(id));
+    if (fresh.length === 0) return;
+    for (const id of fresh) seenMessageIdsRef.current.add(id);
+    setEnteringIds((prev) => {
+      const next = new Set(prev);
+      for (const id of fresh) next.add(id);
+      return next;
+    });
+    const timer = window.setTimeout(() => {
+      setEnteringIds((prev) => {
+        const next = new Set(prev);
+        for (const id of fresh) next.delete(id);
+        return next;
+      });
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [messages]);
 
   const total = messages.length;
   const windowSize = Math.min(visibleCount, total);
@@ -395,6 +437,7 @@ export function ChatMessageList({
         aria-hidden
         className="pointer-events-none absolute inset-0 z-0"
         data-chat-doodle="1"
+        data-chat-doodle-kind="food"
         style={{
           backgroundImage: `url('${CHAT_DOODLE_URL}')`,
           backgroundRepeat: 'repeat',
@@ -402,7 +445,7 @@ export function ChatMessageList({
           backgroundSize: '420px auto',
           // WhatsApp Desktop doodle wash — low opacity over the bluish chat bg.
           opacity: theme === 'dark' ? 0.06 : 0.055,
-          filter: theme === 'light' ? 'invert(1)' : 'none',
+          filter: theme === 'dark' ? 'none' : 'invert(1)',
         }}
       />
       {showPullIndicator ? (
@@ -441,7 +484,8 @@ export function ChatMessageList({
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
       >
-        <div ref={contentRef} className="flex w-full flex-col px-3 pb-2 md:px-4">
+        {/* px-4 leaves room for the WhatsApp pico (±8px) without clipping. */}
+        <div ref={contentRef} className="flex w-full flex-col px-4 pb-2 md:px-5">
           {visible.map((message, index) => {
             const globalIndex = offset + index;
             const prev = messages[globalIndex - 1];
@@ -466,14 +510,20 @@ export function ChatMessageList({
                 message={message}
                 groupedWithPrev={groupedWithPrev}
                 groupedWithNext={groupedWithNext}
+                animateEnter={enteringIds.has(message.id)}
                 confirmedProposalIds={confirmedProposalIds}
                 onConfirmCartAction={onConfirmCartAction}
                 onDismissCartAction={onDismissCartAction}
                 onSubmitAppointment={onSubmitAppointment}
+                onCompleteAppointmentFields={onCompleteAppointmentFields}
+                onPickChoice={onPickChoice}
                 appointmentSubmitBusyId={appointmentSubmitBusyId}
                 cartActionsReadOnly={cartActionsReadOnly}
                 onConfigureProduct={onConfigureProduct}
                 onAddSimpleProduct={onAddSimpleProduct}
+                onRequestAppointment={onRequestAppointment}
+                onOpenServiceDetails={onOpenServiceDetails}
+                comercioId={comercioId}
                 cartActionBusy={cartActionBusy}
                 onReply={onReply}
                 onReact={onReact}

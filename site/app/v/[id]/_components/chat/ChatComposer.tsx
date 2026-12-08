@@ -96,6 +96,8 @@ type ChatComposerProps = {
   preferWhatsappVoiceMime?: boolean;
   /** Hide attach control (admin text shell). */
   hideAttach?: boolean;
+  /** Spa / services catalog mode (composer copy & actions). */
+  servicesMode?: boolean;
 };
 
 /** Live state of a mic press, kept in a ref so pointer handlers never go stale. */
@@ -185,9 +187,10 @@ export function ChatComposer({
   onComposerFocus,
   inputTestId = 'chat-composer-input',
   sendTestId = 'chat-composer-send',
-  placeholder = 'Escribe un mensaje',
+  placeholder = 'Mensaje',
   preferWhatsappVoiceMime = false,
   hideAttach = false,
+  servicesMode = false,
 }: ChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -338,7 +341,9 @@ export function ChatComposer({
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      if (disabled || !value.trim() || recording || voiceDraft) return;
+      // Allow send/queue even while the assistant is busy (`disabled`):
+      // parent may enqueue the draft instead of dropping Enter.
+      if (!value.trim() || recording || voiceDraft) return;
       unlockChatSounds();
       playChatSound('messageSent');
       onSend();
@@ -998,7 +1003,8 @@ export function ChatComposer({
   }
 
   const hasDraftText = Boolean(value.trim());
-  const canSend = !disabled && hasDraftText && !recording && !voiceDraft;
+  // Keep send enabled with draft text even while `disabled` (typing): parent queues.
+  const canSend = hasDraftText && !recording && !voiceDraft;
   const showMic = !hasDraftText && Boolean(onSendVoice) && !voiceDraft;
   const holdRecording = recording && !voiceLocked;
   const lockedRecording = recording && voiceLocked;
@@ -1034,6 +1040,7 @@ export function ChatComposer({
           backgroundSize: '420px auto',
         }}
         data-chat-composer-doodle="1"
+        data-chat-doodle-kind="food"
       />
       <input
         ref={imageInputRef}
@@ -1403,7 +1410,7 @@ export function ChatComposer({
                     <Smile className="h-[20px] w-[20px] md:h-[22px] md:w-[22px]" strokeWidth={1.85} aria-hidden />
                   </button>
                   <label className="sr-only" htmlFor="chatbot-composer-input">
-                    Escribe un mensaje
+                    Mensaje
                   </label>
                   <textarea
                     id="chatbot-composer-input"
@@ -1617,9 +1624,13 @@ export function ChatComposer({
                 data-testid={sendTestId}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--chat-send-fg)] shadow-sm transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chat-send)] md:h-[52px] md:w-[52px]"
                 style={{ backgroundColor: 'var(--chat-send)' }}
-                aria-label="Enviar mensaje"
+                aria-label={
+                  disabled && hasDraftText
+                    ? 'Enviar cuando termine la respuesta'
+                    : 'Enviar mensaje'
+                }
               >
-                {disabled ? (
+                {disabled && !hasDraftText ? (
                   <span
                     className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
                     aria-hidden

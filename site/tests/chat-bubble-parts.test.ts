@@ -25,8 +25,9 @@ describe('WhatsApp bubble geometry', () => {
   it('squares only the tail corner on the first bubble of a run', () => {
     expect(chatBubbleRadius(false, false)).toContain('rounded-tl-none');
     expect(chatBubbleRadius(true, false)).toContain('rounded-tr-none');
-    expect(chatBubbleRadius(true, true)).toBe('rounded-[7.5px]');
-    expect(chatBubbleRadius(false, true)).toBe('rounded-[7.5px]');
+    expect(chatBubbleRadius(true, true)).toBe('rounded-[16px]');
+    expect(chatBubbleRadius(false, true)).toBe('rounded-[16px]');
+    expect(chatBubbleRadius(false, false)).toContain('rounded-[16px]');
   });
 
   it('draws the tail on the sender side', () => {

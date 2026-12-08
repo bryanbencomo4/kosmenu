@@ -57,7 +57,10 @@ export function ChatBubbleInteractionShell({
       >
         <div
           className={[
-            'relative max-w-full',
+            // Do not set max-w-full here — it overrides the WhatsApp
+            // max-w-[min(75%,…)] from ChatMessageBubble on mobile.
+            // overflow-visible keeps the pico/tail from being clipped.
+            'relative overflow-visible',
             replyEnabled ? 'touch-pan-y' : '',
             gesture.dragging ? 'select-none' : '',
             gesture.dragging ? '' : 'transition-transform duration-150 ease-out',

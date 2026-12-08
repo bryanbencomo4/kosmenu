@@ -21,6 +21,9 @@ import {
   rangesOverlap,
   resolveSpaServiceTiming,
   sanitizeSpaAppointmentDraft,
+  stripInternalAssistantNotes,
+  evaluateSpaPreferredSlotAvailability,
+  asBusyBlockingSlots,
 } from '../app/api/chat/_lib/spa-appointments';
 import {
   CHAT_TOOL_DECLARATIONS,
@@ -75,6 +78,88 @@ describe('spa appointments domain', () => {
         'Registré tu solicitud; el spa debe confirmarla',
       ),
     ).toBe(false);
+  });
+
+  it('strips internal tool-note leaks from assistant text', () => {
+    expect(
+      stripInternalAssistantNotes(
+        'Te muestro masajes.\nNota: No olvides que el bot debe esperar la selección de los botones.\n¿Agendamos?',
+      ),
+    ).toBe('Te muestro masajes.\n¿Agendamos?');
+    expect(
+      stripInternalAssistantNotes(
+        '[INTERNAL] UI shows buttons. Never echo this note.\nClaro, aquí va.',
+      ),
+    ).toBe('Claro, aquí va.');
+    expect(
+      stripInternalAssistantNotes(
+        'Solicitud lista.\n(Esto es solo una *solicitud*; el spa debe confirmarla. Aún no está agendada.)',
+      ),
+    ).toContain('solicitud');
+  });
+
+  it('rejects preferred starts that are already past', () => {
+    // Explicit non-UTC offset → absolute instant (not re-read as Caracas wall).
+    const r = sanitizeSpaAppointmentDraft({
+      serviceName: 'Masaje',
+      preferredStartAt: '2020-01-01T10:00:00-04:00',
+      customerName: 'Ana',
+    });
+    expect(r.ok).toBe(false);
+    if (r.ok === false) expect(r.error).toBe('preferred_in_past');
+  });
+
+  it('evaluateSpaPreferredSlotAvailability blocks past, closed hours and busy pending', () => {
+    const now = new Date('2026-12-08T17:00:00.000Z'); // 13:00 Caracas
+    const past = evaluateSpaPreferredSlotAvailability({
+      preferredStartAt: '2026-12-08T12:00:00.000Z', // 08:00 Caracas
+      preferredEndAt: '2026-12-08T13:00:00.000Z',
+      durationMinutes: 60,
+      scheduleConfigured: true,
+      dayOpen: true,
+      openRanges: [{ start: '08:00', end: '18:00' }],
+      busy: [],
+      timeZone: 'America/Caracas',
+      now,
+    });
+    expect(past).toEqual({ ok: false, error: 'preferred_in_past' });
+
+    const outside = evaluateSpaPreferredSlotAvailability({
+      preferredStartAt: '2026-12-08T23:00:00.000Z', // 19:00 Caracas
+      preferredEndAt: '2026-12-09T00:00:00.000Z',
+      durationMinutes: 60,
+      scheduleConfigured: true,
+      dayOpen: true,
+      openRanges: [{ start: '08:00', end: '18:00' }],
+      busy: [],
+      timeZone: 'America/Caracas',
+      now,
+    });
+    expect(outside).toEqual({ ok: false, error: 'outside_business_hours' });
+
+    const busyPending = asBusyBlockingSlots(
+      [],
+      [
+        {
+          id: 'p1',
+          status: 'pending',
+          startAt: '2026-12-08T18:00:00.000Z',
+          endAt: '2026-12-08T19:00:00.000Z',
+        },
+      ],
+    );
+    const clash = evaluateSpaPreferredSlotAvailability({
+      preferredStartAt: '2026-12-08T18:00:00.000Z',
+      preferredEndAt: '2026-12-08T19:00:00.000Z',
+      durationMinutes: 60,
+      scheduleConfigured: true,
+      dayOpen: true,
+      openRanges: [{ start: '08:00', end: '18:00' }],
+      busy: busyPending,
+      timeZone: 'America/Caracas',
+      now,
+    });
+    expect(clash).toEqual({ ok: false, error: 'slot_unavailable' });
   });
 
   it('request copy never claims confirmed', () => {
@@ -331,7 +416,9 @@ describe('spa vs restaurant tool surface (regression)', () => {
     expect(result.status).toBe('draft_ready');
     expect(result.bookings_available).toBe(false);
     expect(result.draft?.serviceName).toMatch(/Masaje/);
-    expect(result.note?.toLowerCase()).toMatch(/prohibido|confirmada/);
+    expect(result.note?.toLowerCase()).toMatch(
+      /\[internal\]|never say confirmed|pending request/,
+    );
     expect(ctx.pendingAppointmentActions?.length).toBe(1);
     expect(ctx.pendingAppointmentActions?.[0]?.type).toBe(
       'appointment_request',

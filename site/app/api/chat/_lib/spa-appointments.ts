@@ -1,7 +1,20 @@
 /**
  * Spa appointment REQUEST domain (pure helpers).
  * Pending until merchant confirms — never auto-book from the bot.
+ *
+ * Slot / cupo policy (public UI):
+ * - Hard blocks: confirmed appointments (+ buffer). Pending does NOT hard-block
+ *   (no staff/cabin assignment; merchant still confirms in Panel → Citas).
+ * - Never announce “quedan N cupos” as a guarantee.
+ * - Offerable slots are “disponible para solicitar; sujeto a confirmación”.
+ * - Soft signal only: pendingOverlap when a pending request shares the window.
  */
+
+/** Public copy for offerable windows (never “guaranteed”). */
+export const SPA_SLOT_REQUEST_DISCLAIMER =
+  'Horario disponible para solicitar; sujeto a confirmación.';
+
+export const SPA_PENDING_DOES_NOT_HARD_BLOCK = true as const;
 
 export const SPA_APPOINTMENT_STATUSES = [
   'pending',
@@ -72,13 +85,352 @@ function cleanText(value: unknown, max: number): string {
     .slice(0, max);
 }
 
-function parseIsoDate(value: unknown): Date | null {
+export const SPA_BUSINESS_TIME_ZONE = 'America/Caracas';
+
+/**
+ * Format an instant for Spa UI / copy. Always Venezuela wall clock so
+ * tarjeta, mensaje, API y panel coinciden (even outside Caracas browsers).
+ */
+export function formatSpaDateTime(iso: string): string {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return iso;
+  return when.toLocaleString('es-VE', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hour12: true,
+    timeZone: SPA_BUSINESS_TIME_ZONE,
+  });
+}
+
+/** "09:00" → "9:00 am" (Venezuela everyday speech). */
+export function formatSpaWallTimeAmPm(hhmm: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
+  if (!m) return String(hhmm || '').trim();
+  let hour = Number(m[1]);
+  const minute = m[2]!;
+  if (!Number.isFinite(hour) || hour < 0 || hour > 23) return hhmm;
+  const meridiem = hour >= 12 ? 'pm' : 'am';
+  hour = hour % 12;
+  if (hour === 0) hour = 12;
+  return `${hour}:${minute} ${meridiem}`;
+}
+
+/**
+ * Merchant datetime-local value ("YYYY-MM-DDTHH:mm") as America/Caracas wall
+ * clock → absolute UTC ISO. Never use `new Date(local)` (browser TZ dependent).
+ */
+export function caracasDateTimeLocalToUtcIso(localValue: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(
+    String(localValue || '').trim(),
+  );
+  if (!m) return null;
+  const mins = Number(m[4]) * 60 + Number(m[5]);
+  return wallTimeToUtcIso(`${m[1]}-${m[2]}-${m[3]}`, mins, SPA_BUSINESS_TIME_ZONE);
+}
+
+/** Absolute UTC ISO → datetime-local string in America/Caracas. */
+export function utcIsoToCaracasDateTimeLocal(iso: string): string {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: SPA_BUSINESS_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(when);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}`;
+}
+
+/** True when two instants land on the same Caracas minute. */
+export function isSameSpaMinute(
+  aIso: string | null | undefined,
+  bIso: string | null | undefined,
+): boolean {
+  if (!aIso || !bIso) return false;
+  const a = new Date(aIso).getTime();
+  const b = new Date(bIso).getTime();
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  return Math.abs(a - b) < 60_000;
+}
+
+/** Caracas Y-M-D / H:M parts for a given instant. */
+export function caracasCalendarParts(now: Date = new Date()): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  ymd: string;
+} {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: SPA_BUSINESS_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const year = Number(map.year);
+  const month = Number(map.month);
+  const day = Number(map.day);
+  return {
+    year,
+    month,
+    day,
+    hour: Number(map.hour),
+    minute: Number(map.minute),
+    ymd: `${map.year}-${map.month}-${map.day}`,
+  };
+}
+
+function addDaysToYmd(ymd: string, days: number): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return null;
+  const utc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days);
+  const d = new Date(utc);
+  const y = d.getUTCFullYear();
+  const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${mo}-${day}`;
+}
+
+function foldSpaPhrase(text: string): string {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Extract minutes-from-midnight from phrases like "9am", "9:30", "las 9", "21:00". */
+export function parseSpaTimeOfDayMinutes(text: string): number | null {
+  const t = foldSpaPhrase(text);
+  if (!t) return null;
+
+  const meridiemRe = '(a\\.?\\s*m\\.?|p\\.?\\s*m\\.?|am|pm)';
+  // 9:30 a.m. / 9:30am / 21:00
+  let m = new RegExp(
+    `\\b(\\d{1,2}):(\\d{2})\\s*${meridiemRe}?\\b`,
+  ).exec(t);
+  let hour = 0;
+  let minute = 0;
+  let meridiem = '';
+
+  if (m) {
+    hour = Number(m[1]);
+    minute = Number(m[2]);
+    meridiem = (m[3] || '').replace(/\./g, '').replace(/\s+/g, '');
+  } else {
+    // 9am / 12pm (meridiem is group 2 — no minutes group)
+    m = new RegExp(`\\b(\\d{1,2})\\s*${meridiemRe}\\b`).exec(t);
+    if (m) {
+      hour = Number(m[1]);
+      minute = 0;
+      meridiem = (m[2] || '').replace(/\./g, '').replace(/\s+/g, '');
+    } else {
+      m = /\b(?:a\s*las?|las?)\s+(\d{1,2})(?::(\d{2}))?\b/.exec(t);
+      if (!m) return null;
+      hour = Number(m[1]);
+      minute = m[2] && /^\d{2}$/.test(m[2]) ? Number(m[2]) : 0;
+      meridiem = '';
+    }
+  }
+
+  if (!Number.isFinite(hour) || hour < 0 || hour > 23) return null;
+  if (!Number.isFinite(minute) || minute < 0 || minute > 59) return null;
+
+  if (meridiem === 'am' || meridiem === 'a m') {
+    if (hour === 12) hour = 0;
+  } else if (meridiem === 'pm' || meridiem === 'p m') {
+    if (hour < 12) hour += 12;
+  }
+
+  return hour * 60 + minute;
+}
+
+/**
+ * Parse Spanish relative datetime for Spa (America/Caracas).
+ * Examples: "hoy a las 9am", "mañana 10:30", "hoy 9:00".
+ */
+export function parseSpaRelativeDateTimePhrase(
+  text: string,
+  nowMs: number = Date.now(),
+): { wallDate: string; minutes: number; iso: string; label: string } | null {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  const t = foldSpaPhrase(raw);
+  const nowParts = caracasCalendarParts(new Date(nowMs));
+
+  // Natural-language only. Full ISO timestamps belong in parseSpaPreferredStartAt.
+  if (/\d{4}-\d{2}-\d{2}t\d/i.test(t)) return null;
+
+  let wallDate: string | null = null;
+  if (/\bhoy\b/.test(t)) {
+    wallDate = nowParts.ymd;
+  } else if (/\bpasado\s+manana\b/.test(t)) {
+    wallDate = addDaysToYmd(nowParts.ymd, 2);
+  } else if (/\bmanana\b/.test(t)) {
+    wallDate = addDaysToYmd(nowParts.ymd, 1);
+  } else {
+    // Bare calendar day + time: "2026-12-09 9am" (space, not ISO T).
+    const isoDay = /\b(20\d{2})-(\d{2})-(\d{2})(?!\d)(?!t)/i.exec(t);
+    if (isoDay) {
+      wallDate = `${isoDay[1]}-${isoDay[2]}-${isoDay[3]}`;
+    } else {
+      // Slash dates only (08/12 or 08/12/2026) — avoid eating ISO offsets like 00-04.
+      const dmy = /\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](20\d{2}))?\b/.exec(t);
+      if (dmy) {
+        const dd = String(dmy[1]).padStart(2, '0');
+        const mm = String(dmy[2]).padStart(2, '0');
+        const yyyy = dmy[3] || String(nowParts.year);
+        wallDate = `${yyyy}-${mm}-${dd}`;
+      }
+    }
+  }
+  if (!wallDate) return null;
+
+  const minutes = parseSpaTimeOfDayMinutes(t);
+  if (minutes == null) return null;
+
+  const iso = wallTimeToUtcIso(wallDate, minutes, SPA_BUSINESS_TIME_ZONE);
+  if (!iso) return null;
+
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const min = String(minutes % 60).padStart(2, '0');
+  return {
+    wallDate,
+    minutes,
+    iso,
+    label: `${wallDate} ${hh}:${min}`,
+  };
+}
+
+/**
+ * Parse preferred appointment start.
+ *
+ * - `model` (tool args): LLMs often emit `…T10:00:00Z` meaning 10:00 *local*
+ *   Venezuela. Treat Z / +00:00 / naive clock faces as America/Caracas wall time.
+ *   Explicit non-UTC offsets (e.g. -04:00) are honored as absolute instants.
+ *   Also accepts Spanish relative phrases ("hoy a las 9am").
+ * - `absolute` (client submit of an already-sanitized draft): honor the instant
+ *   as-is so we never shift 14:00Z → 18:00Z on a second pass.
+ */
+export function parseSpaPreferredStartAt(
+  value: unknown,
+  mode: 'model' | 'absolute' = 'model',
+): Date | null {
   if (typeof value !== 'string') return null;
   const raw = value.trim();
   if (!raw) return null;
+
+  if (mode === 'absolute') {
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return null;
+    return d;
+  }
+
+  const wall = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(
+    raw,
+  );
+  const hasUtcZ = /[zZ]$/.test(raw) || /[+]0{2}:?0{2}$/.test(raw);
+  const hasExplicitOffset = /[+-]\d{2}:?\d{2}$/.test(raw);
+  const honorAbsolute = hasExplicitOffset && !hasUtcZ;
+
+  if (honorAbsolute) {
+    const absolute = new Date(raw);
+    if (!Number.isNaN(absolute.getTime())) return absolute;
+  }
+
+  if (wall && !honorAbsolute) {
+    const mins = Number(wall[4]) * 60 + Number(wall[5]);
+    const iso = wallTimeToUtcIso(
+      `${wall[1]}-${wall[2]}-${wall[3]}`,
+      mins,
+      SPA_BUSINESS_TIME_ZONE,
+    );
+    if (iso) return new Date(iso);
+  }
+
+  const relative = parseSpaRelativeDateTimePhrase(raw);
+  if (relative?.iso) return new Date(relative.iso);
+
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return null;
   return d;
+}
+
+/** Interactive capture prompts under a Spa chat bubble (WA-style widgets). */
+export type SpaAppointmentFieldKind = 'date' | 'time' | 'name' | 'phone';
+
+export type SpaAppointmentFieldPrompt = {
+  type: 'appointment_field_prompt';
+  kind: SpaAppointmentFieldKind;
+  label: string;
+  /** YYYY-MM-DD already chosen — time picker uses this. */
+  dateHint?: string | null;
+  serviceName?: string | null;
+  serviceProductId?: string | null;
+};
+
+export function buildAppointmentFieldPrompt(
+  kind: SpaAppointmentFieldKind,
+  opts?: {
+    dateHint?: string | null;
+    serviceName?: string | null;
+    serviceProductId?: string | null;
+  },
+): SpaAppointmentFieldPrompt {
+  const labels: Record<SpaAppointmentFieldKind, string> = {
+    date: 'Elige la fecha',
+    time: 'Elige la hora',
+    name: 'Tu nombre',
+    phone: 'Tu teléfono',
+  };
+  return {
+    type: 'appointment_field_prompt',
+    kind,
+    label: labels[kind],
+    dateHint: opts?.dateHint || null,
+    serviceName: opts?.serviceName || null,
+    serviceProductId: opts?.serviceProductId || null,
+  };
+}
+
+export function fieldPromptsForMissing(
+  missing: string[],
+  opts?: {
+    dateHint?: string | null;
+    serviceName?: string | null;
+    serviceProductId?: string | null;
+  },
+): SpaAppointmentFieldPrompt[] {
+  const out: SpaAppointmentFieldPrompt[] = [];
+  const set = new Set(missing);
+  if (set.has('preferredStartAt')) {
+    out.push(buildAppointmentFieldPrompt('date', opts));
+    out.push(buildAppointmentFieldPrompt('time', opts));
+  }
+  if (set.has('customerName')) {
+    out.push(buildAppointmentFieldPrompt('name', opts));
+  }
+  if (set.has('customerPhone')) {
+    out.push(buildAppointmentFieldPrompt('phone', opts));
+  }
+  return out;
+}
+
+function parseIsoDate(
+  value: unknown,
+  mode: 'model' | 'absolute' = 'model',
+): Date | null {
+  return parseSpaPreferredStartAt(value, mode);
 }
 
 export function defaultAppointmentEnd(
@@ -99,6 +451,7 @@ export function rangesOverlap(
 
 export function sanitizeSpaAppointmentDraft(
   input: SpaAppointmentDraftInput,
+  options?: { preferredTimeMode?: 'model' | 'absolute' },
 ):
   | { ok: true; draft: SpaAppointmentDraft }
   | { ok: false; error: string; missing?: string[] } {
@@ -119,7 +472,10 @@ export function sanitizeSpaAppointmentDraft(
     durationMinutes = n;
   }
 
-  const start = parseIsoDate(input.preferredStartAt);
+  const start = parseIsoDate(
+    input.preferredStartAt,
+    options?.preferredTimeMode ?? 'model',
+  );
   const missing: string[] = [];
   if (!serviceName) missing.push('serviceName');
   if (!customerName) missing.push('customerName');
@@ -128,8 +484,8 @@ export function sanitizeSpaAppointmentDraft(
     return { ok: false, error: 'missing_fields', missing };
   }
 
-  // Prefer times at least ~5 minutes from now (soft guard).
-  if (start!.getTime() < Date.now() - 60_000) {
+  // Must be at least ~5 minutes in the future (no past / nearly-past slots).
+  if (start!.getTime() < Date.now() + 5 * 60_000) {
     return { ok: false, error: 'preferred_in_past' };
   }
 
@@ -159,25 +515,45 @@ export function claimsPrematureAppointmentConfirmation(text: string): boolean {
   );
 }
 
-export function buildAppointmentRequestCopy(draft: SpaAppointmentDraft): string {
-  const when = new Date(draft.preferredStartAt);
-  const whenLabel = Number.isNaN(when.getTime())
-    ? draft.preferredStartAt
-    : when.toLocaleString('es-VE', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      });
-  return [
-    `Quedó registrada tu *solicitud* de cita (aún no confirmada):`,
-    `• Servicio: ${draft.serviceName}`,
-    `• Preferencia: ${whenLabel}`,
-    `• Nombre: ${draft.customerName}`,
-    draft.customerPhone ? `• Teléfono: ${draft.customerPhone}` : null,
-    '',
-    'El spa la revisará y te avisará si la confirma, la rechaza o propone otro horario. Esto no reserva el cupo todavía.',
-  ]
-    .filter((line) => line != null)
-    .join('\n');
+/**
+ * Strip orchestration / tool-note leaks the model sometimes echoes into user text.
+ * Keeps legitimate user-facing disclaimers about solicitud vs confirmación.
+ */
+export function stripInternalAssistantNotes(text: string): string {
+  const raw = String(text || '');
+  if (!raw.trim()) return '';
+  const lines = raw.split(/\n/);
+  const kept: string[] = [];
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t) {
+      kept.push(line);
+      continue;
+    }
+    const isNota = /^nota:\s*/i.test(t) || /^\(nota:\s*/i.test(t);
+    if (/\[INTERNAL\]/i.test(t)) continue;
+    const looksInternal =
+      /(bot debe|esperar la selecci[oó]n|la ui (mostrar[aá]|muestra)|no olvides que el bot|herramienta|system prompt|no asumas la respuesta|no inventes los datos|espera;?\s*no inventes|pasa fields:|pasa al menos 2 choices|never echo this note)/i.test(
+        t,
+      );
+    if (isNota && looksInternal) continue;
+    if (!isNota && looksInternal && /^(nota:|la ui\b)/i.test(t)) continue;
+    if (/^la ui (mostrar[aá]|muestra)\b/i.test(t)) continue;
+    if (/^no olvides que el bot\b/i.test(t)) continue;
+    kept.push(line);
+  }
+  return kept
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export function buildAppointmentRequestCopy(
+  draft: SpaAppointmentDraft,
+): string {
+  void draft;
+  // Keep the structured details on the appointment card; ack stays brief.
+  return 'Solicitud enviada. El spa la revisará; aún no está confirmada.';
 }
 
 export function buildStatusNotificationBody(params: {
@@ -188,10 +564,7 @@ export function buildStatusNotificationBody(params: {
   proposedIso?: string | null;
   merchantNote?: string | null;
 }): string {
-  const when = new Date(params.whenIso);
-  const whenLabel = Number.isNaN(when.getTime())
-    ? params.whenIso
-    : when.toLocaleString('es-VE', { dateStyle: 'medium', timeStyle: 'short' });
+  const whenLabel = formatSpaDateTime(params.whenIso);
   const name = params.customerName || 'hola';
   const service = params.serviceName;
 
@@ -203,14 +576,9 @@ export function buildStatusNotificationBody(params: {
     case 'rejected':
       return `${name}, el spa no pudo aceptar tu solicitud de “${service}” (${whenLabel}).${params.merchantNote ? ` Motivo: ${params.merchantNote}` : ''} Puedes pedir otro horario.`;
     case 'reschedule_proposed': {
-      const prop = params.proposedIso ? new Date(params.proposedIso) : null;
-      const propLabel =
-        prop && !Number.isNaN(prop.getTime())
-          ? prop.toLocaleString('es-VE', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })
-          : params.proposedIso || 'otro horario';
+      const propLabel = params.proposedIso
+        ? formatSpaDateTime(params.proposedIso)
+        : 'otro horario';
       return `${name}, el spa propone otro horario para “${service}”: ${propLabel} (en lugar de ${whenLabel}).${params.merchantNote ? ` Nota: ${params.merchantNote}` : ''} Responde con el equipo para aceptar.`;
     }
     case 'cancelled':
@@ -445,6 +813,248 @@ export type SpaAvailabilitySlot = {
   startAt: string;
   endAt: string;
 };
+
+export type SpaNextSlotResult = {
+  slot: SpaAvailabilitySlot | null;
+  /** Soft only — pending shares the window; still requestable. */
+  pendingOverlap: boolean;
+  scannedDays: number;
+  disclaimer: string;
+};
+
+const WEEKDAY_KEYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+] as const;
+
+/** YYYY-MM-DD + weekday key in business TZ. */
+export function spaLocalDayParts(
+  when: Date,
+  timeZone = SPA_BUSINESS_TIME_ZONE,
+): { dayIso: string; weekdayKey: (typeof WEEKDAY_KEYS)[number] } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+    hourCycle: 'h23',
+  }).formatToParts(when);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const dayIso = `${map.year}-${map.month}-${map.day}`;
+  const wd = (map.weekday || '').slice(0, 3).toLowerCase();
+  const weekdayKey =
+    wd === 'sun'
+      ? 'sunday'
+      : wd === 'mon'
+        ? 'monday'
+        : wd === 'tue'
+          ? 'tuesday'
+          : wd === 'wed'
+            ? 'wednesday'
+            : wd === 'thu'
+              ? 'thursday'
+              : wd === 'fri'
+                ? 'friday'
+                : 'saturday';
+  return { dayIso, weekdayKey };
+}
+
+function addCalendarDaysIso(dayIso: string, days: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayIso);
+  if (!m) return dayIso;
+  const utc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days);
+  const d = new Date(utc);
+  const y = d.getUTCFullYear();
+  const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const da = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${mo}-${da}`;
+}
+
+export function weekdayKeyForDayIso(
+  dayIso: string,
+  timeZone: string,
+): (typeof WEEKDAY_KEYS)[number] {
+  // Noon UTC is a stable probe for Caracas-friendly weekday of that calendar date.
+  const probe = new Date(`${dayIso}T12:00:00.000Z`);
+  return spaLocalDayParts(probe, timeZone).weekdayKey;
+}
+
+/** Treat confirmed + pending as busy for offerable pickers / hard rejects. */
+export function asBusyBlockingSlots(
+  confirmed: AppointmentSlot[],
+  pending: AppointmentSlot[] = [],
+): AppointmentSlot[] {
+  return [
+    ...confirmed,
+    ...pending.map((p) => ({
+      ...p,
+      status: 'confirmed' as const,
+    })),
+  ];
+}
+
+/**
+ * True when preferred wall time falls inside an open range for that calendar day.
+ * `openRanges` are HH:MM wall times in the business timezone.
+ */
+export function isPreferredStartInsideOpenRanges(params: {
+  preferredStartAt: string;
+  durationMinutes: number;
+  openRanges: Array<{ start: string; end: string }>;
+  timeZone?: string;
+}): boolean {
+  const tz = (params.timeZone || 'America/Caracas').trim() || 'America/Caracas';
+  const start = new Date(params.preferredStartAt);
+  if (Number.isNaN(start.getTime())) return false;
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(start);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const startMin = Number(map.hour) * 60 + Number(map.minute);
+  const endMin = startMin + clampInt(params.durationMinutes, 15, 480, DEFAULT_DURATION_MIN);
+  for (const range of params.openRanges) {
+    const rStart = hhmmToMinutes(range.start);
+    const rEnd = hhmmToMinutes(range.end);
+    if (rEnd <= rStart) continue;
+    if (startMin >= rStart && endMin <= rEnd) return true;
+  }
+  return false;
+}
+
+export type SpaSlotAvailabilityError =
+  | 'preferred_in_past'
+  | 'outside_business_hours'
+  | 'slot_unavailable';
+
+/**
+ * Hard gate for any preferred start (UI picker, free text, tool args, POST).
+ * Order: past → business hours (when configured) → busy overlap (+ buffer).
+ * Pass `busy` already expanded with asBusyBlockingSlots(confirmed, pending).
+ */
+export function evaluateSpaPreferredSlotAvailability(params: {
+  preferredStartAt: string;
+  preferredEndAt: string;
+  durationMinutes: number;
+  bufferMinutes?: number;
+  /** When false, hours check is skipped (schedule not configured). */
+  scheduleConfigured: boolean;
+  dayOpen: boolean;
+  openRanges: Array<{ start: string; end: string }>;
+  busy: AppointmentSlot[];
+  timeZone?: string;
+  now?: Date;
+  ignoreId?: string;
+}): { ok: true } | { ok: false; error: SpaSlotAvailabilityError } {
+  const now = params.now || new Date();
+  const start = new Date(params.preferredStartAt);
+  const end = new Date(params.preferredEndAt);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return { ok: false, error: 'preferred_in_past' };
+  }
+  if (start.getTime() < now.getTime() + 5 * 60_000) {
+    return { ok: false, error: 'preferred_in_past' };
+  }
+  if (params.scheduleConfigured) {
+    if (
+      !params.dayOpen ||
+      !params.openRanges?.length ||
+      !isPreferredStartInsideOpenRanges({
+        preferredStartAt: params.preferredStartAt,
+        durationMinutes: params.durationMinutes,
+        openRanges: params.openRanges,
+        timeZone: params.timeZone,
+      })
+    ) {
+      return { ok: false, error: 'outside_business_hours' };
+    }
+  }
+  const buffer = clampInt(params.bufferMinutes, 0, 120, 0);
+  const clash = hasConfirmedSlotConflictWithBuffer(
+    {
+      startAt: params.preferredStartAt,
+      endAt: params.preferredEndAt,
+      ignoreId: params.ignoreId,
+    },
+    params.busy,
+    buffer,
+  );
+  if (clash) return { ok: false, error: 'slot_unavailable' };
+  return { ok: true };
+}
+
+/**
+ * First offerable slot across the next days (confirmed hard-block only).
+ * Pending overlap is reported soft — does not remove the slot.
+ */
+export function findNextSpaOfferableSlot(params: {
+  days: Record<
+    string,
+    { open: boolean; ranges: Array<{ start: string; end: string }> }
+  >;
+  timeZone?: string;
+  durationMinutes: number;
+  bufferMinutes?: number;
+  stepMinutes?: number;
+  confirmed: AppointmentSlot[];
+  pending?: AppointmentSlot[];
+  daysToScan?: number;
+  now?: Date;
+}): SpaNextSlotResult {
+  const tz = (params.timeZone || SPA_BUSINESS_TIME_ZONE).trim() || SPA_BUSINESS_TIME_ZONE;
+  const now = params.now || new Date();
+  const scan = Math.min(21, Math.max(1, Math.floor(params.daysToScan ?? 7)));
+  const startDay = spaLocalDayParts(now, tz).dayIso;
+  const pending = (params.pending || []).filter((p) => p.status === 'pending');
+
+  for (let i = 0; i < scan; i += 1) {
+    const dayIso = addCalendarDaysIso(startDay, i);
+    const key = weekdayKeyForDayIso(dayIso, tz);
+    const daySched = params.days[key];
+    if (!daySched?.open || !daySched.ranges?.length) continue;
+    const slots = listSpaAvailabilitySlots({
+      dayIsoDate: dayIso,
+      openRanges: daySched.ranges,
+      durationMinutes: params.durationMinutes,
+      bufferMinutes: params.bufferMinutes,
+      stepMinutes: params.stepMinutes,
+      confirmed: params.confirmed,
+      timeZone: tz,
+      now,
+    });
+    const slot = slots[0] || null;
+    if (!slot) continue;
+    const pendingOverlap = pending.some((p) =>
+      rangesOverlap(
+        new Date(slot.startAt),
+        new Date(slot.endAt),
+        new Date(p.startAt),
+        new Date(p.endAt),
+      ),
+    );
+    return {
+      slot,
+      pendingOverlap,
+      scannedDays: i + 1,
+      disclaimer: SPA_SLOT_REQUEST_DISCLAIMER,
+    };
+  }
+
+  return {
+    slot: null,
+    pendingOverlap: false,
+    scannedDays: scan,
+    disclaimer: SPA_SLOT_REQUEST_DISCLAIMER,
+  };
+}
 
 /**
  * Build offerable slots for one calendar day (local wall times in `timeZone`).

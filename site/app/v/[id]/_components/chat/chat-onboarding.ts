@@ -6,8 +6,17 @@ function clean(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** Never surface test / placeholder names in greetings. */
+const TEST_GUEST_RE =
+  /^(qa|test|prueba|demo|user|guest|anonimo|an[oó]nimo|asdf|xxx)(\b|[_\-\d]|$)/i;
+
 function firstName(name: string | null | undefined): string {
-  return clean(name).split(/\s+/)[0] || '';
+  const full = clean(name);
+  if (!full) return '';
+  if (TEST_GUEST_RE.test(full)) return '';
+  const first = full.split(/\s+/)[0] || '';
+  if (!first || TEST_GUEST_RE.test(first)) return '';
+  return first;
 }
 
 function hourInTz(date = new Date()): number {
@@ -63,6 +72,16 @@ export function buildHumanHelpVoiceScript(businessName: string): string {
     `Puedo ayudarte con el menú, el pedido o lo que necesites en ${rest}. ` +
     `Si prefieres hablar con una persona, solo dímelo y te pongo en contacto. ` +
     `También puedes escribirnos o mandar una nota de voz.`
+  );
+}
+
+/** Spoken Spa note — short, no info dump; cita stays request-only. */
+export function buildSpaHelpVoiceScript(businessName: string): string {
+  const spa = clean(businessName) || 'nuestro spa';
+  return (
+    `En ${spa} te oriento sobre masajes, faciales y rituales. ` +
+    `Si quieres una cita, te ayudo a armar la solicitud. ` +
+    `Puedes escribirme o mandar una nota de voz.`
   );
 }
 

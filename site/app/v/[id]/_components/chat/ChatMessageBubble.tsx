@@ -8,6 +8,11 @@ import { ChatCartActionCard } from './ChatCartActionCard';
 import { ChatCategoryCarousel } from './ChatCategoryCarousel';
 import { ChatCloseSaleCard } from './ChatCloseSaleCard';
 import { ChatAppointmentRequestCard } from './ChatAppointmentRequestCard';
+import { ChatAppointmentFieldCapture } from './ChatAppointmentFieldCapture';
+import {
+  ChatChoiceButtons,
+  type ChatChoiceButton,
+} from './ChatChoiceButtons';
 import { ChatContactCard } from './ChatContactCard';
 import { ChatHoursCard } from './ChatHoursCard';
 import type { SpaAppointmentActionCard } from '../../../../api/chat/_lib/spa-appointments';
@@ -51,6 +56,8 @@ type ChatMessageBubbleProps = {
   onReact?: (message: ChatMessage, emoji: string) => void;
   groupedWithPrev?: boolean;
   groupedWithNext?: boolean;
+  /** Brief WhatsApp-like enter animation for newly arrived messages. */
+  animateEnter?: boolean;
   confirmedProposalIds?: Set<string>;
   onConfirmCartAction?: (action: ChatCartActionData) => void;
   onDismissCartAction?: (action: ChatCartActionData) => void;
@@ -58,6 +65,11 @@ type ChatMessageBubbleProps = {
   cartActionsReadOnly?: boolean;
   onConfigureProduct?: (productId: string) => void;
   onAddSimpleProduct?: (productId: string) => void;
+  /** Spa: start appointment request for a service card. */
+  onRequestAppointment?: (productId: string, serviceName: string) => void;
+  /** Spa: open service details. */
+  onOpenServiceDetails?: (card: import('./chat-types').ChatProductCardData) => void;
+  comercioId?: string | null;
   cartActionBusy?: boolean;
   /** Tap a category in `message.catalogCategories`. */
   onSelectCategory?: (categoryId: string) => void;
@@ -82,6 +94,10 @@ type ChatMessageBubbleProps = {
     messageId: string,
     action: SpaAppointmentActionCard,
   ) => void;
+  onCompleteAppointmentFields?: (payload: {
+    displayText: string;
+  }) => void;
+  onPickChoice?: (choice: ChatChoiceButton) => void;
   appointmentSubmitBusyId?: string | null;
 };
 
@@ -158,12 +174,16 @@ function ChatLocationCard({
 export function ChatMessageBubble({
   message,
   groupedWithPrev = false,
+  animateEnter = false,
   confirmedProposalIds,
   onConfirmCartAction,
   onDismissCartAction,
   cartActionsReadOnly = false,
   onConfigureProduct,
   onAddSimpleProduct,
+  onRequestAppointment,
+  onOpenServiceDetails,
+  comercioId = null,
   cartActionBusy = false,
   onReply,
   onReact,
@@ -178,6 +198,8 @@ export function ChatMessageBubble({
   voiceAvatarUrl = null,
   voiceAvatarLetter = '?',
   onSubmitAppointment,
+  onCompleteAppointmentFields,
+  onPickChoice,
   appointmentSubmitBusyId = null,
 }: ChatMessageBubbleProps) {
   const isUser = message.role === 'user';
@@ -189,6 +211,8 @@ export function ChatMessageBubble({
   const hoursSchedule = message.hoursSchedule || null;
   const contactCard = message.contactCard || null;
   const appointmentActions = message.appointmentActions || [];
+  const appointmentFieldPrompts = message.appointmentFieldPrompts || [];
+  const choiceButtons = message.choiceButtons || [];
   const appointmentSubmitted = new Set(message.appointmentSubmittedIds || []);
 
   if (isSystem) {
@@ -224,14 +248,22 @@ export function ChatMessageBubble({
       .filter((a) => a.type === 'propose_add')
       .map((a) => a.product_id),
   );
-  const standaloneCards = (message.productCards || []).filter(
-    (c) => !actionProductIds.has(c.product_id),
-  );
+  // Soft ask (Sí/No): no product cards yet — text + buttons only.
+  const deferProductCards = choiceButtons.length > 0;
+  const standaloneCards = deferProductCards
+    ? []
+    : (message.productCards || []).filter(
+        (c) => !actionProductIds.has(c.product_id),
+      );
   const mediaAttachments = (message.attachments || []).filter(
     (a) => a.kind === 'image' || a.kind === 'file',
   );
-  const catalogCategories = message.catalogCategories ?? [];
-  const catalogProducts = message.catalogProducts ?? [];
+  const catalogCategories = deferProductCards
+    ? []
+    : (message.catalogCategories ?? []);
+  const catalogProducts = deferProductCards
+    ? []
+    : (message.catalogProducts ?? []);
   const closeSale = message.closeSale ?? null;
   const showCatalogProducts =
     catalogProducts.length > 0 &&
@@ -241,20 +273,31 @@ export function ChatMessageBubble({
   const hasLocation = Boolean(message.location);
   // While a voice note is still uploading, keep the bubble to audio+clock (no stub text).
   const hasText = Boolean(message.text.trim()) && !message.voicePending;
+  const hasEmbeddedChoices =
+    !isUser && choiceButtons.length > 0 && Boolean(onPickChoice);
 
   const radius = chatBubbleRadius(isUser, groupedWithPrev);
   const ticks = isUser ? message.deliveryStatus || 'sent' : null;
 
   return (
     <div
-      className={`flex w-full flex-col ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}`}
+      className={`flex w-full flex-col ${groupedWithPrev ? 'mt-0.5' : 'mt-1.5'}${
+        animateEnter
+          ? ' motion-safe:animate-[chat-msg-in_280ms_ease-out]'
+          : ''
+      }`}
       data-chat-role={message.role}
+      data-chat-enter={animateEnter ? '1' : undefined}
     >
       {hasText || hasVoice || hasLocation || mediaAttachments.length > 0 ? (
         <ChatBubbleInteractionShell
           isUser={isUser}
           className={[
-            'max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
+            // WA mobile: hug content, cap ~75% of the row; overflow visible so the pico shows.
+            // Interactive (Sí/No) messages need a bit more width for button labels.
+            hasEmbeddedChoices
+              ? 'w-full max-w-[min(85%,22rem)] overflow-hidden px-2.5 pb-0 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,26rem)]'
+              : 'w-fit max-w-[min(75%,19.5rem)] overflow-visible px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(60%,28rem)]',
             radius,
             isUser
               ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'
@@ -329,6 +372,7 @@ export function ChatMessageBubble({
                 incoming={!isUser}
                 avatarUrl={voiceAvatarUrl}
                 avatarLetter={voiceAvatarLetter}
+                servicesMode={servicesMode}
                 time={timeLabel}
                 ticks={ticks}
               />
@@ -420,12 +464,23 @@ export function ChatMessageBubble({
               {formatChatText(formatVoiceTranscriptQuote(message.text))}
             </div>
           ) : hasText ? (
-            <ChatBubbleTextWithMeta time={timeLabel} ticks={ticks}>
+            <ChatBubbleTextWithMeta
+              time={timeLabel}
+              ticks={ticks}
+              className={hasEmbeddedChoices ? 'pb-1' : undefined}
+            >
               {formatChatText(message.text)}
             </ChatBubbleTextWithMeta>
           ) : hasVoice ? null : (
             <ChatBubbleMetaRow time={timeLabel} ticks={ticks} />
           )}
+          {hasEmbeddedChoices ? (
+            <ChatChoiceButtons
+              choices={choiceButtons}
+              embedded
+              onPick={onPickChoice!}
+            />
+          ) : null}
         </ChatBubbleInteractionShell>
       ) : null}
 
@@ -448,6 +503,10 @@ export function ChatMessageBubble({
           <ChatCategoryCarousel
             categories={catalogCategories}
             onSelectCategory={(id) => onSelectCategory?.(id)}
+            servicesMode={servicesMode}
+            seeAllLabel={
+              servicesMode ? 'Ver todas las categorías' : undefined
+            }
           />
         </div>
       ) : null}
@@ -462,6 +521,9 @@ export function ChatMessageBubble({
               products={catalogProducts}
               onConfigure={onConfigureProduct}
               onAddSimple={onAddSimpleProduct}
+              onRequestAppointment={onRequestAppointment}
+              onOpenServiceDetails={onOpenServiceDetails}
+              comercioId={comercioId}
               onOpenImage={onOpenImage}
               servicesMode={servicesMode}
               onSeeAll={
@@ -475,6 +537,9 @@ export function ChatMessageBubble({
               products={standaloneCards}
               onConfigure={onConfigureProduct}
               onAddSimple={onAddSimpleProduct}
+              onRequestAppointment={onRequestAppointment}
+              onOpenServiceDetails={onOpenServiceDetails}
+              comercioId={comercioId}
               onOpenImage={onOpenImage}
               servicesMode={servicesMode}
               onSeeAll={
@@ -551,6 +616,14 @@ export function ChatMessageBubble({
             );
           })}
         </div>
+      ) : null}
+
+      {appointmentFieldPrompts.length > 0 && onCompleteAppointmentFields ? (
+        <ChatAppointmentFieldCapture
+          prompts={appointmentFieldPrompts}
+          comercioId={comercioId}
+          onComplete={onCompleteAppointmentFields}
+        />
       ) : null}
 
       {hasCartActions ? (
