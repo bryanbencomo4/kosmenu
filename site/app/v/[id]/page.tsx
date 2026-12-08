@@ -1972,6 +1972,8 @@ export default function PublicMenuPage() {
   const [ownerPreviewToken, setOwnerPreviewToken] = useState<string | null>(null);
   const [ownerPreviewTokenReady, setOwnerPreviewTokenReady] = useState(!isOwnerPreview);
   const [menuData, setMenuData] = useState<MenuData | null>(null);
+  /** Bumped on tab focus so hours/config edits appear without a hard reload. */
+  const [menuReloadTick, setMenuReloadTick] = useState(0);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -2427,7 +2429,23 @@ export default function PublicMenuPage() {
     isOwnerPreview,
     ownerPreviewToken,
     ownerPreviewTokenReady,
+    menuReloadTick,
   ]);
+
+  useEffect(() => {
+    if (isOwnerPreview) return;
+    let lastReloadAt = 0;
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      // Avoid hammering /api/menu when flipping tabs quickly.
+      if (now - lastReloadAt < 15_000) return;
+      lastReloadAt = now;
+      setMenuReloadTick((tick) => tick + 1);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [isOwnerPreview]);
 
   useEffect(() => {
     if (!menuData?.comercio?.id || isOwnerPreview) return;
@@ -3310,14 +3328,22 @@ export default function PublicMenuPage() {
   const businessLat = toNumberOrNull(menuData?.comercio.latitud);
   const businessLng = toNumberOrNull(menuData?.comercio.longitud);
   const hasBusinessCoords = businessLat !== null && businessLng !== null;
+  // Never invent Maps links from name/slug — only real coords or a published address.
+  const hasRealLocation = hasBusinessCoords || Boolean(comercioAddress);
   const mapQuery = hasBusinessCoords
     ? `${businessLat},${businessLng}`
-    : comercioAddress || `${comercioNombre} ${resolvedSlug}`;
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`;
+    : comercioAddress;
+  const googleMapsUrl = hasRealLocation
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
+    : null;
+  const directionsUrl = hasRealLocation
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`
+    : null;
   const mapEmbedUrl = hasBusinessCoords
     ? `https://www.google.com/maps?q=${encodeURIComponent(`${businessLat},${businessLng}`)}&z=16&output=embed`
-    : `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`;
+    : hasRealLocation
+      ? `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`
+      : null;
   const deliveryInfo = menuData?.comercio.permite_delivery === true
     ? 'Si, consulta cobertura por WhatsApp'
     : menuData?.comercio.permite_delivery === false
@@ -8158,23 +8184,27 @@ export default function PublicMenuPage() {
                     {infoSections.location ? (
                       <div className="border-t border-slate-200 px-3 py-2">
                         <p className="font-semibold text-slate-800">{comercioAddress || 'No registrada'}</p>
-                        <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white">
-                          <iframe
-                            src={mapEmbedUrl}
-                            title="Mapa del negocio"
-                            className="h-44 w-full"
-                            loading="lazy"
-                            referrerPolicy="no-referrer-when-downgrade"
-                          />
-                        </div>
-                        <a
-                          href={googleMapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 inline-flex rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold uppercase tracking-[0.08em] text-slate-700"
-                        >
-                          Como llegar
-                        </a>
+                        {mapEmbedUrl && googleMapsUrl ? (
+                          <>
+                            <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                              <iframe
+                                src={mapEmbedUrl}
+                                title="Mapa del negocio"
+                                className="h-44 w-full"
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                              />
+                            </div>
+                            <a
+                              href={googleMapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-2 inline-flex rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold uppercase tracking-[0.08em] text-slate-700"
+                            >
+                              Como llegar
+                            </a>
+                          </>
+                        ) : null}
                       </div>
                     ) : null}
                   </section>

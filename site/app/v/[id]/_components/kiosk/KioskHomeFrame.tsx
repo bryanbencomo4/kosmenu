@@ -446,10 +446,11 @@ export function PrimaryCTA({ onClick, children }: { onClick: () => void; childre
 /** Compact pill pair under the primary CTA (reference layout). */
 export function ActionCards({
   mapsHref,
-  locationFallback,
+  locationFallback: _locationFallback,
   onOpenPayments,
 }: {
   mapsHref: string;
+  /** Kept for call-site compat; unused — we hide Maps until a real URL exists. */
   locationFallback: string;
   onOpenPayments: () => void;
 }) {
@@ -464,10 +465,16 @@ export function ActionCards({
     'kiosk-home-action-pill flex h-[3.15rem] items-center justify-center gap-2 rounded-full border px-3 text-[13px] font-bold tracking-[-0.01em] transition active:scale-[0.985]';
 
   const iconStyle = { color: 'var(--menu-primary)' } as const;
+  const showMaps = Boolean(mapsHref.trim());
 
   return (
-    <div className="kiosk-enter kiosk-home-actions grid grid-cols-2 gap-[0.85rem]" style={{ animationDelay: '240ms' }}>
-      {mapsHref ? (
+    <div
+      className={`kiosk-enter kiosk-home-actions grid gap-[0.85rem] ${
+        showMaps ? 'grid-cols-2' : 'grid-cols-1'
+      }`}
+      style={{ animationDelay: '240ms' }}
+    >
+      {showMaps ? (
         <a href={mapsHref} target="_blank" rel="noopener noreferrer" className={pillClass} style={pillStyle}>
           <MapPin
             className="h-[1.2rem] w-[1.2rem] shrink-0"
@@ -477,17 +484,7 @@ export function ActionCards({
           />
           <span className="leading-none">Ubicación</span>
         </a>
-      ) : (
-        <div className={`${pillClass} opacity-80`} style={pillStyle}>
-          <MapPin
-            className="h-[1.2rem] w-[1.2rem] shrink-0"
-            strokeWidth={2.05}
-            style={iconStyle}
-            aria-hidden
-          />
-          <span className="truncate text-[12px] leading-none">{locationFallback}</span>
-        </div>
-      )}
+      ) : null}
       <button type="button" onClick={onOpenPayments} className={pillClass} style={pillStyle}>
         <CreditCard className="h-[1.2rem] w-[1.2rem] shrink-0" strokeWidth={2.05} style={iconStyle} aria-hidden />
         <span className="leading-none">Métodos de pago</span>

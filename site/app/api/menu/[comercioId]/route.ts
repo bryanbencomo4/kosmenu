@@ -93,9 +93,10 @@ export async function GET(request: Request, { params }: Params) {
     return json(request, toPublicMenuResponseBody(menu), {
       status: 200,
       headers: {
+        // Hours/config edits should show on the next public load without a long CDN lag.
         'Cache-Control': staffAccess
           ? 'private, no-store'
-          : 'public, s-maxage=5, stale-while-revalidate=15',
+          : 'public, max-age=0, s-maxage=0, stale-while-revalidate=10',
       },
     });
   } catch (error) {
