@@ -106,7 +106,7 @@ export async function PUT(request: Request) {
     wasenderSessionId: body.wasenderSessionId,
     receptorDigits: body.receptorDigits,
   });
-  if (!sanitized.ok) {
+  if (sanitized.ok === false) {
     return json({ ok: false, error: sanitized.error }, 400);
   }
 
@@ -129,7 +129,7 @@ export async function PUT(request: Request) {
     receptorDigits: sanitized.receptorDigits,
     createdBy: access.user?.id || null,
   });
-  if (!saved.ok) {
+  if (saved.ok === false) {
     return json({ ok: false, error: saved.error }, saved.status);
   }
 
@@ -168,7 +168,7 @@ export async function DELETE(request: Request) {
   }
 
   const deleted = await deleteWaSessionBindingForComercio(access.comercioId);
-  if (!deleted.ok) {
+  if (deleted.ok === false) {
     return json({ ok: false, error: deleted.error }, deleted.status);
   }
   return json({ ok: true, comercioId: access.comercioId, binding: null });

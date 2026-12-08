@@ -58,7 +58,7 @@ export function resolveSpaWaWebInviteChatUrl(
   | { ok: true; chatUrl: string; origin: string }
   | { ok: false; reason: string } {
   const site = resolveWaInvitePublicSiteUrl(env);
-  if (!site.ok) return { ok: false, reason: site.reason };
+  if (site.ok === false) return { ok: false, reason: site.reason };
   const chatUrl = buildSpaPublicChatUrl(slug, site.origin);
   if (!chatUrl) return { ok: false, reason: 'missing_site_url' };
   return { ok: true, chatUrl, origin: site.origin };
