@@ -272,8 +272,8 @@ export async function decideSpaAppointmentRequest(params: {
     let nextStatus: SpaAppointmentStatus = current.status;
     let proposedStartAt: string | null = current.proposedStartAt;
     let proposedEndAt: string | null = current.proposedEndAt;
-    let preferredStartAt = current.preferredStartAt;
-    let preferredEndAt = current.preferredEndAt;
+    const preferredStartAt = current.preferredStartAt;
+    const preferredEndAt = current.preferredEndAt;
 
     if (params.action === 'confirm') {
       // Atomic path (advisory lock + overlap inside one transaction).
