@@ -70,7 +70,15 @@ function isMissingTable(message: string): boolean {
   );
 }
 
-async function enqueueSimNotification(params: {
+function digitsOnly(value: string | null | undefined): string {
+  return String(value || '').replace(/\D+/g, '');
+}
+
+/**
+ * Prefer real WhatsApp when Wasender is armed AND recipient is allowlisted.
+ * Everyone else stays on channel=sim (fail-closed; no blast to random customers).
+ */
+async function enqueueAppointmentNotification(params: {
   appointmentId: string;
   comercioId: string;
   status: SpaAppointmentStatus;
@@ -89,20 +97,76 @@ async function enqueueSimNotification(params: {
     proposedIso: params.proposedIso,
     merchantNote: params.merchantNote,
   });
+  const recipient = params.recipient || null;
+  const digits = digitsOnly(recipient);
+
+  let channel: 'sim' | 'whatsapp' = 'sim';
+  let deliveryStatus: 'queued' | 'sent' | 'failed' | 'skipped' = 'sent';
+  let meta: Record<string, unknown> = {
+    simulated: true,
+    whatsapp_real: false,
+  };
+
+  try {
+    const { isAllowlisted, loadWaEntryConfig } = await import(
+      '../../wa-entry/_lib/config'
+    );
+    const { sendWasenderDirect } = await import(
+      '../../wa-entry/_lib/wasender-direct'
+    );
+    const cfg = loadWaEntryConfig();
+    if (cfg.allowRealWasender && digits && isAllowlisted(cfg, digits)) {
+      const plain = body.replace(/\*/g, '');
+      const sent = await sendWasenderDirect({
+        toDigits: digits,
+        text: plain,
+      });
+      channel = 'whatsapp';
+      if (sent.ok) {
+        deliveryStatus = 'sent';
+        meta = {
+          simulated: false,
+          whatsapp_real: true,
+          msgId: sent.msgId ?? null,
+        };
+      } else {
+        deliveryStatus = 'failed';
+        meta = {
+          simulated: false,
+          whatsapp_real: true,
+          error: sent.error || 'wasender_send_failed',
+        };
+      }
+    } else if (cfg.allowRealWasender && digits && cfg.enforceAllowlist) {
+      deliveryStatus = 'skipped';
+      meta = {
+        simulated: true,
+        whatsapp_real: false,
+        reason: 'recipient_not_allowlisted',
+      };
+    }
+  } catch (err) {
+    meta = {
+      ...meta,
+      wa_attempt_error:
+        err instanceof Error ? err.message.slice(0, 200) : 'wa_attempt_failed',
+    };
+  }
+
   try {
     const sb = getServiceSupabaseClient();
     await sb.from('spa_appointment_notifications').insert({
       appointment_id: params.appointmentId,
       comercio_id: params.comercioId,
-      channel: 'sim',
+      channel,
       event_type: `status_${params.status}`,
-      status: 'sent',
-      recipient: params.recipient || null,
+      status: deliveryStatus,
+      recipient,
       body,
-      meta: { simulated: true, whatsapp_real: false },
+      meta,
     });
   } catch {
-    /* sim notifications must not break the decision path */
+    /* notifications must not break the decision path */
   }
 }
 
@@ -187,7 +251,7 @@ export async function createSpaAppointmentRequest(params: {
     if (!data) return { ok: false, error: 'save_failed', status: 502 };
 
     const appointment = mapRow(data as DbRow);
-    await enqueueSimNotification({
+    await enqueueAppointmentNotification({
       appointmentId: appointment.id,
       comercioId: appointment.comercioId,
       status: 'pending',
@@ -345,7 +409,7 @@ export async function decideSpaAppointmentRequest(params: {
           return { ok: false, error: 'save_failed', status: 502 };
         }
         const appointment = mapRow(payload.appointment as DbRow);
-        await enqueueSimNotification({
+        await enqueueAppointmentNotification({
           appointmentId: appointment.id,
           comercioId: appointment.comercioId,
           status: appointment.status,
@@ -411,7 +475,7 @@ export async function decideSpaAppointmentRequest(params: {
     if (!updated) return { ok: false, error: 'save_failed', status: 502 };
 
     const appointment = mapRow(updated as DbRow);
-    await enqueueSimNotification({
+    await enqueueAppointmentNotification({
       appointmentId: appointment.id,
       comercioId: appointment.comercioId,
       status: appointment.status,

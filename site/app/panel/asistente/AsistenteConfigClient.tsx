@@ -451,8 +451,8 @@ function AsistenteConfigInner({
         >
           Panel → Citas
         </Link>
-        . Notificaciones en canal sim (sin WhatsApp real). El bot no dice
-        “confirmada” hasta que el spa confirme.
+        . Al cambiar estado se notifica al cliente (WhatsApp real solo allowlist;
+        resto en sim). El bot no dice “confirmada” hasta que el spa confirme.
       </div>
 
       {migrationPending ? (

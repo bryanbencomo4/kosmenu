@@ -150,7 +150,9 @@ export function CitasPanelClient() {
         );
         return;
       }
-      setStatus('Actualizado. Notificación sim registrada (sin WhatsApp real).');
+      setStatus(
+        'Actualizado. Notificación registrada (WhatsApp real solo si el teléfono está en allowlist; si no, queda en sim).',
+      );
       setProposeFor(null);
       setProposeIso('');
       setNote('');
@@ -180,7 +182,7 @@ export function CitasPanelClient() {
           </h1>
           <p className="mt-1 text-sm text-slate-400">
             Confirma, rechaza o propone otro horario. El bot no confirma solo.
-            Notificaciones en modo sim (sin WhatsApp real).
+            Notificaciones: WhatsApp real si el teléfono está allowlisted; si no, canal sim.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-sm">

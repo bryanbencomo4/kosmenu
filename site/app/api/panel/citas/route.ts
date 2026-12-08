@@ -81,7 +81,7 @@ export async function GET(request: Request) {
         ? notifs.notifications
         : [],
     channelNote:
-      'Notificaciones en canal sim (sin WhatsApp real). El bot no confirma citas solo.',
+      'Notificaciones: WhatsApp real si el destinatario está en allowlist; si no, sim. El bot no confirma citas solo.',
   });
 }
 
@@ -148,6 +148,6 @@ export async function PATCH(request: Request) {
   return json({
     ok: true,
     appointment: decided.appointment,
-    note: 'Estado actualizado. Notificación sim registrada (sin WhatsApp real).',
+    note: 'Estado actualizado. Notificación registrada (WA real allowlist / sim en resto).',
   });
 }
