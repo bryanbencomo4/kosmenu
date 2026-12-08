@@ -130,7 +130,7 @@ export function ChatProductCard({
               }}
             >
               <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
-              Agregar
+              {servicesMode ? 'Solicitar cita' : 'Agregar'}
             </button>
           ) : null}
         </div>

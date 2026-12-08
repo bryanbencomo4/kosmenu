@@ -625,6 +625,20 @@ export function ChatAssistantView({
     labels: string[];
   }>({ productIds: [], labels: [] });
   const [draft, setDraft] = useState('');
+
+  // Spa public menu → "Solicitar cita" prefill (sessionStorage seed).
+  useEffect(() => {
+    if (!isServicesTemplate || !comercioId) return;
+    try {
+      const key = `elmenuxfa:chat-appt-seed:${comercioId}`;
+      const seed = window.sessionStorage.getItem(key);
+      if (!seed) return;
+      window.sessionStorage.removeItem(key);
+      setDraft((prev) => prev || seed);
+    } catch {
+      /* ignore */
+    }
+  }, [isServicesTemplate, comercioId]);
   const [isTyping, setIsTyping] = useState(false);
   /** Mic recording in progress (hides suggested replies). */
   const [recording, setRecording] = useState(false);
@@ -4099,8 +4113,9 @@ export function ChatAssistantView({
             borderColor: 'var(--chat-header-border)',
           }}
         >
-          El asistente no está disponible ahora. Usa el menú o habla con el
-          restaurante.
+          {isServicesTemplate
+            ? 'El asistente no está disponible ahora. Explora los servicios o escribe al WhatsApp del local.'
+            : 'El asistente no está disponible ahora. Usa el menú o habla con el restaurante.'}
         </div>
       ) : null}
 
@@ -4168,7 +4183,9 @@ export function ChatAssistantView({
             borderColor: 'var(--chat-header-border)',
           }}
         >
-          El restaurante está atendiendo esta conversación.
+          {isServicesTemplate
+            ? 'El local está atendiendo esta conversación.'
+            : 'El restaurante está atendiendo esta conversación.'}
         </div>
       ) : null}
 

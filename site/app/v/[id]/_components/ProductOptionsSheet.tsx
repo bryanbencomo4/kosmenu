@@ -349,6 +349,9 @@ type ProductOptionsSheetProps = {
   onConfirm: (selection: CartLineSelection, quantity: number) => void;
   /** Open full-screen product image lightbox. */
   onExpandImage?: () => void;
+  /** Spa / services: hide pedido CTA; offer appointment request instead. */
+  servicesMode?: boolean;
+  onRequestAppointment?: () => void;
 };
 
 export function ProductOptionsSheet({
@@ -365,6 +368,8 @@ export function ProductOptionsSheet({
   onExpandImage,
   compatibleProducts = [],
   secondary = false,
+  servicesMode = false,
+  onRequestAppointment,
 }: ProductOptionsSheetProps) {
   useLockBodyScroll(open && Boolean(product));
   const options = useMemo(() => parseProductMenuOptions(product?.opciones_menu), [product]);
@@ -1167,7 +1172,19 @@ export function ProductOptionsSheet({
               </span>
             </div>
           ) : null}
-          {canAdd ? (
+          {servicesMode && typeof onRequestAppointment === 'function' ? (
+            <button
+              type="button"
+              data-product-options-request-appointment="1"
+              disabled={product?.disponible === false}
+              onClick={() => onRequestAppointment()}
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-[16px] text-sm font-bold disabled:opacity-50"
+              style={{ backgroundColor: 'var(--menu-primary)', color: 'var(--menu-on-primary)' }}
+            >
+              Solicitar cita
+              {unitPrice > 0 ? ` · ${formatPrice(unitPrice)}` : ''}
+            </button>
+          ) : canAdd ? (
             <button
               type="button"
               data-product-options-confirm="1"

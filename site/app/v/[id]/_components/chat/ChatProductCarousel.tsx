@@ -112,7 +112,7 @@ export function ChatProductCarouselCard({
               className={btnPrimary}
             >
               <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
-              <span>Agregar</span>
+              <span>{servicesMode ? 'Solicitar cita' : 'Agregar'}</span>
             </button>
           ) : (
             <div className="h-[30px]" aria-hidden />

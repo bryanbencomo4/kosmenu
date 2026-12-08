@@ -1992,6 +1992,10 @@ export default function PublicMenuPage() {
     modo: searchParams.get('modo'),
     qr: searchParams.get('qr'),
   });
+  const isServicesTemplate =
+    String(menuData?.comercio?.assistant_operation_template || '')
+      .trim()
+      .toLowerCase() === 'spa';
   const chatbotUxEnabled = isPublicAssistantEntryAllowed({
     slug: menuData?.comercio?.slug || commerceIdentifier,
     operationTemplate: menuData?.comercio?.assistant_operation_template,
@@ -3276,7 +3280,18 @@ export default function PublicMenuPage() {
   const socialLinks = Object.entries(menuData?.comercio.social_links ?? {})
     .map(([network, value]) => ({ network, href: normalizeSocialUrl(value) }))
     .filter((item) => item.href);
-  const kioskHomeConfig = parseKioskHomeConfig(menuData?.comercio.inicio_menu);
+  const kioskHomeConfigRaw = parseKioskHomeConfig(menuData?.comercio.inicio_menu);
+  // Spa never exposes dine-in / takeaway / delivery pedido modes on the public home.
+  const kioskHomeConfig = isServicesTemplate
+    ? {
+        ...kioskHomeConfigRaw,
+        comerAqui: false,
+        paraLlevar: false,
+        delivery: false,
+        catalogo: true,
+        verMenu: true,
+      }
+    : kioskHomeConfigRaw;
   const catalogUrlLocked = catalogFromUrl && !isAssistedMode;
   // Prefer a single flag: URL lock can briefly lead catalogMode during hydration.
   const inCatalogSession = catalogMode || catalogUrlLocked;
@@ -6376,6 +6391,25 @@ export default function PublicMenuPage() {
     setChatbotMode(true);
   }
 
+  /** Spa product sheet → assistant with a prefilled cita request. */
+  function openChatbotForAppointment(serviceName?: string) {
+    const name = (serviceName || '').trim();
+    const commerceKey =
+      resolvedComercioId ||
+      String(menuData?.comercio?.id || menuData?.comercio?.slug || commerceIdentifier);
+    if (name && commerceKey) {
+      try {
+        window.sessionStorage.setItem(
+          `elmenuxfa:chat-appt-seed:${commerceKey}`,
+          `Quiero solicitar una cita para ${name}`,
+        );
+      } catch {
+        /* ignore */
+      }
+    }
+    openChatbotFromMenu();
+  }
+
   function openTraditionalMenuFromChat() {
     setChatbotMode(false);
   }
@@ -7817,6 +7851,7 @@ export default function PublicMenuPage() {
           onHistoryDepthChange={setKioskHistoryDepth}
           chatbotUxEnabled={chatbotUxEnabled}
           onOpenAssistant={openChatbotFromMenu}
+          servicesMode={isServicesTemplate}
         />
         )}
 
@@ -7886,7 +7921,19 @@ export default function PublicMenuPage() {
               })
             : []}
           open={productOptionsSheet.open && !kioskVoucher}
+          servicesMode={isServicesTemplate}
+          onRequestAppointment={
+            isServicesTemplate
+              ? () => {
+                  const productId = productOptionsSheet.productId;
+                  const product = productId ? productById.get(productId) : null;
+                  setProductOptionsSheet({ open: false, productId: null });
+                  openChatbotForAppointment(product?.nombre);
+                }
+              : undefined
+          }
           canAdd={
+            !isServicesTemplate &&
             !scheduleClosed &&
             (inCatalogSession || isAssistedMode || checkoutFulfillmentOptions.length > 0) &&
             productById.get(productOptionsSheet.productId ?? '')?.disponible !== false &&

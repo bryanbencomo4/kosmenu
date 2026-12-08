@@ -11,6 +11,8 @@ type KioskOrderModeSheetProps = {
   onClose: () => void;
   onChooseAssistant: () => void;
   onChooseMenu: () => void;
+  /** Spa / services: no pedido / delivery copy. */
+  servicesMode?: boolean;
 };
 
 /**
@@ -23,6 +25,7 @@ export function KioskOrderModeSheet({
   onClose,
   onChooseAssistant,
   onChooseMenu,
+  servicesMode = false,
 }: KioskOrderModeSheetProps) {
   useLockBodyScroll(open);
 
@@ -37,7 +40,7 @@ export function KioskOrderModeSheet({
 
   if (!open) return null;
 
-  const name = businessName.trim() || 'el restaurante';
+  const name = businessName.trim() || (servicesMode ? 'nuestro spa' : 'el restaurante');
 
   return (
     <div
@@ -76,14 +79,14 @@ export function KioskOrderModeSheet({
               className="text-[10px] font-semibold uppercase tracking-[0.22em]"
               style={{ color: 'var(--menu-text-muted, #6b7280)' }}
             >
-              Cómo quieres pedir
+              {servicesMode ? 'Cómo quieres continuar' : 'Cómo quieres pedir'}
             </p>
             <h2
               id="kiosk-order-mode-title"
               className="mt-1.5 text-[1.45rem] font-black leading-[1.15] tracking-[-0.035em] sm:text-2xl"
               style={{ fontFamily: 'var(--font-title, var(--font-display), Poppins, system-ui, sans-serif)' }}
             >
-              Elige tu forma de pedir
+              {servicesMode ? 'Elige cómo te ayudamos' : 'Elige tu forma de pedir'}
             </h2>
             <p
               className="mt-1.5 text-sm leading-6"
@@ -142,7 +145,9 @@ export function KioskOrderModeSheet({
               <span
                 className="mt-1 block text-[13px] leading-snug opacity-85"
               >
-                Chat tipo WhatsApp: te guía, arma el pedido y cotiza el delivery.
+                {servicesMode
+                  ? 'Chat tipo WhatsApp: te informa de servicios y te ayuda a solicitar una cita.'
+                  : 'Chat tipo WhatsApp: te guía, arma el pedido y cotiza el delivery.'}
               </span>
             </span>
             <span className="flex shrink-0 items-center self-center opacity-70 transition group-hover:translate-x-0.5 group-hover:opacity-100">
@@ -176,13 +181,15 @@ export function KioskOrderModeSheet({
                 className="text-[16px] font-black tracking-[-0.02em]"
                 style={{ fontFamily: 'var(--font-title, var(--font-display), Poppins, system-ui, sans-serif)' }}
               >
-                Menú digital
+                {servicesMode ? 'Catálogo de servicios' : 'Menú digital'}
               </span>
               <span
                 className="mt-1 block text-[13px] leading-snug"
                 style={{ color: 'var(--menu-text-muted, #6b7280)' }}
               >
-                Navega categorías y productos a tu ritmo, como siempre.
+                {servicesMode
+                  ? 'Explora masajes, rituales y más a tu ritmo.'
+                  : 'Navega categorías y productos a tu ritmo, como siempre.'}
               </span>
             </span>
             <span

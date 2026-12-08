@@ -30,6 +30,30 @@ const EVENING_GREETINGS = [
   'Buenas noches 🍽️ pide a tu ritmo.',
 ];
 
+/** Spa / services: no food or pedido language. */
+const SPA_GENERIC_GREETINGS = [
+  '¡Bienvenido! 🌿 ¿Qué servicio te interesa?',
+  'Hola 👋 ¿En qué te acompañamos hoy?',
+  'Bienvenido 🙌 explora nuestros rituales.',
+  '¡Qué gusto tenerte! ✨ Elige tu momento.',
+  'Tu bienestar, a tu ritmo 🌿',
+];
+
+const SPA_MORNING_GREETINGS = [
+  'Buenos días ☀️ ¿Qué ritual te apetece?',
+  'Buenos días 🌿 toma tu tiempo.',
+];
+
+const SPA_AFTERNOON_GREETINGS = [
+  'Buenas tardes 🌤️ ¿Qué servicio buscas?',
+  'Buenas tardes 🌿 listos para atenderte.',
+];
+
+const SPA_EVENING_GREETINGS = [
+  'Buenas noches 🌙 un momento para ti.',
+  'Buenas noches ✨ ¿Qué ritual prefieres?',
+];
+
 export function getDayPart(now = new Date()): DayPart {
   const hour = now.getHours();
   if (hour >= 5 && hour < 12) return 'morning';
@@ -37,8 +61,21 @@ export function getDayPart(now = new Date()): DayPart {
   return 'evening';
 }
 
-export function pickKioskGreeting(now = new Date()): string {
+export function pickKioskGreeting(
+  now = new Date(),
+  options?: { servicesMode?: boolean },
+): string {
   const part = getDayPart(now);
+  if (options?.servicesMode) {
+    const timed =
+      part === 'morning'
+        ? SPA_MORNING_GREETINGS
+        : part === 'afternoon'
+          ? SPA_AFTERNOON_GREETINGS
+          : SPA_EVENING_GREETINGS;
+    const pool = [...SPA_GENERIC_GREETINGS, ...timed];
+    return pool[Math.floor(Math.random() * pool.length)] ?? SPA_GENERIC_GREETINGS[0];
+  }
   const timed =
     part === 'morning'
       ? MORNING_GREETINGS

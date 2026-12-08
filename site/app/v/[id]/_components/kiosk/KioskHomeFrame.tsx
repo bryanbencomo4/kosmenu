@@ -19,6 +19,7 @@ import { pickKioskGreeting } from './kiosk-greetings';
 import type { MenuThemeMode } from '../../_lib/menu-theme';
 
 const FALLBACK_GREETING = '¿Listo para pedir algo rico? 😋';
+const FALLBACK_SPA_GREETING = 'Tu bienestar, a tu ritmo 🌿';
 
 /** Bright accent yellow matching Flutter AccentRays reference. */
 const ACCENT_RAY_COLOR = '#FFCC00';
@@ -182,11 +183,20 @@ export function HeaderSeamWave() {
   );
 }
 
-export function HeroHeadline({ fontClassName = '' }: { fontClassName?: string } = {}) {
-  const [greeting, setGreeting] = useState(FALLBACK_GREETING);
+export function HeroHeadline({
+  fontClassName = '',
+  servicesMode = false,
+}: {
+  fontClassName?: string;
+  /** Spa / non-restaurant: greetings without pedido language. */
+  servicesMode?: boolean;
+} = {}) {
+  const [greeting, setGreeting] = useState(
+    servicesMode ? FALLBACK_SPA_GREETING : FALLBACK_GREETING,
+  );
   useEffect(() => {
-    setGreeting(pickKioskGreeting());
-  }, []);
+    setGreeting(pickKioskGreeting(new Date(), { servicesMode }));
+  }, [servicesMode]);
 
   const { lead, accent } = splitGreetingLines(greeting);
   // PNG silhouette masked + filled with merchant primary (darkened for white-text contrast).
@@ -300,17 +310,20 @@ export function RestaurantMeta({
   showRating,
   ratingAverage,
   ratingCount,
+  servicesMode = false,
 }: {
   businessName: string;
   nameFontClassName: string;
   showRating: boolean;
   ratingAverage: number;
   ratingCount: number;
+  /** Spa / non-restaurant eyebrow. */
+  servicesMode?: boolean;
 }) {
   return (
     <div className="kiosk-enter flex flex-col items-center text-center" style={{ animationDelay: '130ms' }}>
       <p className="kiosk-home-eyebrow text-[12px] font-bold uppercase tracking-[0.3em] text-[var(--menu-text-muted)]">
-        — Menú inteligente —
+        {servicesMode ? '— Bienestar · Servicios —' : '— Menú inteligente —'}
       </p>
       <h1
         className={`${nameFontClassName} kiosk-home-title mt-2 max-w-[min(94cqw,16ch)] break-words text-[clamp(34px,8.5cqw,48px)] font-extrabold leading-[1.02] tracking-[-0.05em] text-[var(--menu-text)]`.trim()}
@@ -492,7 +505,7 @@ export function SecondaryLinks(props: {
   return <ActionCards {...props} />;
 }
 
-export function FooterWave() {
+export function FooterWave({ servicesMode = false }: { servicesMode?: boolean } = {}) {
   return (
     <footer className="kiosk-footer-enter relative z-10 shrink-0">
       <div className="relative">
@@ -548,7 +561,9 @@ export function FooterWave() {
             style={{ backgroundColor: 'color-mix(in srgb, var(--menu-accent) 70%, var(--menu-on-primary))' }}
             aria-hidden
           />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.34em]">Pide a tu manera</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.34em]">
+            {servicesMode ? 'Reserva a tu manera' : 'Pide a tu manera'}
+          </p>
           <span
             className="h-px w-10"
             style={{ backgroundColor: 'color-mix(in srgb, var(--menu-accent) 70%, var(--menu-on-primary))' }}

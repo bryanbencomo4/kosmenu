@@ -89,6 +89,8 @@ type KioskHomeProps = {
   catalogOnlySession?: boolean;
   /** Product photos for the home hero crossfade (empty → logo fallback). */
   heroImages?: Array<{ imageUrl: string; imageSourceUrl: string }>;
+  /** Spa / services template: no restaurant pedido language. */
+  servicesMode?: boolean;
 };
 
 const HERO_DWELL_MS = 5200;
@@ -316,6 +318,7 @@ export function KioskHome({
   directionsUrl = null,
   catalogOnlySession = false,
   heroImages = [],
+  servicesMode = false,
 }: KioskHomeProps) {
   const homeRef = useRef<HTMLElement>(null);
   const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
@@ -421,7 +424,7 @@ export function KioskHome({
                   <HomeMenuButton onOpen={() => setHomeMenuOpen(true)} />
                 </div>
                 <div className="kiosk-home-headline relative z-10 mt-5 mb-2 flex items-center justify-center px-2 sm:mt-6">
-                  <HeroHeadline />
+                  <HeroHeadline servicesMode={servicesMode} />
                 </div>
                 {/* Seam inside hero — crest cuts the photo, no white gap */}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[15]">
@@ -449,6 +452,7 @@ export function KioskHome({
                   showRating={homeConfig.calificacion}
                   ratingAverage={ratingAverage}
                   ratingCount={ratingCount}
+                  servicesMode={servicesMode}
                 />
                 <div className="kiosk-home-badge mt-2.5">
                   <StatusBadge
@@ -471,7 +475,9 @@ export function KioskHome({
                       if (catalogOnlySession) onOpenCatalog();
                       else onBrowseMenu();
                     }}
-                  />
+                  >
+                    {servicesMode ? 'Ver servicios' : undefined}
+                  </PrimaryCTA>
                   <div className="kiosk-home-actions-wrap mt-3 w-full">
                     <ActionCards
                       mapsHref={mapsHref}
@@ -484,7 +490,7 @@ export function KioskHome({
             </div>
           </div>
 
-          <FooterWave />
+          <FooterWave servicesMode={servicesMode} />
         </div>
       </div>
       {homeMenuOpen

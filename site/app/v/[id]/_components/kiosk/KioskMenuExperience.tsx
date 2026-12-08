@@ -137,6 +137,8 @@ type KioskMenuExperienceProps = {
   /** When true, home “Ver menú” offers assistant vs digital menu; FAB on catalog. */
   chatbotUxEnabled?: boolean;
   onOpenAssistant?: () => void;
+  /** Spa / services: no cart/pedido language; CTAs point to citas. */
+  servicesMode?: boolean;
 };
 
 function kioskSessionLocksHome(options: {
@@ -218,17 +220,22 @@ export const KioskMenuExperience = forwardRef<
     onHistoryDepthChange,
     chatbotUxEnabled = false,
     onOpenAssistant,
+    servicesMode = false,
   },
   ref,
 ) {
   const [orderModeSheetOpen, setOrderModeSheetOpen] = useState(false);
   const hasOrderMode =
-    homeConfig.comerAqui ||
-    homeConfig.paraLlevar ||
-    (homeConfig.delivery && supportsDelivery);
+    !servicesMode &&
+    (homeConfig.comerAqui ||
+      homeConfig.paraLlevar ||
+      (homeConfig.delivery && supportsDelivery));
   // Fulfillment is chosen while assembling the order, so an open menu can be ordered
   // before a mode is selected. Closed, catalog-locked, or mode-less menus stay view-only.
-  const browseOnly = !assistedMode && !catalogMode && (!isOpen || !hasOrderMode);
+  // Spa never enters pedido mode (citas go through the assistant).
+  const browseOnly =
+    servicesMode ||
+    (!assistedMode && !catalogMode && (!isOpen || !hasOrderMode));
   useLockBodyScroll(Boolean((addedPrompt && !browseOnly) || orderModeSheetOpen));
   const [screen, setScreen] = useState<KioskScreen>(
     assistedMode || fulfillment ? 'categories' : 'home',
@@ -539,6 +546,7 @@ export const KioskMenuExperience = forwardRef<
           catalogOnlySession={catalogOnlySession}
           directionsUrl={directionsUrl}
           heroImages={homeHeroImages}
+          servicesMode={servicesMode}
           onToggleTheme={onToggleTheme}
           onSelect={(next) => {
             if (catalogOnlySession) return;
@@ -559,6 +567,7 @@ export const KioskMenuExperience = forwardRef<
         <KioskOrderModeSheet
           open={orderModeSheetOpen}
           businessName={businessName}
+          servicesMode={servicesMode}
           onClose={() => setOrderModeSheetOpen(false)}
           onChooseAssistant={() => {
             setOrderModeSheetOpen(false);
@@ -700,7 +709,7 @@ export const KioskMenuExperience = forwardRef<
               type="search"
               value={searchQuery}
               onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="Buscar en el menú"
+              placeholder={servicesMode ? 'Buscar servicios' : 'Buscar en el menú'}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="none"
@@ -722,13 +731,17 @@ export const KioskMenuExperience = forwardRef<
           className={`kiosk-enter mb-4 text-[22px] font-semibold sm:text-[26px]`}
           style={{ color: 'color-mix(in srgb, var(--menu-primary) 72%, var(--menu-text))' }}
         >
-          {browseOnly
-            ? !isOpen
-              ? 'Estamos cerrados. Puedes ver el menú y pedir cuando abramos.'
-              : 'Este negocio no tiene modalidades de pedido activas.'
-            : screen === 'products'
-              ? 'Arma tu pedido a tu ritmo.'
-              : '¿Qué se te antoja hoy?'}
+          {servicesMode
+            ? screen === 'products'
+              ? 'Elige un servicio y solicita tu cita.'
+              : '¿Qué servicio te gustaría conocer?'
+            : browseOnly
+              ? !isOpen
+                ? 'Estamos cerrados. Puedes ver el menú y pedir cuando abramos.'
+                : 'Este negocio no tiene modalidades de pedido activas.'
+              : screen === 'products'
+                ? 'Arma tu pedido a tu ritmo.'
+                : '¿Qué se te antoja hoy?'}
         </p>
 
         {searchHits ? (
@@ -765,7 +778,14 @@ export const KioskMenuExperience = forwardRef<
                       <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[var(--menu-text-muted)]">Categoría</p>
                       <p className={`truncate text-base font-extrabold text-[var(--menu-text)]`}>{hit.category.name}</p>
                       <p className="mt-0.5 text-xs text-[var(--menu-text-muted)]">
-                        {hit.category.productCount} {hit.category.productCount === 1 ? 'producto' : 'productos'}
+                        {hit.category.productCount}{' '}
+                        {hit.category.productCount === 1
+                          ? servicesMode
+                            ? 'servicio'
+                            : 'producto'
+                          : servicesMode
+                            ? 'servicios'
+                            : 'productos'}
                       </p>
                     </div>
                   </button>
@@ -787,12 +807,14 @@ export const KioskMenuExperience = forwardRef<
                           className="h-full w-full"
                         />
                       ) : (
-                        <div className="grid h-full place-items-center text-2xl">{hit.category.glyph || '🍽️'}</div>
+                        <div className="grid h-full place-items-center text-2xl">
+                          {hit.category.glyph || (servicesMode ? '🌿' : '🍽️')}
+                        </div>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[var(--menu-text-muted)]">
-                        Producto · {hit.category.name}
+                        {servicesMode ? 'Servicio' : 'Producto'} · {hit.category.name}
                       </p>
                       <p className={`truncate text-base font-extrabold text-[var(--menu-text)]`}>{hit.product.name}</p>
                       <p className="mt-0.5 text-sm font-bold text-[var(--menu-text)]">{hit.product.priceLabel}</p>
@@ -855,7 +877,13 @@ export const KioskMenuExperience = forwardRef<
                           />
                           <span className="truncate">
                             {category.productCount}{' '}
-                            {category.productCount === 1 ? 'producto' : 'productos'}
+                            {category.productCount === 1
+                              ? servicesMode
+                                ? 'servicio'
+                                : 'producto'
+                              : servicesMode
+                                ? 'servicios'
+                                : 'productos'}
                           </span>
                         </p>
                       </div>
@@ -897,7 +925,7 @@ export const KioskMenuExperience = forwardRef<
                     />
                   ) : (
                     <div className="grid h-full place-items-center text-3xl">
-                      {activeCategory?.glyph || '🍽️'}
+                      {activeCategory?.glyph || (servicesMode ? '🌿' : '🍽️')}
                     </div>
                   )}
                 </div>
@@ -921,11 +949,13 @@ export const KioskMenuExperience = forwardRef<
                     ) : (
                       <p className="text-sm font-bold text-[var(--menu-text)]">{product.priceLabel}</p>
                     )}
-                    {!browseOnly ? (
+                    {!browseOnly || servicesMode ? (
                       <span
                         className={`inline-flex shrink-0 items-center justify-center rounded-[14px] font-bold ${
                           product.available
-                            ? 'h-10 w-10 sm:h-auto sm:min-h-10 sm:w-auto sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs'
+                            ? servicesMode
+                              ? 'min-h-10 px-2.5 py-2 text-[10px] sm:px-3.5 sm:text-xs'
+                              : 'h-10 w-10 sm:h-auto sm:min-h-10 sm:w-auto sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs'
                             : 'min-h-10 px-2.5 py-2 text-[10px] sm:px-3.5 sm:text-xs'
                         }`}
                         style={{
@@ -934,19 +964,25 @@ export const KioskMenuExperience = forwardRef<
                           opacity: product.available ? 1 : 0.55,
                         }}
                       >
-                        {product.available ? (
+                        {product.available && !servicesMode ? (
                           product.optionsSummary ? (
                             <SlidersHorizontal className="h-4 w-4" strokeWidth={2.4} />
                           ) : (
                             <Plus className="h-4 w-4" strokeWidth={2.5} />
                           )
                         ) : null}
-                        <span className={product.available ? 'hidden sm:inline' : undefined}>
+                        <span
+                          className={
+                            product.available && !servicesMode ? 'hidden sm:inline' : undefined
+                          }
+                        >
                           {!product.available
                             ? product.unavailableLabel || 'No disponible'
-                            : product.optionsSummary
-                              ? 'Elegir'
-                              : 'Agregar'}
+                            : servicesMode
+                              ? 'Solicitar cita'
+                              : product.optionsSummary
+                                ? 'Elegir'
+                                : 'Agregar'}
                         </span>
                       </span>
                     ) : null}
@@ -1031,6 +1067,7 @@ export const KioskMenuExperience = forwardRef<
       <KioskOrderModeSheet
         open={orderModeSheetOpen}
         businessName={businessName}
+        servicesMode={servicesMode}
         onClose={() => setOrderModeSheetOpen(false)}
         onChooseAssistant={() => {
           setOrderModeSheetOpen(false);
