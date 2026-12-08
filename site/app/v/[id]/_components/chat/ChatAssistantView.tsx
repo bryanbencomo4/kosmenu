@@ -302,6 +302,8 @@ function createMessage(
     contactCard?: ChatContactCardData | null;
     sticker?: ChatMessage['sticker'];
     closeSale?: ChatCloseSalePrompt | null;
+    appointmentActions?: ChatMessage['appointmentActions'];
+    appointmentSubmittedIds?: ChatMessage['appointmentSubmittedIds'];
     senderLabel?: string;
     id?: string;
     isIdentityAsk?: boolean;
@@ -342,6 +344,8 @@ function createMessage(
     contactCard: options?.contactCard ?? undefined,
     sticker: options?.sticker ?? undefined,
     closeSale: options?.closeSale ?? undefined,
+    appointmentActions: options?.appointmentActions,
+    appointmentSubmittedIds: options?.appointmentSubmittedIds,
   };
 }
 
@@ -675,6 +679,9 @@ export function ChatAssistantView({
     [clearUploadProgressTimer],
   );
   const [cartBusy, setCartBusy] = useState(false);
+  const [appointmentSubmitBusyId, setAppointmentSubmitBusyId] = useState<
+    string | null
+  >(null);
   const [soundsEnabled, setSoundsEnabled] = useState(true);
   const playedReceiveIdsRef = useRef<Set<string>>(new Set());
   /** One receive cue per completed assistant turn (tools may take many rounds). */
@@ -2480,6 +2487,69 @@ export function ChatAssistantView({
     offerCloseSaleAfterAdd,
   ]);
 
+  const submitAppointmentRequest = useCallback(
+    async (
+      messageId: string,
+      action: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard,
+    ) => {
+      if (!comercioId || !action?.draft) return;
+      const key = `${action.draft.serviceName}|${action.draft.preferredStartAt}`;
+      setAppointmentSubmitBusyId(`${key}|0`);
+      try {
+        const sessionId = ensureChatSessionId(comercioId);
+        const res = await fetch(
+          `/api/chat/${encodeURIComponent(comercioId)}/appointments`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...action.draft,
+              sessionId,
+            }),
+          },
+        );
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          reply?: string;
+          error?: string;
+        } | null;
+        if (!res.ok || !data?.ok) {
+          setErrorText(
+            data?.error === 'slot_unavailable'
+              ? 'Ese horario no está disponible (choca con otra cita confirmada). Prueba otra hora.'
+              : data?.error || 'No se pudo enviar la solicitud.',
+          );
+          return;
+        }
+        const submittedKey = `${key}|0`;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId
+              ? {
+                  ...m,
+                  appointmentSubmittedIds: [
+                    ...(m.appointmentSubmittedIds || []),
+                    submittedKey,
+                  ],
+                }
+              : m,
+          ),
+        );
+        const ack = createMessage(
+          'assistant',
+          (data.reply || '').trim() ||
+            'Solicitud enviada. El spa la revisará; aún no está confirmada.',
+        );
+        setMessages((prev) => [...prev, ack]);
+      } catch {
+        setErrorText('No se pudo enviar la solicitud de cita.');
+      } finally {
+        setAppointmentSubmitBusyId(null);
+      }
+    },
+    [comercioId],
+  );
+
   const confirmCartAction = useCallback(
     (action: ChatCartActionData) => {
       if (!commerceOrderingEnabled) {
@@ -2830,6 +2900,7 @@ export function ChatAssistantView({
           cart_actions?: ChatCartActionData[];
           product_cards?: ChatProductCardData[];
           category_cards?: ChatCatalogCategory[];
+          appointment_actions?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard[];
           pending_configuration?: PendingChatConfiguration | null;
           supervision?: {
             mode?: string;
@@ -2957,6 +3028,7 @@ export function ChatAssistantView({
           cartActions: data?.cart_actions || [],
           catalogCategories: attributeOnly ? undefined : categoryCards,
           contactCard: geminiContactCard,
+          appointmentActions: data?.appointment_actions || [],
         });
         setMessages((prev) => [
           ...markLatestUserMessage(prev, 'read'),
@@ -4044,6 +4116,10 @@ export function ChatAssistantView({
         onDismissCartAction={
           commerceOrderingEnabled ? dismissCartAction : undefined
         }
+        onSubmitAppointment={
+          isServicesTemplate ? submitAppointmentRequest : undefined
+        }
+        appointmentSubmitBusyId={appointmentSubmitBusyId}
         onConfigureProduct={
           commerceOrderingEnabled ? onConfigureProduct : undefined
         }

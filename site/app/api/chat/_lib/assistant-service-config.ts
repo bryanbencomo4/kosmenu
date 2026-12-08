@@ -85,7 +85,7 @@ export const ASSISTANT_COMPONENT_META: Record<
   appointment_request: {
     label: 'Solicitud de cita',
     description:
-      'Ayuda a pedir una cita (datos + WhatsApp). No agenda ni confirma automáticamente.',
+      'El cliente puede enviar una solicitud (servicio, horario, contacto). El spa confirma o rechaza en el panel. No agenda sola ni envía WhatsApp real.',
   },
   wa_web_invite: {
     label: 'Invitación WhatsApp → chat web',
@@ -117,7 +117,10 @@ export const SPA_COMPONENT_TOOL_MAP: Record<
   hours: ['get_business_information'],
   whatsapp: ['get_business_information'],
   human_contact: ['get_business_information'],
-  appointment_request: ['get_business_information'],
+  appointment_request: [
+    'get_business_information',
+    'prepare_appointment_request',
+  ],
   /** Channel flag only — no Gemini tools on the web chat. */
   wa_web_invite: [],
   catalog: [
@@ -145,15 +148,17 @@ const DEFAULT_SPA_COMPONENTS: AssistantComponentKey[] = [
   // wa_web_invite intentionally omitted — off until the owner enables it.
 ];
 
-/** Classic restaurant capabilities (never includes Spa-only WA→web invite). */
+/** Classic restaurant capabilities (no Spa citas / WA→web invite). */
 const DEFAULT_RESTAURANT_COMPONENTS: AssistantComponentKey[] = [
   'business_info',
   'catalog',
   'hours',
   'whatsapp',
   'human_contact',
-  'appointment_request',
 ];
+
+/** Tools only for Spa template — never declared for restaurant. */
+export const SPA_ONLY_CHAT_TOOLS = ['prepare_appointment_request'] as const;
 
 export type AssistantServiceConfigRow = {
   assistant_operation_template?: unknown;

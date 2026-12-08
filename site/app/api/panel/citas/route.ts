@@ -1,0 +1,153 @@
+import { NextResponse } from 'next/server';
+
+import { consumeRateLimit, getClientIp } from '../../_lib/rate-limit';
+import { requireMerchantConversationAccess } from '../conversaciones/_lib/auth';
+import {
+  decideSpaAppointmentRequest,
+  listSpaAppointmentNotifications,
+  listSpaAppointmentRequests,
+} from '../../chat/_lib/load-spa-appointments';
+import {
+  SPA_APPOINTMENT_MERCHANT_ACTIONS,
+  type SpaAppointmentMerchantAction,
+  type SpaAppointmentStatus,
+} from '../../chat/_lib/spa-appointments';
+
+export const runtime = 'nodejs';
+
+function json(data: unknown, status = 200) {
+  return NextResponse.json(data, { status });
+}
+
+function readComercioId(request: Request, body?: { comercioId?: unknown }) {
+  const url = new URL(request.url);
+  const fromQuery = (url.searchParams.get('comercioId') || '').trim();
+  if (fromQuery) return fromQuery;
+  return body && typeof body.comercioId === 'string'
+    ? body.comercioId.trim()
+    : '';
+}
+
+/**
+ * GET /api/panel/citas?comercioId=&status=
+ * Merchant inbox of Spa appointment requests + recent sim notifications.
+ */
+export async function GET(request: Request) {
+  const ip = getClientIp(request);
+  const rl = consumeRateLimit(`panel:citas:get:${ip}`, 60, 60_000);
+  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+
+  const url = new URL(request.url);
+  const comercioId = readComercioId(request);
+  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+
+  const access = await requireMerchantConversationAccess(request, comercioId);
+  if ('error' in access) {
+    return json({ ok: false, error: access.error }, access.status);
+  }
+
+  const statusRaw = (url.searchParams.get('status') || '').trim();
+  const status = statusRaw
+    ? (statusRaw as SpaAppointmentStatus)
+    : null;
+
+  const listed = await listSpaAppointmentRequests({
+    comercioId: access.comercioId,
+    status,
+  });
+  if (listed.ok === false) {
+    return json(
+      {
+        ok: false,
+        error: listed.error,
+        migrationPending: listed.error === 'migration_pending',
+      },
+      listed.status,
+    );
+  }
+
+  const notifs = await listSpaAppointmentNotifications({
+    comercioId: access.comercioId,
+    limit: 30,
+  });
+
+  return json({
+    ok: true,
+    comercioId: access.comercioId,
+    canWrite: access.role === 'administrador' || access.role === 'caja',
+    appointments: listed.appointments,
+    notifications:
+      notifs.ok === true
+        ? notifs.notifications
+        : [],
+    channelNote:
+      'Notificaciones en canal sim (sin WhatsApp real). El bot no confirma citas solo.',
+  });
+}
+
+/**
+ * PATCH /api/panel/citas
+ * Body: { comercioId, appointmentId, action, proposedStartAt?, merchantNote? }
+ */
+export async function PATCH(request: Request) {
+  const ip = getClientIp(request);
+  const rl = consumeRateLimit(`panel:citas:patch:${ip}`, 40, 60_000);
+  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return json({ ok: false, error: 'invalid_body' }, 400);
+  }
+
+  const comercioId = readComercioId(request, body);
+  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+
+  const access = await requireMerchantConversationAccess(request, comercioId);
+  if ('error' in access) {
+    return json({ ok: false, error: access.error }, access.status);
+  }
+  if (!['administrador', 'caja'].includes(access.role)) {
+    return json({ ok: false, error: 'forbidden_role' }, 403);
+  }
+
+  const appointmentId =
+    typeof body.appointmentId === 'string' ? body.appointmentId.trim() : '';
+  if (!appointmentId) {
+    return json({ ok: false, error: 'missing_appointment' }, 400);
+  }
+
+  const actionRaw =
+    typeof body.action === 'string' ? body.action.trim() : '';
+  if (
+    !(SPA_APPOINTMENT_MERCHANT_ACTIONS as readonly string[]).includes(
+      actionRaw,
+    )
+  ) {
+    return json({ ok: false, error: 'invalid_action' }, 400);
+  }
+
+  const decided = await decideSpaAppointmentRequest({
+    comercioId: access.comercioId,
+    appointmentId,
+    action: actionRaw as SpaAppointmentMerchantAction,
+    proposedStartAt:
+      typeof body.proposedStartAt === 'string' ? body.proposedStartAt : null,
+    durationMinutes:
+      body.durationMinutes != null ? Number(body.durationMinutes) : null,
+    merchantNote:
+      typeof body.merchantNote === 'string' ? body.merchantNote : null,
+    decidedBy: access.user?.id || null,
+  });
+
+  if (decided.ok === false) {
+    return json({ ok: false, error: decided.error }, decided.status);
+  }
+
+  return json({
+    ok: true,
+    appointment: decided.appointment,
+    note: 'Estado actualizado. Notificación sim registrada (sin WhatsApp real).',
+  });
+}

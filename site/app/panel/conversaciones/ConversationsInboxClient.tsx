@@ -406,6 +406,24 @@ function ConversationsInboxInner({
             {theme === 'dark' ? 'Claro' : 'Oscuro'}
           </button>
           <a
+            href={`/panel/citas${comercioId ? `?comercioId=${encodeURIComponent(comercioId)}` : ''}`}
+            className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+            }}
+          >
+            Citas
+          </a>
+          <a
+            href={`/panel/asistente${comercioId ? `?comercioId=${encodeURIComponent(comercioId)}` : ''}`}
+            className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--chat-text) 8%, transparent)',
+            }}
+          >
+            Asistente
+          </a>
+          <a
             href="https://app.elmenuxfa.com"
             className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold"
             style={{

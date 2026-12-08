@@ -7,8 +7,10 @@ import { ChatMediaPendingOverlay } from './ChatMediaPendingOverlay';
 import { ChatCartActionCard } from './ChatCartActionCard';
 import { ChatCategoryCarousel } from './ChatCategoryCarousel';
 import { ChatCloseSaleCard } from './ChatCloseSaleCard';
+import { ChatAppointmentRequestCard } from './ChatAppointmentRequestCard';
 import { ChatContactCard } from './ChatContactCard';
 import { ChatHoursCard } from './ChatHoursCard';
+import type { SpaAppointmentActionCard } from '../../../../api/chat/_lib/spa-appointments';
 import { ChatPaymentMethodsCard } from './ChatPaymentMethodsCard';
 import { ChatProductCard } from './ChatProductCard';
 import { ChatProductCarousel } from './ChatProductCarousel';
@@ -76,6 +78,11 @@ type ChatMessageBubbleProps = {
   /** Avatar for incoming WhatsApp-like voice notes. */
   voiceAvatarUrl?: string | null;
   voiceAvatarLetter?: string;
+  onSubmitAppointment?: (
+    messageId: string,
+    action: SpaAppointmentActionCard,
+  ) => void;
+  appointmentSubmitBusyId?: string | null;
 };
 
 function ChatLocationCard({
@@ -170,6 +177,8 @@ export function ChatMessageBubble({
   onCancelUpload,
   voiceAvatarUrl = null,
   voiceAvatarLetter = '?',
+  onSubmitAppointment,
+  appointmentSubmitBusyId = null,
 }: ChatMessageBubbleProps) {
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
@@ -179,6 +188,8 @@ export function ChatMessageBubble({
   const paymentMethods = message.paymentMethods || [];
   const hoursSchedule = message.hoursSchedule || null;
   const contactCard = message.contactCard || null;
+  const appointmentActions = message.appointmentActions || [];
+  const appointmentSubmitted = new Set(message.appointmentSubmittedIds || []);
 
   if (isSystem) {
     const cards = message.productCards || [];
@@ -515,6 +526,30 @@ export function ChatMessageBubble({
           data-chat-contact-block="1"
         >
           <ChatContactCard contact={contactCard} />
+        </div>
+      ) : null}
+
+      {appointmentActions.length > 0 ? (
+        <div
+          className={`mt-1.5 flex w-full max-w-[min(92%,22.5rem)] flex-col ${isUser ? 'items-end' : 'items-start'}`}
+          data-chat-appointment-block="1"
+        >
+          {appointmentActions.map((action, idx) => {
+            const key = `${action.draft.serviceName}|${action.draft.preferredStartAt}|${idx}`;
+            return (
+              <ChatAppointmentRequestCard
+                key={`${message.id}-appt-${idx}`}
+                action={action}
+                submitting={appointmentSubmitBusyId === key}
+                submitted={appointmentSubmitted.has(key)}
+                onSubmit={
+                  onSubmitAppointment
+                    ? () => onSubmitAppointment(message.id, action)
+                    : undefined
+                }
+              />
+            );
+          })}
         </div>
       ) : null}
 

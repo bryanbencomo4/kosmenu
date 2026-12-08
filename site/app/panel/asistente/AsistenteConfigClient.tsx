@@ -414,6 +414,12 @@ function AsistenteConfigInner({
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Link
+            href={`/panel/citas${comercioId ? `?comercioId=${encodeURIComponent(comercioId)}` : ''}`}
+            className="rounded-lg border border-slate-600 px-3 py-1.5 text-slate-200 hover:bg-slate-800"
+          >
+            Citas
+          </Link>
+          <Link
             href={`/panel/conversaciones${comercioId ? `?comercioId=${encodeURIComponent(comercioId)}` : ''}`}
             className="rounded-lg border border-slate-600 px-3 py-1.5 text-slate-200 hover:bg-slate-800"
           >
@@ -436,9 +442,17 @@ function AsistenteConfigInner({
       </div>
 
       <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
-        <strong className="font-semibold">Spa · citas:</strong> el flujo es de{' '}
-        <em>atención y solicitud de cita</em>. No afirma agenda, confirmación ni
-        recordatorios automáticos (esas funciones aún no existen).
+        <strong className="font-semibold">Spa · citas:</strong> el cliente envía
+        una <em>solicitud</em> desde el chat; el negocio confirma, rechaza o
+        propone otro horario en{' '}
+        <Link
+          href={`/panel/citas${comercioId ? `?comercioId=${encodeURIComponent(comercioId)}` : ''}`}
+          className="underline underline-offset-2"
+        >
+          Panel → Citas
+        </Link>
+        . Notificaciones en canal sim (sin WhatsApp real). El bot no dice
+        “confirmada” hasta que el spa confirme.
       </div>
 
       {migrationPending ? (

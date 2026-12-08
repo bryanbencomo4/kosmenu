@@ -101,6 +101,18 @@ const childEnv = {
     'tmp',
     'spa-demo-manual-live-budget.json',
   ),
+  // Optional local panel E2E bearer (never for production hosts).
+  CHAT_SUPERVISION_MEMORY: (process.env.CHAT_SUPERVISION_MEMORY || '').trim(),
+  CHAT_SUPERVISION_E2E_BEARER: (process.env.CHAT_SUPERVISION_E2E_BEARER || '').trim(),
+  NEXT_PUBLIC_CHAT_SUPERVISION_E2E_BEARER: (
+    process.env.NEXT_PUBLIC_CHAT_SUPERVISION_E2E_BEARER || ''
+  ).trim(),
+  CHAT_SUPERVISION_E2E_COMERCIO_ID: (
+    process.env.CHAT_SUPERVISION_E2E_COMERCIO_ID || ''
+  ).trim(),
+  CHAT_SUPERVISION_E2E_USER_ID: (
+    process.env.CHAT_SUPERVISION_E2E_USER_ID || ''
+  ).trim(),
   NODE_ENV: 'development',
 };
 

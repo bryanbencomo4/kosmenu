@@ -191,6 +191,10 @@ export type ChatMessage = {
   hoursSchedule?: import('./chat-hours').ChatHoursSnapshot | null;
   /** WhatsApp / human handoff card. */
   contactCard?: import('./chat-contact').ChatContactCardData | null;
+  /** Spa appointment request draft(s) awaiting client submit. */
+  appointmentActions?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard[];
+  /** Ids of appointment drafts already submitted from this bubble. */
+  appointmentSubmittedIds?: string[];
   /** Sticker sent as a message (id + accessible label). */
   sticker?: { id: string; label: string } | null;
   /** Post-add close-sale CTAs (pay vs want more). */

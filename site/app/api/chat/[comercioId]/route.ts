@@ -801,6 +801,7 @@ export async function POST(
       cart_actions: result.cartActions,
       product_cards: result.productCards,
       category_cards: result.categoryCards || [],
+      appointment_actions: result.appointmentActions || [],
     });
 
     return json({
@@ -825,6 +826,7 @@ export async function POST(
       product_cards: result.productCards,
       pending_configuration: toolCtx.pendingConfiguration ?? null,
       category_cards: result.categoryCards,
+      appointment_actions: result.appointmentActions || [],
       // Never create orders from chat in Phase 3.
       order_actions: [],
     });

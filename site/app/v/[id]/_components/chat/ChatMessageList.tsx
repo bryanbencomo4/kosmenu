@@ -73,6 +73,11 @@ type ChatMessageListProps = {
    * Forces the thread to the latest message above the keyboard.
    */
   composerFocusTick?: number;
+  onSubmitAppointment?: (
+    messageId: string,
+    action: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard,
+  ) => void;
+  appointmentSubmitBusyId?: string | null;
 };
 
 export function ChatMessageList({
@@ -83,6 +88,8 @@ export function ChatMessageList({
   confirmedProposalIds,
   onConfirmCartAction,
   onDismissCartAction,
+  onSubmitAppointment,
+  appointmentSubmitBusyId = null,
   cartActionsReadOnly = false,
   onConfigureProduct,
   onAddSimpleProduct,
@@ -462,6 +469,8 @@ export function ChatMessageList({
                 confirmedProposalIds={confirmedProposalIds}
                 onConfirmCartAction={onConfirmCartAction}
                 onDismissCartAction={onDismissCartAction}
+                onSubmitAppointment={onSubmitAppointment}
+                appointmentSubmitBusyId={appointmentSubmitBusyId}
                 cartActionsReadOnly={cartActionsReadOnly}
                 onConfigureProduct={onConfigureProduct}
                 onAddSimpleProduct={onAddSimpleProduct}

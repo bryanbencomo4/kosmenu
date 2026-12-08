@@ -45,6 +45,11 @@ import {
 } from './chat-currency';
 import type { PendingCombinationConfig } from './chat-combination';
 import { getDeliveryConditions } from './delivery-conditions';
+import {
+  buildAppointmentActionCard,
+  sanitizeSpaAppointmentDraft,
+  type SpaAppointmentActionCard,
+} from './spa-appointments';
 
 type ProductRow = {
   id: string;
@@ -84,6 +89,8 @@ export type ChatToolContext = {
     productCount: number;
     availableCount: number;
   }>;
+  /** Spa appointment request draft for the client to submit. */
+  pendingAppointmentActions?: SpaAppointmentActionCard[];
 };
 
 export const CHAT_TOOL_DECLARATIONS = [
@@ -133,6 +140,46 @@ export const CHAT_TOOL_DECLARATIONS = [
     name: 'get_business_information',
     description: 'Nombre, horarios, dirección y datos públicos del restaurante.',
     parameters: { type: 'OBJECT', properties: {} },
+  },
+  {
+    name: 'prepare_appointment_request',
+    description:
+      'Spa: prepara una SOLICITUD de cita (servicio, fecha/hora ISO, nombre, teléfono opcional). No confirma ni reserva. La UI pedirá al cliente enviar la solicitud al spa.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        service_name: {
+          type: 'STRING',
+          description: 'Nombre del servicio del catálogo',
+        },
+        service_product_id: {
+          type: 'STRING',
+          description: 'UUID del producto/servicio si lo conoces',
+        },
+        preferred_start_at: {
+          type: 'STRING',
+          description: 'Fecha/hora preferida en ISO-8601',
+        },
+        duration_minutes: {
+          type: 'NUMBER',
+          description: 'Duración estimada en minutos (default 60)',
+        },
+        customer_name: { type: 'STRING', description: 'Nombre del cliente' },
+        customer_phone: {
+          type: 'STRING',
+          description: 'Teléfono de contacto (opcional)',
+        },
+        customer_email: {
+          type: 'STRING',
+          description: 'Email de contacto (opcional)',
+        },
+        customer_notes: {
+          type: 'STRING',
+          description: 'Notas libres (opcional)',
+        },
+      },
+      required: ['service_name', 'preferred_start_at', 'customer_name'],
+    },
   },
   {
     name: 'get_available_fulfillment_methods',
@@ -781,6 +828,54 @@ export function executeChatTool(
           available_count: c.available_count,
         })),
         note: 'La UI muestra el carrusel de categorías. Responde en 1 frase corta sin listar nombres.',
+      };
+    }
+
+    case 'prepare_appointment_request': {
+      const sanitized = sanitizeSpaAppointmentDraft({
+        serviceName: args.service_name,
+        serviceProductId: args.service_product_id,
+        preferredStartAt: args.preferred_start_at,
+        durationMinutes: args.duration_minutes,
+        customerName: args.customer_name,
+        customerPhone: args.customer_phone,
+        customerEmail: args.customer_email,
+        customerNotes: args.customer_notes,
+      });
+      if (sanitized.ok === false) {
+        return {
+          ok: false,
+          error: sanitized.error,
+          missing: sanitized.missing || [],
+          note: 'Faltan datos para la solicitud. Pide servicio, fecha/hora (ISO) y nombre. No digas que está confirmada.',
+        };
+      }
+      // Soft-bind to catalog if product id missing.
+      let draft = sanitized.draft;
+      if (!draft.serviceProductId) {
+        const products = asProducts(menu);
+        const normName = norm(draft.serviceName);
+        const hit = products.find((p) =>
+          norm(p.nombre || '').includes(normName),
+        );
+        if (hit?.id) {
+          draft = {
+            ...draft,
+            serviceProductId: hit.id,
+            serviceName: (hit.nombre || draft.serviceName).trim(),
+          };
+        }
+      }
+      const card = buildAppointmentActionCard(draft);
+      if (!ctx.pendingAppointmentActions) ctx.pendingAppointmentActions = [];
+      ctx.pendingAppointmentActions.push(card);
+      return {
+        ok: true,
+        status: 'draft_ready',
+        bookings_available: false,
+        draft: card.draft,
+        disclaimer: card.disclaimer,
+        note: 'La UI mostrará “Enviar solicitud”. Di que es una solicitud pendiente de confirmación del spa. PROHIBIDO decir confirmada/agendada.',
       };
     }
 

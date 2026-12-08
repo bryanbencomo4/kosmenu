@@ -27,7 +27,12 @@ import {
   sanitizeAssistantHonesty,
 } from './food-safety';
 import {
+  claimsPrematureAppointmentConfirmation,
+  type SpaAppointmentActionCard,
+} from './spa-appointments';
+import {
   filterChatToolDeclarations,
+  SPA_ONLY_CHAT_TOOLS,
   isChatToolAllowedForConfig,
   type ResolvedAssistantServiceConfig,
 } from './assistant-service-config';
@@ -84,9 +89,31 @@ export type GeminiChatResult = {
   cartActions: ChatCartAction[];
   productCards: ChatProductCard[];
   categoryCards: GeminiCategoryCard[];
+  appointmentActions?: SpaAppointmentActionCard[];
   attribution: ReturnType<typeof publicCallAttribution>;
   skippedLlm?: boolean;
 };
+
+function sanitizeSpaAppointmentReply(
+  text: string,
+  hasAppointmentAction = false,
+): string {
+  let out = text;
+  if (claimsPrematureAppointmentConfirmation(out)) {
+    out = `${out.trim()}\n\n(Nota: esto es solo una *solicitud*; el spa debe confirmarla. Aún no está agendada.)`;
+  }
+  // Model sometimes claims the submit card exists without calling the tool.
+  if (
+    !hasAppointmentAction &&
+    /he preparado (tu |la )?solicitud|bot[oó]n de ["“]?enviar solicitud|revisa el bot[oó]n/i.test(
+      out,
+    )
+  ) {
+    out =
+      'Aún no registré la solicitud en el sistema. Indica de nuevo servicio, fecha/hora (ISO) y nombre para preparar el botón “Enviar solicitud al spa”. No está confirmada.';
+  }
+  return out;
+}
 
 export class GeminiChatError extends Error {
   status: number;
@@ -336,9 +363,10 @@ export async function runChatWithGemini(params: {
     parts: [{ text: systemText }],
   };
 
+  const spaOnly = new Set<string>(SPA_ONLY_CHAT_TOOLS);
   const toolDeclarations = useSpa
     ? filterChatToolDeclarations(CHAT_TOOL_DECLARATIONS, assistantConfig!)
-    : [...CHAT_TOOL_DECLARATIONS];
+    : CHAT_TOOL_DECLARATIONS.filter((t) => !spaOnly.has(t.name));
 
   const tools = [
     {
@@ -506,10 +534,16 @@ export async function runChatWithGemini(params: {
             .filter((a): a is Extract<ChatCartAction, { type: 'propose_add' }> => a.type === 'propose_add')
             .map((a) => a.product_card?.name || a.label || ''),
         ].filter(Boolean);
-        const text = sanitizeAssistantHonesty(rawText, lastUserText, {
+        let text = sanitizeAssistantHonesty(rawText, lastUserText, {
           hasPendingCartPropose,
           productNames,
         });
+        if (useSpa) {
+          text = sanitizeSpaAppointmentReply(
+            text,
+            (toolCtx.pendingAppointmentActions || []).length > 0,
+          );
+        }
         const ledger = endRequestCallLedger();
         return {
           text,
@@ -521,6 +555,9 @@ export async function runChatWithGemini(params: {
           cartActions: pendingActions,
           productCards: dedupeCards(toolCtx.pendingCards || []),
           categoryCards: [...(toolCtx.pendingCategories || [])],
+          appointmentActions: [
+            ...(toolCtx.pendingAppointmentActions || []),
+          ],
           attribution: publicCallAttribution(ledger),
         };
       }
@@ -585,7 +622,25 @@ export async function runChatWithGemini(params: {
         // work — return proposals, product cards, or an honest "confirm on screen" message.
         const pending = toolCtx.pendingActions || [];
         const cards = dedupeCards(toolCtx.pendingCards || []);
+        const appt = [...(toolCtx.pendingAppointmentActions || [])];
         const ledger = endRequestCallLedger();
+        if (appt.length > 0) {
+          return {
+            text: sanitizeSpaAppointmentReply(
+              'Preparé tu *solicitud* de cita. Revísala y envíala: el spa debe confirmarla; aún no está agendada.',
+            ),
+            model,
+            tokensInput,
+            tokensOutput,
+            toolCalls,
+            geminiHttpCalls,
+            cartActions: [],
+            productCards: cards,
+            categoryCards: [...(toolCtx.pendingCategories || [])],
+            appointmentActions: appt,
+            attribution: publicCallAttribution(ledger),
+          };
+        }
         if (pending.length > 0) {
           return {
             text:
