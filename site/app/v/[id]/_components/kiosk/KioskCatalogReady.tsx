@@ -20,8 +20,10 @@ import {
   writeCachedCheckoutCustomer,
 } from '../../../../_lib/checkout-customer-cache';
 import { prepareComprobanteFile } from '../../../../_lib/prepare-comprobante-file';
+import { paymentBrandLogoSrc } from '../../../../_lib/payment-method-display';
 import { useLockBodyScroll } from '../../../../_lib/use-lock-body-scroll';
 import { PaymentCopyFields } from '../PaymentCopyFields';
+import { PaymentMethodBrandIcon } from '../PaymentMethodBrandIcon';
 import type { CatalogPaymentGroup } from '../upsell/PreCheckoutUpsellSheet';
 import { KioskImage } from './KioskImage';
 import { WhatsAppLogo } from './WhatsAppLogo';
@@ -709,6 +711,7 @@ export function KioskCatalogReady({
                       const isSelected = method.id === selectedMethodId;
                       const cash = isCashLabel(method.label);
                       const fields = method.fields ?? [];
+                      const brandSrc = paymentBrandLogoSrc({ label: method.label });
                       return (
                         <div
                           key={method.id}
@@ -738,7 +741,16 @@ export function KioskCatalogReady({
                         >
                           <div className="flex items-start justify-between gap-3">
                             <p className="flex min-w-0 items-center gap-2 text-sm font-bold">
-                              {cash ? <Banknote className="h-4 w-4 shrink-0" aria-hidden /> : null}
+                              <PaymentMethodBrandIcon
+                                src={brandSrc}
+                                alt=""
+                                className="h-7 w-7 shrink-0 rounded-[7px] object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                                fallback={
+                                  cash ? (
+                                    <Banknote className="h-4 w-4 shrink-0" aria-hidden />
+                                  ) : null
+                                }
+                              />
                               <span className="truncate">{method.label}</span>
                             </p>
                             <span

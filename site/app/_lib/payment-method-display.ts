@@ -357,31 +357,116 @@ export type PaymentMethodIconKind =
   | 'wallet'
   | 'card';
 
+/** Lowercase, accent-insensitive text for payment brand matching. */
+export function normalizePaymentMatchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export type PaymentBrandLogoId =
+  | 'cashea'
+  | 'bancolombia'
+  | 'nequi'
+  | 'banco_de_venezuela'
+  | 'binance'
+  | 'zelle'
+  | 'zinli'
+  | 'provincial';
+
+/** Static brand marks under /public/payments (small PNGs, safe to cache). */
+export const PAYMENT_BRAND_LOGO_SRC: Record<PaymentBrandLogoId, string> = {
+  cashea: '/payments/cashea.png',
+  bancolombia: '/payments/bancolombia.png',
+  nequi: '/payments/nequi.png',
+  banco_de_venezuela: '/payments/banco-de-venezuela.png',
+  binance: '/payments/binance.png',
+  zelle: '/payments/zelle.png',
+  zinli: '/payments/zinli.png',
+  provincial: '/payments/provincial.png',
+};
+
+export type PaymentBrandLogoInput = {
+  nombre?: string | null;
+  tipo?: string | null;
+  banco?: string | null;
+  label?: string | null;
+  /** Optional; brand names here help, but bare "Venezuela" is ignored (addresses). */
+  detalles?: string | null;
+};
+
+/**
+ * Resolve a known payment brand logo for any comercio method.
+ * Matching is case/accent insensitive. Returns null → caller shows Lucide fallback.
+ * Mercantil is recognized for icon-kind purposes but has no bundled mark yet.
+ */
+export function resolvePaymentBrandLogoId(
+  input: PaymentBrandLogoInput,
+): PaymentBrandLogoId | null {
+  const primary = normalizePaymentMatchText(
+    [input.nombre, input.tipo, input.banco, input.label].filter(Boolean).join(' '),
+  );
+  const details = normalizePaymentMatchText(String(input.detalles ?? ''));
+  if (!primary && !details) return null;
+
+  const inPrimary = (re: RegExp) => Boolean(primary && re.test(primary));
+  const inDetails = (re: RegExp) => Boolean(details && re.test(details));
+  const inAny = (re: RegExp) => inPrimary(re) || inDetails(re);
+
+  if (inAny(/\bcashea\b/)) return 'cashea';
+  if (inAny(/\bbancolombia\b/)) return 'bancolombia';
+  if (inAny(/\bnequi\b/)) return 'nequi';
+  if (inAny(/\bbinance(?:\s*pay)?\b/)) return 'binance';
+  if (inAny(/\bzelle\b/)) return 'zelle';
+  if (inAny(/\bzinli\b/)) return 'zinli';
+  if (inAny(/\bprovincial\b/) || inPrimary(/\bbbva\b/)) return 'provincial';
+  // BDV: allow bare "Venezuela" only on name/type/bank (not address lines in detalles).
+  if (
+    inAny(/\bbanco\s+de\s+venezuela\b/) ||
+    inAny(/\bbdv\b/) ||
+    inAny(/\bbanvenez\b/) ||
+    inPrimary(/(^|\s)venezuela(\s|$)/)
+  ) {
+    return 'banco_de_venezuela';
+  }
+  return null;
+}
+
+export function paymentBrandLogoSrc(input: PaymentBrandLogoInput): string | null {
+  const id = resolvePaymentBrandLogoId(input);
+  return id ? PAYMENT_BRAND_LOGO_SRC[id] : null;
+}
+
 export function paymentMethodIconKindFromText(
   ...parts: Array<string | null | undefined>
 ): PaymentMethodIconKind {
-  const hay = parts.filter(Boolean).join(' ').toLowerCase();
-  if (hay.includes('cashea')) return 'cashea';
-  if (hay.includes('efectivo') || hay.includes('cash')) return 'cash';
-  if (hay.includes('binance')) return 'binance';
-  if (hay.includes('móvil') || hay.includes('movil')) return 'pago_movil';
+  const hay = normalizePaymentMatchText(parts.filter(Boolean).join(' '));
+  if (/\bcashea\b/.test(hay)) return 'cashea';
+  // Word boundary: "cashea" must not match as cash.
+  if (/\befectivo\b|\bcash\b/.test(hay)) return 'cash';
+  if (/\bbinance(?:\s*pay)?\b/.test(hay)) return 'binance';
   if (
-    hay.includes('transfer') ||
-    hay.includes('cuenta') ||
-    hay.includes('banco') ||
-    hay.includes('bancolombia') ||
-    hay.includes('bnc')
+    /\bnequi\b|\bzelle\b|\bzinli\b|\bpaypal\b|\bwallet\b|\bdigital\b/.test(hay)
+  ) {
+    return 'wallet';
+  }
+  if (/\bpago\s*movil\b|\bmovil\b/.test(hay)) return 'pago_movil';
+  if (
+    /\btransfer|\bcuenta\b|\bbanco\b|\bbancolombia\b|\bprovincial\b|\bbbva\b|\bmercantil\b|\bbdv\b|\bvenezuela\b|\bbnc\b/.test(
+      hay,
+    )
   ) {
     return 'transfer';
   }
-  if (hay.includes('tarjeta') || hay.includes('card') || hay.includes('visa') || hay.includes('mastercard')) {
-    return 'card';
-  }
-  if (hay.includes('digital') || hay.includes('wallet')) return 'wallet';
+  if (/\btarjeta\b|\bcard\b|\bvisa\b|\bmastercard\b/.test(hay)) return 'card';
   return 'wallet';
 }
 
-export const CASHEA_LOGO_SRC = '/payments/cashea.png';
+export const CASHEA_LOGO_SRC = PAYMENT_BRAND_LOGO_SRC.cashea;
 export const CASHEA_DEFAULT_NOTE =
   'El vendedor te enviará las instrucciones para pagar en cuotas.';
 export const CASHEA_WHATSAPP_NOTE =

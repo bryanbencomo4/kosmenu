@@ -7,9 +7,11 @@ import {
   isCasheaPaymentMethod,
   parseCasheaPaymentConfig,
   parsePaymentMethodFields,
+  paymentBrandLogoSrc,
   paymentClipboardValue,
   paymentMethodIconKindFromText,
   paymentMethodLabelFromRow,
+  resolvePaymentBrandLogoId,
 } from '../app/_lib/payment-method-display';
 
 describe('paymentMethodLabelFromRow', () => {
@@ -127,6 +129,42 @@ describe('Cashea payment helpers', () => {
     expect(parsed.note).toBe(
       'El vendedor te enviará las instrucciones para pagar en cuotas.',
     );
+  });
+});
+
+describe('payment brand logos', () => {
+  it('matches brands case/accent insensitive on name and bank', () => {
+    expect(resolvePaymentBrandLogoId({ nombre: 'NÉQUI' })).toBe('nequi');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Binance Pay' })).toBe('binance');
+    expect(resolvePaymentBrandLogoId({ banco: 'Bancolombia' })).toBe('bancolombia');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Zelle' })).toBe('zelle');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Zinli' })).toBe('zinli');
+    expect(resolvePaymentBrandLogoId({ nombre: 'BBVA Provincial' })).toBe('provincial');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Pago Móvil', banco: 'Provincial' })).toBe(
+      'provincial',
+    );
+    expect(resolvePaymentBrandLogoId({ nombre: 'Banco de Venezuela' })).toBe(
+      'banco_de_venezuela',
+    );
+    expect(resolvePaymentBrandLogoId({ nombre: 'Venezuela' })).toBe('banco_de_venezuela');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Pago Móvil BDV' })).toBe(
+      'banco_de_venezuela',
+    );
+  });
+
+  it('does not treat address text as Banco de Venezuela', () => {
+    expect(
+      resolvePaymentBrandLogoId({
+        nombre: 'Pago Móvil',
+        detalles: 'Entregar en Caracas, Venezuela',
+      }),
+    ).toBeNull();
+  });
+
+  it('returns logo paths for known brands and null for unknown/mercantil', () => {
+    expect(paymentBrandLogoSrc({ nombre: 'Nequi' })).toBe('/payments/nequi.png');
+    expect(paymentBrandLogoSrc({ nombre: 'Mercantil' })).toBeNull();
+    expect(paymentBrandLogoSrc({ nombre: 'Efectivo' })).toBeNull();
   });
 });
 

@@ -25,9 +25,11 @@ import {
 import type { PaymentDisplayField } from '../../../../_lib/payment-method-display';
 import {
   isCashPaymentMethodLabel,
+  paymentBrandLogoSrc,
   paymentMethodIconKindFromText,
 } from '../../../../_lib/payment-method-display';
 import { PaymentCopyFields } from '../PaymentCopyFields';
+import { PaymentMethodBrandIcon } from '../PaymentMethodBrandIcon';
 import { KioskDecor, KioskMotionStyles } from './KioskDecor';
 import { KioskImage } from './KioskImage';
 import {
@@ -760,7 +762,12 @@ function PaymentMethodsSheet({
               {methods.map((method) => {
                 const cash = isCashPaymentMethodLabel(method.label);
                 const kind = paymentMethodIconKindFromText(method.label, method.details);
+                const brandSrc = paymentBrandLogoSrc({
+                  label: method.label,
+                  detalles: method.details,
+                });
                 const isCashea = kind === 'cashea';
+                const hasBrand = Boolean(brandSrc);
                 const Icon =
                   kind === 'cash'
                     ? Banknote
@@ -785,12 +792,12 @@ function PaymentMethodsSheet({
                     <div className="flex items-center gap-2.5">
                       <span
                         className={
-                          isCashea
+                          hasBrand
                             ? 'grid h-10 w-10 shrink-0 place-items-center'
                             : 'grid h-9 w-9 shrink-0 place-items-center rounded-xl'
                         }
                         style={
-                          isCashea
+                          hasBrand
                             ? undefined
                             : {
                                 backgroundColor:
@@ -799,17 +806,12 @@ function PaymentMethodsSheet({
                               }
                         }
                       >
-                        {isCashea ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src="/payments/cashea.png"
-                            alt="Cashea"
-                            className="h-10 w-10 rounded-[10px] object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
-                            aria-hidden
-                          />
-                        ) : (
-                          <Icon className="h-4 w-4" aria-hidden />
-                        )}
+                        <PaymentMethodBrandIcon
+                          src={brandSrc}
+                          alt=""
+                          className="h-10 w-10 rounded-[10px] object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                          fallback={<Icon className="h-4 w-4" aria-hidden />}
+                        />
                       </span>
                       <p className="min-w-0 text-[15px] font-bold">{method.label}</p>
                     </div>

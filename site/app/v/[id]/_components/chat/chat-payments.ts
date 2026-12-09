@@ -1,5 +1,6 @@
 import {
   parsePaymentMethodFields,
+  paymentBrandLogoSrc,
   paymentMethodIconKindFromText,
   paymentMethodLabelFromRow,
   type PaymentMethodIconKind,
@@ -13,6 +14,8 @@ export type ChatPaymentMethod = {
   currency: string | null;
   /** Short line under the label (banco · teléfono…), already clamped. */
   summary: string | null;
+  /** Known brand mark under /payments, or null → Lucide fallback. */
+  logoSrc?: string | null;
 };
 
 type PaymentRowLike = {
@@ -259,6 +262,13 @@ export function toChatPaymentMethods(
       kind: paymentMethodIconKindFromText(row.nombre, row.tipo, row.banco, label),
       currency: currencyOfPaymentRow(row),
       summary: summaryOf(row),
+      logoSrc: paymentBrandLogoSrc({
+        nombre: row.nombre,
+        tipo: row.tipo,
+        banco: row.banco,
+        label,
+        detalles: row.detalles,
+      }),
     };
   });
   return dedupeChatPaymentMethods(mapped);

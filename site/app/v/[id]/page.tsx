@@ -114,17 +114,18 @@ import type { BundleRailItem } from './_components/upsell/BundleRail';
 import {
   CASHEA_BRAND_YELLOW,
   CASHEA_DEFAULT_NOTE,
-  CASHEA_LOGO_SRC,
   formatPaymentMethodDetails,
   isCashPaymentMethodLabel,
   isCasheaAvailableForTotal,
   isCasheaPaymentMethod,
   parseCasheaPaymentConfig,
   parsePaymentMethodFields,
+  paymentBrandLogoSrc,
   paymentMethodIconKindFromText,
   paymentMethodLabelFromRow,
 } from '../../_lib/payment-method-display';
 import { PaymentCopyFields } from './_components/PaymentCopyFields';
+import { PaymentMethodBrandIcon } from './_components/PaymentMethodBrandIcon';
 import {
   convertAmountBetweenCurrencies,
   exchangeSourceLabel,
@@ -1232,25 +1233,41 @@ function PaymentMethodGlyph({
     method?.detalles,
   );
   const className = size === 'lg' ? 'h-5 w-5 shrink-0' : 'h-4 w-4 shrink-0';
-  if (kind === 'cashea' || isCasheaPaymentMethod(method ?? { nombre: label })) {
+  const fallback =
+    kind === 'cash' ? (
+      <Banknote className={className} aria-hidden />
+    ) : kind === 'pago_movil' ? (
+      <Smartphone className={className} aria-hidden />
+    ) : kind === 'binance' ? (
+      <Bitcoin className={className} aria-hidden />
+    ) : kind === 'transfer' ? (
+      <Building2 className={className} aria-hidden />
+    ) : kind === 'card' ? (
+      <CreditCard className={className} aria-hidden />
+    ) : (
+      <Wallet className={className} aria-hidden />
+    );
+
+  const brandSrc = paymentBrandLogoSrc({
+    nombre: method?.nombre,
+    tipo: method?.tipo,
+    banco: method?.banco,
+    label,
+    detalles: method?.detalles,
+  });
+  if (brandSrc) {
     const dim = size === 'lg' ? 'h-10 w-10' : size === 'sm' ? 'h-5 w-5' : 'h-7 w-7';
     const radius = size === 'lg' ? 'rounded-[10px]' : 'rounded-[7px]';
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={CASHEA_LOGO_SRC}
-        alt="Cashea"
+      <PaymentMethodBrandIcon
+        src={brandSrc}
+        alt=""
         className={`${dim} ${radius} shrink-0 object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]`}
-        aria-hidden
+        fallback={fallback}
       />
     );
   }
-  if (kind === 'cash') return <Banknote className={className} aria-hidden />;
-  if (kind === 'pago_movil') return <Smartphone className={className} aria-hidden />;
-  if (kind === 'binance') return <Bitcoin className={className} aria-hidden />;
-  if (kind === 'transfer') return <Building2 className={className} aria-hidden />;
-  if (kind === 'card') return <CreditCard className={className} aria-hidden />;
-  return <Wallet className={className} aria-hidden />;
+  return fallback;
 }
 
 function paymentMethodDetails(method: MetodoPagoRow) {
@@ -9616,6 +9633,14 @@ export default function PublicMenuPage() {
                             const parsed = paymentMethodCopyModel(method);
                             const methodIsCash = isCashPaymentMethod(method);
                             const methodIsCashea = isCasheaPaymentMethod(method);
+                            const brandLogoSrc = paymentBrandLogoSrc({
+                              nombre: method.nombre,
+                              tipo: method.tipo,
+                              banco: method.banco,
+                              label: paymentMethodLabel(method),
+                              detalles: method.detalles,
+                            });
+                            const hasBrandLogo = Boolean(brandLogoSrc);
                             const casheaCfg = methodIsCashea
                               ? parseCasheaPaymentConfig(method.detalles)
                               : null;
@@ -9662,12 +9687,12 @@ export default function PublicMenuPage() {
                                   <div className="flex min-w-0 items-center gap-2.5">
                                     <span
                                       className={
-                                        methodIsCashea
+                                        hasBrandLogo
                                           ? 'grid h-10 w-10 shrink-0 place-items-center'
                                           : 'grid h-10 w-10 shrink-0 place-items-center rounded-[12px]'
                                       }
                                       style={
-                                        methodIsCashea
+                                        hasBrandLogo
                                           ? undefined
                                           : {
                                               backgroundColor: isSelected
@@ -9681,7 +9706,7 @@ export default function PublicMenuPage() {
                                     >
                                       <PaymentMethodGlyph
                                         method={method}
-                                        size={methodIsCashea ? 'lg' : 'md'}
+                                        size={hasBrandLogo ? 'lg' : 'md'}
                                       />
                                     </span>
                                     <div className="min-w-0">
