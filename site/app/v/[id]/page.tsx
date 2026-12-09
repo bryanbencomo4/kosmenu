@@ -4166,11 +4166,11 @@ export default function PublicMenuPage() {
       (!kioskFulfillment && preferredCheckoutFulfillment === 'takeaway'));
   const selectedMethod = selectedPaymentMethod();
   const selectedPaymentLabel = selectedMethod ? paymentMethodLabel(selectedMethod) : '';
-  const isCashPayment = selectedPaymentLabel.toLowerCase().includes('efectivo');
+  const isCashPayment = isCashPaymentMethodLabel(selectedPaymentLabel);
   const isCasheaPayment = selectedMethod
     ? isCasheaPaymentMethod(selectedMethod)
     : /\bcashea\b/i.test(selectedPaymentLabel);
-  // Cashea is BNPL arranged with the seller — no bank transfer proof required.
+  // Cashea is BNPL arranged with the seller — no bank transfer proof / cash tender.
   const isDigitalPayment =
     Boolean(selectedMethod) && !isCashPayment && !isCasheaPayment;
   const hasPaymentProof =
@@ -9716,21 +9716,23 @@ export default function PublicMenuPage() {
                                   >
                                     {methodIsCashea ? (
                                       <div
-                                        className="flex items-start gap-3 rounded-2xl px-3.5 py-3"
+                                        className="flex items-start gap-2.5 rounded-2xl px-3.5 py-3"
                                         style={{
                                           backgroundColor:
-                                            'color-mix(in srgb, var(--menu-surface) 88%, #111)',
-                                          boxShadow:
-                                            'inset 0 0 0 1px color-mix(in srgb, var(--menu-text) 8%, transparent)',
+                                            'color-mix(in srgb, var(--menu-text) 8%, transparent)',
                                         }}
                                       >
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                          src={CASHEA_LOGO_SRC}
-                                          alt=""
-                                          className="mt-0.5 h-9 w-9 shrink-0 rounded-[8px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.1)]"
+                                        <span
+                                          className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg"
+                                          style={{
+                                            color: 'var(--menu-text-muted)',
+                                            backgroundColor:
+                                              'color-mix(in srgb, var(--menu-text) 10%, transparent)',
+                                          }}
                                           aria-hidden
-                                        />
+                                        >
+                                          <Info className="h-3.5 w-3.5" strokeWidth={2.25} />
+                                        </span>
                                         <div className="min-w-0 flex-1">
                                           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--menu-text-muted)]">
                                             Pago en cuotas
@@ -9920,7 +9922,7 @@ export default function PublicMenuPage() {
                                           </p>
                                         ) : null}
                                       </div>
-                                    ) : (
+                                    ) : methodIsCashea ? null : (
                                       <div className="space-y-2.5">
                                         <div className="flex items-center gap-2 pt-0.5">
                                           <div
