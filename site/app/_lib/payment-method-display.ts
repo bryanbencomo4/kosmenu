@@ -376,7 +376,11 @@ export type PaymentBrandLogoId =
   | 'binance'
   | 'zelle'
   | 'zinli'
-  | 'provincial';
+  | 'provincial'
+  | 'banesco'
+  | 'bancamiga'
+  | 'paypal'
+  | 'efectivo';
 
 /** Static brand marks under /public/payments (small PNGs, safe to cache). */
 export const PAYMENT_BRAND_LOGO_SRC: Record<PaymentBrandLogoId, string> = {
@@ -388,6 +392,10 @@ export const PAYMENT_BRAND_LOGO_SRC: Record<PaymentBrandLogoId, string> = {
   zelle: '/payments/zelle.png',
   zinli: '/payments/zinli.png',
   provincial: '/payments/provincial.png',
+  banesco: '/payments/banesco.png',
+  bancamiga: '/payments/bancamiga.png',
+  paypal: '/payments/paypal.png',
+  efectivo: '/payments/efectivo.png',
 };
 
 export type PaymentBrandLogoInput = {
@@ -419,8 +427,11 @@ export function resolvePaymentBrandLogoId(
 
   if (inAny(/\bcashea\b/)) return 'cashea';
   if (inAny(/\bbancolombia\b/)) return 'bancolombia';
+  if (inAny(/\bbancamiga\b/)) return 'bancamiga';
+  if (inAny(/\bbanesco\b/)) return 'banesco';
   if (inAny(/\bnequi\b/)) return 'nequi';
   if (inAny(/\bbinance(?:\s*pay)?\b/)) return 'binance';
+  if (inAny(/\bpaypal\b/)) return 'paypal';
   if (inAny(/\bzelle\b/)) return 'zelle';
   if (inAny(/\bzinli\b/)) return 'zinli';
   if (inAny(/\bprovincial\b/) || inPrimary(/\bbbva\b/)) return 'provincial';
@@ -433,6 +444,8 @@ export function resolvePaymentBrandLogoId(
   ) {
     return 'banco_de_venezuela';
   }
+  // After Cashea: "cash" must not steal Cashea. Prefer name/type/bank for efectivo.
+  if (inPrimary(/\befectivo\b|\bcash\b/) || inDetails(/\befectivo\b/)) return 'efectivo';
   return null;
 }
 
@@ -456,7 +469,7 @@ export function paymentMethodIconKindFromText(
   }
   if (/\bpago\s*movil\b|\bmovil\b/.test(hay)) return 'pago_movil';
   if (
-    /\btransfer|\bcuenta\b|\bbanco\b|\bbancolombia\b|\bprovincial\b|\bbbva\b|\bmercantil\b|\bbdv\b|\bvenezuela\b|\bbnc\b/.test(
+    /\btransfer|\bcuenta\b|\bbanco\b|\bbancolombia\b|\bbanesco\b|\bbancamiga\b|\bprovincial\b|\bbbva\b|\bmercantil\b|\bbdv\b|\bvenezuela\b|\bbnc\b/.test(
       hay,
     )
   ) {

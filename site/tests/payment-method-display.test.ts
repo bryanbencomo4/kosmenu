@@ -137,6 +137,11 @@ describe('payment brand logos', () => {
     expect(resolvePaymentBrandLogoId({ nombre: 'NÉQUI' })).toBe('nequi');
     expect(resolvePaymentBrandLogoId({ nombre: 'Binance Pay' })).toBe('binance');
     expect(resolvePaymentBrandLogoId({ banco: 'Bancolombia' })).toBe('bancolombia');
+    expect(resolvePaymentBrandLogoId({ banco: 'Banesco' })).toBe('banesco');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Bancamiga' })).toBe('bancamiga');
+    expect(resolvePaymentBrandLogoId({ nombre: 'PayPal' })).toBe('paypal');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Efectivo' })).toBe('efectivo');
+    expect(resolvePaymentBrandLogoId({ nombre: 'Cash' })).toBe('efectivo');
     expect(resolvePaymentBrandLogoId({ nombre: 'Zelle' })).toBe('zelle');
     expect(resolvePaymentBrandLogoId({ nombre: 'Zinli' })).toBe('zinli');
     expect(resolvePaymentBrandLogoId({ nombre: 'BBVA Provincial' })).toBe('provincial');
@@ -161,10 +166,12 @@ describe('payment brand logos', () => {
     ).toBeNull();
   });
 
-  it('returns logo paths for known brands and null for unknown/mercantil', () => {
+  it('keeps Cashea ahead of cash substring and returns logo paths', () => {
+    expect(resolvePaymentBrandLogoId({ nombre: 'Cashea' })).toBe('cashea');
     expect(paymentBrandLogoSrc({ nombre: 'Nequi' })).toBe('/payments/nequi.png');
+    expect(paymentBrandLogoSrc({ nombre: 'Efectivo' })).toBe('/payments/efectivo.png');
+    expect(paymentBrandLogoSrc({ nombre: 'Banesco' })).toBe('/payments/banesco.png');
     expect(paymentBrandLogoSrc({ nombre: 'Mercantil' })).toBeNull();
-    expect(paymentBrandLogoSrc({ nombre: 'Efectivo' })).toBeNull();
   });
 });
 
