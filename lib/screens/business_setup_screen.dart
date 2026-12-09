@@ -155,7 +155,9 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
   static const List<String> _paymentMethods = <String>[
     'Efectivo',
     'Transferencia',
+    'Cashea',
   ];
+  static const double _defaultCasheaMinAmount = 15;
   static const int _maxTransferAccountsPerCurrency = 5;
   static const int _maxTransferFieldsPerAccount = 8;
   static const int _maxCashTextLength = 280;
@@ -1446,6 +1448,9 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
             normalizedMethod == 'pago digital') {
           method = 'Transferencia';
         }
+        if (rawType.startsWith('cashea__') || normalizedMethod == 'cashea') {
+          method = 'Cashea';
+        }
         if (method.isEmpty) {
           continue;
         }
@@ -1491,6 +1496,24 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
           ];
           target['Transferencia'] = current.copyWith(
             transferAccounts: mergedAccounts,
+          );
+        } else if (method == 'Cashea') {
+          final detailsValue = map['detalles'];
+          var minAmount = _defaultCasheaMinAmount;
+          try {
+            final parsedMap = _paymentDetallesAsMap(detailsValue);
+            final rawMin = parsedMap?['min_amount'] ?? parsedMap?['minAmount'];
+            final parsedMin = rawMin is num
+                ? rawMin.toDouble()
+                : double.tryParse('${rawMin ?? ''}');
+            if (parsedMin != null && parsedMin > 0) {
+              minAmount = parsedMin;
+            }
+          } catch (_) {}
+          target[method] = _PaymentMethodDraft(
+            method: method,
+            description: map['descripcion']?.toString() ?? '',
+            casheaMinAmount: minAmount,
           );
         } else {
           final detailsValue = map['detalles'];
@@ -5210,6 +5233,7 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
     return switch (method) {
       'Efectivo' => Icons.payments_rounded,
       'Transferencia' => Icons.account_balance_wallet_rounded,
+      'Cashea' => Icons.credit_score_rounded,
       _ => Icons.payments_outlined,
     };
   }
@@ -5217,6 +5241,7 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
   String _paymentMethodLabel(String method) {
     return switch (method) {
       'Transferencia' => 'Pagos digitales',
+      'Cashea' => 'Cashea',
       _ => method,
     };
   }
@@ -6823,6 +6848,12 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
         }
       }
 
+      if (method == 'Cashea') {
+        if (draft.casheaMinAmount <= 0) {
+          return '$currency · Cashea: indica un monto mínimo mayor a 0.';
+        }
+      }
+
       if (method == 'Transferencia') {
         if (draft.transferAccounts.isEmpty) {
           return '$currency · Transferencia: agrega al menos una cuenta digital.';
@@ -6913,6 +6944,16 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
       ];
     }
 
+    if (method == 'Cashea') {
+      final min = draft.casheaMinAmount > 0
+          ? draft.casheaMinAmount
+          : _defaultCasheaMinAmount;
+      return <String>[
+        'Desde \$${min.toStringAsFixed(min.truncateToDouble() == min ? 0 : 2)}',
+        'Cuotas acordadas con el vendedor tras el pedido',
+      ];
+    }
+
     final details = <String>[];
     if (draft.description.isNotEmpty) details.add(draft.description);
     if (method == 'Efectivo') {
@@ -6933,6 +6974,10 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
   }) async {
     if (method == 'Transferencia') {
       await _openTransferAccountEditor(index: transferIndex);
+      return;
+    }
+    if (method == 'Cashea') {
+      await _openCasheaEditor();
       return;
     }
 
@@ -7083,6 +7128,219 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
 
     setState(() {
       _paymentMethodDraftsByCurrency[currency]!['Efectivo'] = updated;
+    });
+    await _saveDraft();
+  }
+
+  Future<void> _openCasheaEditor() async {
+    final currency = _paymentCurrency;
+    final drafts = _paymentDraftsForCurrency(currency);
+    final current = drafts['Cashea'] ??
+        const _PaymentMethodDraft(
+          method: 'Cashea',
+          casheaMinAmount: _defaultCasheaMinAmount,
+        );
+    var minText = current.casheaMinAmount > 0
+        ? (current.casheaMinAmount.truncateToDouble() == current.casheaMinAmount
+              ? current.casheaMinAmount.toStringAsFixed(0)
+              : current.casheaMinAmount.toStringAsFixed(2))
+        : _defaultCasheaMinAmount.toStringAsFixed(0);
+    var showInlineErrors = false;
+
+    final updated = await showModalBottomSheet<_PaymentMethodDraft>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: const Color(0xFF17122E),
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final mediaQuery = MediaQuery.of(context);
+            final bottomInset = mediaQuery.viewInsets.bottom > 0
+                ? mediaQuery.viewInsets.bottom
+                : mediaQuery.viewPadding.bottom;
+            final parsedMin = double.tryParse(minText.replaceAll(',', '.'));
+            final invalidMin = parsedMin == null || parsedMin <= 0;
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 8,
+                bottom: bottomInset + 20,
+              ),
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.asset(
+                            'assets/branding/menu_payments/cashea.png',
+                            width: 40,
+                            height: 40,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 40,
+                              height: 40,
+                              color: const Color(0xFFFFFD01),
+                              alignment: Alignment.center,
+                              child: const Text(
+                                'C',
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 22,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Configurar Cashea',
+                            style: GoogleFonts.poppins(
+                              color: _setupTextHigh,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Buy Now, Pay Later. Tras el pedido, le envías al cliente las instrucciones para pagar en cuotas. No se pide comprobante en el checkout.',
+                      style: TextStyle(color: _setupTextMedium, fontSize: 13),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      initialValue: minText,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onChanged: (text) {
+                        minText = text;
+                        if (showInlineErrors) {
+                          setModalState(() {});
+                        }
+                      },
+                      style: const TextStyle(color: _setupTextHigh),
+                      decoration: InputDecoration(
+                        labelText: 'Monto mínimo ($currency)',
+                        hintText: 'Ej. 15',
+                        prefixText: '\$ ',
+                        filled: true,
+                        fillColor: const Color(0xFF120E25),
+                        labelStyle: const TextStyle(color: _setupTextLow),
+                        hintStyle: const TextStyle(color: _setupTextLow),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF3B2F63),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF3B2F63),
+                          ),
+                        ),
+                        errorText: showInlineErrors && invalidMin
+                            ? 'Indica un monto mínimo mayor a 0.'
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF221A3A),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF3B2F63)),
+                      ),
+                      child: const Text(
+                        'En el menú solo aparecerá Cashea cuando el total del pedido alcance este mínimo.',
+                        style: TextStyle(
+                          color: _setupTextMedium,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _setupTextHigh,
+                              side: const BorderSide(color: Color(0xFF6B5A9A)),
+                            ),
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('Cancelar'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () {
+                              final value = double.tryParse(
+                                minText.replaceAll(',', '.'),
+                              );
+                              if (value == null || value <= 0) {
+                                setModalState(() {
+                                  showInlineErrors = true;
+                                });
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Indica un monto mínimo mayor a 0.',
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              Navigator.of(context).pop(
+                                current.copyWith(
+                                  description:
+                                      'Paga en cuotas. El vendedor te enviará las instrucciones para pagar en cuotas.',
+                                  casheaMinAmount: value,
+                                ),
+                              );
+                            },
+                            child: const Text('Guardar'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (updated == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _paymentMethodDraftsByCurrency.putIfAbsent(
+        currency,
+        () => <String, _PaymentMethodDraft>{},
+      );
+      _paymentMethodDraftsByCurrency[currency]!['Cashea'] = updated;
+      _selectedPaymentsForCurrency(currency).add('Cashea');
     });
     await _saveDraft();
   }
@@ -8109,6 +8367,29 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
               'detalles': jsonEncode(account.toMap()),
             });
           }
+        } else if (method == 'Cashea') {
+          final minAmount = draft.casheaMinAmount > 0
+              ? draft.casheaMinAmount
+              : _defaultCasheaMinAmount;
+          rows.add(<String, dynamic>{
+            'comercio_id': comercioId,
+            'nombre': 'Cashea',
+            'tipo': 'cashea__${currency.toLowerCase()}',
+            'descripcion': draft.description.trim().isEmpty
+                ? 'Paga en cuotas. El vendedor te enviará las instrucciones para pagar en cuotas.'
+                : draft.description.trim(),
+            'detalles': jsonEncode(<String, dynamic>{
+              'provider': 'cashea',
+              'kind': 'bnpl',
+              'currency': currency,
+              'min_amount': minAmount,
+              'min_amount_currency': currency,
+              'note':
+                  'El vendedor te enviará las instrucciones para pagar en cuotas.',
+              'requires_proof': false,
+              'logo': 'cashea',
+            }),
+          });
         } else {
           rows.add(<String, dynamic>{
             'comercio_id': comercioId,
@@ -8179,7 +8460,8 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
         .where(
           (entry) =>
               entry.key.startsWith('efectivo__') ||
-              entry.key.startsWith('transferencia__'),
+              entry.key.startsWith('transferencia__') ||
+              entry.key.startsWith('cashea__'),
         )
         .expand((entry) => entry.value)
         .map((row) => (row['id'] ?? '').toString().trim())
@@ -10756,16 +11038,33 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
                                   decoration: BoxDecoration(
                                     color: method == 'Efectivo'
                                         ? const Color(0xFF153222)
-                                        : const Color(0xFF1A2740),
+                                        : method == 'Cashea'
+                                            ? const Color(0xFF2A2808)
+                                            : const Color(0xFF1A2740),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Icon(
-                                    _paymentMethodIcon(method),
-                                    color: method == 'Efectivo'
-                                        ? const Color(0xFFA7F3D0)
-                                        : const Color(0xFF7DD3FC),
-                                    size: 20,
-                                  ),
+                                  child: method == 'Cashea'
+                                      ? ClipRRect(
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: Image.asset(
+                                            'assets/branding/menu_payments/cashea.png',
+                                            width: 28,
+                                            height: 28,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) => Icon(
+                                              _paymentMethodIcon(method),
+                                              color: const Color(0xFFFFFD01),
+                                              size: 20,
+                                            ),
+                                          ),
+                                        )
+                                      : Icon(
+                                          _paymentMethodIcon(method),
+                                          color: method == 'Efectivo'
+                                              ? const Color(0xFFA7F3D0)
+                                              : const Color(0xFF7DD3FC),
+                                          size: 20,
+                                        ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -10871,9 +11170,17 @@ class _BusinessSetupScreenState extends State<BusinessSetupScreen> {
                                                   extraDetails:
                                                       _defaultCashNote,
                                                 )
-                                              : _PaymentMethodDraft(
-                                                  method: method,
-                                                ),
+                                              : method == 'Cashea'
+                                                  ? const _PaymentMethodDraft(
+                                                      method: 'Cashea',
+                                                      casheaMinAmount:
+                                                          _defaultCasheaMinAmount,
+                                                      description:
+                                                          'Paga en cuotas. El vendedor te enviará las instrucciones para pagar en cuotas.',
+                                                    )
+                                                  : _PaymentMethodDraft(
+                                                      method: method,
+                                                    ),
                                         );
                                       });
                                       unawaited(_saveDraft());
@@ -13126,17 +13433,22 @@ class _PaymentMethodDraft {
     required this.method,
     this.description = '',
     this.extraDetails = '',
+    this.casheaMinAmount = 0,
     this.transferAccounts = const <_TransferAccountDraft>[],
   });
 
   final String method;
   final String description;
   final String extraDetails;
+  final double casheaMinAmount;
   final List<_TransferAccountDraft> transferAccounts;
 
   bool get hasAnyDetail {
     if (method == 'Efectivo') {
       return true;
+    }
+    if (method == 'Cashea') {
+      return casheaMinAmount > 0;
     }
     final hasTransfer = transferAccounts.any((item) => item.hasAnyDetail);
     return hasTransfer ||
@@ -13155,12 +13467,14 @@ class _PaymentMethodDraft {
   _PaymentMethodDraft copyWith({
     String? description,
     String? extraDetails,
+    double? casheaMinAmount,
     List<_TransferAccountDraft>? transferAccounts,
   }) {
     return _PaymentMethodDraft(
       method: method,
       description: description ?? this.description,
       extraDetails: extraDetails ?? this.extraDetails,
+      casheaMinAmount: casheaMinAmount ?? this.casheaMinAmount,
       transferAccounts: transferAccounts ?? this.transferAccounts,
     );
   }
@@ -13169,6 +13483,7 @@ class _PaymentMethodDraft {
     return {
       'description': description,
       'extraDetails': extraDetails,
+      'casheaMinAmount': casheaMinAmount,
       'transferAccounts': transferAccounts.map((item) => item.toMap()).toList(),
     };
   }
@@ -13182,11 +13497,16 @@ class _PaymentMethodDraft {
           ),
         )
         .toList();
+    final rawMin = map['casheaMinAmount'];
+    final parsedMin = rawMin is num
+        ? rawMin.toDouble()
+        : double.tryParse('${rawMin ?? ''}') ?? 0;
 
     return _PaymentMethodDraft(
       method: method,
       description: map['description']?.toString() ?? '',
       extraDetails: map['extraDetails']?.toString() ?? '',
+      casheaMinAmount: parsedMin,
       transferAccounts: accounts,
     );
   }

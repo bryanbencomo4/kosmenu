@@ -108,6 +108,7 @@ flutter:
     - assets/chat/doodle-pattern.png
     - assets/branding/payments/binance_pay.webp
     - assets/branding/payments/pago_movil_bdv.webp
+    - assets/branding/menu_payments/cashea.png
 
 flutter_launcher_icons:
   android: true

@@ -102,7 +102,13 @@ async function syncPaymentMethodsFlutter(
 
   const obsoleteManagedIds: string[] = [];
   for (const [type, list] of existingByType.entries()) {
-    if (!type.startsWith('efectivo__') && !type.startsWith('transferencia__')) continue;
+    if (
+      !type.startsWith('efectivo__') &&
+      !type.startsWith('transferencia__') &&
+      !type.startsWith('cashea__')
+    ) {
+      continue;
+    }
     for (const row of list) {
       if (!retainedIds.has(row.id)) obsoleteManagedIds.push(row.id);
     }

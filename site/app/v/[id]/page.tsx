@@ -112,8 +112,14 @@ import {
 } from '../../_lib/pre-checkout-upsell';
 import type { BundleRailItem } from './_components/upsell/BundleRail';
 import {
+  CASHEA_BRAND_YELLOW,
+  CASHEA_DEFAULT_NOTE,
+  CASHEA_LOGO_SRC,
   formatPaymentMethodDetails,
   isCashPaymentMethodLabel,
+  isCasheaAvailableForTotal,
+  isCasheaPaymentMethod,
+  parseCasheaPaymentConfig,
   parsePaymentMethodFields,
   paymentMethodIconKindFromText,
   paymentMethodLabelFromRow,
@@ -1212,17 +1218,33 @@ function isCashPaymentMethod(method: MetodoPagoRow) {
 function PaymentMethodGlyph({
   method,
   label,
+  size = 'md',
 }: {
   method?: MetodoPagoRow | null;
   label?: string | null;
+  size?: 'sm' | 'md' | 'lg';
 }) {
   const kind = paymentMethodIconKindFromText(
     label,
     method?.nombre,
     method?.tipo,
     method?.banco,
+    method?.detalles,
   );
-  const className = 'h-4 w-4 shrink-0';
+  const className = size === 'lg' ? 'h-5 w-5 shrink-0' : 'h-4 w-4 shrink-0';
+  if (kind === 'cashea' || isCasheaPaymentMethod(method ?? { nombre: label })) {
+    const dim = size === 'lg' ? 'h-10 w-10' : size === 'sm' ? 'h-5 w-5' : 'h-7 w-7';
+    const radius = size === 'lg' ? 'rounded-[10px]' : 'rounded-[7px]';
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={CASHEA_LOGO_SRC}
+        alt="Cashea"
+        className={`${dim} ${radius} shrink-0 object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]`}
+        aria-hidden
+      />
+    );
+  }
   if (kind === 'cash') return <Banknote className={className} aria-hidden />;
   if (kind === 'pago_movil') return <Smartphone className={className} aria-hidden />;
   if (kind === 'binance') return <Bitcoin className={className} aria-hidden />;
@@ -3612,6 +3634,29 @@ export default function PublicMenuPage() {
     selectedCurrencyCode,
     selectedExchangeRate,
   );
+  const checkoutPaymentMethods = useMemo(() => {
+    const methods = selectedCurrencyGroup?.methods ?? [];
+    return methods.filter((method) =>
+      isCasheaAvailableForTotal({
+        method,
+        total: orderGrandTotalConverted,
+        currency: selectedCurrencyCode,
+      }),
+    );
+  }, [
+    orderGrandTotalConverted,
+    selectedCurrencyCode,
+    selectedCurrencyGroup?.methods,
+  ]);
+  useEffect(() => {
+    if (!selectedPaymentMethodId) return;
+    const stillAvailable = checkoutPaymentMethods.some(
+      (method) => method.id === selectedPaymentMethodId,
+    );
+    if (!stillAvailable) {
+      setSelectedPaymentMethodId(null);
+    }
+  }, [checkoutPaymentMethods, selectedPaymentMethodId]);
   const productDeliverySurchargeLineLabel = (() => {
     if (!isDeliveryOrder || productDeliverySurcharge <= 0) return null;
     const labels = [
@@ -4122,7 +4167,12 @@ export default function PublicMenuPage() {
   const selectedMethod = selectedPaymentMethod();
   const selectedPaymentLabel = selectedMethod ? paymentMethodLabel(selectedMethod) : '';
   const isCashPayment = selectedPaymentLabel.toLowerCase().includes('efectivo');
-  const isDigitalPayment = Boolean(selectedMethod) && !isCashPayment;
+  const isCasheaPayment = selectedMethod
+    ? isCasheaPaymentMethod(selectedMethod)
+    : /\bcashea\b/i.test(selectedPaymentLabel);
+  // Cashea is BNPL arranged with the seller — no bank transfer proof required.
+  const isDigitalPayment =
+    Boolean(selectedMethod) && !isCashPayment && !isCasheaPayment;
   const hasPaymentProof =
     !isDigitalPayment || paymentProofFiles.length >= Math.max(1, requiredPaymentProofCount);
   const paymentWithAmount = isCashPayment
@@ -8361,7 +8411,12 @@ export default function PublicMenuPage() {
                                               fields={parsed.fields}
                                               note={parsed.note}
                                               dense
-                                              mode={isCashPaymentMethod(method) ? 'info' : 'copy'}
+                                              mode={
+                                                isCashPaymentMethod(method) ||
+                                                isCasheaPaymentMethod(method)
+                                                  ? 'info'
+                                                  : 'copy'
+                                              }
                                             />
                                           </>
                                         );
@@ -9554,12 +9609,27 @@ export default function PublicMenuPage() {
                       ) : null}
 
                       {(!isAssistedMode || !payLater) ? (
-                      selectedCurrencyGroup?.methods.length ? (
+                      checkoutPaymentMethods.length ? (
                         <div className="space-y-2">
-                          {selectedCurrencyGroup.methods.map((method, index) => {
+                          {checkoutPaymentMethods.map((method, index) => {
                             const isSelected = selectedPaymentMethodId === method.id;
                             const parsed = paymentMethodCopyModel(method);
                             const methodIsCash = isCashPaymentMethod(method);
+                            const methodIsCashea = isCasheaPaymentMethod(method);
+                            const casheaCfg = methodIsCashea
+                              ? parseCasheaPaymentConfig(method.detalles)
+                              : null;
+                            const methodTitle = methodIsCashea
+                              ? 'Cashea'
+                              : paymentMethodLabel(method);
+                            const casheaMinLabel =
+                              methodIsCashea && casheaCfg?.minAmount != null
+                                ? `Desde $${casheaCfg.minAmount}`
+                                : null;
+                            const casheaNote =
+                              (methodIsCashea
+                                ? parsed.note?.trim() || CASHEA_DEFAULT_NOTE
+                                : null) ?? null;
                             return (
                               <div
                                 key={method.id}
@@ -9575,10 +9645,15 @@ export default function PublicMenuPage() {
                                 className="checkout-item-enter w-full cursor-pointer rounded-[22px] px-4 py-4 text-left shadow-[var(--menu-shadow)]"
                                 style={{
                                   ...(isSelected
-                                    ? {
-                                        boxShadow: '0 0 0 1px var(--menu-primary), var(--menu-shadow)',
-                                        backgroundColor: 'color-mix(in srgb, var(--menu-primary) 12%, var(--menu-surface))',
-                                      }
+                                    ? methodIsCashea
+                                      ? {
+                                          boxShadow: `0 0 0 1.5px color-mix(in srgb, ${CASHEA_BRAND_YELLOW} 70%, #111), var(--menu-shadow)`,
+                                          backgroundColor: `color-mix(in srgb, ${CASHEA_BRAND_YELLOW} 16%, var(--menu-surface))`,
+                                        }
+                                      : {
+                                          boxShadow: '0 0 0 1px var(--menu-primary), var(--menu-shadow)',
+                                          backgroundColor: 'color-mix(in srgb, var(--menu-primary) 12%, var(--menu-surface))',
+                                        }
                                     : { backgroundColor: 'var(--menu-surface)' }),
                                   animationDelay: `${index * 45}ms`,
                                 }}
@@ -9586,19 +9661,42 @@ export default function PublicMenuPage() {
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex min-w-0 items-center gap-2.5">
                                     <span
-                                      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
-                                      style={{
-                                        backgroundColor: isSelected
-                                          ? 'color-mix(in srgb, var(--menu-primary) 18%, var(--menu-surface))'
-                                          : 'var(--menu-surface-alt)',
-                                        color: isSelected ? 'var(--menu-primary)' : 'var(--menu-text-muted)',
-                                      }}
+                                      className={
+                                        methodIsCashea
+                                          ? 'grid h-10 w-10 shrink-0 place-items-center'
+                                          : 'grid h-10 w-10 shrink-0 place-items-center rounded-[12px]'
+                                      }
+                                      style={
+                                        methodIsCashea
+                                          ? undefined
+                                          : {
+                                              backgroundColor: isSelected
+                                                ? 'color-mix(in srgb, var(--menu-primary) 18%, var(--menu-surface))'
+                                                : 'var(--menu-surface-alt)',
+                                              color: isSelected
+                                                ? 'var(--menu-primary)'
+                                                : 'var(--menu-text-muted)',
+                                            }
+                                      }
                                     >
-                                      <PaymentMethodGlyph method={method} />
+                                      <PaymentMethodGlyph
+                                        method={method}
+                                        size={methodIsCashea ? 'lg' : 'md'}
+                                      />
                                     </span>
-                                    <p className="text-sm font-bold text-[var(--menu-text)]">
-                                      {paymentMethodLabel(method)}
-                                    </p>
+                                    <div className="min-w-0">
+                                      <p className="text-sm font-bold text-[var(--menu-text)]">
+                                        {methodTitle}
+                                      </p>
+                                      {casheaMinLabel ? (
+                                        <p
+                                          className="mt-0.5 text-[11px] font-semibold tracking-wide"
+                                          style={{ color: 'var(--menu-text-muted)' }}
+                                        >
+                                          {casheaMinLabel}
+                                        </p>
+                                      ) : null}
+                                    </div>
                                   </div>
                                   <span
                                     className={`grid h-6 w-6 place-items-center rounded-full text-xs font-black ${
@@ -9616,12 +9714,40 @@ export default function PublicMenuPage() {
                                     onClick={(event) => event.stopPropagation()}
                                     onKeyDown={(event) => event.stopPropagation()}
                                   >
-                                    <PaymentCopyFields
-                                      fields={parsed.fields}
-                                      note={parsed.note}
-                                      dense
-                                      mode={methodIsCash ? 'info' : 'copy'}
-                                    />
+                                    {methodIsCashea ? (
+                                      <div
+                                        className="flex items-start gap-3 rounded-2xl px-3.5 py-3"
+                                        style={{
+                                          backgroundColor:
+                                            'color-mix(in srgb, var(--menu-surface) 88%, #111)',
+                                          boxShadow:
+                                            'inset 0 0 0 1px color-mix(in srgb, var(--menu-text) 8%, transparent)',
+                                        }}
+                                      >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={CASHEA_LOGO_SRC}
+                                          alt=""
+                                          className="mt-0.5 h-9 w-9 shrink-0 rounded-[8px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.1)]"
+                                          aria-hidden
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--menu-text-muted)]">
+                                            Pago en cuotas
+                                          </p>
+                                          <p className="mt-1 text-sm leading-5 text-[var(--menu-text)]">
+                                            {casheaNote}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <PaymentCopyFields
+                                        fields={parsed.fields}
+                                        note={parsed.note}
+                                        dense
+                                        mode={methodIsCash ? 'info' : 'copy'}
+                                      />
+                                    )}
                                     {methodIsCash ? (
                                       <div
                                         className="overflow-hidden rounded-2xl border"

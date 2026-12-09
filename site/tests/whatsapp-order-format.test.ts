@@ -239,6 +239,37 @@ describe('merchant comanda from stored snapshots', () => {
     expect(methodIdx).toBeGreaterThan(summaryIdx);
     expect(clientIdx).toBeGreaterThan(methodIdx);
   });
+
+  it('Cashea payment tells the seller to send cuota instructions', () => {
+    const detailed = buildDetailedMerchantWhatsappText({
+      ...order,
+      details: {
+        ...order.details,
+        metodo_pago: { nombre: 'Cashea' },
+      },
+    });
+    expect(detailed).toContain('Método: Cashea');
+    expect(detailed).toContain(
+      'Cashea: el vendedor enviará al cliente las instrucciones para pagar en cuotas.',
+    );
+    expect(detailed).not.toContain('Comprobante:');
+
+    const summary = buildClientOrderSummary({
+      orderId: 'EMXFA-1',
+      customerName: 'Ana',
+      customerWhatsapp: '+58414',
+      deliveryMode: 'takeaway',
+      paymentLabel: 'Cashea',
+      totalLabel: 'US$ 20',
+      appOrderUrl: 'https://elmenuxfa.com/p/x',
+      managementMode: 'whatsapp_manual',
+    });
+    expect(summary).toContain('Pago: Cashea');
+    expect(summary).toContain(
+      'Cashea: el vendedor enviará al cliente las instrucciones para pagar en cuotas.',
+    );
+  });
+
   it('delivery prints fee in payment summary plus address details', () => {
     const message = buildDetailedMerchantWhatsappText({ ...order, details: { ...order.details,
       subtotal_moneda_checkout: 35000,

@@ -760,6 +760,7 @@ function PaymentMethodsSheet({
               {methods.map((method) => {
                 const cash = isCashPaymentMethodLabel(method.label);
                 const kind = paymentMethodIconKindFromText(method.label, method.details);
+                const isCashea = kind === 'cashea';
                 const Icon =
                   kind === 'cash'
                     ? Banknote
@@ -783,13 +784,32 @@ function PaymentMethodsSheet({
                   >
                     <div className="flex items-center gap-2.5">
                       <span
-                        className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
-                        style={{
-                          backgroundColor: 'color-mix(in srgb, var(--menu-text) 8%, transparent)',
-                          color: 'var(--menu-text-muted, #6b7280)',
-                        }}
+                        className={
+                          isCashea
+                            ? 'grid h-10 w-10 shrink-0 place-items-center'
+                            : 'grid h-9 w-9 shrink-0 place-items-center rounded-xl'
+                        }
+                        style={
+                          isCashea
+                            ? undefined
+                            : {
+                                backgroundColor:
+                                  'color-mix(in srgb, var(--menu-text) 8%, transparent)',
+                                color: 'var(--menu-text-muted, #6b7280)',
+                              }
+                        }
                       >
-                        <Icon className="h-4 w-4" aria-hidden />
+                        {isCashea ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src="/payments/cashea.png"
+                            alt="Cashea"
+                            className="h-10 w-10 rounded-[10px] object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                            aria-hidden
+                          />
+                        ) : (
+                          <Icon className="h-4 w-4" aria-hidden />
+                        )}
                       </span>
                       <p className="min-w-0 text-[15px] font-bold">{method.label}</p>
                     </div>
@@ -798,10 +818,10 @@ function PaymentMethodsSheet({
                         fields={method.fields}
                         note={method.note}
                         dense
-                        mode={cash ? 'info' : 'copy'}
+                        mode={cash || isCashea ? 'info' : 'copy'}
                       />
                     ) : method.details ? (
-                      cash ? (
+                      cash || isCashea ? (
                         <PaymentCopyFields
                           fields={[{ label: '', value: method.details }]}
                           dense

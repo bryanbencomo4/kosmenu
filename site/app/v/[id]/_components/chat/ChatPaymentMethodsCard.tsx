@@ -9,9 +9,12 @@ import {
 } from 'lucide-react';
 
 import type { ChatPaymentMethod } from './chat-payments';
-import type { PaymentMethodIconKind } from '../../../../_lib/payment-method-display';
+import {
+  CASHEA_LOGO_SRC,
+  type PaymentMethodIconKind,
+} from '../../../../_lib/payment-method-display';
 
-const KIND_ICON: Record<PaymentMethodIconKind, LucideIcon> = {
+const KIND_ICON: Record<Exclude<PaymentMethodIconKind, 'cashea'>, LucideIcon> = {
   cash: Banknote,
   pago_movil: Smartphone,
   binance: Wallet,
@@ -46,14 +49,28 @@ export function ChatPaymentMethodsCard({
       </div>
       <ul className="divide-y divide-[var(--chat-card-border)]">
         {methods.map((m) => {
-          const Icon = KIND_ICON[m.kind] || Wallet;
+          const isCashea = m.kind === 'cashea';
+          const Icon = (!isCashea && KIND_ICON[m.kind]) || Wallet;
           return (
             <li key={m.id} className="flex items-start gap-2.5 px-3 py-2.5">
               <span
-                className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--chat-send)_18%,transparent)] text-[var(--chat-send)]"
+                className={
+                  isCashea
+                    ? 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center'
+                    : 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--chat-send)_18%,transparent)] text-[var(--chat-send)]'
+                }
                 aria-hidden
               >
-                <Icon className="h-4 w-4" strokeWidth={2.1} />
+                {isCashea ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={CASHEA_LOGO_SRC}
+                    alt=""
+                    className="h-8 w-8 rounded-[8px] object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                  />
+                ) : (
+                  <Icon className="h-4 w-4" strokeWidth={2.1} />
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13.5px] font-semibold leading-snug text-[var(--chat-text)]">

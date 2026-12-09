@@ -1,4 +1,6 @@
 export type PaymentMethodDisplayInput = {
+  nombre?: string | null;
+  tipo?: string | null;
   banco?: string | null;
   titular?: string | null;
   cedula?: string | null;
@@ -205,11 +207,15 @@ export function parsePaymentMethodFields(method: PaymentMethodDisplayInput): {
   }
 
   const detallesRaw = (method.detalles ?? '').trim();
-  const parsedFields = detallesRaw ? parseTransferAccountDetalles(detallesRaw) : null;
+  const isCashea = isCasheaPaymentMethod(method);
+  const casheaCfg = isCashea ? parseCasheaPaymentConfig(detallesRaw) : null;
+
+  const parsedFields =
+    isCashea ? null : detallesRaw ? parseTransferAccountDetalles(detallesRaw) : null;
 
   if (parsedFields) {
     fields.push(...parsedFields);
-  } else if (detallesRaw && !detallesRaw.startsWith('{')) {
+  } else if (!isCashea && detallesRaw && !detallesRaw.startsWith('{')) {
     fields.push({ label: 'Detalle', value: detallesRaw });
   }
 
@@ -218,7 +224,9 @@ export function parsePaymentMethodFields(method: PaymentMethodDisplayInput): {
   const genericDescription = GENERIC_PAYMENT_DESCRIPTIONS.has(descripcion.toLowerCase());
 
   let note: string | null = null;
-  if (nota) {
+  if (isCashea) {
+    note = casheaCfg?.note?.trim() || CASHEA_DEFAULT_NOTE;
+  } else if (nota) {
     note = nota;
   } else if (descripcion && !genericDescription && fields.length === 0) {
     note = descripcion;
@@ -254,11 +262,95 @@ export function paymentMethodLabelFromRow(input: {
 }
 
 export function isCashPaymentMethodLabel(label: string) {
-  return label.toLowerCase().includes('efectivo') || label.toLowerCase().includes('cash');
+  // Word boundaries matter: "Cashea" contains the substring "cash".
+  return /\befectivo\b|\bcash\b/i.test(label);
+}
+
+/** Buy-now-pay-later (Cashea): no bank account fields, no payment proof. */
+export function isCasheaPaymentMethod(input: {
+  nombre?: string | null;
+  tipo?: string | null;
+  detalles?: string | null;
+}): boolean {
+  const tipo = String(input.tipo ?? '')
+    .trim()
+    .toLowerCase();
+  if (tipo.startsWith('cashea__')) return true;
+  const hay = `${input.nombre ?? ''} ${input.detalles ?? ''}`.toLowerCase();
+  return /\bcashea\b/.test(hay);
+}
+
+export type CasheaPaymentConfig = {
+  minAmount: number | null;
+  minAmountCurrency: string | null;
+  note: string | null;
+  requiresProof: boolean;
+};
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+/** Parse Cashea min / note from metodos_pago.detalles JSON. */
+export function parseCasheaPaymentConfig(
+  detalles: string | null | undefined,
+): CasheaPaymentConfig {
+  const raw = String(detalles ?? '').trim();
+  if (!raw.startsWith('{')) {
+    return { minAmount: null, minAmountCurrency: null, note: null, requiresProof: false };
+  }
+  try {
+    const parsed = asRecord(JSON.parse(raw));
+    if (!parsed) {
+      return { minAmount: null, minAmountCurrency: null, note: null, requiresProof: false };
+    }
+    const minRaw = parsed.min_amount ?? parsed.minAmount ?? parsed.minimum;
+    const minAmount =
+      typeof minRaw === 'number'
+        ? minRaw
+        : Number.isFinite(Number(minRaw))
+          ? Number(minRaw)
+          : null;
+    const currency = String(
+      parsed.min_amount_currency ?? parsed.minAmountCurrency ?? parsed.currency ?? '',
+    )
+      .trim()
+      .toUpperCase();
+    const note = String(parsed.note ?? parsed.mensaje ?? '').trim() || null;
+    return {
+      minAmount: minAmount != null && minAmount > 0 ? minAmount : null,
+      minAmountCurrency: currency || null,
+      note,
+      requiresProof: parsed.requires_proof === true || parsed.requiresProof === true,
+    };
+  } catch {
+    return { minAmount: null, minAmountCurrency: null, note: null, requiresProof: false };
+  }
+}
+
+/** True when the cart total meets Cashea's configured minimum (if any). */
+export function isCasheaAvailableForTotal(params: {
+  method: { nombre?: string | null; tipo?: string | null; detalles?: string | null };
+  total: number;
+  currency: string;
+}): boolean {
+  if (!isCasheaPaymentMethod(params.method)) return true;
+  const cfg = parseCasheaPaymentConfig(params.method.detalles);
+  if (cfg.minAmount == null) return true;
+  const currency = String(params.currency || '')
+    .trim()
+    .toUpperCase();
+  if (cfg.minAmountCurrency && currency && cfg.minAmountCurrency !== currency) {
+    // Min is quoted in another currency — fail closed rather than show a misleading option.
+    return false;
+  }
+  return Number(params.total) >= cfg.minAmount;
 }
 
 export type PaymentMethodIconKind =
   | 'cash'
+  | 'cashea'
   | 'pago_movil'
   | 'binance'
   | 'transfer'
@@ -269,6 +361,7 @@ export function paymentMethodIconKindFromText(
   ...parts: Array<string | null | undefined>
 ): PaymentMethodIconKind {
   const hay = parts.filter(Boolean).join(' ').toLowerCase();
+  if (hay.includes('cashea')) return 'cashea';
   if (hay.includes('efectivo') || hay.includes('cash')) return 'cash';
   if (hay.includes('binance')) return 'binance';
   if (hay.includes('móvil') || hay.includes('movil')) return 'pago_movil';
@@ -287,3 +380,11 @@ export function paymentMethodIconKindFromText(
   if (hay.includes('digital') || hay.includes('wallet')) return 'wallet';
   return 'wallet';
 }
+
+export const CASHEA_LOGO_SRC = '/payments/cashea.png';
+export const CASHEA_DEFAULT_NOTE =
+  'El vendedor te enviará las instrucciones para pagar en cuotas.';
+export const CASHEA_WHATSAPP_NOTE =
+  'Cashea: el vendedor enviará al cliente las instrucciones para pagar en cuotas.';
+/** Brand yellow used around the Cashea mark in checkout tiles. */
+export const CASHEA_BRAND_YELLOW = '#FFFD01';

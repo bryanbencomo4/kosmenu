@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatPaymentMethodDetails,
+  isCashPaymentMethodLabel,
+  isCasheaAvailableForTotal,
+  isCasheaPaymentMethod,
+  parseCasheaPaymentConfig,
   parsePaymentMethodFields,
   paymentClipboardValue,
+  paymentMethodIconKindFromText,
   paymentMethodLabelFromRow,
 } from '../app/_lib/payment-method-display';
 
@@ -74,6 +79,54 @@ describe('formatPaymentMethodDetails', () => {
       'Titular: Maria Perez',
       'Número: 0134-1234-56-7890123456',
     ]);
+  });
+});
+
+describe('Cashea payment helpers', () => {
+  const casheaDetalles = JSON.stringify({
+    provider: 'cashea',
+    kind: 'bnpl',
+    currency: 'USD',
+    min_amount: 15,
+    min_amount_currency: 'USD',
+    note: 'El vendedor te enviará las instrucciones para pagar en cuotas.',
+    requires_proof: false,
+  });
+
+  it('detects Cashea by tipo and parses min amount', () => {
+    expect(isCasheaPaymentMethod({ tipo: 'cashea__usd', nombre: 'Cashea' })).toBe(true);
+    expect(parseCasheaPaymentConfig(casheaDetalles)).toEqual({
+      minAmount: 15,
+      minAmountCurrency: 'USD',
+      note: 'El vendedor te enviará las instrucciones para pagar en cuotas.',
+      requiresProof: false,
+    });
+    expect(paymentMethodIconKindFromText('Cashea', 'cashea__usd')).toBe('cashea');
+  });
+
+  it('does not treat Cashea as cash (substring trap)', () => {
+    expect(isCashPaymentMethodLabel('Cashea')).toBe(false);
+    expect(isCashPaymentMethodLabel('Efectivo')).toBe(true);
+    expect(isCashPaymentMethodLabel('Cash')).toBe(true);
+  });
+
+  it('gates availability by minimum total', () => {
+    const method = { tipo: 'cashea__usd', nombre: 'Cashea', detalles: casheaDetalles };
+    expect(isCasheaAvailableForTotal({ method, total: 14.99, currency: 'USD' })).toBe(false);
+    expect(isCasheaAvailableForTotal({ method, total: 15, currency: 'USD' })).toBe(true);
+  });
+
+  it('shows Cashea note without copyable bank fields', () => {
+    const parsed = parsePaymentMethodFields({
+      nombre: 'Cashea',
+      tipo: 'cashea__usd',
+      descripcion: 'Paga en cuotas.',
+      detalles: casheaDetalles,
+    });
+    expect(parsed.fields).toEqual([]);
+    expect(parsed.note).toBe(
+      'El vendedor te enviará las instrucciones para pagar en cuotas.',
+    );
   });
 });
 

@@ -1,4 +1,5 @@
 import { convertOrderAmount, normalizeOrderCurrency } from '../api/_lib/order-currency';
+import { CASHEA_WHATSAPP_NOTE } from './payment-method-display';
 import { isWhatsappManualOrder } from './order-management-mode';
 import { combinedOrderLineSummary } from './order-line-sections';
 
@@ -23,6 +24,10 @@ export function buildClientOrderSummary(input: {
       : input.deliveryMode === 'dine_in'
         ? 'Comer aquí'
         : 'Retiro en tienda');
+  const paymentLines = [`💳 Pago: ${input.paymentLabel}`];
+  if (/\bcashea\b/i.test(input.paymentLabel)) {
+    paymentLines.push(`🧾 ${CASHEA_WHATSAPP_NOTE}`);
+  }
   return [
     `🆕 *NUEVO PEDIDO #${input.orderId}*`,
     '',
@@ -30,7 +35,7 @@ export function buildClientOrderSummary(input: {
     `📞 ${input.customerWhatsapp}`,
     '',
     `📦 Entrega: ${fulfillmentLabel}`,
-    `💳 Pago: ${input.paymentLabel}`,
+    ...paymentLines,
     '',
     `💰 Total: ${input.totalLabel}`,
     '',
@@ -232,7 +237,8 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
   const payment = record(details.metodo_pago);
   const paymentLabel = text(payment.nombre) || text(details.metodo_pago);
   const proofLink = text(details.comprobante_url) &&
-    paymentLabel && !/efectivo|cash/i.test(paymentLabel)
+    paymentLabel &&
+    !/efectivo|cash|cashea/i.test(paymentLabel)
     ? text(input.paymentProofUrl) : '';
   const lines = [heading, separator, '', '🍽️ *DETALLE DEL PEDIDO*', '', ...productLines];
   const notes = cleanNotes(details.order_notes);
@@ -273,6 +279,9 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
   if (totalLabel) lines.push('', `💵 *TOTAL A PAGAR: ${totalLabel}*`);
   if (paymentLabel || proofLink) lines.push('');
   if (paymentLabel) lines.push(`💳 Método: ${paymentLabel}`);
+  if (/\bcashea\b/i.test(paymentLabel)) {
+    lines.push(`🧾 ${CASHEA_WHATSAPP_NOTE}`);
+  }
   const paymentReference = text(details.referencia_pago);
   if (/^\d{4}$/.test(paymentReference)) lines.push(`🔢 Referencia: **${paymentReference}`);
   if (proofLink) lines.push(`📎 Comprobante:\n${proofLink}`);

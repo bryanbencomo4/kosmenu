@@ -2436,7 +2436,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     final raw = (method ?? '').trim();
     if (raw.isEmpty) return 'Pago';
     final lower = raw.toLowerCase();
-    if (lower.contains('efectivo') || lower.contains('cash')) return 'Efectivo';
+    // "Cashea" contains the substring "cash" — check Cashea first.
+    if (lower.contains('cashea')) return 'Cashea';
+    if (RegExp(r'\befectivo\b|\bcash\b').hasMatch(lower)) return 'Efectivo';
     if (lower.contains('pago movil') ||
         lower.contains('pago móvil') ||
         lower.contains('pm')) {
