@@ -403,27 +403,88 @@ export type PaymentBrandLogoInput = {
   tipo?: string | null;
   banco?: string | null;
   label?: string | null;
-  /** Optional; brand names here help, but bare "Venezuela" is ignored (addresses). */
+  /** Raw detalles string and/or structured copy fields (Banco, Telf…). */
   detalles?: string | null;
+  fields?: Array<{ label?: string | null; value?: string | null; type?: string | null }> | null;
 };
+
+type BrandSearchHaystacks = {
+  /** nombre / tipo / banco column / UI label */
+  primary: string;
+  /** Explicit bank values (column + fields labeled Banco) */
+  bank: string;
+  /** All structured field values (phones/cedulas rarely match brand names) */
+  fieldValues: string;
+  /** Free-text / joined details line */
+  details: string;
+};
+
+/** Build match haystacks so "Pago Móvil" + Banco: Venezuela still resolves BDV. */
+export function paymentBrandSearchHaystacks(
+  input: PaymentBrandLogoInput,
+): BrandSearchHaystacks {
+  const primary = normalizePaymentMatchText(
+    [input.nombre, input.tipo, input.banco, input.label].filter(Boolean).join(' '),
+  );
+
+  let fields = Array.isArray(input.fields) ? input.fields : [];
+  const detallesRaw = String(input.detalles ?? '').trim();
+  if (fields.length === 0 && detallesRaw.startsWith('{')) {
+    fields = parseTransferAccountDetalles(detallesRaw) ?? [];
+  }
+
+  const bankBits: string[] = [];
+  const valueBits: string[] = [];
+  if (input.banco?.trim()) bankBits.push(input.banco.trim());
+
+  for (const field of fields) {
+    const label = normalizePaymentMatchText(String(field.label ?? ''));
+    const value = String(field.value ?? '').trim();
+    if (!value) continue;
+    valueBits.push(value);
+    const type = String(field.type ?? '')
+      .trim()
+      .toLowerCase();
+    if (type === 'banco' || type === 'bank' || /\bbanco\b|\bbank\b/.test(label)) {
+      bankBits.push(value);
+    }
+  }
+
+  // Human lines like "Banco: Venezuela · Telf: 0412…"
+  const detailsNorm = normalizePaymentMatchText(detallesRaw);
+  for (const match of detailsNorm.matchAll(/\bbanco\s+([a-z0-9][a-z0-9 ]{0,40})/g)) {
+    const chunk = (match[1] ?? '').trim();
+    if (chunk) bankBits.push(chunk);
+  }
+
+  return {
+    primary,
+    bank: normalizePaymentMatchText(bankBits.join(' ')),
+    fieldValues: normalizePaymentMatchText(valueBits.join(' ')),
+    details: detailsNorm,
+  };
+}
 
 /**
  * Resolve a known payment brand logo for any comercio method.
- * Matching is case/accent insensitive. Returns null → caller shows Lucide fallback.
- * Mercantil is recognized for icon-kind purposes but has no bundled mark yet.
+ * Matching is case/accent insensitive across name, bank column, structured
+ * fields (Banco), and details. Returns null → caller shows Lucide fallback.
+ * Mercantil has no bundled mark yet (falls back to icon).
  */
 export function resolvePaymentBrandLogoId(
   input: PaymentBrandLogoInput,
 ): PaymentBrandLogoId | null {
-  const primary = normalizePaymentMatchText(
-    [input.nombre, input.tipo, input.banco, input.label].filter(Boolean).join(' '),
-  );
-  const details = normalizePaymentMatchText(String(input.detalles ?? ''));
-  if (!primary && !details) return null;
+  const { primary, bank, fieldValues, details } = paymentBrandSearchHaystacks(input);
+  if (!primary && !bank && !fieldValues && !details) return null;
 
   const inPrimary = (re: RegExp) => Boolean(primary && re.test(primary));
+  const inBank = (re: RegExp) => Boolean(bank && re.test(bank));
+  const inFields = (re: RegExp) => Boolean(fieldValues && re.test(fieldValues));
   const inDetails = (re: RegExp) => Boolean(details && re.test(details));
-  const inAny = (re: RegExp) => inPrimary(re) || inDetails(re);
+  const inAny = (re: RegExp) =>
+    inPrimary(re) || inBank(re) || inFields(re) || inDetails(re);
+  // Bare place names: only name/bank/field values labeled as bank — not address prose.
+  const inNameOrBank = (re: RegExp) => inPrimary(re) || inBank(re);
 
   if (inAny(/\bcashea\b/)) return 'cashea';
   if (inAny(/\bbancolombia\b/)) return 'bancolombia';
@@ -434,17 +495,16 @@ export function resolvePaymentBrandLogoId(
   if (inAny(/\bpaypal\b/)) return 'paypal';
   if (inAny(/\bzelle\b/)) return 'zelle';
   if (inAny(/\bzinli\b/)) return 'zinli';
-  if (inAny(/\bprovincial\b/) || inPrimary(/\bbbva\b/)) return 'provincial';
-  // BDV: allow bare "Venezuela" only on name/type/bank (not address lines in detalles).
+  if (inAny(/\bprovincial\b/) || inNameOrBank(/\bbbva\b/)) return 'provincial';
   if (
     inAny(/\bbanco\s+de\s+venezuela\b/) ||
     inAny(/\bbdv\b/) ||
     inAny(/\bbanvenez\b/) ||
-    inPrimary(/(^|\s)venezuela(\s|$)/)
+    inNameOrBank(/(^|\s)venezuela(\s|$)/)
   ) {
     return 'banco_de_venezuela';
   }
-  // After Cashea: "cash" must not steal Cashea. Prefer name/type/bank for efectivo.
+  // After Cashea: "cash" must not steal Cashea.
   if (inPrimary(/\befectivo\b|\bcash\b/) || inDetails(/\befectivo\b/)) return 'efectivo';
   return null;
 }

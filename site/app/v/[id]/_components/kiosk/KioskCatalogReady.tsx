@@ -711,7 +711,10 @@ export function KioskCatalogReady({
                       const isSelected = method.id === selectedMethodId;
                       const cash = isCashLabel(method.label);
                       const fields = method.fields ?? [];
-                      const brandSrc = paymentBrandLogoSrc({ label: method.label });
+                      const brandSrc = paymentBrandLogoSrc({
+                        label: method.label,
+                        fields: method.fields,
+                      });
                       return (
                         <div
                           key={method.id}

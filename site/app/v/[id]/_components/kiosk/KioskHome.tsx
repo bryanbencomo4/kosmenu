@@ -765,6 +765,7 @@ function PaymentMethodsSheet({
                 const brandSrc = paymentBrandLogoSrc({
                   label: method.label,
                   detalles: method.details,
+                  fields: method.fields,
                 });
                 const isCashea = kind === 'cashea';
                 const hasBrand = Boolean(brandSrc);

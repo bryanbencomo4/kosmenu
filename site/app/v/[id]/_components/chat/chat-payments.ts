@@ -268,6 +268,7 @@ export function toChatPaymentMethods(
         banco: row.banco,
         label,
         detalles: row.detalles,
+        fields: parsePaymentMethodFields(row).fields,
       }),
     };
   });

@@ -157,6 +157,44 @@ describe('payment brand logos', () => {
     );
   });
 
+  it('matches bank from structured fields even when title is Pago Móvil N', () => {
+    expect(
+      resolvePaymentBrandLogoId({
+        nombre: 'Pago Móvil 2',
+        label: 'Pago Móvil 2',
+        fields: [
+          { label: 'Telf', value: '04145805027', type: 'telefono' },
+          { label: 'Banco', value: 'Venezuela' },
+          { label: 'Cédula', value: '17072698', type: 'cedula' },
+        ],
+      }),
+    ).toBe('banco_de_venezuela');
+
+    expect(
+      resolvePaymentBrandLogoId({
+        nombre: 'Pago Móvil 1',
+        fields: [{ label: 'Banco', value: 'Banesco' }],
+      }),
+    ).toBe('banesco');
+
+    expect(
+      resolvePaymentBrandLogoId({
+        label: 'Pago Móvil',
+        detalles: 'Banco: Venezuela · Telf: 04141234567',
+      }),
+    ).toBe('banco_de_venezuela');
+
+    expect(
+      resolvePaymentBrandLogoId({
+        nombre: 'Pago Móvil',
+        detalles: JSON.stringify({
+          name: 'Pago Móvil',
+          fields: [{ type: 'texto', label: 'Banco', value: 'Provincial' }],
+        }),
+      }),
+    ).toBe('provincial');
+  });
+
   it('does not treat address text as Banco de Venezuela', () => {
     expect(
       resolvePaymentBrandLogoId({
@@ -171,7 +209,8 @@ describe('payment brand logos', () => {
     expect(paymentBrandLogoSrc({ nombre: 'Nequi' })).toBe('/payments/nequi.png');
     expect(paymentBrandLogoSrc({ nombre: 'Efectivo' })).toBe('/payments/efectivo.png');
     expect(paymentBrandLogoSrc({ nombre: 'Banesco' })).toBe('/payments/banesco.png');
-    expect(paymentBrandLogoSrc({ nombre: 'Mercantil' })).toBeNull();
+    // Mercantil matches as a bank name but has no bundled mark yet.
+    expect(paymentBrandLogoSrc({ fields: [{ label: 'Banco', value: 'Mercantil' }] })).toBeNull();
   });
 });
 

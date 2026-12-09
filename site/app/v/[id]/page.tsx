@@ -1254,6 +1254,7 @@ function PaymentMethodGlyph({
     banco: method?.banco,
     label,
     detalles: method?.detalles,
+    fields: method ? paymentMethodCopyModel(method).fields : undefined,
   });
   if (brandSrc) {
     const dim = size === 'lg' ? 'h-10 w-10' : size === 'sm' ? 'h-5 w-5' : 'h-7 w-7';
@@ -9639,6 +9640,7 @@ export default function PublicMenuPage() {
                               banco: method.banco,
                               label: paymentMethodLabel(method),
                               detalles: method.detalles,
+                              fields: parsed.fields,
                             });
                             const hasBrandLogo = Boolean(brandLogoSrc);
                             const casheaCfg = methodIsCashea
