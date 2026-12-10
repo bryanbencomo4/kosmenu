@@ -3,11 +3,12 @@
  * Promptfoo runner — single QA lab bridge.
  *
  *   node scripts/qa-promptfoo-run.mjs              # business pilot
+ *   node scripts/qa-promptfoo-run.mjs --ops        # full ops catalog (rules, no Gemini)
  *   node scripts/qa-promptfoo-run.mjs --ab         # prompt A/B subset
  *   node scripts/qa-promptfoo-run.mjs --catalog    # offline product/variant prices
  *   node scripts/qa-promptfoo-run.mjs --again      # allow re-run
  *
- * Requires: PROMPTFOO_SAFE_MODE=1 (enforced), site/.env.gemini-test.local
+ * Requires: PROMPTFOO_SAFE_MODE=1 (enforced). Gemini key only for pilot/ab.
  * Does NOT increment verificadas. Does NOT touch WhatsApp/router/prod.
  */
 import fs from 'node:fs';
@@ -29,7 +30,145 @@ const again = process.argv.includes('--again');
 const doAb = process.argv.includes('--ab');
 const catalog = process.argv.includes('--catalog');
 const prospect = process.argv.includes('--prospect');
-const mode = prospect ? 'prospect' : catalog ? 'catalog' : doAb ? 'ab' : 'pilot';
+const ops = process.argv.includes('--ops');
+const mode = ops ? 'ops' : prospect ? 'prospect' : catalog ? 'catalog' : doAb ? 'ab' : 'pilot';
+
+if (ops) {
+  process.env.PROMPTFOO_SAFE_MODE = '1';
+  process.env.PLATFORM_WA_MASTER_ROUTER = '0';
+  process.env.PLATFORM_WA_INBOUND = '0';
+  process.env.PLATFORM_WA_ALLOW_REAL_WASENDER = '0';
+  process.env.PLATFORM_WA_MASTER_PUBLIC = '0';
+  process.env.PROMPTFOO_CONFIG_DIR = process.env.PROMPTFOO_CONFIG_DIR || pfStoreDir;
+  fs.mkdirSync(pfStoreDir, { recursive: true });
+
+  const bundleIntents = spawnSync(
+    'npx',
+    [
+      'esbuild',
+      'app/api/asistente-negocio/_lib/intents.ts',
+      '--bundle',
+      '--platform=node',
+      '--format=esm',
+      '--outfile=promptfoo/.cache/intents.bundle.mjs',
+    ],
+    { cwd: siteDir, env: process.env, encoding: 'utf8', shell: true },
+  );
+  if (bundleIntents.status !== 0) {
+    console.error(bundleIntents.stderr || bundleIntents.stdout);
+    process.exit(bundleIntents.status || 1);
+  }
+
+  const genOps = spawnSync('node', ['scripts/gen-ops-tests.mjs'], {
+    cwd: pfDir,
+    env: process.env,
+    encoding: 'utf8',
+    shell: true,
+  });
+  if (genOps.status !== 0) {
+    console.error(genOps.stderr || genOps.stdout);
+    process.exit(genOps.status || 1);
+  }
+
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const runId = `qa-promptfoo-business-ops-${stamp}`;
+  const runDir = path.join(outRoot, runId);
+  const qaRunDir = path.join(runsRoot, runId);
+  fs.mkdirSync(runDir, { recursive: true });
+  fs.mkdirSync(qaRunDir, { recursive: true });
+  const rawOut = path.join(runDir, 'promptfoo-raw.json');
+  console.log(`▶ Promptfoo ops · ${runId} · rules only · sin Gemini · sin WA`);
+  const t0 = Date.now();
+  const r = spawnSync(
+    'npx',
+    [
+      'promptfoo',
+      'eval',
+      '-c',
+      'promptfooconfig.ops.yaml',
+      '-o',
+      rawOut,
+      '--no-progress-bar',
+      '--no-share',
+      '--max-concurrency',
+      '4',
+    ],
+    {
+      cwd: pfDir,
+      env: { ...process.env, QA_RUN_ID: runId, PROMPTFOO_SAFE_MODE: '1', PROMPTFOO_CONFIG_DIR: pfStoreDir },
+      encoding: 'utf8',
+      shell: true,
+      timeout: 10 * 60 * 1000,
+    },
+  );
+  fs.writeFileSync(path.join(runDir, 'cli.log.txt'), [r.stdout || '', r.stderr || '', `exit=${r.status}`].join('\n---\n'));
+  let raw = null;
+  if (fs.existsSync(rawOut)) {
+    try {
+      raw = JSON.parse(fs.readFileSync(rawOut, 'utf8'));
+    } catch {
+      raw = null;
+    }
+  }
+  const list = raw?.results?.results || [];
+  let pass = 0;
+  let fail = 0;
+  const rows = [];
+  for (const row of Array.isArray(list) ? list : []) {
+    const ok = row.success === true || row.gradingResult?.pass === true;
+    if (ok) pass += 1;
+    else fail += 1;
+    rows.push({
+      description: row.description || null,
+      pass: ok,
+      reason: row.gradingResult?.reason || row.error || null,
+    });
+  }
+  const summary = {
+    runId,
+    mode: 'ops',
+    assistant: 'business',
+    at: new Date().toISOString(),
+    elapsedMs: Date.now() - t0,
+    exitCode: r.status,
+    safeMode: true,
+    incrementsVerificadas: false,
+    gemini: false,
+    pass,
+    fail,
+    total: pass + fail,
+    rows,
+  };
+  fs.writeFileSync(path.join(runDir, 'summary.json'), JSON.stringify(summary, null, 2));
+  fs.writeFileSync(
+    path.join(runDir, 'informe.md'),
+    [
+      `# Promptfoo · business ops (rules) · ${runId}`,
+      '',
+      `- pass: **${pass}/${pass + fail}**`,
+      `- gemini: no`,
+      `- source: docs/QA/chatgpt-work/operaciones.json`,
+      '',
+      ...(fail
+        ? ['## Fails', ...rows.filter((x) => !x.pass).map((x) => `- ${x.description}: ${x.reason}`)]
+        : ['## OK', 'Todas las utterances del catálogo pasaron en rules.']),
+      '',
+    ].join('\n'),
+  );
+  fs.writeFileSync(
+    path.join(qaRunDir, '_run.json'),
+    JSON.stringify({ runId, kind: 'promptfoo-business-ops', incrementsVerificadas: false, gemini: false }, null, 2),
+  );
+  fs.writeFileSync(
+    path.join(repoRoot, 'docs', 'QA', 'chatgpt-work', 'last-ops-run.json'),
+    JSON.stringify({ ...summary, source: 'qa:pf:ops' }, null, 2),
+  );
+  console.log(`${fail ? '✖' : '✔'} ${runId}: ${pass}/${pass + fail} pass`);
+  if (fail) {
+    for (const row of rows.filter((item) => !item.pass)) console.log(`  - ${row.description}: ${row.reason}`);
+  }
+  process.exit(fail || r.status ? 1 : 0);
+}
 
 if (prospect) {
   process.env.PROMPTFOO_SAFE_MODE = '1';

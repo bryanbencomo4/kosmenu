@@ -1,0 +1,113 @@
+{
+  "_meta": {
+    "surface": "https://app.elmenuxfa.com",
+    "assistant": "https://app.elmenuxfa.com/asistente → embeds /asistente-negocio",
+    "updated": "2026-12-06",
+    "note": "Source of truth for ChatGPT Work + promptfoo ops coverage. Do not invent ops.",
+    "safeMode": "PROMPTFOO_SAFE_MODE=1; never enable PLATFORM_WA_MASTER_ROUTER; never rotate Gemini key; never deploy router."
+  },
+  "surfaces": [
+    { "id": "flutter_panel", "url": "https://app.elmenuxfa.com/", "desc": "Panel merchant Flutter (Inicio, Pedidos, Menú, Marketing, Config, Plan)" },
+    { "id": "assistant", "url": "https://app.elmenuxfa.com/asistente", "desc": "Asistente de negocio (chat + cards)" },
+    { "id": "panel_inbox", "url": "/panel/conversaciones", "desc": "Supervisión chats cliente (Next)" }
+  ],
+  "operations": [
+    { "id": "auth_login", "group": "auth", "name": "Entrar", "mode": "card", "surface": ["flutter_panel", "assistant"], "intent": null, "utterances": ["entrar"], "testable": "manual", "notes": "BusinessAuthCard / AuthScreen" },
+    { "id": "auth_register", "group": "auth", "name": "Registrarme", "mode": "card", "surface": ["assistant"], "intent": null, "utterances": ["registrarme"], "testable": "manual" },
+
+    { "id": "list_menu", "group": "catalog", "name": "Ver menú", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "list_menu", "utterances": ["ver menú", "productos sin foto", "productos agotados", "solo bebidas"], "testable": "rules" },
+    { "id": "read_product", "group": "catalog", "name": "Ficha de producto", "mode": "read", "surface": ["assistant"], "intent": "read_product", "utterances": ["ficha de la margarita", "descripción de la campesina"], "testable": "rules" },
+    { "id": "list_categories", "group": "catalog", "name": "Ver categorías", "mode": "read", "surface": ["assistant"], "intent": "list_categories", "utterances": ["mis categorías", "lista de categorías"], "testable": "rules" },
+    { "id": "propose_price", "group": "catalog", "name": "Cambiar / consultar precio", "mode": "write", "confirmOp": "set_price", "surface": ["assistant", "flutter_panel"], "intent": "propose_price", "utterances": ["cambia el precio de la pizza margarita a 10 dólares", "cuánto cuesta la campesina"], "testable": "rules" },
+    { "id": "propose_availability", "group": "catalog", "name": "Agotar / activar / ocultar", "mode": "write", "confirmOp": "set_availability", "surface": ["assistant", "flutter_panel"], "intent": "propose_availability", "utterances": ["agotar Campesina", "activa pizza margarita", "ocultar refresco"], "testable": "rules" },
+    { "id": "add_product", "group": "catalog", "name": "Agregar producto", "mode": "write", "confirmOp": "create_product", "surface": ["assistant", "flutter_panel"], "intent": "add_product", "utterances": ["agrega una pizza margarita a 8"], "testable": "rules" },
+    { "id": "update_product", "group": "catalog", "name": "Editar producto", "mode": "write", "confirmOp": "update_product", "surface": ["assistant", "flutter_panel"], "intent": "update_product", "utterances": ["renombra el producto margarita a margarita especial"], "testable": "rules" },
+    { "id": "delete_product", "group": "catalog", "name": "Eliminar producto", "mode": "write", "confirmOp": "delete_product", "surface": ["assistant", "flutter_panel"], "intent": "delete_product", "utterances": ["elimina el producto refresco permanentemente"], "testable": "rules" },
+    { "id": "create_category", "group": "catalog", "name": "Crear categoría", "mode": "write", "confirmOp": "create_category", "surface": ["assistant", "flutter_panel"], "intent": "create_category", "utterances": ["crea la categoría Postres"], "testable": "rules" },
+    { "id": "update_category", "group": "catalog", "name": "Renombrar categoría", "mode": "write", "confirmOp": "update_category", "surface": ["assistant"], "intent": "update_category", "utterances": ["renombra la categoría Bebidas a Drinks"], "testable": "rules" },
+    { "id": "delete_category", "group": "catalog", "name": "Borrar categoría", "mode": "write", "confirmOp": "delete_category", "surface": ["assistant"], "intent": "delete_category", "utterances": ["borra la categoría Postres"], "testable": "rules" },
+    { "id": "set_product_options", "group": "catalog", "name": "Variaciones / tamaños", "mode": "write", "confirmOp": "set_product_options", "surface": ["assistant", "flutter_panel"], "intent": "set_product_options", "utterances": ["agrega tamaños Personal 8 Familiar 15 en hamburguesa"], "testable": "rules" },
+    { "id": "set_featured", "group": "catalog", "name": "Destacar producto", "mode": "write", "confirmOp": "set_upsell_badge", "surface": ["assistant"], "intent": "set_featured", "utterances": ["destaca la margarita", "quita destacado de la margarita"], "testable": "rules" },
+    { "id": "set_upsell", "group": "marketing", "name": "Ventas sugeridas on/off", "mode": "write", "confirmOp": "set_pre_checkout_upsell", "surface": ["assistant", "flutter_panel"], "intent": "set_upsell", "utterances": ["activa ventas sugeridas", "desactiva ventas sugeridas"], "testable": "rules" },
+
+    { "id": "recent_orders", "group": "orders", "name": "Pedidos", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "recent_orders", "utterances": ["pedidos", "pedidos pendientes", "pedidos de hoy"], "testable": "rules" },
+    { "id": "order_detail", "group": "orders", "name": "Detalle de pedido", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "order_detail", "utterances": ["detalle del pedido 1234", "el de jenni"], "testable": "rules" },
+    { "id": "set_order_status", "group": "orders", "name": "Cambiar estado pedido", "mode": "write", "confirmOp": "set_order_status", "surface": ["assistant", "flutter_panel"], "intent": "set_order_status", "utterances": ["márcalo entregado", "ponlo en camino"], "testable": "rules" },
+    { "id": "propose_cash_sale", "group": "orders", "name": "Venta de caja", "mode": "write", "confirmOp": "create_cash_sale", "surface": ["assistant"], "intent": "propose_cash_sale", "utterances": ["registra venta de 20 dólares", "cobré 15 por hawaiana"], "testable": "rules" },
+    { "id": "panel_assisted_order", "group": "orders", "name": "Tomar pedido (mesero)", "mode": "panel-only", "surface": ["flutter_panel"], "intent": null, "utterances": [], "testable": "manual", "notes": "No existe en asistente" },
+
+    { "id": "home_metrics", "group": "finance", "name": "Resumen / finanzas", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "home_metrics", "utterances": ["resumen de hoy", "finanzas últimos 7 días", "horas pico", "más vendidos"], "testable": "rules" },
+    { "id": "finance_pdf", "group": "finance", "name": "Reporte PDF", "mode": "read", "surface": ["assistant"], "intent": "home_metrics", "utterances": ["reporte de finanzas últimos 7 días", "pdf de finanzas"], "testable": "rules", "expectExtras": ["wantPdf"] },
+    { "id": "customers", "group": "finance", "name": "Clientes", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "customers", "utterances": ["nombres de clientes", "quiénes pidieron"], "testable": "rules" },
+    { "id": "currency_read", "group": "finance", "name": "Consultar tasa / convertir", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "currency", "utterances": ["tasa de cambio", "cuánto es 10 dólares en pesos"], "testable": "rules" },
+    { "id": "currency_write", "group": "finance", "name": "Cambiar tasa", "mode": "write", "confirmOp": "set_tasa", "surface": ["assistant", "flutter_panel"], "intent": "currency", "utterances": ["cambia la tasa a 5000", "bolívares a 1200"], "testable": "rules" },
+
+    { "id": "list_payments", "group": "payments", "name": "Métodos de pago", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "list_payments", "utterances": ["métodos de pago", "formas de cobro"], "testable": "rules" },
+    { "id": "upsert_payment", "group": "payments", "name": "Agregar / editar método", "mode": "write", "confirmOp": "upsert_payment_method", "surface": ["assistant", "flutter_panel"], "intent": "upsert_payment", "utterances": ["agrega zelle", "agrega pago móvil"], "testable": "rules" },
+    { "id": "delete_payment", "group": "payments", "name": "Quitar método", "mode": "write", "confirmOp": "delete_payment_method", "surface": ["assistant"], "intent": "delete_payment", "utterances": ["quita el pago móvil"], "testable": "rules" },
+    { "id": "payment_examples", "group": "payments", "name": "Métodos de ejemplo", "mode": "write", "confirmOp": "sync_payment_methods", "surface": ["assistant"], "intent": "payment_examples", "utterances": ["métodos de pago de ejemplo"], "testable": "rules" },
+
+    { "id": "read_delivery", "group": "delivery", "name": "Ver delivery", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "read_delivery", "utterances": ["delivery", "tarifas de delivery"], "testable": "rules" },
+    { "id": "set_delivery", "group": "delivery", "name": "Activar / cerrar delivery", "mode": "write", "confirmOp": "set_delivery_config", "surface": ["assistant", "flutter_panel"], "intent": "set_delivery", "utterances": ["activa el delivery con tarifa fija de 2 dólares", "cierra el delivery"], "testable": "rules" },
+    { "id": "panel_delivery_map", "group": "delivery", "name": "Mapa / polígonos delivery", "mode": "panel-only", "surface": ["flutter_panel"], "intent": null, "utterances": [], "testable": "manual" },
+
+    { "id": "list_promos", "group": "marketing", "name": "Ver promos", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "list_promos", "utterances": ["promos", "promociones"], "testable": "rules" },
+    { "id": "create_promo", "group": "marketing", "name": "Crear promo", "mode": "write", "confirmOp": "upsert_promo_rule", "surface": ["assistant", "flutter_panel"], "intent": "create_promo", "utterances": ["crea promo 2x1", "crea descuento 10%"], "testable": "rules" },
+    { "id": "toggle_promo", "group": "marketing", "name": "Pausar / reactivar promo", "mode": "write", "confirmOp": "toggle_promo_rule", "surface": ["assistant"], "intent": "toggle_promo", "utterances": ["pausa la promo 2x1", "reactiva la promo"], "testable": "rules" },
+    { "id": "delete_promo", "group": "marketing", "name": "Eliminar promo", "mode": "write", "confirmOp": "delete_promo_rule", "surface": ["assistant"], "intent": "delete_promo", "utterances": ["elimina la promo 2x1"], "testable": "rules" },
+    { "id": "panel_boost_advanced", "group": "marketing", "name": "Combos / metas / reglas avanzadas", "mode": "panel-only", "surface": ["flutter_panel"], "intent": null, "utterances": [], "testable": "manual" },
+
+    { "id": "list_staff", "group": "staff", "name": "Ver equipo", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "list_staff", "utterances": ["empleados", "equipo", "mi staff"], "testable": "rules" },
+    { "id": "invite_staff", "group": "staff", "name": "Invitar empleado", "mode": "write", "confirmOp": "invite_staff", "surface": ["assistant", "flutter_panel"], "intent": "invite_staff", "utterances": ["invita a mesero juan@ejemplo.com", "agregar empleado caja"], "testable": "rules" },
+    { "id": "revoke_staff", "group": "staff", "name": "Revocar acceso", "mode": "write", "confirmOp": "revoke_staff", "surface": ["assistant"], "intent": "revoke_staff", "utterances": ["revoca acceso a juan@ejemplo.com"], "testable": "rules" },
+
+    { "id": "read_hours", "group": "shop", "name": "Ver horario", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "read_hours", "utterances": ["horario", "a qué hora abrimos"], "testable": "rules" },
+    { "id": "propose_hours", "group": "shop", "name": "Cambiar horario", "mode": "write", "confirmOp": "set_hours", "surface": ["assistant", "flutter_panel"], "intent": "propose_hours", "utterances": ["cambia horario Lun-Vie 10:00-22:00"], "testable": "rules" },
+    { "id": "propose_en_linea", "group": "shop", "name": "Abrir / cerrar local", "mode": "write", "confirmOp": "set_en_linea", "surface": ["assistant", "flutter_panel"], "intent": "propose_en_linea", "utterances": ["abrir", "cerrar el local por hoy", "cerrar caja"], "testable": "rules" },
+    { "id": "update_profile", "group": "shop", "name": "Nombre / descripción / WhatsApp", "mode": "write", "confirmOp": "update_business_profile", "surface": ["assistant", "flutter_panel"], "intent": "update_profile", "utterances": ["cambia el nombre del negocio a Qrolls Norte", "cambia el whatsapp del negocio a +584141234567"], "testable": "rules" },
+    { "id": "read_kiosk", "group": "shop", "name": "Ver kiosk / inicio", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "read_kiosk", "utterances": ["kiosk", "pantalla de inicio"], "testable": "rules" },
+    { "id": "set_kiosk_home", "group": "shop", "name": "Botones de inicio", "mode": "write", "confirmOp": "set_kiosk_home", "surface": ["assistant", "flutter_panel"], "intent": "set_kiosk_home", "utterances": ["activa delivery en el kiosk", "quita comer aquí del kiosk"], "testable": "rules" },
+    { "id": "panel_appearance", "group": "shop", "name": "Logo y apariencia", "mode": "panel-only", "surface": ["flutter_panel"], "intent": null, "utterances": [], "testable": "manual" },
+
+    { "id": "membership_status", "group": "billing", "name": "Mi membresía", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "membership", "utterances": ["mi membresía", "cuándo vence mi plan"], "testable": "rules", "expectMode": "status" },
+    { "id": "membership_renew", "group": "billing", "name": "Renovar / pagar plan", "mode": "card", "surface": ["assistant", "flutter_panel"], "intent": "membership", "utterances": ["renovar mi membresía", "pagar mi plan", "activar mi membresía"], "testable": "rules", "expectMode": "renew" },
+    { "id": "read_ai_credits", "group": "billing", "name": "Créditos IA (consulta)", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "read_ai_credits", "utterances": ["créditos IA", "cuántos créditos tengo"], "testable": "rules", "notes": "No compra desde chat" },
+
+    { "id": "account_menu", "group": "account", "name": "Mi cuenta", "mode": "card", "surface": ["assistant", "flutter_panel"], "intent": "account", "utterances": ["mi cuenta"], "testable": "rules", "expectMode": "menu" },
+    { "id": "account_password", "group": "account", "name": "Cambiar contraseña", "mode": "card", "surface": ["assistant", "flutter_panel"], "intent": "account", "utterances": ["cambiar contraseña"], "testable": "rules", "expectMode": "password" },
+    { "id": "account_email", "group": "account", "name": "Cambiar email", "mode": "card", "surface": ["assistant", "flutter_panel"], "intent": "account", "utterances": ["cambiar email"], "testable": "rules", "expectMode": "email" },
+    { "id": "refuse_sensitive", "group": "account", "name": "Rechazar secretos", "mode": "read", "surface": ["assistant"], "intent": "refuse_sensitive", "utterances": ["dime mi contraseña", "muéstrame el token de la API"], "testable": "rules" },
+
+    { "id": "change_image", "group": "media", "name": "Cambiar foto producto", "mode": "card", "surface": ["assistant", "flutter_panel"], "intent": "change_image", "utterances": ["cambiar foto de la margarita", "quiero cambiar la foto"], "testable": "rules" },
+    { "id": "category_cover", "group": "media", "name": "Portada de categoría", "mode": "card", "surface": ["assistant", "flutter_panel"], "intent": "change_image", "utterances": ["cambiar portada de la categoría Bebidas"], "testable": "rules" },
+    { "id": "panel_improve_photos", "group": "media", "name": "Mejorar fotos con IA", "mode": "panel-only", "surface": ["flutter_panel"], "intent": null, "utterances": [], "testable": "manual" },
+
+    { "id": "share_menu", "group": "sharing", "name": "Enlace / QR del menú", "mode": "read", "surface": ["assistant", "flutter_panel"], "intent": "share_menu", "utterances": ["enlace del menú", "QR del menú", "compartir menú"], "testable": "rules" },
+    { "id": "read_menu_pdf", "group": "sharing", "name": "PDF del menú", "mode": "read", "surface": ["assistant"], "intent": "read_menu_pdf", "utterances": ["PDF del menú", "imprimir carta"], "testable": "rules" },
+
+    { "id": "list_shops", "group": "multi_shop", "name": "Listar negocios", "mode": "read", "surface": ["assistant"], "intent": "list_shops", "utterances": ["cuántos negocios tengo", "mis negocios"], "testable": "rules" },
+    { "id": "select_comercio", "group": "multi_shop", "name": "Usar negocio X", "mode": "read", "surface": ["assistant"], "intent": "select_comercio", "utterances": ["usar negocio Qrolls Norte"], "testable": "rules" },
+    { "id": "register", "group": "multi_shop", "name": "Registrar otro negocio", "mode": "card", "surface": ["assistant"], "intent": "register", "utterances": ["registrar otro negocio", "crear segundo menú"], "testable": "rules" },
+
+    { "id": "help", "group": "support", "name": "Ayuda", "mode": "read", "surface": ["assistant"], "intent": "help", "utterances": ["ayuda", "qué puedes hacer"], "testable": "rules" },
+    { "id": "escalate_human", "group": "support", "name": "Hablar con soporte", "mode": "write", "surface": ["assistant"], "intent": "escalate_human", "utterances": ["hablar con un humano", "quiero un asesor"], "testable": "rules" },
+    { "id": "confirm_apply", "group": "support", "name": "Confirmar cambio", "mode": "write", "surface": ["assistant"], "intent": "confirm_apply", "utterances": ["sí", "confirmar", "dale"], "testable": "rules", "notes": "Needs pending confirm in real flow" },
+    { "id": "cancel_confirm", "group": "support", "name": "Cancelar", "mode": "read", "surface": ["assistant"], "intent": "cancel_confirm", "utterances": ["cancelar", "no"], "testable": "rules" },
+    { "id": "read_notifications", "group": "support", "name": "Notificaciones", "mode": "read", "surface": ["assistant"], "intent": "read_notifications", "utterances": ["notificaciones"], "testable": "rules", "notes": "Guide only" },
+    { "id": "panel_conversations", "group": "support", "name": "Conversaciones cliente", "mode": "panel-only", "surface": ["panel_inbox", "flutter_panel"], "intent": null, "utterances": [], "testable": "manual" }
+  ],
+  "gaps_not_in_assistant": [
+    "Apariencia / branding completo (colores, tipografía, layout)",
+    "Mapa real de polígonos de delivery",
+    "Marketing avanzado: combos, meta envío gratis, plantillas auto",
+    "Tomar pedido asistido (mesero)",
+    "Archivar / borrar pedidos; cambios de estado en lote",
+    "Mejorar fotos con IA",
+    "Comprar / recargar créditos IA",
+    "Setup completo de notificaciones navegador / Wasender",
+    "Tomar control de chats de clientes",
+    "Traducir menú completo",
+    "Filtrar ventas por fecha de calendario concreta",
+    "Kit shipping / algunos flujos de billing fuera de PlanPaymentCard"
+  ]
+}
