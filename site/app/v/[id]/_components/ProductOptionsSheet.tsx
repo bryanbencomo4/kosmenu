@@ -603,7 +603,7 @@ export function ProductOptionsSheet({
 
   const encargoPickerSlotMinutes = encargoRules
     ? resolveEncargoPickerSlotMinutes(encargoRules.slot_minutos)
-    : 10;
+    : 30;
   const encargoAvailableFechas = encargoRules
     ? listEncargoAvailableFechas({
         horarios,

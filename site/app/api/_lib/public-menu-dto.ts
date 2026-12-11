@@ -130,9 +130,17 @@ export function toPublicComercioDto(row: Record<string, unknown> | null | undefi
     picked.longitud = null;
   }
   const branding = row.branding_ia;
-  const brandingConfig = branding && typeof branding === 'object'
-    ? (branding as Record<string, unknown>).config_negocio
-    : null;
+  const brandingRecord =
+    branding && typeof branding === 'object' && !Array.isArray(branding)
+      ? (branding as Record<string, unknown>)
+      : null;
+  // `branding_ia->config_negocio` may arrive as config_negocio, nested branding, or
+  // branding_ia already equal to the config_negocio object (has encargo at top level).
+  const brandingConfig =
+    brandingRecord?.config_negocio ??
+    (brandingRecord?.encargo != null || brandingRecord?.inicio_menu != null
+      ? brandingRecord
+      : null);
   const config = row.config_negocio ?? brandingConfig;
   if (config && typeof config === 'object') {
     const configRecord = config as Record<string, unknown>;
@@ -176,7 +184,9 @@ export function toPublicComercioDto(row: Record<string, unknown> | null | undefi
           adelanto_porcentaje: Number.isFinite(adelanto)
             ? Math.min(100, Math.max(1, Math.round(adelanto)))
             : 50,
-          slot_minutos: [15, 30, 60].includes(Math.round(slot)) ? Math.round(slot) : 30,
+          slot_minutos: [10, 15, 30, 60].includes(Math.round(slot))
+            ? Math.round(slot)
+            : 30,
         };
       }
     }

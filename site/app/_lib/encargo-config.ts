@@ -141,7 +141,14 @@ export function getEncargoCommerceConfig(commerce: unknown): EncargoCommerceConf
   if (!row) return { ...DEFAULT_ENCARGO_COMMERCE };
   if (row.encargo != null) return parseEncargoCommerceConfig(row.encargo);
   const branding = asRecord(row.branding_ia);
-  const config = asRecord(row.config_negocio) ?? asRecord(branding?.config_negocio);
+  // PostgREST `branding_ia->config_negocio` may return:
+  // - { config_negocio: {...} }
+  // - { branding_ia: { config_negocio: {...} } }
+  // - { branding_ia: { encargo: {...}, ... } }  (config_negocio content itself)
+  const config =
+    asRecord(row.config_negocio) ??
+    asRecord(branding?.config_negocio) ??
+    (branding?.encargo != null ? branding : null);
   return parseEncargoCommerceConfig(config?.encargo);
 }
 
@@ -382,12 +389,13 @@ export function listEncargoTimeSlots(input: {
   return slots;
 }
 
-/** Customer picker always offers 10-minute steps within business hours. */
-export const ENCARGO_PICKER_SLOT_MINUTES = 10;
+/** Allowed customer picker steps (must match panel “Intervalo de horas”). */
+export const ENCARGO_PICKER_SLOT_MINUTES = 30;
 
 export function resolveEncargoPickerSlotMinutes(configured: number): number {
-  const step = Math.round(configured);
-  if ([10, 15, 30, 60].includes(step)) return Math.min(step, ENCARGO_PICKER_SLOT_MINUTES);
+  const step = Math.round(Number(configured));
+  // Honor comercio config from panel (15 / 30 / 60, plus legacy 10).
+  if ([10, 15, 30, 60].includes(step)) return step;
   return ENCARGO_PICKER_SLOT_MINUTES;
 }
 

@@ -35,6 +35,35 @@ const openHorarios = {
 };
 
 describe('encargo-config', () => {
+  it('honors panel slot_minutos instead of forcing 10', async () => {
+    const { resolveEncargoPickerSlotMinutes } = await import('../app/_lib/encargo-config');
+    expect(resolveEncargoPickerSlotMinutes(15)).toBe(15);
+    expect(resolveEncargoPickerSlotMinutes(30)).toBe(30);
+    expect(resolveEncargoPickerSlotMinutes(60)).toBe(60);
+    expect(resolveEncargoPickerSlotMinutes(10)).toBe(10);
+    expect(resolveEncargoPickerSlotMinutes(7)).toBe(30);
+  });
+
+  it('reads encargo when branding_ia is flattened config_negocio', async () => {
+    const { getEncargoCommerceConfig } = await import('../app/_lib/encargo-config');
+    const cfg = getEncargoCommerceConfig({
+      branding_ia: {
+        encargo: {
+          activo: true,
+          antelacion_dias: 3,
+          cobro: 'adelanto',
+          adelanto_porcentaje: 40,
+          slot_minutos: 60,
+        },
+      },
+    });
+    expect(cfg.activo).toBe(true);
+    expect(cfg.antelacion_dias).toBe(3);
+    expect(cfg.cobro).toBe('adelanto');
+    expect(cfg.adelanto_porcentaje).toBe(40);
+    expect(cfg.slot_minutos).toBe(60);
+  });
+
   it('feature off when config missing', () => {
     expect(parseEncargoCommerceConfig(null).activo).toBe(false);
     expect(getEncargoCommerceConfig({}).activo).toBe(false);
