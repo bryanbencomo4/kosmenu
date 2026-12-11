@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Wallet, X } from 'lucide-react';
 
 import { useLockBodyScroll } from '../../../../_lib/use-lock-body-scroll';
@@ -61,6 +61,10 @@ export function KioskCheckout({
 }: KioskCheckoutProps) {
   useLockBodyScroll(true);
   const [summaryOpen, setSummaryOpen] = useState(true);
+  const [compact, setCompact] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const compactRef = useRef(false);
+  const sliverRafRef = useRef(0);
   const nextLabelLower = nextLabel.toLowerCase();
   const NextIcon = /guardando|listo/.test(nextLabelLower)
     ? Check
@@ -72,55 +76,119 @@ export function KioskCheckout({
     steps.findIndex((step) => step.id === currentStepId),
   );
 
+  const syncHeaderSliver = () => {
+    sliverRafRef.current = 0;
+    const el = scrollerRef.current;
+    if (!el) return;
+    const top = el.scrollTop;
+    const overflow = el.scrollHeight - el.clientHeight;
+    // Collapsing frees ~48–64px of viewport. Short pages then lose overflow → scrollTop
+    // snaps to 0 → header expands → loop. Only compact when room remains after collapse.
+    const collapseRoom = 64;
+    let next = compactRef.current;
+    if (compactRef.current) {
+      next = top > 10;
+    } else {
+      next = top > 48 && overflow > collapseRoom + 32;
+    }
+    if (next === compactRef.current) return;
+    compactRef.current = next;
+    setCompact(next);
+    if (next) {
+      // Keep scroll past the expand threshold after the header shrinks.
+      window.requestAnimationFrame(() => {
+        const node = scrollerRef.current;
+        if (!node || !compactRef.current) return;
+        if (node.scrollTop < 20) node.scrollTop = 28;
+      });
+    }
+  };
+
+  const onSheetScroll = () => {
+    if (sliverRafRef.current) return;
+    sliverRafRef.current = window.requestAnimationFrame(syncHeaderSliver);
+  };
+
+  useEffect(() => {
+    compactRef.current = false;
+    setCompact(false);
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [currentStepId]);
+
+  useEffect(() => {
+    return () => {
+      if (sliverRafRef.current) window.cancelAnimationFrame(sliverRafRef.current);
+    };
+  }, []);
+
   return (
     <section className="fixed inset-0 z-[60] flex flex-col overflow-x-hidden bg-[var(--menu-background)] text-[var(--menu-text)]">
       <KioskDecor density="lite" />
       <KioskMotionStyles />
 
-      <header className="relative z-20 shrink-0 px-5 py-3">
+      <header
+        className={`relative z-20 shrink-0 px-5 ${compact ? 'py-2' : 'py-3'}`}
+      >
         <div className="mx-auto flex w-full max-w-[560px] items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="grid h-11 w-11 place-items-center rounded-[14px] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-[var(--menu-shadow)]"
+            className={`grid place-items-center rounded-[14px] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-[var(--menu-shadow)] ${
+              compact ? 'h-9 w-9' : 'h-11 w-11'
+            }`}
             aria-label="Cerrar checkout"
           >
-            <X className="h-5 w-5" />
+            <X className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
           </button>
           <div className="min-w-0 flex-1">
-            <h2 className={`truncate text-xl font-extrabold tracking-[-0.04em] text-[var(--menu-text)]`}>
+            <h2
+              className={`truncate font-extrabold tracking-[-0.04em] text-[var(--menu-text)] ${
+                compact ? 'text-base' : 'text-xl'
+              }`}
+            >
               {title}
             </h2>
-            <p className="truncate text-sm font-medium text-[var(--menu-text-muted)]">{subtitle}</p>
+            {!compact ? (
+              <p className="truncate text-sm font-medium text-[var(--menu-text-muted)]">{subtitle}</p>
+            ) : null}
           </div>
         </div>
-        <ol className="mx-auto mt-4 flex w-full max-w-[560px] items-center gap-2">
+        <ol
+          className={`mx-auto flex w-full max-w-[560px] items-center gap-2 ${
+            compact ? 'mt-2' : 'mt-4'
+          }`}
+          aria-label="Progreso del checkout"
+        >
           {steps.map((step, index) => {
             const done = index < currentIndex;
             const active = index === currentIndex;
             return (
               <li key={step.id} className="flex min-w-0 flex-1 items-center gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-bold"
-                      style={{
-                        backgroundColor: done || active ? 'var(--menu-primary)' : 'var(--menu-surface-alt)',
-                        color: done || active ? 'var(--menu-on-primary)' : 'var(--menu-text-muted)',
-                      }}
-                    >
-                      {done ? '✓' : index + 1}
-                    </span>
-                    <p
-                      className={`truncate text-[10px] font-semibold uppercase tracking-[0.12em] ${
-                        active ? 'text-[var(--menu-text)]' : 'text-[var(--menu-text-muted)]'
-                      }`}
-                    >
-                      {step.title}
-                    </p>
-                  </div>
+                  {!compact ? (
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-bold"
+                        style={{
+                          backgroundColor:
+                            done || active ? 'var(--menu-primary)' : 'var(--menu-surface-alt)',
+                          color:
+                            done || active ? 'var(--menu-on-primary)' : 'var(--menu-text-muted)',
+                        }}
+                      >
+                        {done ? '✓' : index + 1}
+                      </span>
+                      <p
+                        className={`truncate text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                          active ? 'text-[var(--menu-text)]' : 'text-[var(--menu-text-muted)]'
+                        }`}
+                      >
+                        {step.title}
+                      </p>
+                    </div>
+                  ) : null}
                   <div
-                    className="mt-2 h-1 rounded-full"
+                    className={`h-1 rounded-full ${compact ? 'mt-0' : 'mt-2'}`}
                     style={{
                       backgroundColor: done || active ? 'var(--menu-primary)' : 'var(--menu-border)',
                       opacity: active ? 1 : done ? 0.7 : 1,
@@ -133,7 +201,12 @@ export function KioskCheckout({
         </ol>
       </header>
 
-      <div data-sheet-scroll className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 [touch-action:pan-y]">
+      <div
+        ref={scrollerRef}
+        data-sheet-scroll
+        onScroll={onSheetScroll}
+        className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 [touch-action:pan-y]"
+      >
         <div className="mx-auto w-full max-w-[560px] pb-4">
           {error ? (
             <div

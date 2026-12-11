@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Wallet, X } from 'lucide-react';
 
 import { useLockBodyScroll } from '../../../../_lib/use-lock-body-scroll';
@@ -63,6 +63,10 @@ export function ChatCheckoutShell({
 }: ChatCheckoutShellProps) {
   useLockBodyScroll(true);
   const [summaryOpen, setSummaryOpen] = useState(true);
+  const [compact, setCompact] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const compactRef = useRef(false);
+  const sliverRafRef = useRef(0);
   const currentIndex = Math.max(
     0,
     steps.findIndex((step) => step.id === currentStepId),
@@ -74,6 +78,50 @@ export function ChatCheckoutShell({
     : /pagar/.test(nextLabelLower)
       ? Wallet
       : ArrowRight;
+
+  const syncHeaderSliver = () => {
+    sliverRafRef.current = 0;
+    const el = scrollerRef.current;
+    if (!el) return;
+    const top = el.scrollTop;
+    const overflow = el.scrollHeight - el.clientHeight;
+    // Collapsing frees ~48–64px of viewport. Short pages then lose overflow → scrollTop
+    // snaps to 0 → header expands → loop. Only compact when room remains after collapse.
+    const collapseRoom = 64;
+    let next = compactRef.current;
+    if (compactRef.current) {
+      next = top > 10;
+    } else {
+      next = top > 48 && overflow > collapseRoom + 32;
+    }
+    if (next === compactRef.current) return;
+    compactRef.current = next;
+    setCompact(next);
+    if (next) {
+      window.requestAnimationFrame(() => {
+        const node = scrollerRef.current;
+        if (!node || !compactRef.current) return;
+        if (node.scrollTop < 20) node.scrollTop = 28;
+      });
+    }
+  };
+
+  const onSheetScroll = () => {
+    if (sliverRafRef.current) return;
+    sliverRafRef.current = window.requestAnimationFrame(syncHeaderSliver);
+  };
+
+  useEffect(() => {
+    compactRef.current = false;
+    setCompact(false);
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [currentStepId]);
+
+  useEffect(() => {
+    return () => {
+      if (sliverRafRef.current) window.cancelAnimationFrame(sliverRafRef.current);
+    };
+  }, []);
 
   return (
     <section
@@ -101,7 +149,9 @@ export function ChatCheckoutShell({
       />
 
       <header
-        className="relative z-20 shrink-0 border-b px-3 pb-3 pt-[max(0.65rem,env(safe-area-inset-top))]"
+        className={`relative z-20 shrink-0 border-b px-3 ${
+          compact ? 'pb-2 pt-[max(0.45rem,env(safe-area-inset-top))]' : 'pb-3 pt-[max(0.65rem,env(safe-area-inset-top))]'
+        }`}
         style={{
           backgroundColor: 'var(--chat-header)',
           borderColor: 'var(--chat-header-border)',
@@ -118,23 +168,32 @@ export function ChatCheckoutShell({
             <X className="h-5 w-5" strokeWidth={2.2} />
           </button>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-[var(--chat-text)]">
+            <h2
+              className={`truncate font-semibold tracking-[-0.02em] text-[var(--chat-text)] ${
+                compact ? 'text-[15px]' : 'text-[17px]'
+              }`}
+            >
               {title}
             </h2>
-            <p className="truncate text-[12.5px] text-[var(--chat-text-muted)]">
-              {subtitle}
-            </p>
+            {!compact ? (
+              <p className="truncate text-[12.5px] text-[var(--chat-text-muted)]">{subtitle}</p>
+            ) : null}
           </div>
         </div>
 
-        <ol className="mx-auto mt-3 flex w-full max-w-lg items-center gap-1.5 px-1">
+        <ol
+          className={`mx-auto flex w-full max-w-lg items-center gap-1.5 px-1 ${
+            compact ? 'mt-2' : 'mt-3'
+          }`}
+          aria-label="Progreso del checkout"
+        >
           {steps.map((step, index) => {
             const done = index < currentIndex;
             const active = index === currentIndex;
             return (
               <li key={step.id} className="min-w-0 flex-1">
                 <div
-                  className="h-1 rounded-full transition-colors"
+                  className="h-1 rounded-full"
                   style={{
                     backgroundColor:
                       done || active
@@ -144,15 +203,15 @@ export function ChatCheckoutShell({
                   }}
                   aria-hidden
                 />
-                <p
-                  className={`mt-1.5 truncate text-center text-[10px] font-semibold uppercase tracking-[0.08em] ${
-                    active
-                      ? 'text-[var(--chat-text)]'
-                      : 'text-[var(--chat-text-muted)]'
-                  }`}
-                >
-                  {step.title}
-                </p>
+                {!compact ? (
+                  <p
+                    className={`mt-1.5 truncate text-center text-[10px] font-semibold uppercase tracking-[0.08em] ${
+                      active ? 'text-[var(--chat-text)]' : 'text-[var(--chat-text-muted)]'
+                    }`}
+                  >
+                    {step.title}
+                  </p>
+                ) : null}
               </li>
             );
           })}
@@ -160,7 +219,9 @@ export function ChatCheckoutShell({
       </header>
 
       <div
+        ref={scrollerRef}
         data-sheet-scroll
+        onScroll={onSheetScroll}
         className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 [touch-action:pan-y]"
       >
         <div className="mx-auto w-full max-w-lg pb-3">
