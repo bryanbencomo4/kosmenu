@@ -29,6 +29,7 @@ const EXCLUDED_PREFIXES = [
   '/orders',
   '/delivery',
   '/panel',
+  '/cita',
   '/.well-known',
 ];
 const EXCLUDED_EXACT = new Set(['/favicon.ico', '/robots.txt', '/sitemap.xml', ...legalPagePaths]);

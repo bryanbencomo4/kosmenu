@@ -1,7 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { ArrowLeft, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Wallet, X } from 'lucide-react';
 
 import { useLockBodyScroll } from '../../../../_lib/use-lock-body-scroll';
 import { chatThemeVars, type ChatThemeMode } from './chat-theme';
@@ -17,6 +17,12 @@ type ChatCheckoutShellProps = {
   title: string;
   subtitle: string;
   totalLabel: string;
+  /** Caption above the sticky amount (default "Total"). Use "Pagar ahora" for encargo adelanto. */
+  amountCaption?: string;
+  /** Right-side order total line (e.g. "Total: $ 64.824") for encargo split. */
+  orderTotalLabel?: string | null;
+  /** Banner under amounts (e.g. "Monto pendiente: $ 32.395 COP"). */
+  balanceBanner?: string | null;
   itemsLabel: string;
   error: string | null;
   backLabel: string;
@@ -40,6 +46,9 @@ export function ChatCheckoutShell({
   title,
   subtitle,
   totalLabel,
+  amountCaption = 'Total',
+  orderTotalLabel = null,
+  balanceBanner = null,
   itemsLabel,
   error,
   backLabel,
@@ -53,11 +62,18 @@ export function ChatCheckoutShell({
   children,
 }: ChatCheckoutShellProps) {
   useLockBodyScroll(true);
+  const [summaryOpen, setSummaryOpen] = useState(true);
   const currentIndex = Math.max(
     0,
     steps.findIndex((step) => step.id === currentStepId),
   );
   const themeStyle = chatThemeVars(theme);
+  const nextLabelLower = nextLabel.toLowerCase();
+  const NextIcon = /guardando|listo/.test(nextLabelLower)
+    ? Check
+    : /pagar/.test(nextLabelLower)
+      ? Wallet
+      : ArrowRight;
 
   return (
     <section
@@ -192,18 +208,77 @@ export function ChatCheckoutShell({
           paddingBottom: 'max(0.65rem, env(safe-area-inset-bottom))',
         }}
       >
-        <div className="mx-auto flex w-full max-w-lg flex-col gap-2.5">
-          <div className="flex items-end justify-between gap-3 px-0.5">
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--chat-text-muted)]">
-                Total
-              </p>
-              <p className="truncate text-[22px] font-bold tracking-[-0.03em] text-[var(--chat-text)]">
-                {totalLabel}
-              </p>
-              <p className="text-[11.5px] text-[var(--chat-text-muted)]">
-                {itemsLabel}
-              </p>
+        <div className="relative mx-auto flex w-full max-w-lg flex-col gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={() => setSummaryOpen((open) => !open)}
+            className="absolute left-1/2 top-0 z-10 flex h-6 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-[var(--chat-text-muted)]"
+            style={{
+              backgroundColor: 'var(--chat-composer)',
+              borderColor: 'var(--chat-header-border)',
+            }}
+            aria-expanded={summaryOpen}
+            aria-label={summaryOpen ? 'Plegar resumen de pago' : 'Mostrar resumen de pago'}
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${summaryOpen ? '' : 'rotate-180'}`}
+              strokeWidth={2.6}
+              aria-hidden
+            />
+          </button>
+          <div
+            className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ gridTemplateRows: summaryOpen ? '1fr' : '0fr' }}
+            aria-hidden={!summaryOpen}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div
+                className={`flex flex-col gap-2.5 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  summaryOpen ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3 px-0.5">
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                      style={{
+                        color:
+                          amountCaption.toLowerCase().includes('pagar')
+                            ? 'var(--chat-send)'
+                            : 'var(--chat-text-muted)',
+                      }}
+                    >
+                      {amountCaption}
+                    </p>
+                    <p className="text-[22px] font-bold tracking-[-0.03em] text-[var(--chat-text)]">
+                      {totalLabel}
+                    </p>
+                  </div>
+                  <div className="max-w-[48%] shrink-0 text-right">
+                    <p className="text-[10px] font-semibold leading-[1.2] text-[var(--chat-text-muted)]">
+                      {itemsLabel}
+                    </p>
+                    {orderTotalLabel ? (
+                      <p className="mt-1 whitespace-nowrap text-[13px] font-bold tabular-nums text-[var(--chat-text)]">
+                        {orderTotalLabel}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                {balanceBanner ? (
+                  <div
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-center text-[12.5px] font-semibold leading-snug"
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--chat-send) 35%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--chat-send) 12%, var(--chat-composer))',
+                      color: 'var(--chat-send)',
+                    }}
+                  >
+                    <Wallet className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
+                    <span>{balanceBanner}</span>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-[auto_1fr] gap-2">
@@ -211,7 +286,7 @@ export function ChatCheckoutShell({
               type="button"
               onClick={onBack}
               disabled={submitting}
-              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold text-[var(--chat-text-muted)] disabled:opacity-45"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[16px] px-4 text-[13.5px] font-semibold text-[var(--chat-text-muted)] disabled:opacity-45"
               style={{ backgroundColor: 'var(--chat-input)' }}
               data-chat-checkout-back="1"
             >
@@ -222,13 +297,14 @@ export function ChatCheckoutShell({
               type="button"
               onClick={onNext}
               disabled={nextDisabled}
-              className="min-h-12 rounded-full text-[14px] font-semibold disabled:opacity-45"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[16px] text-[14px] font-semibold disabled:opacity-45"
               style={{
                 backgroundColor: 'var(--chat-send)',
                 color: 'var(--chat-send-fg)',
               }}
               data-chat-checkout-next="1"
             >
+              <NextIcon className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               {nextLabel}
             </button>
           </div>

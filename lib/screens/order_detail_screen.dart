@@ -2450,7 +2450,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     return raw;
   }
 
-  String _kitchenPaymentSubtitle(String? method) {
+  String _kitchenPaymentSubtitle(String? method, {PedidoEncargoPago? encargo}) {
+    if (encargo != null && encargo.showsSplit) {
+      if (encargo.isAdelanto) {
+        final pct = encargo.adelantoPorcentaje;
+        final hasListos = encargo.listosSubtotal > 0;
+        if (hasListos) {
+          return pct == null
+              ? 'Listos 100% + adelanto solo encargos'
+              : 'Listos 100% + adelanto encargos ${pct}%';
+        }
+        return pct == null
+            ? 'Adelanto solo encargos + saldo en entrega'
+            : 'Adelanto encargos ${pct}% + saldo en entrega';
+      }
+      if (encargo.isDespues) {
+        return encargo.listosSubtotal > 0
+            ? 'Listos ahora · encargos al entregar'
+            : 'Encargos al entregar';
+      }
+    }
     final title = _kitchenPaymentTitle(method).toLowerCase();
     if (title.contains('efectivo')) return 'Pago al recibir';
     if (title.contains('móvil') || title.contains('movil')) {
@@ -2519,6 +2538,52 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
     final orderLabel = (pedido.orderId ?? widget.orderId).trim();
     final phone = (customerPhone ?? '').trim();
     final email = (customerEmail ?? '').trim();
+    final kitchenCurrency = _orderCurrency(pedido, fallback: data.moneda);
+    final encargoPago = pedido.encargoPago;
+    final encargoListosLabel =
+        encargoPago != null &&
+            encargoPago.showsSplit &&
+            encargoPago.listosSubtotal > 0
+        ? _formatAmount(
+            pedido.amountForDisplay(
+              encargoPago.listosSubtotal,
+              kitchenCurrency,
+            ),
+            kitchenCurrency,
+          )
+        : null;
+    final encargoAdelantoLabel =
+        encargoPago != null && encargoPago.isAdelanto
+        ? _formatAmount(
+            pedido.amountForDisplay(encargoPago.adelanto, kitchenCurrency),
+            kitchenCurrency,
+          )
+        : null;
+    final encargoSaldoLabel =
+        encargoPago != null &&
+            encargoPago.showsSplit &&
+            encargoPago.saldo > 0
+        ? _formatAmount(
+            pedido.amountForDisplay(encargoPago.saldo, kitchenCurrency),
+            kitchenCurrency,
+          )
+        : null;
+    final encargoPagarAhoraLabel =
+        encargoPago != null && encargoPago.showsSplit
+        ? _formatAmount(
+            pedido.amountForDisplay(encargoPago.pagarAhora, kitchenCurrency),
+            kitchenCurrency,
+          )
+        : null;
+    final encargoStatusLabel = encargoPago == null || !encargoPago.showsSplit
+        ? null
+        : encargoPago.isAdelanto
+        ? (encargoPago.listosSubtotal > 0
+              ? 'Estado: listos al 100% · adelanto solo encargos · saldo al entregar'
+              : 'Estado: adelanto solo encargos · saldo al entregar')
+        : (encargoPago.listosSubtotal > 0
+              ? 'Estado: listos ahora · encargos se cobran al entregar'
+              : 'Estado: encargos se cobran al entregar');
     final addressParts = <String>[
       if ((deliveryAddress ?? '').trim().isNotEmpty) deliveryAddress!.trim(),
       if ((deliveryReference ?? '').trim().isNotEmpty)
@@ -2671,11 +2736,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                 KitchenSummaryStrip(
                   isDelivery: isDeliveryOrder,
                   paymentTitle: _kitchenPaymentTitle(paymentMethod),
-                  paymentSubtitle: _kitchenPaymentSubtitle(paymentMethod),
-                  totalLabel: _formatAmount(
-                    total,
-                    _orderCurrency(pedido, fallback: data.moneda),
+                  paymentSubtitle: _kitchenPaymentSubtitle(
+                    paymentMethod,
+                    encargo: encargoPago,
                   ),
+                  totalLabel: _formatAmount(total, kitchenCurrency),
                   paymentReference: pedido.paymentReference,
                   hasPaymentProof: pedido.hasComprobante,
                   isLoadingPaymentProof: _isLoadingComprobante,
@@ -2684,15 +2749,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                   deliveryLabel: isDeliveryOrder
                       ? (_deliveryCostOf(
                                   pedido,
-                                  currency: _orderCurrency(
-                                    pedido,
-                                    fallback: data.moneda,
-                                  ),
+                                  currency: kitchenCurrency,
                                 ) <=
                                 0
                             ? 'Envío gratis'
-                            : 'Envío ${_formatAmount(_deliveryCostOf(pedido, currency: _orderCurrency(pedido, fallback: data.moneda)), _orderCurrency(pedido, fallback: data.moneda))}')
+                            : 'Envío ${_formatAmount(_deliveryCostOf(pedido, currency: kitchenCurrency), kitchenCurrency)}')
                       : null,
+                  encargoListosLabel: encargoListosLabel,
+                  encargoAdelantoLabel: encargoAdelantoLabel,
+                  encargoSaldoLabel: encargoSaldoLabel,
+                  encargoPagarAhoraLabel: encargoPagarAhoraLabel,
+                  encargoStatusLabel: encargoStatusLabel,
                   customerName: (customerName ?? '').trim(),
                   onWhatsapp: phone.isEmpty || !whatsappNotificationsEnabled
                       ? null
@@ -4894,6 +4961,122 @@ class _OrderDetailScreenState extends State<OrderDetailScreen>
                                         style: GoogleFonts.manrope(
                                           color: text,
                                           fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                if (pedido.encargoPago != null &&
+                                    pedido.encargoPago!.showsSplit) ...[
+                                  if (pedido.encargoPago!.listosSubtotal > 0) ...[
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          'Productos listos (pago completo)',
+                                          style: GoogleFonts.manrope(
+                                            color: muted,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          _formatAmount(
+                                            pedido.amountForDisplay(
+                                              pedido.encargoPago!.listosSubtotal,
+                                              currency,
+                                            ),
+                                            currency,
+                                          ),
+                                          style: GoogleFonts.manrope(
+                                            color: text,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  if (pedido.encargoPago!.isAdelanto) ...[
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          pedido.encargoPago!.adelantoPorcentaje ==
+                                                  null
+                                              ? 'Adelanto solo encargos'
+                                              : 'Adelanto solo encargos (${pedido.encargoPago!.adelantoPorcentaje}%)',
+                                          style: GoogleFonts.manrope(
+                                            color: muted,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          _formatAmount(
+                                            pedido.amountForDisplay(
+                                              pedido.encargoPago!.adelanto,
+                                              currency,
+                                            ),
+                                            currency,
+                                          ),
+                                          style: GoogleFonts.manrope(
+                                            color: text,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  if (pedido.encargoPago!.saldo > 0) ...[
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          'Saldo encargos (en entrega)',
+                                          style: GoogleFonts.manrope(
+                                            color: muted,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          _formatAmount(
+                                            pedido.amountForDisplay(
+                                              pedido.encargoPago!.saldo,
+                                              currency,
+                                            ),
+                                            currency,
+                                          ),
+                                          style: GoogleFonts.manrope(
+                                            color: text,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        'Pagar ahora',
+                                        style: GoogleFonts.manrope(
+                                          color: muted,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Text(
+                                        _formatAmount(
+                                          pedido.amountForDisplay(
+                                            pedido.encargoPago!.pagarAhora,
+                                            currency,
+                                          ),
+                                          currency,
+                                        ),
+                                        style: GoogleFonts.manrope(
+                                          color: text,
+                                          fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ],

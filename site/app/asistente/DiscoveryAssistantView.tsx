@@ -1572,7 +1572,7 @@ export function DiscoveryAssistantView({
                       <ChatBubbleInteractionShell
                         isUser={isUser}
                         className={[
-                          'max-w-[min(85%,22rem)] px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(65%,36rem)]',
+                          'w-fit max-w-[min(75%,19.5rem)] overflow-visible px-2.5 pb-1.5 pt-1.5 text-[14.5px] leading-[1.4] shadow-sm md:max-w-[min(60%,28rem)]',
                           radius,
                           isUser
                             ? 'bg-[var(--chat-bubble-out)] text-[var(--chat-text)]'

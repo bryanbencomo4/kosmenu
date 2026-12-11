@@ -199,13 +199,13 @@ export function KioskMotionStyles() {
           height: 2.85rem !important;
         }
         .kiosk-home-shell .kiosk-footer-enter svg {
-          height: 2.5rem !important;
+          height: 1.75rem !important;
         }
         .kiosk-home-shell .kiosk-home-footer-body {
-          padding-bottom: max(0.55rem, env(safe-area-inset-bottom)) !important;
+          padding-bottom: max(0.4rem, env(safe-area-inset-bottom)) !important;
         }
         .kiosk-home-shell .kiosk-home-footer-body a {
-          margin-top: 0.4rem !important;
+          margin-top: 0.3rem !important;
         }
       }
 

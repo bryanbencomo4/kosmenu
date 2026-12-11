@@ -842,8 +842,14 @@ export const KioskMenuExperience = forwardRef<
                   className="kiosk-card flex h-full flex-col overflow-hidden rounded-[22px] bg-[var(--menu-surface)] text-left shadow-[var(--menu-shadow)] transition duration-200 ease-out hover:-translate-y-0.5"
                   style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                 >
-                  {/* Full-bleed cover in a 3:4 tile — avoids letterboxed product photos (e.g. drinks on black). */}
-                  <div className="relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-[var(--menu-surface-alt)]">
+                  {/* Full-bleed cover in a 3:4 tile — Spa without cover uses compact sage wash. */}
+                  <div
+                    className={`relative w-full shrink-0 overflow-hidden ${
+                      servicesMode && !category.coverUrl
+                        ? 'aspect-[5/3] bg-[linear-gradient(160deg,#1f3a2e_0%,#2f6f53_55%,#3d8f6b_100%)]'
+                        : 'aspect-[3/4] bg-[var(--menu-surface-alt)]'
+                    }`}
+                  >
                     <div className="absolute inset-0">
                       {category.coverUrl ? (
                         <KioskImage
@@ -856,8 +862,8 @@ export const KioskMenuExperience = forwardRef<
                           className="h-full w-full"
                         />
                       ) : (
-                        <div className="grid h-full place-items-center text-5xl">
-                          {category.glyph}
+                        <div className="grid h-full place-items-center text-4xl text-white/90">
+                          {servicesMode ? '✦' : category.glyph}
                         </div>
                       )}
                     </div>
@@ -912,30 +918,42 @@ export const KioskMenuExperience = forwardRef<
                 className="kiosk-card flex w-full items-start overflow-hidden rounded-[22px] bg-[var(--menu-surface)] text-left shadow-[var(--menu-shadow)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
                 style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
               >
-                <div className="aspect-[3/4] w-[7.75rem] shrink-0 self-start overflow-hidden bg-[var(--menu-surface-alt)] sm:w-36">
-                  {product.imageUrl ? (
-                    <KioskImage
-                      src={product.imageUrl}
-                      sourceUrl={product.imageSourceUrl || product.imageUrl}
-                      displayWidth={360}
-                      alt={product.name}
-                      fit="cover"
-                      priority={index < 4}
-                      className="h-full w-full"
-                    />
-                  ) : (
-                    <div className="grid h-full place-items-center text-3xl">
-                      {activeCategory?.glyph || (servicesMode ? '🌿' : '🍽️')}
-                    </div>
-                  )}
-                </div>
+                {servicesMode && !product.imageUrl ? (
+                  <div className="m-3 grid h-12 w-12 shrink-0 place-items-center self-start rounded-2xl bg-[linear-gradient(160deg,#1f3a2e,#2f6f53)] text-lg text-[#d7e8dc]">
+                    ✦
+                  </div>
+                ) : (
+                  <div
+                    className={`shrink-0 self-start overflow-hidden bg-[var(--menu-surface-alt)] ${
+                      servicesMode
+                        ? 'aspect-square w-[5.5rem] sm:w-24'
+                        : 'aspect-[3/4] w-[7.75rem] sm:w-36'
+                    }`}
+                  >
+                    {product.imageUrl ? (
+                      <KioskImage
+                        src={product.imageUrl}
+                        sourceUrl={product.imageSourceUrl || product.imageUrl}
+                        displayWidth={360}
+                        alt={product.name}
+                        fit="cover"
+                        priority={index < 4}
+                        className="h-full w-full"
+                      />
+                    ) : (
+                      <div className="grid h-full place-items-center text-3xl">
+                        {activeCategory?.glyph || '🍽️'}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch p-3.5">
                   <div>
                     <h3 className={`text-base font-extrabold leading-5 text-[var(--menu-text)]`}>
                       {product.name}
                     </h3>
                     {product.description ? (
-                      <p className="mt-1 line-clamp-2 text-xs leading-4 text-[var(--menu-text-muted)]">{product.description}</p>
+                      <p className="mt-1 line-clamp-3 text-xs leading-4 text-[var(--menu-text-muted)]">{product.description}</p>
                     ) : null}
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2">

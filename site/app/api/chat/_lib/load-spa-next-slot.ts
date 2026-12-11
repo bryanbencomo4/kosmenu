@@ -45,13 +45,17 @@ export async function loadSpaNextOfferableSlot(params: {
 
   try {
     const menu = await loadPublicMenuByIdentifier(comercioId);
+    if (!menu?.resolvedComercioId) {
+      return { ok: false, error: 'comercio_not_found', state: 'error' };
+    }
+    const resolvedId = menu.resolvedComercioId;
     type CatalogProduct = {
       id?: string;
       nombre?: string | null;
       opciones_menu?: unknown;
       disponible?: boolean | null;
     };
-    const products: CatalogProduct[] = Array.isArray(menu?.productos)
+    const products: CatalogProduct[] = Array.isArray(menu.productos)
       ? (menu.productos as CatalogProduct[])
       : [];
     const product = products.find((p) => String(p.id) === productId);
@@ -94,7 +98,7 @@ export async function loadSpaNextOfferableSlot(params: {
     const { data: comercio, error: shopErr } = await sb
       .from('comercios')
       .select('horarios')
-      .eq('id', comercioId)
+      .eq('id', resolvedId)
       .maybeSingle();
     if (shopErr) {
       return { ok: false, error: shopErr.message || 'schedule_load_failed', state: 'error' };
@@ -109,7 +113,7 @@ export async function loadSpaNextOfferableSlot(params: {
     const { data: rows, error: apptErr } = await sb
       .from('spa_appointment_requests')
       .select('id,status,preferred_start_at,preferred_end_at')
-      .eq('comercio_id', comercioId)
+      .eq('comercio_id', resolvedId)
       .in('status', ['confirmed', 'pending'])
       .gte('preferred_start_at', since.toISOString())
       .lte('preferred_start_at', until.toISOString());
@@ -208,9 +212,14 @@ function wallHhmmFromIso(iso: string, timeZone: string): string {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
+      hour12: false,
     }).formatToParts(new Date(iso));
     const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-    return `${map.hour}:${map.minute}`;
+    const hour = String(map.hour || '').replace(/\D/g, '');
+    const minute = String(map.minute || '').replace(/\D/g, '');
+    if (!hour || !minute) return '';
+    // Some engines ignore 2-digit hour; always pad so UI filters stay stable.
+    return `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`;
   } catch {
     return '';
   }
@@ -237,13 +246,17 @@ export async function loadSpaDayAvailabilitySlots(params: {
 
   try {
     const menu = await loadPublicMenuByIdentifier(comercioId);
+    if (!menu?.resolvedComercioId) {
+      return { ok: false, error: 'comercio_not_found', state: 'error' };
+    }
+    const resolvedId = menu.resolvedComercioId;
     type CatalogProduct = {
       id?: string;
       nombre?: string | null;
       opciones_menu?: unknown;
       disponible?: boolean | null;
     };
-    const products: CatalogProduct[] = Array.isArray(menu?.productos)
+    const products: CatalogProduct[] = Array.isArray(menu.productos)
       ? (menu.productos as CatalogProduct[])
       : [];
     const product = products.find((p) => String(p.id) === productId);
@@ -271,7 +284,7 @@ export async function loadSpaDayAvailabilitySlots(params: {
     const { data: comercio, error: shopErr } = await sb
       .from('comercios')
       .select('horarios')
-      .eq('id', comercioId)
+      .eq('id', resolvedId)
       .maybeSingle();
     if (shopErr) {
       return { ok: false, error: shopErr.message || 'schedule_load_failed', state: 'error' };
@@ -302,7 +315,7 @@ export async function loadSpaDayAvailabilitySlots(params: {
     const { data: rows, error: apptErr } = await sb
       .from('spa_appointment_requests')
       .select('id,status,preferred_start_at,preferred_end_at')
-      .eq('comercio_id', comercioId)
+      .eq('comercio_id', resolvedId)
       .in('status', ['confirmed', 'pending'])
       .gte('preferred_start_at', since.toISOString())
       .lte('preferred_start_at', until.toISOString());

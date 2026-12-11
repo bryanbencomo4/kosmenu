@@ -90,6 +90,15 @@ type ChatMessageListProps = {
     choice: import('./ChatChoiceButtons').ChatChoiceButton,
   ) => void;
   appointmentSubmitBusyId?: string | null;
+  spaWhatsappUrl?: string | null;
+  spaWhatsappDigits?: string | null;
+  onCancelAppointmentReceipt?: (
+    appointmentId: string,
+  ) => Promise<boolean> | boolean;
+  onRescheduleAppointmentReceipt?: (
+    receipt: import('./chat-types').ChatAppointmentReceipt,
+  ) => void;
+  onBrowseServicesFromAppointment?: () => void;
 };
 
 export function ChatMessageList({
@@ -104,6 +113,11 @@ export function ChatMessageList({
   onCompleteAppointmentFields,
   onPickChoice,
   appointmentSubmitBusyId = null,
+  spaWhatsappUrl = null,
+  spaWhatsappDigits = null,
+  onCancelAppointmentReceipt,
+  onRescheduleAppointmentReceipt,
+  onBrowseServicesFromAppointment,
   cartActionsReadOnly = false,
   onConfigureProduct,
   onAddSimpleProduct,
@@ -480,6 +494,7 @@ export function ChatMessageList({
         aria-relevant="additions"
         data-testid="chat-message-log"
         data-chat-scroll="1"
+        data-chat-message-scroll="1"
         data-chat-history-window={visibleCount}
         data-chat-history-more={hasOlder ? '1' : '0'}
         onScroll={onScroll}
@@ -489,7 +504,10 @@ export function ChatMessageList({
         onTouchCancel={onTouchEnd}
       >
         {/* px-4 leaves room for the WhatsApp pico (±8px) without clipping. */}
-        <div ref={contentRef} className="flex w-full flex-col px-4 pb-2 md:px-5">
+        <div
+          ref={contentRef}
+          className="flex w-full flex-col px-4 pb-8 md:px-5"
+        >
           {visible.map((message, index) => {
             const globalIndex = offset + index;
             const prev = messages[globalIndex - 1];
@@ -522,6 +540,11 @@ export function ChatMessageList({
                 onCompleteAppointmentFields={onCompleteAppointmentFields}
                 onPickChoice={onPickChoice}
                 appointmentSubmitBusyId={appointmentSubmitBusyId}
+                spaWhatsappUrl={spaWhatsappUrl}
+                spaWhatsappDigits={spaWhatsappDigits}
+                onCancelAppointmentReceipt={onCancelAppointmentReceipt}
+                onRescheduleAppointmentReceipt={onRescheduleAppointmentReceipt}
+                onBrowseServicesFromAppointment={onBrowseServicesFromAppointment}
                 cartActionsReadOnly={cartActionsReadOnly}
                 onConfigureProduct={onConfigureProduct}
                 onAddSimpleProduct={onAddSimpleProduct}

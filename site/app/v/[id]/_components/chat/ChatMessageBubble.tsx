@@ -8,7 +8,9 @@ import { ChatCartActionCard } from './ChatCartActionCard';
 import { ChatCategoryCarousel } from './ChatCategoryCarousel';
 import { ChatCloseSaleCard } from './ChatCloseSaleCard';
 import { ChatAppointmentRequestCard } from './ChatAppointmentRequestCard';
+import { ChatAppointmentSubmittedCard } from './ChatAppointmentSubmittedCard';
 import { ChatAppointmentFieldCapture } from './ChatAppointmentFieldCapture';
+import type { ChatAppointmentReceipt } from './chat-types';
 import {
   ChatChoiceButtons,
   type ChatChoiceButton,
@@ -101,6 +103,13 @@ type ChatMessageBubbleProps = {
   }) => void | boolean | Promise<void | boolean>;
   onPickChoice?: (choice: ChatChoiceButton) => void;
   appointmentSubmitBusyId?: string | null;
+  spaWhatsappUrl?: string | null;
+  spaWhatsappDigits?: string | null;
+  onCancelAppointmentReceipt?: (
+    appointmentId: string,
+  ) => Promise<boolean> | boolean;
+  onRescheduleAppointmentReceipt?: (receipt: ChatAppointmentReceipt) => void;
+  onBrowseServicesFromAppointment?: () => void;
 };
 
 function ChatLocationCard({
@@ -203,6 +212,11 @@ export function ChatMessageBubble({
   onCompleteAppointmentFields,
   onPickChoice,
   appointmentSubmitBusyId = null,
+  spaWhatsappUrl = null,
+  spaWhatsappDigits = null,
+  onCancelAppointmentReceipt,
+  onRescheduleAppointmentReceipt,
+  onBrowseServicesFromAppointment,
 }: ChatMessageBubbleProps) {
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
@@ -216,6 +230,7 @@ export function ChatMessageBubble({
   const appointmentFieldPrompts = message.appointmentFieldPrompts || [];
   const choiceButtons = message.choiceButtons || [];
   const appointmentSubmitted = new Set(message.appointmentSubmittedIds || []);
+  const appointmentReceipt = message.appointmentReceipt || null;
 
   if (isSystem) {
     const cards = message.productCards || [];
@@ -274,7 +289,11 @@ export function ChatMessageBubble({
   const hasVoice = Boolean(message.voiceUrl || message.voiceTtsText);
   const hasLocation = Boolean(message.location);
   // While a voice note is still uploading, keep the bubble to audio+clock (no stub text).
-  const hasText = Boolean(message.text.trim()) && !message.voicePending;
+  // Receipt card replaces the long ack bubble — avoid duplicating the ugly text.
+  const hasText =
+    Boolean(message.text.trim()) &&
+    !message.voicePending &&
+    !appointmentReceipt;
   const hasEmbeddedChoices =
     !isUser && choiceButtons.length > 0 && Boolean(onPickChoice);
 
@@ -620,12 +639,40 @@ export function ChatMessageBubble({
         </div>
       ) : null}
 
+      {appointmentReceipt ? (
+        <div
+          className={`mt-1.5 flex w-full max-w-[min(92%,22.5rem)] flex-col ${isUser ? 'items-end' : 'items-start'}`}
+          data-chat-appointment-receipt-block="1"
+        >
+          <ChatAppointmentSubmittedCard
+            receipt={appointmentReceipt}
+            spaWhatsappUrl={spaWhatsappUrl}
+            spaWhatsappDigits={spaWhatsappDigits}
+            businessName={appointmentReceipt.businessName}
+            onCancel={onCancelAppointmentReceipt}
+            onReschedule={onRescheduleAppointmentReceipt}
+            onBrowseServices={onBrowseServicesFromAppointment}
+          />
+        </div>
+      ) : null}
+
       {appointmentFieldPrompts.length > 0 &&
       onCompleteAppointmentFields &&
       !(message.appointmentSubmittedIds || []).includes('fields') ? (
         <ChatAppointmentFieldCapture
           prompts={appointmentFieldPrompts}
           comercioId={comercioId}
+          initialDraft={
+            message.appointmentFieldSeed
+              ? {
+                  name: message.appointmentFieldSeed.name,
+                  phone: message.appointmentFieldSeed.phone,
+                  serviceName: message.appointmentFieldSeed.serviceName,
+                  serviceProductId:
+                    message.appointmentFieldSeed.serviceProductId,
+                }
+              : null
+          }
           onComplete={(payload) =>
             onCompleteAppointmentFields({
               messageId: message.id,

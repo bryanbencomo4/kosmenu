@@ -176,6 +176,8 @@ class MerchantShellRoute {
         return MerchantShellHistory._basePath;
       case 'orders':
         return '${MerchantShellHistory._basePath}/orders';
+      case 'appointments':
+        return '${MerchantShellHistory._basePath}/citas';
       case 'digitalMenu':
         return '${MerchantShellHistory._basePath}/menu';
       case 'products':
@@ -186,6 +188,8 @@ class MerchantShellRoute {
         return '${MerchantShellHistory._basePath}/stats';
       case 'marketing':
         return '${MerchantShellHistory._basePath}/marketing';
+      case 'assistant':
+        return '${MerchantShellHistory._basePath}/asistente';
       case 'settings':
         return '${MerchantShellHistory._basePath}/settings';
       case 'plan':
@@ -199,6 +203,8 @@ class MerchantShellRoute {
     switch (segment) {
       case 'orders':
         return 'orders';
+      case 'citas':
+        return 'appointments';
       case 'menu':
         return 'digitalMenu';
       case 'products':
@@ -209,6 +215,8 @@ class MerchantShellRoute {
         return 'stats';
       case 'marketing':
         return 'marketing';
+      case 'asistente':
+        return 'assistant';
       case 'settings':
         return 'settings';
       case 'plan':

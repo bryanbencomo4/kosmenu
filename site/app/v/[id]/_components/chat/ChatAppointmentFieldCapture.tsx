@@ -1,13 +1,43 @@
 'use client';
 
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import PhoneInput, {
+  isValidPhoneNumber,
+  parsePhoneNumber,
+  type Country,
+} from 'react-phone-number-input';
 
 import {
+  buildAppointmentFieldPrompt,
   caracasCalendarParts,
   formatSpaWallTimeAmPm,
   type SpaAppointmentFieldPrompt,
 } from '../../../../api/chat/_lib/spa-appointments';
+
+function toPhoneE164(raw: string | null | undefined): string {
+  const t = String(raw || '').trim();
+  if (!t) return '';
+  try {
+    const parsed = parsePhoneNumber(t, 'VE');
+    if (parsed?.number) return parsed.number;
+  } catch {
+    /* fall through */
+  }
+  const digits = t.replace(/\D/g, '');
+  if (/^0\d{10}$/.test(digits)) return `+58${digits.slice(1)}`;
+  if (/^4\d{9}$/.test(digits) || /^2\d{9}$/.test(digits)) return `+58${digits}`;
+  if (/^58\d{10}$/.test(digits)) return `+${digits}`;
+  if (t.startsWith('+') && digits.length >= 10) return `+${digits}`;
+  return t;
+}
 
 function addDays(ymd: string, days: number): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
@@ -38,6 +68,8 @@ type Props = {
   prompts: SpaAppointmentFieldPrompt[];
   /** Needed to load day slots (hours + busy + past). */
   comercioId?: string | null;
+  /** Prefill known identity (e.g. reschedule keeps name/phone). */
+  initialDraft?: AppointmentFieldDraft | null;
   disabled?: boolean;
   /**
    * Fired when the stepper finishes. Return `false` to keep the form
@@ -304,11 +336,22 @@ function DateStep({
   );
 }
 
+function normalizeWallTime(raw: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(raw || '').trim());
+  if (!m) return null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  if (!Number.isFinite(hour) || hour < 0 || hour > 23) return null;
+  if (!Number.isFinite(minute) || minute < 0 || minute > 59) return null;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
 function TimeStep({
   prompt,
   dateHint,
   selectedTime,
   comercioId,
+  serviceProductId,
   step,
   total,
   disabled,
@@ -320,22 +363,31 @@ function TimeStep({
   /** Previously chosen HH:mm — highlighted when returning to this step. */
   selectedTime?: string | null;
   comercioId?: string | null;
+  /** Fallback when the time prompt itself omitted product id. */
+  serviceProductId?: string | null;
   step: number;
   total: number;
   disabled?: boolean;
   onChoose: (slot: string) => void;
   onBack?: () => void;
 }) {
-  const productId = (prompt.serviceProductId || '').trim();
+  const productId = (
+    prompt.serviceProductId ||
+    serviceProductId ||
+    ''
+  ).trim();
   const [slots, setSlots] = useState<string[] | null>(null);
   const [loadState, setLoadState] = useState<
     'idle' | 'loading' | 'ok' | 'none' | 'closed' | 'error'
   >('idle');
+  const [retryTick, setRetryTick] = useState(0);
+
+  const serviceName = (prompt.serviceName || '').trim();
 
   useEffect(() => {
     let cancelled = false;
     const day = (dateHint || '').trim();
-    if (!day || !comercioId || !productId) {
+    if (!day || !comercioId || (!productId && !serviceName)) {
       setSlots([]);
       setLoadState('error');
       return;
@@ -346,8 +398,11 @@ function TimeStep({
     const timer = window.setTimeout(() => ctrl.abort(), 20_000);
     void (async () => {
       try {
+        const qs = new URLSearchParams({ date: day });
+        if (productId) qs.set('productId', productId);
+        if (serviceName) qs.set('serviceName', serviceName);
         const res = await fetch(
-          `/api/chat/${encodeURIComponent(comercioId)}/availability?productId=${encodeURIComponent(productId)}&date=${encodeURIComponent(day)}`,
+          `/api/chat/${encodeURIComponent(comercioId)}/availability?${qs.toString()}`,
           { signal: ctrl.signal },
         );
         const data = (await res.json().catch(() => null)) as {
@@ -362,8 +417,8 @@ function TimeStep({
           return;
         }
         const next = (data?.slots || [])
-          .map((s) => String(s.wallTime || '').trim())
-          .filter((t) => /^\d{2}:\d{2}$/.test(t));
+          .map((s) => normalizeWallTime(String(s.wallTime || '')))
+          .filter((t): t is string => Boolean(t));
         setSlots(next);
         if (data?.state === 'closed') setLoadState('closed');
         else if (next.length === 0) setLoadState('none');
@@ -382,7 +437,7 @@ function TimeStep({
       ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [comercioId, dateHint, productId]);
+  }, [comercioId, dateHint, productId, retryTick, serviceName]);
 
   return (
     <Shell
@@ -424,12 +479,22 @@ function TimeStep({
           Prueba otra fecha.
         </p>
       ) : loadState === 'error' ? (
-        <p className="py-3 text-center text-[12.5px] text-[var(--chat-text-muted)]">
-          No pude cargar los horarios. Vuelve un momento o elige otra fecha.
-        </p>
+        <div className="py-3 text-center">
+          <p className="text-[12.5px] text-[var(--chat-text-muted)]">
+            No pude cargar los horarios. Vuelve un momento o elige otra fecha.
+          </p>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => setRetryTick((n) => n + 1)}
+            className="mt-2 text-[12.5px] font-semibold text-[var(--chat-send)] disabled:opacity-40"
+          >
+            Reintentar
+          </button>
+        </div>
       ) : (
         <div
-          className="grid max-h-44 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain pr-0.5"
+          className="grid max-h-56 grid-cols-3 gap-1.5 overflow-y-auto overscroll-contain pr-0.5"
           data-chat-appt-time-grid="1"
         >
           {slots.map((slot) => {
@@ -479,7 +544,64 @@ function TextStep({
   onBack?: () => void;
 }) {
   const isPhone = prompt.kind === 'phone';
-  const canSend = value.trim().length >= (isPhone ? 7 : 2);
+  const phoneValue = isPhone ? toPhoneE164(value) : value;
+  const [phoneCountry, setPhoneCountry] = useState<Country>(() => {
+    if (!isPhone) return 'VE';
+    try {
+      return parsePhoneNumber(toPhoneE164(value))?.country || 'VE';
+    } catch {
+      return 'VE';
+    }
+  });
+  const canSend = isPhone
+    ? Boolean(phoneValue && isValidPhoneNumber(phoneValue))
+    : value.trim().length >= 2;
+
+  const scrollFieldIntoView = (el: HTMLElement | null) => {
+    if (!el) return;
+    const run = () => {
+      const scroller = el.closest(
+        '[data-chat-message-scroll]',
+      ) as HTMLElement | null;
+      if (!scroller) return;
+      // Never use Element.scrollIntoView — it pans the document / visualViewport
+      // on Android and recreates the white gap under the chat shell.
+      const fieldRect = el.getBoundingClientRect();
+      const scrollRect = scroller.getBoundingClientRect();
+      const pad = 28;
+      if (fieldRect.bottom > scrollRect.bottom - pad) {
+        scroller.scrollTop += fieldRect.bottom - scrollRect.bottom + pad;
+      } else if (fieldRect.top < scrollRect.top + pad) {
+        scroller.scrollTop -= scrollRect.top + pad - fieldRect.top;
+      }
+      if (window.scrollY !== 0 || window.pageXOffset !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+    run();
+    requestAnimationFrame(run);
+    window.setTimeout(run, 80);
+    window.setTimeout(run, 280);
+  };
+
+  useEffect(() => {
+    // Keep the in-bubble name/phone field above the soft keyboard (list scroll only).
+    const field = document.querySelector(
+      `[data-chat-appt-text-field="${prompt.kind}"]`,
+    ) as HTMLElement | null;
+    if (!field) return;
+    scrollFieldIntoView(field);
+    const onVv = () => scrollFieldIntoView(field);
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', onVv);
+    vv?.addEventListener('scroll', onVv);
+    return () => {
+      vv?.removeEventListener('resize', onVv);
+      vv?.removeEventListener('scroll', onVv);
+    };
+  }, [prompt.kind]);
+
+  const submitValue = isPhone ? phoneValue : value.trim();
 
   return (
     <Shell
@@ -490,27 +612,94 @@ function TextStep({
       onBack={onBack}
       disabled={disabled}
     >
+      {isPhone ? (
+        <style>{`
+          .chat-appt-phone-field .PhoneInput {
+            display: flex;
+            min-height: 2.625rem;
+            align-items: center;
+            gap: 0.4rem;
+            padding-inline: 0.65rem;
+          }
+          .chat-appt-phone-field .PhoneInputInput {
+            min-width: 0;
+            flex: 1;
+            height: 2.625rem;
+            border: 0;
+            background: transparent;
+            color: var(--chat-text);
+            font-size: 14px;
+            outline: 0;
+          }
+          .chat-appt-phone-field .PhoneInputInput::placeholder {
+            color: var(--chat-text-muted);
+          }
+          .chat-appt-phone-field .PhoneInputCountry {
+            margin-right: 0.15rem;
+            padding-right: 0.45rem;
+            border-right: 1px solid var(--chat-card-border);
+            background: transparent;
+          }
+          .chat-appt-phone-field .PhoneInputCountrySelect,
+          .chat-appt-phone-field .PhoneInputCountrySelectArrow {
+            color: var(--chat-text-muted);
+          }
+        `}</style>
+      ) : null}
       <div className="flex items-center gap-2" data-chat-appt-text-field={prompt.kind}>
-        <input
-          type={isPhone ? 'tel' : 'text'}
-          inputMode={isPhone ? 'tel' : 'text'}
-          autoComplete={isPhone ? 'tel' : 'name'}
-          placeholder={isPhone ? '0412…' : 'Tu nombre'}
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && canSend && !disabled) {
-              e.preventDefault();
-              onChoose(value.trim());
-            }
-          }}
-          className="min-w-0 flex-1 rounded-lg border border-[var(--chat-card-border)] bg-[color-mix(in_srgb,var(--chat-text)_5%,transparent)] px-3 py-2.5 text-[14px] text-[var(--chat-text)] outline-none placeholder:text-[var(--chat-text-muted)] focus:ring-2 focus:ring-[var(--chat-send)]"
-        />
+        {isPhone ? (
+          <div
+            className="chat-appt-phone-field min-w-0 flex-1 rounded-lg border border-[var(--chat-card-border)] bg-[color-mix(in_srgb,var(--chat-text)_5%,transparent)] focus-within:ring-2 focus-within:ring-[var(--chat-send)]"
+          >
+            <PhoneInput
+              international
+              countryCallingCodeEditable={false}
+              defaultCountry="VE"
+              country={phoneCountry}
+              value={phoneValue || undefined}
+              disabled={disabled}
+              onChange={(next) => onChange(next || '')}
+              onCountryChange={(country) => {
+                if (country) setPhoneCountry(country);
+              }}
+              placeholder="412 1234567"
+              numberInputProps={{
+                autoComplete: 'tel',
+                inputMode: 'tel',
+                onFocus: (e: FocusEvent<HTMLInputElement>) => {
+                  scrollFieldIntoView(e.currentTarget);
+                },
+                onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key === 'Enter' && canSend && !disabled) {
+                    e.preventDefault();
+                    onChoose(submitValue);
+                  }
+                },
+              }}
+            />
+          </div>
+        ) : (
+          <input
+            type="text"
+            autoComplete="name"
+            placeholder="Tu nombre"
+            value={value}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={(e) => scrollFieldIntoView(e.currentTarget)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && canSend && !disabled) {
+                e.preventDefault();
+                onChoose(value.trim());
+              }
+            }}
+            className="min-w-0 flex-1 rounded-lg border border-[var(--chat-card-border)] bg-[color-mix(in_srgb,var(--chat-text)_5%,transparent)] px-3 py-2.5 text-[14px] text-[var(--chat-text)] outline-none placeholder:text-[var(--chat-text-muted)] focus:ring-2 focus:ring-[var(--chat-send)]"
+          />
+        )}
         <button
           type="button"
           disabled={disabled || !canSend}
-          onClick={() => onChoose(value.trim())}
+          onClick={() => onChoose(submitValue)}
           className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[var(--chat-send)] px-3.5 text-[12.5px] font-semibold text-[var(--chat-send-fg)] disabled:opacity-40"
         >
           {step >= total ? 'Listo' : 'Siguiente'}
@@ -527,6 +716,7 @@ function TextStep({
 export function ChatAppointmentFieldCapture({
   prompts,
   comercioId = null,
+  initialDraft = null,
   disabled = false,
   onComplete,
 }: Props) {
@@ -551,15 +741,47 @@ export function ChatAppointmentFieldCapture({
         out.push(p);
       }
     }
+    const svcOpts = {
+      serviceName:
+        out.find((p) => p.serviceName)?.serviceName ||
+        initialDraft?.serviceName ||
+        null,
+      serviceProductId:
+        out.find((p) => p.serviceProductId)?.serviceProductId ||
+        initialDraft?.serviceProductId ||
+        null,
+    };
+    // Never dump the user into free-text chat for identity — keep it in-card.
+    const hasNameStep = out.some((p) => p.kind === 'name');
+    const hasPhoneStep = out.some((p) => p.kind === 'phone');
+    const seededName = Boolean((initialDraft?.name || '').trim());
+    const seededPhone = (initialDraft?.phone || '').replace(/\D/g, '').length >= 7;
+    if (!hasNameStep && !seededName) {
+      out.push(buildAppointmentFieldPrompt('name', svcOpts));
+    }
+    if (!hasPhoneStep && !seededPhone) {
+      out.push(buildAppointmentFieldPrompt('phone', svcOpts));
+    }
     return out;
-  }, [prompts]);
+  }, [prompts, initialDraft]);
 
-  const serviceName = ordered.find((p) => p.serviceName)?.serviceName || null;
+  const serviceName =
+    ordered.find((p) => p.serviceName)?.serviceName ||
+    initialDraft?.serviceName ||
+    null;
   const serviceProductId =
-    ordered.find((p) => p.serviceProductId)?.serviceProductId || null;
+    ordered.find((p) => p.serviceProductId)?.serviceProductId ||
+    initialDraft?.serviceProductId ||
+    null;
   const [stepIndex, setStepIndex] = useState(0);
   const [draft, setDraft] = useState<AppointmentFieldDraft>(() => ({
-    date: ordered.find((p) => p.kind === 'time')?.dateHint || null,
+    date:
+      initialDraft?.date ||
+      ordered.find((p) => p.kind === 'time')?.dateHint ||
+      null,
+    time: initialDraft?.time || null,
+    name: initialDraft?.name || null,
+    phone: initialDraft?.phone || null,
     serviceName,
     serviceProductId,
   }));
@@ -629,6 +851,7 @@ export function ChatAppointmentFieldCapture({
         dateHint={draft.date || current.dateHint || null}
         selectedTime={draft.time || null}
         comercioId={comercioId}
+        serviceProductId={serviceProductId || draft.serviceProductId || null}
         step={stepNum}
         total={total}
         disabled={controlsDisabled}

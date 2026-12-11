@@ -151,6 +151,7 @@ import {
   sleep,
 } from './chat-timing';
 import {
+  buildAppointmentFieldPrompt,
   caracasDateTimeLocalToUtcIso,
   formatSpaDateTime,
   resolveSpaServiceTiming,
@@ -313,8 +314,10 @@ function createMessage(
     closeSale?: ChatCloseSalePrompt | null;
     appointmentActions?: ChatMessage['appointmentActions'];
     appointmentFieldPrompts?: ChatMessage['appointmentFieldPrompts'];
+    appointmentFieldSeed?: ChatMessage['appointmentFieldSeed'];
     choiceButtons?: ChatMessage['choiceButtons'];
     appointmentSubmittedIds?: ChatMessage['appointmentSubmittedIds'];
+    appointmentReceipt?: ChatMessage['appointmentReceipt'];
     senderLabel?: string;
     id?: string;
     isIdentityAsk?: boolean;
@@ -357,8 +360,10 @@ function createMessage(
     closeSale: options?.closeSale ?? undefined,
     appointmentActions: options?.appointmentActions,
     appointmentFieldPrompts: options?.appointmentFieldPrompts,
+    appointmentFieldSeed: options?.appointmentFieldSeed ?? undefined,
     choiceButtons: options?.choiceButtons,
     appointmentSubmittedIds: options?.appointmentSubmittedIds,
+    appointmentReceipt: options?.appointmentReceipt ?? undefined,
   };
 }
 
@@ -789,10 +794,12 @@ export function ChatAssistantView({
     setSoundsEnabled(isChatSoundsEnabled());
   }, []);
 
-  // Mobile keyboard: shrink the shell to visualViewport.height so the composer
-  // sits above the keyboard. Always pin top:0 — never follow vv.offsetTop, or
-  // iOS briefly slides the header out of view while focusing the input.
-  // Full-bleed shell (left+right 0); inner column centers like the public menu.
+  // Mobile keyboard: pin the shell to the *visual* viewport box.
+  // Android Chrome often raises visualViewport.offsetTop when focusing an
+  // in-bubble input. If we keep top:0 + height:vv.height, the composer sits
+  // mid-layout and a white gap appears between composer and keyboard (exactly
+  // the screenshot bug). Matching left/top/width/height to the visual viewport
+  // fills the visible area; body lock keeps the document from panning.
   useEffect(() => {
     let embedded = false;
     try {
@@ -800,6 +807,61 @@ export function ChatAssistantView({
     } catch {
       embedded = true;
     }
+
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyWidth = body.style.width;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevHtmlBg = html.style.backgroundColor;
+    const prevBodyBg = body.style.backgroundColor;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    body.style.position = 'fixed';
+    body.style.width = '100%';
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.top = `-${scrollY}px`;
+    // Avoid a white flash if the browser briefly shows document behind the shell.
+    const chatBg =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--chat-bg')
+        .trim() || '#efeae2';
+    html.style.backgroundColor = chatBg;
+    body.style.backgroundColor = chatBg;
+
+    const pinDocumentScroll = () => {
+      if (window.scrollY !== 0 || window.pageXOffset !== 0) {
+        window.scrollTo(0, 0);
+      }
+      if (html.scrollTop !== 0) html.scrollTop = 0;
+      if (body.scrollTop !== 0) body.scrollTop = 0;
+    };
+
+    const isInsideChatScroller = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(
+        target.closest(
+          '[data-chat-message-scroll], [data-chat-composer], [data-chat-catalog-sheet]',
+        ),
+      );
+    };
+
+    const blockPageTouchMove = (e: TouchEvent) => {
+      if (isInsideChatScroller(e.target)) return;
+      e.preventDefault();
+    };
+
     const sync = () => {
       if (embedded) {
         setFrameStyle({
@@ -822,19 +884,18 @@ export function ChatAssistantView({
         });
         return;
       }
-      // Undo the document scroll iOS applies on input focus; that scroll is what
-      // makes offsetTop jump and the fixed header look like it "hides".
-      if (window.scrollY !== 0) {
-        window.scrollTo(0, 0);
-      }
+      pinDocumentScroll();
+      const w = Math.max(1, Math.round(vv.width));
+      const h = Math.max(1, Math.round(vv.height));
+      const left = Math.round(vv.offsetLeft);
+      const top = Math.round(vv.offsetTop);
       setFrameStyle({
         position: 'fixed',
-        left: 0,
-        right: 0,
-        top: 0,
-        width: '100%',
-        height: `${vv.height}px`,
-        maxHeight: `${vv.height}px`,
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${w}px`,
+        height: `${h}px`,
+        maxHeight: `${h}px`,
       });
     };
     sync();
@@ -843,11 +904,55 @@ export function ChatAssistantView({
     vv?.addEventListener('scroll', sync);
     window.addEventListener('resize', sync);
     window.addEventListener('orientationchange', sync);
+    window.addEventListener('scroll', pinDocumentScroll, { passive: true });
+    // Re-sync after focus: Android finishes keyboard + offsetTop after focusin.
+    const onFocusIn = (e: FocusEvent) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement)) return;
+      if (
+        t.tagName !== 'INPUT' &&
+        t.tagName !== 'TEXTAREA' &&
+        t.tagName !== 'SELECT' &&
+        !t.isContentEditable
+      ) {
+        return;
+      }
+      if (!frameRef.current?.contains(t)) return;
+      pinDocumentScroll();
+      sync();
+      window.setTimeout(() => {
+        pinDocumentScroll();
+        sync();
+      }, 50);
+      window.setTimeout(() => {
+        pinDocumentScroll();
+        sync();
+      }, 300);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('touchmove', blockPageTouchMove, {
+      passive: false,
+    });
     return () => {
       vv?.removeEventListener('resize', sync);
       vv?.removeEventListener('scroll', sync);
       window.removeEventListener('resize', sync);
       window.removeEventListener('orientationchange', sync);
+      window.removeEventListener('scroll', pinDocumentScroll);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('touchmove', blockPageTouchMove);
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      html.style.backgroundColor = prevHtmlBg;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      body.style.position = prevBodyPosition;
+      body.style.width = prevBodyWidth;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.backgroundColor = prevBodyBg;
+      window.scrollTo(0, scrollY);
     };
   }, []);
 
@@ -2665,6 +2770,17 @@ export function ChatAssistantView({
           ok?: boolean;
           reply?: string;
           error?: string;
+          businessName?: string | null;
+          appointment?: {
+            id?: string;
+            status?: string;
+            preferredStartAt?: string;
+            serviceName?: string;
+            serviceProductId?: string | null;
+            customerName?: string;
+            customerPhone?: string | null;
+            businessName?: string | null;
+          };
         } | null;
         if (!res.ok || !data?.ok) {
           setErrorText(mapAppointmentSubmitError(data?.error || ''));
@@ -2684,10 +2800,36 @@ export function ChatAssistantView({
               : m,
           ),
         );
+        const appt = data.appointment;
         const ack = createMessage(
           'assistant',
-          (data.reply || '').trim() ||
-            'Solicitud enviada. El spa la revisará; aún no está confirmada.',
+          appt?.id
+            ? ''
+            : (data.reply || '').trim() ||
+                'Solicitud enviada. Te mandamos un WhatsApp con los detalles para que los tengas a la mano.',
+          appt?.id
+            ? {
+                appointmentReceipt: {
+                  appointmentId: appt.id,
+                  status: appt.status || 'pending',
+                  serviceName: appt.serviceName || action.draft.serviceName,
+                  serviceProductId:
+                    appt.serviceProductId ||
+                    action.draft.serviceProductId ||
+                    null,
+                  preferredStartAt:
+                    appt.preferredStartAt || action.draft.preferredStartAt,
+                  customerName: appt.customerName || action.draft.customerName,
+                  customerPhone:
+                    appt.customerPhone || action.draft.customerPhone || null,
+                  businessName:
+                    appt.businessName ||
+                    data.businessName ||
+                    businessName ||
+                    null,
+                },
+              }
+            : undefined,
         );
         setMessages((prev) => [...prev, ack]);
       } catch {
@@ -2696,7 +2838,7 @@ export function ChatAssistantView({
         setAppointmentSubmitBusyId(null);
       }
     },
-    [comercioId, mapAppointmentSubmitError],
+    [businessName, comercioId, mapAppointmentSubmitError],
   );
 
   /**
@@ -2765,11 +2907,16 @@ export function ChatAssistantView({
           ok?: boolean;
           reply?: string;
           error?: string;
+          businessName?: string | null;
           appointment?: {
             id?: string;
             status?: string;
             preferredStartAt?: string;
             serviceName?: string;
+            serviceProductId?: string | null;
+            customerName?: string;
+            customerPhone?: string | null;
+            businessName?: string | null;
           };
         } | null;
         if (!res.ok || !data?.ok) {
@@ -2777,7 +2924,7 @@ export function ChatAssistantView({
           return false;
         }
 
-        // Hide stepper on this bubble; show local summary + server ack.
+        // Hide stepper on this bubble; show local summary + receipt card.
         setMessages((prev) =>
           prev.map((m) =>
             m.id === payload.messageId
@@ -2801,16 +2948,35 @@ export function ChatAssistantView({
             `Quiero solicitar una cita para ${serviceName}: ${whenLabel}, me llamo ${name}`,
           { deliveryStatus: 'read' },
         );
+        const appt = data.appointment;
         const ack = createMessage(
           'assistant',
-          (data.reply || '').trim() ||
-            [
-              `✅ *Solicitud enviada* (pendiente de confirmación del spa).`,
-              `• Servicio: *${data.appointment?.serviceName || serviceName}*`,
-              `• Horario pedido: *${whenLabel}*`,
-              `• A nombre de: *${name}*`,
-              `El spa la revisará en su agenda; aún no está confirmada.`,
-            ].join('\n'),
+          appt?.id
+            ? ''
+            : (data.reply || '').trim() ||
+                'Solicitud enviada. Te mandamos un WhatsApp con los detalles para que los tengas a la mano.',
+          appt?.id
+            ? {
+                appointmentReceipt: {
+                  appointmentId: appt.id,
+                  status: appt.status || 'pending',
+                  serviceName: appt.serviceName || serviceName,
+                  serviceProductId:
+                    appt.serviceProductId ||
+                    payload.draft.serviceProductId ||
+                    fromCatalog?.id ||
+                    null,
+                  preferredStartAt: appt.preferredStartAt || preferredStartAt,
+                  customerName: appt.customerName || name,
+                  customerPhone: appt.customerPhone || phone,
+                  businessName:
+                    appt.businessName ||
+                    data.businessName ||
+                    businessName ||
+                    null,
+                },
+              }
+            : undefined,
         );
         setMessages((prev) => [...prev, userSummary, ack]);
         playAssistantReceivedOnce(ack);
@@ -2823,11 +2989,100 @@ export function ChatAssistantView({
       }
     },
     [
+      businessName,
       comercioId,
       effectiveCatalog,
       mapAppointmentSubmitError,
       playAssistantReceivedOnce,
     ],
+  );
+
+  const spaWhatsappDigits = useMemo(() => {
+    const fromUrl = String(whatsappUrl || '').replace(/\D/g, '');
+    if (fromUrl.length >= 10) return fromUrl;
+    return String(whatsappDisplay || '').replace(/\D/g, '') || null;
+  }, [whatsappDisplay, whatsappUrl]);
+
+  const cancelAppointmentReceipt = useCallback(
+    async (appointmentId: string) => {
+      if (!appointmentId) return false;
+      try {
+        // Prefer public UUID capability cancel — more reliable than session match.
+        const res = await fetch(
+          `/api/cita/${encodeURIComponent(appointmentId)}`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'cancel' }),
+          },
+        );
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+        } | null;
+        if (!res.ok || !data?.ok) return false;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.appointmentReceipt?.appointmentId === appointmentId
+              ? {
+                  ...m,
+                  appointmentReceipt: {
+                    ...m.appointmentReceipt,
+                    status: 'cancelled',
+                  },
+                  text: '',
+                }
+              : m,
+          ),
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [],
+  );
+
+  const rescheduleAppointmentReceipt = useCallback(
+    (receipt: NonNullable<ChatMessage['appointmentReceipt']>) => {
+      try {
+        (document.activeElement as HTMLElement | null)?.blur?.();
+      } catch {
+        /* ignore */
+      }
+      const serviceName = (receipt.serviceName || '').trim() || 'tu servicio';
+      const fromCatalog = effectiveCatalog?.products.find((p) => {
+        const n = p.name.toLowerCase();
+        const want = serviceName.toLowerCase();
+        return (
+          p.id === receipt.serviceProductId ||
+          n === want ||
+          n.includes(want) ||
+          want.includes(n)
+        );
+      });
+      const serviceProductId =
+        receipt.serviceProductId || fromCatalog?.id || null;
+      const promptOpts = { serviceName, serviceProductId };
+      const prompt = createMessage(
+        'assistant',
+        `Elige un nuevo horario para ${serviceName}. Tu nombre y WhatsApp se mantienen.`,
+        {
+          appointmentFieldPrompts: [
+            buildAppointmentFieldPrompt('date', promptOpts),
+            buildAppointmentFieldPrompt('time', promptOpts),
+          ],
+          appointmentFieldSeed: {
+            name: receipt.customerName || null,
+            phone: receipt.customerPhone || null,
+            serviceName,
+            serviceProductId,
+          },
+        },
+      );
+      setMessages((prev) => [...prev, prompt]);
+      playAssistantReceivedOnce(prompt);
+    },
+    [effectiveCatalog, playAssistantReceivedOnce],
   );
 
   const confirmCartAction = useCallback(
@@ -4519,6 +4774,26 @@ export function ChatAssistantView({
             : undefined
         }
         appointmentSubmitBusyId={appointmentSubmitBusyId}
+        spaWhatsappUrl={whatsappUrl}
+        spaWhatsappDigits={spaWhatsappDigits}
+        onCancelAppointmentReceipt={
+          spaAppointmentEnabled ? cancelAppointmentReceipt : undefined
+        }
+        onRescheduleAppointmentReceipt={
+          spaAppointmentEnabled ? rescheduleAppointmentReceipt : undefined
+        }
+        onBrowseServicesFromAppointment={
+          spaAppointmentEnabled
+            ? () => {
+                try {
+                  (document.activeElement as HTMLElement | null)?.blur?.();
+                } catch {
+                  /* ignore */
+                }
+                openCatalogSheet(null);
+              }
+            : undefined
+        }
         onConfigureProduct={
           commerceOrderingEnabled ? onConfigureProduct : undefined
         }

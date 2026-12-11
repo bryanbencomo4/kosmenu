@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 
 import {
   resolveMenuImageSources,
@@ -396,7 +404,7 @@ export function KioskImage({
     advanceOrFail(gen, phaseRef.current, 'error');
   }
 
-  function handleManualRetry(event: MouseEvent | PointerEvent) {
+  function handleManualRetry(event: MouseEvent | PointerEvent | KeyboardEvent) {
     event.preventDefault();
     event.stopPropagation();
     autoRetriesRef.current = 0;
@@ -432,14 +440,21 @@ export function KioskImage({
           aria-hidden
         >
           <span className="text-2xl">🍽️</span>
-          <button
-            type="button"
+          {/* span — not <button>: KioskImage sits inside category/product <button> cards */}
+          <span
+            role="button"
+            tabIndex={0}
             onClick={handleManualRetry}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              handleManualRetry(event);
+            }}
             onPointerDown={(event) => event.stopPropagation()}
-            className="rounded-full border border-[var(--menu-border,#e5e7eb)] bg-[var(--menu-surface,#fff)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--menu-text,#111)]"
+            className="cursor-pointer rounded-full border border-[var(--menu-border,#e5e7eb)] bg-[var(--menu-surface,#fff)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--menu-text,#111)]"
           >
             Reintentar
-          </button>
+          </span>
         </div>
       ) : (
         <>

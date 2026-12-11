@@ -8,11 +8,13 @@ import 'package:kosmenu_app/services/merchant_session.dart';
 enum MerchantNavDestination {
   home,
   orders,
+  appointments,
   digitalMenu,
   products,
   clients,
   stats,
   marketing,
+  assistant,
   settings,
   plan,
 }
@@ -24,6 +26,8 @@ extension MerchantNavDestinationUi on MerchantNavDestination {
         return 'Inicio';
       case MerchantNavDestination.orders:
         return 'Pedidos';
+      case MerchantNavDestination.appointments:
+        return 'Citas';
       case MerchantNavDestination.digitalMenu:
         return 'Menú digital';
       case MerchantNavDestination.products:
@@ -34,6 +38,8 @@ extension MerchantNavDestinationUi on MerchantNavDestination {
         return 'Estadísticas';
       case MerchantNavDestination.marketing:
         return 'Herramientas de venta';
+      case MerchantNavDestination.assistant:
+        return 'Asistente IA';
       case MerchantNavDestination.settings:
         return 'Configuración';
       case MerchantNavDestination.plan:
@@ -101,20 +107,29 @@ class MerchantDashboardSidebar extends StatelessWidget {
         icon: Icons.home_rounded,
         label: 'Inicio',
       ),
-      (
-        id: MerchantNavDestination.orders,
-        icon: Icons.shopping_bag_outlined,
-        label: 'Pedidos',
-      ),
+      if (MerchantSession.canSeeOrders)
+        (
+          id: MerchantNavDestination.orders,
+          icon: Icons.shopping_bag_outlined,
+          label: 'Pedidos',
+        ),
+      if (MerchantSession.canSeeAppointments)
+        (
+          id: MerchantNavDestination.appointments,
+          icon: Icons.event_available_outlined,
+          label: 'Citas',
+        ),
       (
         id: MerchantNavDestination.digitalMenu,
-        icon: Icons.restaurant_menu_rounded,
-        label: 'Menú digital',
+        icon: MerchantSession.isSpa
+            ? Icons.spa_rounded
+            : Icons.restaurant_menu_rounded,
+        label: MerchantSession.isSpa ? 'Ficha pública' : 'Menú digital',
       ),
       (
         id: MerchantNavDestination.products,
         icon: Icons.inventory_2_outlined,
-        label: 'Productos',
+        label: MerchantSession.isSpa ? 'Servicios' : 'Productos',
       ),
       (
         id: MerchantNavDestination.clients,
@@ -126,11 +141,18 @@ class MerchantDashboardSidebar extends StatelessWidget {
         icon: Icons.bar_chart_rounded,
         label: 'Estadísticas',
       ),
-      (
-        id: MerchantNavDestination.marketing,
-        icon: Icons.campaign_outlined,
-        label: 'Herramientas de venta',
-      ),
+      if (MerchantSession.canSeeMarketing)
+        (
+          id: MerchantNavDestination.marketing,
+          icon: Icons.campaign_outlined,
+          label: 'Herramientas de venta',
+        ),
+      if (MerchantSession.canSeeAssistant)
+        (
+          id: MerchantNavDestination.assistant,
+          icon: Icons.smart_toy_outlined,
+          label: 'Asistente IA',
+        ),
       (
         id: MerchantNavDestination.settings,
         icon: Icons.settings_outlined,
@@ -766,6 +788,7 @@ class MerchantQuickActions extends StatelessWidget {
     required this.onImprovePhotos,
     required this.onConfigureHours,
     this.onTakeAssistedOrder,
+    this.onOpenAppointments,
   });
 
   final VoidCallback onAddProduct;
@@ -774,6 +797,7 @@ class MerchantQuickActions extends StatelessWidget {
   final VoidCallback onImprovePhotos;
   final VoidCallback onConfigureHours;
   final VoidCallback? onTakeAssistedOrder;
+  final VoidCallback? onOpenAppointments;
 
   @override
   Widget build(BuildContext context) {
@@ -789,7 +813,7 @@ class MerchantQuickActions extends StatelessWidget {
         ),
       if (MerchantSession.canManageCatalog)
         _QuickActionData(
-          title: 'Agregar producto',
+          title: MerchantSession.isSpa ? 'Agregar servicio' : 'Agregar producto',
           icon: Icons.add_rounded,
           color: const Color(0xFF7C3AED),
           background: const Color(0xFFF3E8FF),
@@ -797,11 +821,19 @@ class MerchantQuickActions extends StatelessWidget {
         ),
       if (MerchantSession.canManageCatalog)
         _QuickActionData(
-          title: 'Editar menú',
+          title: MerchantSession.isSpa ? 'Editar servicios' : 'Editar menú',
           icon: Icons.edit_outlined,
           color: const Color(0xFF2563EB),
           background: const Color(0xFFEFF6FF),
           onTap: onEditMenu,
+        ),
+      if (onOpenAppointments != null && MerchantSession.canSeeAppointments)
+        _QuickActionData(
+          title: 'Ver citas',
+          icon: Icons.event_available_outlined,
+          color: const Color(0xFF0F766E),
+          background: const Color(0xFFCCFBF1),
+          onTap: onOpenAppointments!,
         ),
       if (MerchantSession.canOpen(MerchantNavDestination.digitalMenu))
         _QuickActionData(

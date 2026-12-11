@@ -6,16 +6,19 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Due Spa reminder worker (Google Calendar–style 24h / 2h).
- * Auth: CRON_SECRET bearer. Real WhatsApp stays allowlist-gated in the sender.
+ * Due Spa reminder worker (offsets from shop settings; default 30m; customer + owner).
+ * Auth: CRON_SECRET bearer when set; otherwise Vercel Cron `x-vercel-cron: 1`.
  */
 function authorized(req: Request): boolean {
   const secret = (process.env.CRON_SECRET || '').trim();
-  if (!secret) return false;
-  const header = req.headers.get('authorization') || '';
-  const bearer = header.replace(/^Bearer\s+/i, '').trim();
-  const alt = (req.headers.get('x-cron-secret') || '').trim();
-  return bearer === secret || alt === secret;
+  if (secret) {
+    const header = req.headers.get('authorization') || '';
+    const bearer = header.replace(/^Bearer\s+/i, '').trim();
+    const alt = (req.headers.get('x-cron-secret') || '').trim();
+    return bearer === secret || alt === secret;
+  }
+  // Project has no CRON_SECRET yet — accept Vercel’s scheduled-invocation marker.
+  return req.headers.get('x-vercel-cron') === '1';
 }
 
 export async function POST(req: Request) {

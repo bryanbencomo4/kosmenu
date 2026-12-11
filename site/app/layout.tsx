@@ -32,6 +32,9 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  // Chrome Android: resize layout with the soft keyboard so fixed chat shells
+  // don't leave a white gap above the keyboard when focusing in-bubble inputs.
+  interactiveWidget: 'resizes-content',
   themeColor: [
     { media: '(prefers-color-scheme: dark)', color: '#0B0F17' },
     { media: '(prefers-color-scheme: light)', color: '#F6F2FF' },

@@ -8,6 +8,8 @@ type DeliveryMapPreviewProps = {
   locating?: boolean;
   className?: string;
   onOpenMap?: () => void;
+  /** Compact square thumbnail for dense checkout cards. */
+  variant?: 'default' | 'thumb';
 };
 
 type GoogleMapInstance = {
@@ -111,17 +113,20 @@ export function DeliveryMapPreview({
   locating = false,
   className,
   onOpenMap,
+  variant = 'default',
 }: DeliveryMapPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<GoogleMapInstance | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const isThumb = variant === 'thumb';
 
   useEffect(() => {
     let cancelled = false;
     let idleListener: { remove?: () => void } | null = null;
     let tilesListener: { remove?: () => void } | null = null;
     let readyTimer: number | null = null;
+    let resizeObserver: ResizeObserver | null = null;
     setReady(false);
     setFailed(false);
 
@@ -162,11 +167,21 @@ export function DeliveryMapPreview({
         tilesListener = map.addListener('tilesloaded', markReady);
         readyTimer = window.setTimeout(markReady, 1600);
 
-        window.requestAnimationFrame(() => {
+        const syncMapSize = () => {
           if (cancelled || !mapRef.current) return;
           google.maps.event?.trigger(mapRef.current, 'resize');
           mapRef.current.setCenter(point);
-        });
+        };
+
+        window.requestAnimationFrame(syncMapSize);
+
+        const host = containerRef.current.parentElement;
+        if (host && typeof ResizeObserver !== 'undefined') {
+          resizeObserver = new ResizeObserver(() => {
+            syncMapSize();
+          });
+          resizeObserver.observe(host);
+        }
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -177,6 +192,7 @@ export function DeliveryMapPreview({
       if (readyTimer != null) window.clearTimeout(readyTimer);
       idleListener?.remove?.();
       tilesListener?.remove?.();
+      resizeObserver?.disconnect();
       mapRef.current = null;
     };
   }, [lat, lng]);
@@ -186,18 +202,20 @@ export function DeliveryMapPreview({
       className={className}
       style={{
         position: 'relative',
-        height: 168,
+        // Thumb stretches to the address column height (no fixed square gap below).
+        height: isThumb ? undefined : 168,
+        alignSelf: isThumb ? 'stretch' : undefined,
         overflow: 'hidden',
-        borderRadius: 16,
+        borderRadius: isThumb ? 0 : 16,
         backgroundColor: '#e7e5e4',
-        border: '1px solid var(--menu-border)',
+        border: isThumb ? 'none' : '1px solid var(--menu-border)',
       }}
     >
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
       {/* Same center pin as the full “Punto de entrega” picker */}
       <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center">
         <div
-          className="-mt-6 text-4xl leading-none drop-shadow-[0_8px_8px_rgba(15,23,42,0.22)]"
+          className={`${isThumb ? '-mt-3 text-2xl' : '-mt-6 text-4xl'} leading-none drop-shadow-[0_8px_8px_rgba(15,23,42,0.22)]`}
           aria-hidden="true"
         >
           📍
@@ -209,17 +227,23 @@ export function DeliveryMapPreview({
           style={{ backgroundColor: 'rgba(231, 229, 228, 0.82)' }}
         >
           <div className="flex flex-col items-center gap-2">
-            <span className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800" />
-            <p className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-slate-900 shadow-sm">
-              {locating ? 'Obteniendo tu ubicación…' : 'Cargando mapa…'}
-            </p>
+            <span
+              className={`${isThumb ? 'h-5 w-5' : 'h-7 w-7'} animate-spin rounded-full border-2 border-slate-300 border-t-slate-800`}
+            />
+            {!isThumb ? (
+              <p className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-slate-900 shadow-sm">
+                {locating ? 'Obteniendo tu ubicación…' : 'Cargando mapa…'}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
       {failed ? (
         <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-[#e7e5e4]">
-          <p className="max-w-[220px] rounded-2xl bg-white px-3 py-2 text-center text-[11px] font-semibold text-slate-700 shadow-sm">
-            Toca el mapa para marcar tu ubicación
+          <p
+            className={`${isThumb ? 'px-1.5 text-[9px]' : 'max-w-[220px] px-3 py-2 text-[11px]'} rounded-2xl bg-white text-center font-semibold text-slate-700 shadow-sm`}
+          >
+            {isThumb ? 'Mapa' : 'Toca el mapa para marcar tu ubicación'}
           </p>
         </div>
       ) : null}

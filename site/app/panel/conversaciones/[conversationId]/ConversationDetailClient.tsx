@@ -921,7 +921,7 @@ function ConversationDetailInner({
             onChange={setDraft}
             inputTestId="staff-draft"
             sendTestId="staff-send"
-            placeholder="Escribe un mensaje"
+            placeholder="Mensaje"
             replyTo={replyTo}
             onClearReply={() => setReplyTo(null)}
             replyAuthorFallback={customerTitle}

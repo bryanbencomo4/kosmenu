@@ -73,6 +73,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   );
   bool _deliveryExclude = false;
   bool _deliverySurchargeEnabled = false;
+  bool _porEncargo = false;
   /// false = monto fijo; true = monto según opción del menú (como precios dependientes).
   bool _deliverySurchargeByOption = false;
   String? _deliverySurchargeGroupId;
@@ -138,6 +139,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         _weightMaximoController.text = _formatWeightConfig(maximo);
       }
     }
+    final rawEncargo = product?.opcionesMenu?['encargo'];
+    _porEncargo = rawEncargo is Map &&
+        (rawEncargo['activo'] == true || rawEncargo['enabled'] == true);
     final rawDelivery = product?.opcionesMenu?['delivery'];
     if (rawDelivery is Map) {
       _deliveryExclude =
@@ -1446,6 +1450,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           (current?.containsKey('activadas') ?? false);
       final hadWeight = current?.containsKey('venta_por_peso') ?? false;
       final hadDelivery = current?.containsKey('delivery') ?? false;
+      final hadEncargo = current?.containsKey('encargo') ?? false;
       final optionsTouched =
           optionsEditor != null &&
           (optionsEditor.active ||
@@ -1454,10 +1459,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       final weightTouched = _ventaPorPeso || hadWeight;
       final deliveryTouched =
           _deliveryExclude || _deliverySurchargeEnabled || hadDelivery;
+      final encargoTouched = _porEncargo || hadEncargo;
 
       // Leave opciones_menu alone for simple products that never used options
       // or weight sale — avoids rewriting JSON for every restaurant save.
-      if (optionsTouched || weightTouched || deliveryTouched) {
+      if (optionsTouched || weightTouched || deliveryTouched || encargoTouched) {
         Map<String, dynamic>? menuOptions =
             current == null ? null : Map<String, dynamic>.from(current);
         if (optionsTouched) {
@@ -1609,6 +1615,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           }
         } else {
           menuOptions.remove('delivery');
+        }
+
+        if (_porEncargo) {
+          menuOptions['encargo'] = <String, dynamic>{'activo': true};
+        } else {
+          menuOptions.remove('encargo');
         }
         payload['opciones_menu'] = menuOptions.isEmpty ? null : menuOptions;
       }
@@ -1819,6 +1831,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   weightPasoController: _weightPasoController,
                   weightMinimoController: _weightMinimoController,
                   weightMaximoController: _weightMaximoController,
+                  porEncargo: _porEncargo,
+                  onPorEncargoChanged: (value) =>
+                      setState(() => _porEncargo = value),
                   deliveryExclude: _deliveryExclude,
                   onDeliveryExcludeChanged: (value) => setState(() {
                     _deliveryExclude = value;
@@ -2426,6 +2441,8 @@ class _FormPanel extends StatelessWidget {
     required this.weightPasoController,
     required this.weightMinimoController,
     required this.weightMaximoController,
+    required this.porEncargo,
+    required this.onPorEncargoChanged,
     required this.deliveryExclude,
     required this.onDeliveryExcludeChanged,
     required this.deliverySurchargeEnabled,
@@ -2478,6 +2495,8 @@ class _FormPanel extends StatelessWidget {
   final TextEditingController weightPasoController;
   final TextEditingController weightMinimoController;
   final TextEditingController weightMaximoController;
+  final bool porEncargo;
+  final ValueChanged<bool> onPorEncargoChanged;
   final bool deliveryExclude;
   final ValueChanged<bool> onDeliveryExcludeChanged;
   final bool deliverySurchargeEnabled;
@@ -2771,6 +2790,27 @@ class _FormPanel extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 18),
+              fieldLabel('Pedido por encargo'),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: porEncargo,
+                onChanged: isSaving ? null : onPorEncargoChanged,
+                title: Text(
+                  'Por encargo (fecha y hora)',
+                  style: GoogleFonts.manrope(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                  ),
+                ),
+                subtitle: Text(
+                  'El cliente elige fecha y hora. Actívalo también en Configuración → Pedidos por encargo (antelación, cobro).',
+                  style: GoogleFonts.manrope(
+                    fontSize: 11.5,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               fieldLabel('Delivery'),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,

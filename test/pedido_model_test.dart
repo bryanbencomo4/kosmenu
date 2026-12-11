@@ -180,4 +180,87 @@ void main() {
     expect(order.deliveryReference, 'Apartamento');
     expect(order.deliveryInstructions, 'Tocar el timbre');
   });
+
+  test('encargo fecha/hora and adelanto split parse for kitchen panel', () {
+    final order = _order(
+      total: 45109,
+      detalles: <String, dynamic>{
+        'moneda_base': 'COP',
+        'moneda_checkout': 'COP',
+        'total': 45109,
+        'total_moneda_checkout': 45109,
+        'items': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'product_id': 'p-listo',
+            'nombre': 'Napolitana',
+            'producto': 'Napolitana',
+            'cantidad': 1,
+            'precio': 30479,
+            'selecciones': <Map<String, dynamic>>[
+              <String, dynamic>{'grupo': 'Tamaño', 'opcion': 'Grande'},
+            ],
+          },
+          <String, dynamic>{
+            'product_id': 'p-encargo',
+            'nombre': 'Especial Nápoles',
+            'producto': 'Especial Nápoles',
+            'cantidad': 1,
+            'precio': 14630,
+            'selecciones': <Map<String, dynamic>>[
+              <String, dynamic>{'grupo': 'Tamaño', 'opcion': 'Normal'},
+            ],
+            'seleccion': <String, dynamic>{
+              'encargo': <String, dynamic>{
+                'fecha': '2026-12-11',
+                'hora': '17:00',
+              },
+            },
+          },
+        ],
+        'encargo_pago': <String, dynamic>{
+          'cobro': 'adelanto',
+          'adelanto_porcentaje': 50,
+          'encargo_subtotal': 14630,
+          'listos_subtotal': 30479,
+          'adelanto': 7315,
+          'saldo': 7315,
+          'pagar_ahora': 37794,
+        },
+      },
+    );
+
+    expect(order.items[1].encargoLabel, 'Para: 11/12/2026 5:00 PM');
+    expect(order.items[1].hasEncargo, isTrue);
+    expect(order.items[0].hasEncargo, isFalse);
+    expect(order.encargoPago?.isAdelanto, isTrue);
+    expect(order.encargoPago?.listosSubtotal, 30479);
+    expect(order.encargoPago?.adelanto, 7315);
+    expect(order.encargoPago?.saldo, 7315);
+    expect(order.encargoPago?.pagarAhora, 37794);
+  });
+
+  test('encargo_lineas enrich items missing seleccion.encargo', () {
+    final order = _order(
+      detalles: <String, dynamic>{
+        'items': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'product_id': 'p-encargo',
+            'nombre': 'Especial Nápoles',
+            'cantidad': 1,
+            'precio': 14630,
+          },
+        ],
+        'encargo_lineas': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'product_id': 'p-encargo',
+            'fecha': '2026-12-11',
+            'hora': '17:00',
+            'label': 'Para: 11/12/2026 17:00',
+          },
+        ],
+      },
+    );
+
+    expect(order.items.single.encargoLabel, 'Para: 11/12/2026 5:00 PM');
+  });
 }

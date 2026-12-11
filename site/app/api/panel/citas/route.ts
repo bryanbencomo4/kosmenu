@@ -8,6 +8,7 @@ import { consumeRateLimit, getClientIp } from '../../_lib/rate-limit';
 import { requireMerchantConversationAccess } from '../conversaciones/_lib/auth';
 import { parseBusinessSchedule } from '../../_lib/business-hours';
 import {
+  createMerchantSpaAppointment,
   decideSpaAppointmentRequest,
   listSpaAppointmentNotifications,
   listSpaAppointmentRequests,
@@ -16,6 +17,7 @@ import {
   listSpaAvailabilitySlots,
   resolveSpaServiceTiming,
   SPA_APPOINTMENT_MERCHANT_ACTIONS,
+  SPA_REMINDER_OFFSET_PRESETS,
   type SpaAppointmentMerchantAction,
   type SpaAppointmentStatus,
 } from '../../chat/_lib/spa-appointments';
@@ -25,7 +27,7 @@ export const runtime = 'nodejs';
 
 /** CORS: Flutter web on app.elmenuxfa.com → elmenuxfa.com API. */
 const CORS = {
-  methods: 'GET, PATCH, OPTIONS',
+  methods: 'GET, POST, PATCH, OPTIONS',
   headers: 'authorization, content-type, accept',
 };
 
@@ -157,9 +159,89 @@ export async function GET(request: Request) {
         ? notifs.notifications
         : [],
     availability,
+    reminderOffsetPresets: [...SPA_REMINDER_OFFSET_PRESETS],
     channelNote:
       'Notificaciones: WhatsApp real si el destinatario está en allowlist; si no, sim. El bot no confirma citas solo. Slots = opciones verificadas (horario + citas confirmadas); confirmar sigue siendo manual.',
   });
+}
+
+/**
+ * POST /api/panel/citas
+ * Merchant creates a confirmed cita + reminder offsets (customer/owner).
+ */
+export async function POST(request: Request) {
+  try {
+    const ip = getClientIp(request);
+    const rl = consumeRateLimit(`panel:citas:post:${ip}`, 30, 60_000);
+    if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
+
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return json(request, { ok: false, error: 'invalid_body' }, 400);
+    }
+
+    const comercioId = readComercioId(request, body);
+    if (!comercioId) {
+      return json(request, { ok: false, error: 'missing_comercio' }, 400);
+    }
+
+    const access = await requireMerchantConversationAccess(request, comercioId);
+    if ('error' in access) {
+      return json(request, { ok: false, error: access.error }, access.status);
+    }
+    if (!['administrador', 'caja'].includes(access.role)) {
+      return json(request, { ok: false, error: 'forbidden_role' }, 403);
+    }
+
+    const created = await createMerchantSpaAppointment({
+      comercioId: access.comercioId,
+      decidedBy: access.user?.id || null,
+      merchantNote:
+        typeof body.merchantNote === 'string' ? body.merchantNote : null,
+      customerNotifyMode: body.customerNotifyMode,
+      notifyCustomer: body.notifyCustomer !== false,
+      notifyOwner: body.notifyOwner !== false,
+      customerOffsetsMinutes: body.customerOffsetsMinutes,
+      ownerOffsetsMinutes: body.ownerOffsetsMinutes,
+      input: {
+        serviceName: body.serviceName,
+        serviceProductId: body.serviceProductId,
+        preferredStartAt: body.preferredStartAt,
+        durationMinutes: body.durationMinutes,
+        customerName: body.customerName,
+        customerPhone: body.customerPhone,
+        customerEmail: body.customerEmail,
+        customerNotes: body.customerNotes,
+      },
+    });
+
+    if (created.ok === false) {
+      return json(
+        request,
+        {
+          ok: false,
+          error: created.error,
+          missing: created.missing,
+        },
+        created.status,
+      );
+    }
+
+    return json(request, {
+      ok: true,
+      appointment: created.appointment,
+      remindersQueued: created.remindersQueued,
+      customerNotify: created.customerNotify,
+      note:
+        'Cita creada y confirmada. Notificación inmediata según modo (auto/manual/none). Recordatorios programados aparte.',
+    });
+  } catch {
+    // Always return CORS-wrapped JSON — an uncaught 500 without ACAO looks like
+    // "Failed to fetch" in the Flutter web app on app.elmenuxfa.com.
+    return json(request, { ok: false, error: 'server_error' }, 500);
+  }
 }
 
 /**

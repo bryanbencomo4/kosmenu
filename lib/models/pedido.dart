@@ -199,6 +199,68 @@ class PedidoModel {
     return item.total;
   }
 
+  /// Encargo payment split frozen at order creation (`detalles.encargo_pago`).
+  PedidoEncargoPago? get encargoPago {
+    final raw = detalles['encargo_pago'];
+    if (raw is! Map) return null;
+    return PedidoEncargoPago.fromMap(Map<String, dynamic>.from(raw));
+  }
+
+  double amountForDisplay(double baseAmount, String currency) {
+    final checkout = checkoutCurrencySnapshot;
+    final base = _asTrimmedString(detalles['moneda_base'])?.toUpperCase();
+    final rate = exchangeRateSnapshot;
+    if (checkout != null &&
+        currency.trim().toUpperCase() == checkout &&
+        base != null &&
+        base != checkout &&
+        rate != null &&
+        rate > 0) {
+      return baseAmount * rate;
+    }
+    return baseAmount;
+  }
+
+  /// Attach `Para: …` labels from `encargo_lineas` when item.seleccion lacked them.
+  static List<PedidoItemModel> _enrichItemsWithEncargo(
+    List<PedidoItemModel> items,
+    Map<String, dynamic> detalles,
+  ) {
+    final raw = detalles['encargo_lineas'];
+    if (raw is! List || raw.isEmpty) return items;
+    final byProduct = <String, List<String>>{};
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      final productId = _asTrimmedString(entry['product_id']);
+      if (productId == null) continue;
+      final label =
+          PedidoItemModel.formatEncargoLabel(
+            fecha: entry['fecha']?.toString(),
+            hora: entry['hora']?.toString(),
+          ) ??
+          _asTrimmedString(entry['label']);
+      if (label == null || label.isEmpty) continue;
+      byProduct.putIfAbsent(productId, () => []).add(label);
+    }
+    if (byProduct.isEmpty) return items;
+
+    final enriched = <PedidoItemModel>[];
+    for (final item in items) {
+      if ((item.encargoLabel ?? '').trim().isNotEmpty) {
+        enriched.add(item);
+        continue;
+      }
+      final productId = (item.productId ?? '').trim();
+      final queue = byProduct[productId];
+      if (queue == null || queue.isEmpty) {
+        enriched.add(item);
+        continue;
+      }
+      enriched.add(item.copyWith(encargoLabel: queue.removeAt(0)));
+    }
+    return enriched;
+  }
+
   const PedidoModel({
     required this.id,
     required this.comercioId,
@@ -286,7 +348,10 @@ class PedidoModel {
     final confianzaValue = map['confianza_ia'];
     final detallesMap = _asMap(map['detalles']);
     final deliveryMap = _asMap(detallesMap['delivery']);
-    final orderItems = _asItems(detallesMap['items']);
+    final orderItems = _enrichItemsWithEncargo(
+      _asItems(detallesMap['items']),
+      detallesMap,
+    );
     final paymentMethod = _resolveMetodoPago(detallesMap['metodo_pago']);
     double? deliveryLatitude;
     double? deliveryLongitude;
@@ -650,6 +715,57 @@ class PedidoModel {
   }
 }
 
+/// Encargo payment split stored on the order (`detalles.encargo_pago`).
+class PedidoEncargoPago {
+  final String cobro;
+  final int? adelantoPorcentaje;
+  final double adelanto;
+  final double saldo;
+  final double pagarAhora;
+  final double encargoSubtotal;
+  final double listosSubtotal;
+
+  const PedidoEncargoPago({
+    required this.cobro,
+    required this.adelanto,
+    required this.saldo,
+    required this.pagarAhora,
+    this.adelantoPorcentaje,
+    this.encargoSubtotal = 0,
+    this.listosSubtotal = 0,
+  });
+
+  bool get isAdelanto => cobro == 'adelanto';
+  bool get isDespues => cobro == 'despues';
+  bool get showsSplit => isAdelanto || isDespues;
+
+  static PedidoEncargoPago? fromMap(Map<String, dynamic> map) {
+    final cobro = (map['cobro']?.toString().trim().toLowerCase() ?? '');
+    if (cobro != 'adelanto' && cobro != 'despues' && cobro != 'total') {
+      return null;
+    }
+    double read(Object? value) {
+      if (value is num) return value.toDouble();
+      return double.tryParse(value?.toString() ?? '') ?? 0;
+    }
+
+    final pctRaw = map['adelanto_porcentaje'];
+    final pct = pctRaw is num
+        ? pctRaw.round()
+        : int.tryParse(pctRaw?.toString() ?? '');
+
+    return PedidoEncargoPago(
+      cobro: cobro,
+      adelantoPorcentaje: pct,
+      adelanto: read(map['adelanto']),
+      saldo: read(map['saldo']),
+      pagarAhora: read(map['pagar_ahora']),
+      encargoSubtotal: read(map['encargo_subtotal']),
+      listosSubtotal: read(map['listos_subtotal']),
+    );
+  }
+}
+
 /// One option chosen for an order line, frozen when the order was created
 /// (`detalles.items[].selecciones`).
 class PedidoItemModifier {
@@ -729,6 +845,9 @@ class PedidoItemModel {
   /// never drops it.
   final Map<String, dynamic>? personalizacion;
 
+  /// Kitchen-facing need-by label, e.g. `Para: 11/12/2026 17:00`.
+  final String? encargoLabel;
+
   const PedidoItemModel({
     required this.nombre,
     required this.cantidad,
@@ -742,9 +861,30 @@ class PedidoItemModel {
     this.precioBase,
     this.opciones = const [],
     this.personalizacion,
+    this.encargoLabel,
   });
 
   double get total => cantidad * precio;
+
+  bool get hasEncargo => (encargoLabel ?? '').trim().isNotEmpty;
+
+  PedidoItemModel copyWith({String? encargoLabel}) {
+    return PedidoItemModel(
+      productId: productId,
+      nombre: nombre,
+      cantidad: cantidad,
+      precio: precio,
+      imageUrl: imageUrl,
+      categoryName: categoryName,
+      hasImageSnapshot: hasImageSnapshot,
+      hasCategorySnapshot: hasCategorySnapshot,
+      producto: producto,
+      precioBase: precioBase,
+      opciones: opciones,
+      personalizacion: personalizacion,
+      encargoLabel: encargoLabel ?? this.encargoLabel,
+    );
+  }
 
   PedidoItemModel withCatalogFallback({
     String? imageUrl,
@@ -765,10 +905,49 @@ class PedidoItemModel {
       precioBase: precioBase,
       opciones: opciones,
       personalizacion: personalizacion,
+      encargoLabel: encargoLabel,
     );
   }
 
-  bool get hasModifiers => opciones.isNotEmpty;
+  bool get hasModifiers => opciones.isNotEmpty || hasEncargo;
+
+  /// `Para: DD/MM/AAAA h:mm AM/PM` from stored fecha/hora.
+  static String? formatEncargoLabel({String? fecha, String? hora}) {
+    final date = (fecha ?? '').trim();
+    final time = (hora ?? '').trim();
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) return null;
+    final match = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(time);
+    if (match == null) return null;
+    final h24 = int.parse(match.group(1)!);
+    final mins = match.group(2)!;
+    final period = h24 >= 12 ? 'PM' : 'AM';
+    final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+    final parts = date.split('-');
+    return 'Para: ${parts[2]}/${parts[1]}/${parts[0]} $h12:$mins $period';
+  }
+
+  static String? _encargoLabelFromMap(Map<String, dynamic> map) {
+    Map<String, dynamic>? asMap(Object? value) {
+      if (value is Map) return Map<String, dynamic>.from(value);
+      return null;
+    }
+
+    final stored = _text(map['encargo_label']);
+    if (stored.isNotEmpty) return stored;
+
+    final seleccion = asMap(map['seleccion']) ?? asMap(map['selection']);
+    final encargo =
+        asMap(seleccion?['encargo']) ??
+        asMap(map['encargo']) ??
+        asMap(asMap(map['personalizacion'])?['encargo']);
+    if (encargo == null) return null;
+    final labeled = _text(encargo['label']);
+    if (labeled.isNotEmpty) return labeled;
+    return formatEncargoLabel(
+      fecha: encargo['fecha']?.toString() ?? encargo['date']?.toString(),
+      hora: encargo['hora']?.toString() ?? encargo['time']?.toString(),
+    );
+  }
 
   static const combinationTitlePrefix = '(Combinación)';
 
@@ -841,6 +1020,15 @@ class PedidoItemModel {
   }
 
   List<PedidoItemModifierGroup> get modifierGroups {
+    final encargoGroup = hasEncargo
+        ? PedidoItemModifierGroup(
+            grupo: '',
+            bulleted: true,
+            opciones: [
+              PedidoItemModifier(grupo: '', nombre: encargoLabel!.trim()),
+            ],
+          )
+        : null;
     final combined = _combinedSummary;
     if (combined != null) {
       return [
@@ -853,6 +1041,7 @@ class PedidoItemModel {
                 PedidoItemModifier(grupo: '', nombre: line),
             ],
           ),
+        if (encargoGroup != null) encargoGroup,
       ];
     }
     final byGroup = <String, List<PedidoItemModifier>>{};
@@ -862,6 +1051,7 @@ class PedidoItemModel {
     return [
       for (final entry in byGroup.entries)
         PedidoItemModifierGroup(grupo: entry.key, opciones: entry.value),
+      if (encargoGroup != null) encargoGroup,
     ];
   }
 
@@ -916,6 +1106,7 @@ class PedidoItemModel {
       personalizacion: map['personalizacion'] is Map
           ? Map<String, dynamic>.from(map['personalizacion'] as Map)
           : null,
+      encargoLabel: _encargoLabelFromMap(map),
     );
   }
 
@@ -951,6 +1142,7 @@ class PedidoItemModel {
       if (opciones.isNotEmpty)
         'selecciones': opciones.map((option) => option.toMap()).toList(),
       'personalizacion': ?personalizacion,
+      if (hasEncargo) 'encargo_label': encargoLabel,
     };
   }
 }

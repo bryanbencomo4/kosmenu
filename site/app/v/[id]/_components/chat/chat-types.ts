@@ -141,6 +141,18 @@ export type ChatReaction = {
   at: number;
 };
 
+/** Receipt shown after the client submits a pending Spa appointment request. */
+export type ChatAppointmentReceipt = {
+  appointmentId: string;
+  status: string;
+  serviceName: string;
+  serviceProductId?: string | null;
+  preferredStartAt: string;
+  customerName: string;
+  customerPhone?: string | null;
+  businessName?: string | null;
+};
+
 export type ChatMessage = {
   id: string;
   role: ChatRole;
@@ -210,10 +222,22 @@ export type ChatMessage = {
   appointmentActions?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentActionCard[];
   /** Interactive field prompts (date/time/name/phone) under the bubble. */
   appointmentFieldPrompts?: import('../../../../api/chat/_lib/spa-appointments').SpaAppointmentFieldPrompt[];
+  /**
+   * Prefill for the field stepper (reschedule keeps name/phone/service).
+   * Not sent to the model — client-only seed for ChatAppointmentFieldCapture.
+   */
+  appointmentFieldSeed?: {
+    name?: string | null;
+    phone?: string | null;
+    serviceName?: string | null;
+    serviceProductId?: string | null;
+  } | null;
   /** WhatsApp Business–style reply buttons (Sí / No, etc.). */
   choiceButtons?: import('./ChatChoiceButtons').ChatChoiceButton[];
   /** Ids of appointment drafts already submitted from this bubble. */
   appointmentSubmittedIds?: string[];
+  /** Post-submit receipt card (pending request confirmation UI). */
+  appointmentReceipt?: ChatAppointmentReceipt | null;
   /** Sticker sent as a message (id + accessible label). */
   sticker?: { id: string; label: string } | null;
   /** Post-add close-sale CTAs (pay vs want more). */

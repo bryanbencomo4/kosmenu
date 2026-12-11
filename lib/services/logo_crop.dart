@@ -120,6 +120,13 @@ LogoCropResult encodeCroppedLogo({
   required Uint8List straightRgba,
   required int side,
 }) {
+  if (rgbaIsFullyTransparent(straightRgba)) {
+    throw StateError(
+      'El logo exportado quedó vacío (sin píxeles visibles). '
+      'Prueba otra imagen JPG o PNG con fondo o contenido opaco.',
+    );
+  }
+
   final image = img.Image.fromBytes(
     width: side,
     height: side,
@@ -151,4 +158,15 @@ bool rgbaHasTransparency(Uint8List rgba) {
     }
   }
   return false;
+}
+
+/// True when every pixel is fully transparent (common after a bad crop/export).
+bool rgbaIsFullyTransparent(Uint8List rgba) {
+  if (rgba.isEmpty) return true;
+  for (var i = 3; i < rgba.length; i += 4) {
+    if (rgba[i] != 0) {
+      return false;
+    }
+  }
+  return true;
 }

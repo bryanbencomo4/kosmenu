@@ -11,11 +11,21 @@ import {
   sanitizeAssistantConfigWrite,
   toPublicAssistantSurface,
 } from '../../chat/_lib/assistant-service-config';
+import {
+  appCorsPreflight,
+  withAppCors,
+} from '../../_lib/app-cors';
 import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import { consumeRateLimit, getClientIp } from '../../_lib/rate-limit';
 import { requireMerchantConversationAccess } from '../conversaciones/_lib/auth';
 
 export const runtime = 'nodejs';
+
+/** CORS: Flutter web on app.elmenuxfa.com → elmenuxfa.com API. */
+const CORS = {
+  methods: 'GET, PUT, OPTIONS',
+  headers: 'authorization, content-type, accept',
+};
 
 const SELECT_COLS =
   'id,nombre,slug,assistant_operation_template,assistant_custom_instructions,assistant_welcome_message,assistant_enabled_components';
@@ -41,8 +51,12 @@ function builderMeta() {
   };
 }
 
-function json(data: unknown, status = 200) {
-  return NextResponse.json(data, { status });
+export async function OPTIONS(request: Request) {
+  return appCorsPreflight(request, CORS);
+}
+
+function json(request: Request, data: unknown, status = 200) {
+  return withAppCors(request, NextResponse.json(data, { status }), CORS);
 }
 
 function readComercioId(request: Request, body?: { comercioId?: unknown }) {
@@ -61,14 +75,16 @@ function readComercioId(request: Request, body?: { comercioId?: unknown }) {
 export async function GET(request: Request) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:asistente-config:get:${ip}`, 60, 60_000);
-  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
 
   const comercioId = readComercioId(request);
-  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+  if (!comercioId) {
+    return json(request, { ok: false, error: 'missing_comercio' }, 400);
+  }
 
   const access = await requireMerchantConversationAccess(request, comercioId);
   if ('error' in access) {
-    return json({ ok: false, error: access.error }, access.status);
+    return json(request, { ok: false, error: access.error }, access.status);
   }
 
   const sb = getServiceSupabaseClient();
@@ -82,7 +98,7 @@ export async function GET(request: Request) {
     // Column missing until migration is applied — fail soft with restaurant defaults.
     if (/assistant_operation_template|column .* does not exist/i.test(error.message)) {
       const resolved = resolveAssistantServiceConfig(null);
-      return json({
+      return json(request, {
         ok: true,
         comercioId: access.comercioId,
         role: access.role,
@@ -98,13 +114,15 @@ export async function GET(request: Request) {
         meta: builderMeta(),
       });
     }
-    return json({ ok: false, error: 'load_failed' }, 502);
+    return json(request, { ok: false, error: 'load_failed' }, 502);
   }
 
-  if (!data) return json({ ok: false, error: 'comercio_not_found' }, 404);
+  if (!data) {
+    return json(request, { ok: false, error: 'comercio_not_found' }, 404);
+  }
 
   const resolved = resolveAssistantServiceConfig(data);
-  return json({
+  return json(request, {
     ok: true,
     comercioId: access.comercioId,
     comercioNombre: data.nombre || null,
@@ -137,24 +155,26 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:asistente-config:put:${ip}`, 20, 60_000);
-  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
 
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return json({ ok: false, error: 'invalid_body' }, 400);
+    return json(request, { ok: false, error: 'invalid_body' }, 400);
   }
 
   const comercioId = readComercioId(request, body);
-  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+  if (!comercioId) {
+    return json(request, { ok: false, error: 'missing_comercio' }, 400);
+  }
 
   const access = await requireMerchantConversationAccess(request, comercioId);
   if ('error' in access) {
-    return json({ ok: false, error: access.error }, access.status);
+    return json(request, { ok: false, error: access.error }, access.status);
   }
   if (access.role !== 'administrador') {
-    return json({ ok: false, error: 'forbidden_role' }, 403);
+    return json(request, { ok: false, error: 'forbidden_role' }, 403);
   }
 
   const sanitized = sanitizeAssistantConfigWrite({
@@ -165,6 +185,7 @@ export async function PUT(request: Request) {
   });
   if (sanitized.ok === false) {
     return json(
+      request,
       {
         ok: false,
         error: sanitized.error,
@@ -185,6 +206,7 @@ export async function PUT(request: Request) {
   if (error) {
     if (/assistant_operation_template|column .* does not exist/i.test(error.message)) {
       return json(
+        request,
         {
           ok: false,
           error: 'migration_pending',
@@ -194,12 +216,14 @@ export async function PUT(request: Request) {
         503,
       );
     }
-    return json({ ok: false, error: 'save_failed' }, 502);
+    return json(request, { ok: false, error: 'save_failed' }, 502);
   }
-  if (!data) return json({ ok: false, error: 'comercio_not_found' }, 404);
+  if (!data) {
+    return json(request, { ok: false, error: 'comercio_not_found' }, 404);
+  }
 
   const resolved = resolveAssistantServiceConfig(data);
-  return json({
+  return json(request, {
     ok: true,
     comercioId: access.comercioId,
     config: {

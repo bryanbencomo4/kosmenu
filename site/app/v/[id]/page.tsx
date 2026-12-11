@@ -1,7 +1,7 @@
 'use client';
 
 import Head from 'next/head';
-import { ArrowRight, ArrowUp, Banknote, Bike, Bitcoin, Building2, Camera, Check, ChevronDown, ChevronLeft, Clock, CreditCard, Facebook, Flame, ImageIcon, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Music2, Pencil, Phone, Search, Share2, Shield, ShoppingCart, Smartphone, Store, Truck, User, Wallet, X, Youtube } from 'lucide-react';
+import { ArrowRight, ArrowUp, BadgePercent, Banknote, Bike, Bitcoin, Building2, Camera, Check, ChevronDown, ChevronLeft, Clock, CreditCard, Facebook, Flame, ImageIcon, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Music2, Package, Pencil, Phone, Receipt, Search, Share2, Shield, ShoppingBag, ShoppingCart, Smartphone, Store, Trash2, Truck, User, Wallet, X, Youtube } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PublicMenuSkeletonLoader } from './_components/PublicMenuSkeletonLoader';
@@ -162,8 +162,32 @@ import {
   validateOptionGroupSelection,
   type CartLineSelection,
 } from '../../_lib/menu-product-options';
+import {
+  computeEncargoPaymentSplit,
+  getEncargoCommerceConfig,
+  isProductPorEncargo,
+  resolveCartEncargoCobro,
+} from '../../_lib/encargo-config';
 import { consumeRepeatOrder } from '../../_lib/repeat-order';
 import { buildClientOrderSummary } from '../../_lib/whatsapp-order-format';
+
+function productNeedsConfiguration(
+  product: { opciones_menu?: unknown },
+  category: { opciones_menu?: unknown } | null | undefined,
+  commerce: unknown,
+) {
+  return (
+    productRequiresConfiguration(product, category) || isProductPorEncargo(commerce, product)
+  );
+}
+
+function productNeedsOptionSheet(
+  product: { opciones_menu?: unknown },
+  category: { opciones_menu?: unknown } | null | undefined,
+  commerce: unknown,
+) {
+  return productRequiresOptionSheet(product, category) || isProductPorEncargo(commerce, product);
+}
 import { buildWhatsAppHref, handleWhatsAppLinkClick, openWhatsAppChat } from '../../_lib/whatsapp-href';
 import { merchantOrderShareHref } from '../../_lib/public-site-config';
 import { normalizeOrderManagementMode } from '../../_lib/order-management-mode';
@@ -1137,6 +1161,44 @@ function useVisibilityReveal(
   }, [disabled, fallbackDelayMs, idsKey, rootMargin, threshold]);
 
   return visibleIds;
+}
+
+/** ISO 3166-1 alpha-2 for flag images (emoji flags break on Windows). */
+const CHECKOUT_CURRENCY_FLAG_ISO: Record<string, string> = {
+  USD: 'us',
+  COP: 'co',
+  VES: 've',
+  EUR: 'eu',
+};
+
+function checkoutCurrencyFlagIso(currency: string) {
+  const code = (currency || '').trim().toUpperCase();
+  return CHECKOUT_CURRENCY_FLAG_ISO[code] ?? null;
+}
+
+function CheckoutCurrencyFlag({ currency }: { currency: string }) {
+  const iso = checkoutCurrencyFlagIso(currency);
+  if (!iso) {
+    return (
+      <span className="text-[11px] font-black leading-none" aria-hidden>
+        ·
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- tiny remote flag asset
+    <img
+      src={`https://flagcdn.com/w40/${iso}.png`}
+      srcSet={`https://flagcdn.com/w80/${iso}.png 2x`}
+      width={18}
+      height={12}
+      alt=""
+      aria-hidden
+      loading="lazy"
+      decoding="async"
+      className="h-3 w-[18px] shrink-0 rounded-[2px] object-cover shadow-[0_0_0_1px_rgba(15,23,42,0.12)]"
+    />
+  );
 }
 
 function formatAmountByCurrency(value: number, currency: string) {
@@ -3464,6 +3526,46 @@ export default function PublicMenuPage() {
   );
   const productDeliverySurcharge = productDeliverySurchargeSummary.total;
   const orderGrandTotal = orderSubtotal + productDeliverySurcharge + deliveryCost;
+  const encargoCheckout = useMemo(() => {
+    const cobroInfo = resolveCartEncargoCobro(
+      menuData?.comercio,
+      cartItems.map((item) => ({ product: item.product, selection: item.selection })),
+    );
+    if (!cobroInfo.hasEncargo) {
+      return {
+        hasEncargo: false as const,
+        cobro: 'total' as const,
+        adelanto_porcentaje: 100,
+        pagar_ahora: orderGrandTotal,
+        adelanto: 0,
+        saldo: 0,
+        encargoSubtotal: 0,
+        readySubtotal: orderSubtotal,
+      };
+    }
+    let encargoSubtotal = 0;
+    let readySubtotal = 0;
+    for (const item of cartItems) {
+      const line = item.unitPrice * item.quantity;
+      if (isProductPorEncargo(menuData?.comercio, item.product)) encargoSubtotal += line;
+      else readySubtotal += line;
+    }
+    const split = computeEncargoPaymentSplit({
+      encargoSubtotal,
+      readySubtotal: readySubtotal + productDeliverySurcharge + deliveryCost,
+      cobro: cobroInfo.cobro,
+      adelanto_porcentaje: cobroInfo.adelanto_porcentaje,
+    });
+    return {
+      hasEncargo: true as const,
+      cobro: cobroInfo.cobro,
+      adelanto_porcentaje: cobroInfo.adelanto_porcentaje,
+      ...split,
+      encargoSubtotal,
+      readySubtotal,
+    };
+  }, [cartItems, deliveryCost, menuData?.comercio, orderGrandTotal, orderSubtotal, productDeliverySurcharge]);
+  const hasEncargoInCart = encargoCheckout.hasEncargo;
   const brandingCheckoutConfig = useMemo(
     () => ({
       currencies: menuData?.checkoutExchange?.currencies ?? [],
@@ -3964,7 +4066,7 @@ export default function PublicMenuPage() {
             quantity: getProductCartQuantity(product.id),
             precio: fullProduct ? getProductMinimumPrice(fullProduct) : product.precio,
             hasOptions: fullProduct
-              ? productRequiresConfiguration(fullProduct, category)
+              ? productNeedsConfiguration(fullProduct, category, menuData?.comercio)
               : false,
           };
         });
@@ -3982,7 +4084,7 @@ export default function PublicMenuPage() {
               precio,
               imagen_url: displayProductImage(product.imagen_url, comercioLogoUrl, 280),
               quantity: getProductCartQuantity(product.id),
-              hasOptions: productRequiresConfiguration(product, category),
+              hasOptions: productNeedsConfiguration(product, category, menuData?.comercio),
             }];
           });
         return {
@@ -3991,7 +4093,7 @@ export default function PublicMenuPage() {
           categoryProducts,
         };
       }),
-    [cart, cartItems, categoryByProductId, comercioLogoUrl, menuData?.categorias, menuData?.preCheckoutUpsell, menuData?.productos, productById],
+    [cart, cartItems, categoryByProductId, comercioLogoUrl, menuData?.categorias, menuData?.comercio, menuData?.preCheckoutUpsell, menuData?.productos, productById],
   );
   const preCheckoutUpsellActive = Boolean(menuData?.preCheckoutUpsell?.activo);
 
@@ -4115,7 +4217,11 @@ export default function PublicMenuPage() {
   const upsellGridProducts = useMemo(() => {
     const source = visibleCategorias.flatMap((categoria) =>
       categoria.productos.map((producto) => {
-        const requiresConfiguration = productRequiresConfiguration(producto, categoria);
+        const requiresConfiguration = productNeedsConfiguration(
+          producto,
+          categoria,
+          menuData?.comercio,
+        );
         return {
           ...producto,
           requiresConfiguration,
@@ -4196,11 +4302,21 @@ export default function PublicMenuPage() {
   const paymentWithAmount = isCashPayment
     ? parseCashAmount(cashPaymentInput, selectedCurrencyCode)
     : null;
-  const cashTender = cashTenderValidity(paymentWithAmount, orderGrandTotalConverted, selectedCurrencyCode);
+  const encargoPagarAhoraConverted = convertFromBaseCurrency(
+    encargoCheckout.pagar_ahora,
+    businessBaseCurrency,
+    selectedCurrencyCode,
+    selectedExchangeRate,
+  );
+  const paymentDueConverted =
+    hasEncargoInCart && (encargoCheckout.cobro === 'adelanto' || encargoCheckout.cobro === 'despues')
+      ? encargoPagarAhoraConverted
+      : orderGrandTotalConverted;
+  const cashTender = cashTenderValidity(paymentWithAmount, paymentDueConverted, selectedCurrencyCode);
   const isCashTenderValid = !isCashPayment || cashTender.valid;
   const changeAmount = isCashPayment && cashTender.valid ? cashTender.change : 0;
   const cashTenderSuggestions = isCashPayment
-    ? suggestCashTenders(orderGrandTotalConverted, selectedCurrencyCode)
+    ? suggestCashTenders(paymentDueConverted, selectedCurrencyCode)
     : [];
   const hasDeliveryPoint = !isDeliveryOrder || (deliveryPoint !== null && deliveryPointSource === 'user');
   // Coords are enough to continue; street text may be missing when reverse-geocode fails.
@@ -4236,6 +4352,9 @@ export default function PublicMenuPage() {
           canIncrease:
             baseUnitPrice > 0 &&
             (!weight || quantity + weight.paso <= weight.maximo + 1e-9),
+          atRemoveThreshold: weight
+            ? quantity <= weight.minimo + 1e-9
+            : quantity <= 1,
           unitPrice,
           totalPrice: unitPrice * quantity,
         };
@@ -4355,9 +4474,10 @@ export default function PublicMenuPage() {
         const price = getProductMinimumPrice(product);
         const basePrice = Number(product.precio ?? 0) || 0;
         const rawImage = (product.imagen_url ?? '').trim() || null;
-        const requiresConfiguration = productRequiresConfiguration(
+        const requiresConfiguration = productNeedsConfiguration(
           product,
           categoria,
+          menuData?.comercio,
         );
         products.push({
           id: product.id,
@@ -4833,8 +4953,13 @@ export default function PublicMenuPage() {
     setProductOptionsSheet({ open: true, productId });
   }
 
+  const encargoPayLaterOnly =
+    hasEncargoInCart &&
+    encargoCheckout.cobro === 'despues' &&
+    encargoCheckout.pagar_ahora <= 0.0001;
   const canSubmitStep3 =
     (isAssistedMode && payLater) ||
+    encargoPayLaterOnly ||
     (((menuData?.metodosPago.length ?? 0) === 0 ||
       (selectedPaymentMethodId !== null && hasPaymentProof)) &&
       isCashTenderValid);
@@ -4851,7 +4976,7 @@ export default function PublicMenuPage() {
     canGoNextFromStep1 &&
     canGoNextFromStep2 &&
     canSubmitStep3 &&
-    !scheduleClosed;
+    (!scheduleClosed || hasEncargoInCart);
   const canSubmitCheckout = canReadyForReview && isClientEmailValid;
   const reviewFulfillmentHint = (() => {
     if (!isOrderReviewOpen || !reviewFulfillmentBaseline) return null;
@@ -4904,12 +5029,21 @@ export default function PublicMenuPage() {
           <div className="border-b border-slate-200 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--primary-color)_11%,white)_0%,white_100%)] px-4 py-4 sm:px-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Tu pedido</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">
+                  {hasEncargoInCart &&
+                  (encargoCheckout.cobro === 'adelanto' || encargoCheckout.cobro === 'despues')
+                    ? 'Pagar ahora'
+                    : 'Tu pedido'}
+                </p>
                 <h4 className="mt-1 text-2xl font-black tracking-[-0.035em] text-slate-950" style={titleFontStyle}>
-                  {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
+                  {formatAmountByCurrency(paymentDueConverted, selectedCurrencyCode)}
                 </h4>
                 <p className="mt-1 text-xs font-semibold text-slate-500">
-                  {checkoutItemsCount} producto{checkoutItemsCount === 1 ? '' : 's'} · {selectedCurrencyCode}
+                  {hasEncargoInCart && encargoCheckout.cobro === 'adelanto'
+                    ? `Total pedido ${formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)} · monto pendiente`
+                    : hasEncargoInCart && encargoCheckout.cobro === 'despues'
+                      ? `Total pedido ${formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)} · monto pendiente`
+                      : `${checkoutItemsCount} producto${checkoutItemsCount === 1 ? '' : 's'} · ${selectedCurrencyCode}`}
                 </p>
               </div>
               {selectedPaymentLabel ? (
@@ -5050,12 +5184,30 @@ export default function PublicMenuPage() {
                 {deliveryEngineNote ? (
                   <p className="text-[11px] font-semibold text-slate-500">{deliveryEngineNote}</p>
                 ) : null}
-                <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-2.5">
-                  <span className="font-semibold text-slate-900">Total</span>
-                  <span className="text-base font-black text-slate-950" style={titleFontStyle}>
-                    {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
-                  </span>
-                </div>
+                {hasEncargoInCart &&
+                (encargoCheckout.cobro === 'adelanto' || encargoCheckout.cobro === 'despues') ? (
+                  <>
+                    <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-2.5">
+                      <span className="font-semibold text-slate-900">Total pedido</span>
+                      <span className="text-base font-black text-slate-950" style={titleFontStyle}>
+                        {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="font-semibold text-slate-900">Pagar ahora</span>
+                      <span className="text-base font-black text-slate-950" style={titleFontStyle}>
+                        {formatAmountByCurrency(paymentDueConverted, selectedCurrencyCode)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-2.5">
+                    <span className="font-semibold text-slate-900">Total</span>
+                    <span className="text-base font-black text-slate-950" style={titleFontStyle}>
+                      {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
+                    </span>
+                  </div>
+                )}
               </div>
               {selectedCurrencyCode !== businessBaseCurrency ? (
                 <p className="mt-2 text-[11px] font-semibold text-slate-500">
@@ -5830,7 +5982,7 @@ export default function PublicMenuPage() {
       return;
     }
 
-    if (productRequiresConfiguration(product, category)) {
+    if (productNeedsConfiguration(product, category, menuData?.comercio)) {
       setProductOptionsSheet({ open: true, productId });
       const comercioKey = String(menuData?.comercio?.slug || menuData?.comercio?.id || '');
       void trackMenuFunnelEvent(comercioKey, 'product_view', { product_id: productId }, productId);
@@ -5864,7 +6016,7 @@ export default function PublicMenuPage() {
       return;
     }
 
-    if (productRequiresOptionSheet(product, category)) {
+    if (productNeedsOptionSheet(product, category, menuData?.comercio)) {
       setProductOptionsSheet({ open: true, productId });
       return;
     }
@@ -5929,7 +6081,7 @@ export default function PublicMenuPage() {
   function handleAddToCartFromGrid(productId: string) {
     const product = productById.get(productId);
     const category = categoryByProductId.get(productId) ?? null;
-    if (product && productRequiresConfiguration(product, category)) {
+    if (product && productNeedsConfiguration(product, category, menuData?.comercio)) {
       setProductOptionsSheet({ open: true, productId });
       return;
     }
@@ -5960,7 +6112,7 @@ export default function PublicMenuPage() {
     const product = productById.get(productId);
     const category = categoryByProductId.get(productId) ?? null;
     if (!product) return;
-    if (productRequiresConfiguration(product, category)) {
+    if (productNeedsConfiguration(product, category, menuData?.comercio)) {
       setProductOptionsSheet({ open: true, productId });
       return;
     }
@@ -8084,6 +8236,8 @@ export default function PublicMenuPage() {
               : null
           }
           formatPrice={formatUpsellPrice}
+          encargoCommerce={getEncargoCommerceConfig(menuData?.comercio)}
+          horarios={(menuData?.comercio as { horarios?: unknown } | undefined)?.horarios ?? null}
           onClose={() => setProductOptionsSheet({ open: false, productId: null })}
           onExpandImage={() => {
             const productId = productOptionsSheet.productId;
@@ -8495,8 +8649,8 @@ export default function PublicMenuPage() {
         ) : null}
 
         {isMapPickerOpen ? (
-          <section className="kos-modal-backdrop fixed inset-0 z-[61] bg-white text-[var(--menu-text)]">
-            <div className="kos-sheet-panel relative mx-auto flex h-full max-w-2xl flex-col bg-white">
+          <section className="kos-modal-backdrop fixed inset-0 z-[61] bg-[var(--menu-background)] text-[var(--menu-text)]">
+            <div className="kos-sheet-panel relative mx-auto flex h-full max-w-2xl flex-col bg-[var(--menu-background)]">
               <div className="shrink-0 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5">
                 <div className="flex items-start gap-3">
                   <button
@@ -8505,7 +8659,7 @@ export default function PublicMenuPage() {
                       setIsMapPickerHelpOpen(false);
                       setIsMapPickerOpen(false);
                     }}
-                    className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--menu-border)] bg-white text-[var(--menu-text)] shadow-sm"
+                    className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-sm"
                     aria-label="Volver"
                   >
                     <ChevronLeft className="h-5 w-5" strokeWidth={2.4} />
@@ -8589,7 +8743,7 @@ export default function PublicMenuPage() {
                   onClick={() => setIsMapPickerHelpOpen(false)}
                 >
                   <div
-                    className="w-full max-w-md rounded-[28px] bg-white p-5 shadow-[0_24px_64px_rgba(15,23,42,0.28)]"
+                    className="w-full max-w-md rounded-[28px] bg-[var(--menu-surface)] p-5 shadow-[0_24px_64px_rgba(15,23,42,0.28)]"
                     onClick={(event) => event.stopPropagation()}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -8679,14 +8833,14 @@ export default function PublicMenuPage() {
                   </div>
                 </div>
                 {isMapCanvasReady && isMapPickerLoading ? (
-                  <div className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full border border-[var(--menu-border)] bg-white px-3 py-1 text-xs font-semibold text-[var(--menu-text)] shadow-sm">
+                  <div className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] px-3 py-1 text-xs font-semibold text-[var(--menu-text)] shadow-sm">
                     Buscando dirección...
                   </div>
                 ) : null}
                 {isMapCanvasReady ? (
                   <div className="absolute bottom-5 right-3 z-20 flex flex-col items-end gap-2">
                     {isMapPickerLayersOpen ? (
-                      <div className="overflow-hidden rounded-2xl border border-[var(--menu-border)] bg-white shadow-lg">
+                      <div className="overflow-hidden rounded-2xl border border-[var(--menu-border)] bg-[var(--menu-surface)] shadow-lg">
                         {MAP_PICKER_LAYER_OPTIONS.map((option) => {
                           const selected = mapPickerLayer === option.id;
                           return (
@@ -8697,8 +8851,8 @@ export default function PublicMenuPage() {
                               className="flex w-full min-w-[9.5rem] items-center justify-between gap-3 px-3.5 py-2.5 text-left text-[13px] font-bold"
                               style={{
                                 backgroundColor: selected
-                                  ? 'color-mix(in srgb, var(--menu-primary) 12%, white)'
-                                  : 'white',
+                                  ? 'color-mix(in srgb, var(--menu-primary) 14%, var(--menu-surface))'
+                                  : 'var(--menu-surface)',
                                 color: 'var(--menu-text)',
                               }}
                             >
@@ -8718,7 +8872,7 @@ export default function PublicMenuPage() {
                     <button
                       type="button"
                       onClick={() => setIsMapPickerLayersOpen((open) => !open)}
-                      className="grid h-11 w-11 place-items-center rounded-full border border-[var(--menu-border)] bg-white text-[var(--menu-text)] shadow-md"
+                      className="grid h-11 w-11 place-items-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text)] shadow-md"
                       aria-label="Capas del mapa"
                       aria-expanded={isMapPickerLayersOpen}
                     >
@@ -8727,13 +8881,13 @@ export default function PublicMenuPage() {
                   </div>
                 ) : null}
                 {deliveryAreaZonesForMap.length > 0 ? (
-                  <div className="pointer-events-none absolute bottom-4 left-3 z-10 rounded-full bg-[color-mix(in_srgb,#10B981_18%,white)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[color-mix(in_srgb,#047857_80%,var(--menu-text))] shadow-sm">
+                  <div className="pointer-events-none absolute bottom-4 left-3 z-10 rounded-full bg-[color-mix(in_srgb,#10B981_22%,var(--menu-surface))] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[color-mix(in_srgb,#10B981_55%,var(--menu-text))] shadow-sm">
                     Zonas de entrega
                   </div>
                 ) : null}
               </div>
 
-              <div className="shrink-0 rounded-t-[28px] bg-white px-4 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] sm:px-5">
+              <div className="shrink-0 rounded-t-[28px] bg-[var(--menu-surface)] px-4 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] sm:px-5">
                 <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[color-mix(in_srgb,var(--menu-text)_14%,transparent)]" />
 
                 <div className="flex items-start justify-between gap-3">
@@ -8751,7 +8905,7 @@ export default function PublicMenuPage() {
                       mapPickerSearchInputRef.current?.focus();
                       mapPickerSearchInputRef.current?.select();
                     }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--menu-border)] px-3 py-1.5 text-[12px] font-bold text-[var(--menu-text)]"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface-alt)] px-3 py-1.5 text-[12px] font-bold text-[var(--menu-text)]"
                   >
                     <Pencil className="h-3.5 w-3.5" strokeWidth={2.4} />
                     Editar
@@ -8759,9 +8913,18 @@ export default function PublicMenuPage() {
                 </div>
 
                 {mapPickerDeliveryCostLabel ? (
-                  <div className="mt-3 flex items-center gap-3 rounded-[22px] border border-emerald-200/90 bg-emerald-50 px-3.5 py-3">
+                  <div
+                    className="mt-3 flex items-center gap-3 rounded-[22px] border px-3.5 py-3"
+                    style={{
+                      borderColor: 'color-mix(in srgb, #10B981 35%, var(--menu-border))',
+                      backgroundColor: 'color-mix(in srgb, #10B981 14%, var(--menu-surface-alt))',
+                    }}
+                  >
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800/80">
+                      <p
+                        className="text-[10px] font-bold uppercase tracking-[0.14em]"
+                        style={{ color: 'color-mix(in srgb, #10B981 45%, var(--menu-text-muted))' }}
+                      >
                         Costo de delivery
                       </p>
                       <p className="mt-0.5 text-[1.15rem] font-black tracking-tight text-[var(--menu-text)]">
@@ -8770,27 +8933,53 @@ export default function PublicMenuPage() {
                           .join(' · ')}
                       </p>
                       {matchedDeliveryAreaZone?.name ? (
-                        <p className="mt-0.5 text-[11px] font-medium text-emerald-900/70">
+                        <p className="mt-0.5 text-[11px] font-medium text-[var(--menu-text-muted)]">
                           Zona: {matchedDeliveryAreaZone.name}
                         </p>
                       ) : null}
                     </div>
                     {mapPickerEtaLabel ? (
                       <>
-                        <div className="h-10 w-px shrink-0 bg-emerald-200/90" />
-                        <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-100/90 px-3 py-2 text-[12px] font-black text-[var(--menu-text)]">
-                          <Clock className="h-3.5 w-3.5 text-emerald-700" strokeWidth={2.4} />
+                        <div
+                          className="h-10 w-px shrink-0"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, #10B981 35%, var(--menu-border))',
+                          }}
+                        />
+                        <div
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-black text-[var(--menu-text)]"
+                          style={{
+                            backgroundColor: 'color-mix(in srgb, #10B981 18%, var(--menu-surface))',
+                          }}
+                        >
+                          <Clock
+                            className="h-3.5 w-3.5"
+                            style={{ color: 'color-mix(in srgb, #10B981 70%, var(--menu-text))' }}
+                            strokeWidth={2.4}
+                          />
                           {mapPickerEtaLabel}
                         </div>
                       </>
                     ) : null}
                   </div>
                 ) : deliveryOutOfZoneAllowed ? (
-                  <div className="mt-3 rounded-[22px] border border-amber-200/80 bg-amber-50 px-3.5 py-3 text-[12px] font-medium leading-snug text-amber-950">
+                  <div
+                    className="mt-3 rounded-[22px] border px-3.5 py-3 text-[12px] font-medium leading-snug text-[var(--menu-text)]"
+                    style={{
+                      borderColor: 'color-mix(in srgb, #F59E0B 40%, var(--menu-border))',
+                      backgroundColor: 'color-mix(in srgb, #F59E0B 14%, var(--menu-surface-alt))',
+                    }}
+                  >
                     {deliveryOutOfZoneNotice}
                   </div>
                 ) : deliveryQuote.blocked ? (
-                  <div className="mt-3 rounded-[22px] border border-rose-200/80 bg-rose-50 px-3.5 py-3 text-[12px] font-medium leading-snug text-rose-900">
+                  <div
+                    className="mt-3 rounded-[22px] border px-3.5 py-3 text-[12px] font-medium leading-snug text-[var(--menu-text)]"
+                    style={{
+                      borderColor: 'color-mix(in srgb, #F43F5E 40%, var(--menu-border))',
+                      backgroundColor: 'color-mix(in srgb, #F43F5E 14%, var(--menu-surface-alt))',
+                    }}
+                  >
                     {deliveryQuote.blockReason ||
                       'Esta ubicación está fuera de las zonas de entrega. Elige un punto dentro del área sombreada para continuar.'}
                   </div>
@@ -8808,7 +8997,7 @@ export default function PublicMenuPage() {
                   <button
                     type="button"
                     onClick={goToMapPickerMyLocation}
-                    className="inline-flex h-12 items-center gap-1.5 rounded-2xl border border-[var(--menu-border)] bg-white px-3.5 text-[13px] font-bold text-[var(--menu-text)]"
+                    className="inline-flex h-12 items-center gap-1.5 rounded-2xl border border-[var(--menu-border)] bg-[var(--menu-surface-alt)] px-3.5 text-[13px] font-bold text-[var(--menu-text)]"
                   >
                     <MapPin className="h-4 w-4" strokeWidth={2.4} />
                     Mi ubicación
@@ -8876,8 +9065,44 @@ export default function PublicMenuPage() {
                       : isAssistedMode
                         ? 'Pagar ahora o dejar el pago para después.'
                         : 'Elige como vas a pagar.',
-              totalLabel: formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode),
-              itemsLabel: `${checkoutItemsCount} unid. · ${selectedCurrencyCode}`,
+              amountCaption:
+                hasEncargoInCart &&
+                (encargoCheckout.cobro === 'adelanto' || encargoCheckout.cobro === 'despues')
+                  ? 'Pagar ahora'
+                  : 'Total',
+              totalLabel: formatAmountByCurrency(paymentDueConverted, selectedCurrencyCode),
+              itemsLabel:
+                hasEncargoInCart &&
+                (encargoCheckout.cobro === 'adelanto' || encargoCheckout.cobro === 'despues')
+                  ? `(${checkoutItemsCount} unid.)`
+                  : `${checkoutItemsCount} unid. · ${selectedCurrencyCode}`,
+              orderTotalLabel:
+                hasEncargoInCart &&
+                (encargoCheckout.cobro === 'adelanto' || encargoCheckout.cobro === 'despues')
+                  ? `Total: ${formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}`
+                  : null,
+              balanceBanner:
+                hasEncargoInCart && encargoCheckout.cobro === 'adelanto'
+                  ? `Monto pendiente: ${formatAmountByCurrency(
+                      convertFromBaseCurrency(
+                        encargoCheckout.saldo,
+                        businessBaseCurrency,
+                        selectedCurrencyCode,
+                        selectedExchangeRate,
+                      ),
+                      selectedCurrencyCode,
+                    )} ${selectedCurrencyCode}`
+                  : hasEncargoInCart && encargoCheckout.cobro === 'despues'
+                    ? `Monto pendiente: ${formatAmountByCurrency(
+                        convertFromBaseCurrency(
+                          encargoCheckout.saldo,
+                          businessBaseCurrency,
+                          selectedCurrencyCode,
+                          selectedExchangeRate,
+                        ),
+                        selectedCurrencyCode,
+                      )} ${selectedCurrencyCode}`
+                    : null,
               error: checkoutError,
               backLabel:
                 checkoutStep === 0
@@ -8932,30 +9157,40 @@ export default function PublicMenuPage() {
                               className="checkout-item-enter rounded-[22px] bg-[var(--menu-surface)] p-4 shadow-[var(--menu-shadow)] sm:p-5"
                               style={{ animationDelay: `${index * 50}ms` }}
                             >
-                              <div className="flex items-start gap-4">
-                                <KioskImage
-                                  src={item.imageUrl}
-                                  sourceUrl={item.imageSourceUrl || item.imageUrl}
-                                  displayWidth={160}
-                                  alt={item.name}
-                                  fit="cover"
-                                  className="h-20 w-20 shrink-0 rounded-[22px] bg-[var(--menu-surface-alt)]"
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                      <p className="truncate text-[15px] font-black text-[var(--menu-text)]">{item.name}</p>
-                                      {item.description ? (
-                                        <p className="mt-1 line-clamp-2 text-sm leading-5 text-[var(--menu-text-muted)]">{item.description}</p>
-                                      ) : null}
-                                    </div>
-                                    <p className="whitespace-nowrap text-sm font-black text-[var(--menu-text)]">
-                                      {formatAmountByCurrency(item.totalPrice, selectedCurrencyCode)}
+                              <div className="space-y-3">
+                                <div className="flex items-start gap-3.5 sm:gap-4">
+                                  <KioskImage
+                                    src={item.imageUrl}
+                                    sourceUrl={item.imageSourceUrl || item.imageUrl}
+                                    displayWidth={160}
+                                    alt={item.name}
+                                    fit="cover"
+                                    className="h-[4.75rem] w-[4.75rem] shrink-0 rounded-[18px] bg-[var(--menu-surface-alt)] sm:h-20 sm:w-20 sm:rounded-[20px]"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="break-words text-[15px] font-black leading-snug text-[var(--menu-text)]">
+                                      {item.name}
                                     </p>
+                                    {item.description ? (
+                                      <p className="mt-1 break-words text-sm leading-5 text-[var(--menu-text-muted)]">
+                                        {item.description}
+                                      </p>
+                                    ) : null}
                                   </div>
+                                </div>
 
-                                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                                    <div className="inline-flex items-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface-alt)] p-1">
+                                <div className="flex items-center gap-3">
+                                  <div className="inline-flex shrink-0 items-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface-alt)] p-1">
+                                    {item.atRemoveThreshold ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => removeProductFromCart(item.id)}
+                                        className="grid h-9 w-9 place-items-center rounded-full bg-[var(--menu-surface)] text-rose-500"
+                                        aria-label={`Quitar ${item.name} del pedido`}
+                                      >
+                                        <Trash2 className="h-4 w-4" strokeWidth={2.4} />
+                                      </button>
+                                    ) : (
                                       <button
                                         type="button"
                                         onClick={() => decrementProduct(item.id)}
@@ -8964,26 +9199,25 @@ export default function PublicMenuPage() {
                                       >
                                         −
                                       </button>
-                                      <span className="min-w-10 px-2 text-center text-sm font-black text-[var(--menu-text)]">{item.quantity}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => incrementCartLine(item.id)}
-                                        disabled={!item.canIncrease}
-                                        className="grid h-9 w-9 place-items-center rounded-full bg-[var(--menu-surface)] text-base font-black text-[var(--menu-text)] disabled:opacity-40"
-                                        aria-label={`Aumentar cantidad de ${item.name}`}
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-
+                                    )}
+                                    <span className="min-w-10 px-2 text-center text-sm font-black tabular-nums text-[var(--menu-text)]">
+                                      {item.soldByWeight
+                                        ? formatWeightLabel(item.quantity)
+                                        : item.quantity}
+                                    </span>
                                     <button
                                       type="button"
-                                      onClick={() => removeProductFromCart(item.id)}
-                                      className="text-sm font-bold text-rose-500"
+                                      onClick={() => incrementCartLine(item.id)}
+                                      disabled={!item.canIncrease}
+                                      className="grid h-9 w-9 place-items-center rounded-full bg-[var(--menu-surface)] text-base font-black text-[var(--menu-text)] disabled:opacity-40"
+                                      aria-label={`Aumentar cantidad de ${item.name}`}
                                     >
-                                      Quitar
+                                      +
                                     </button>
                                   </div>
+                                  <p className="ml-auto whitespace-nowrap text-sm font-black tabular-nums text-[var(--menu-text)]">
+                                    {formatAmountByCurrency(item.totalPrice, selectedCurrencyCode)}
+                                  </p>
                                 </div>
                               </div>
                             </article>
@@ -9343,39 +9577,36 @@ export default function PublicMenuPage() {
                       ) : (
                         <>
                           <div
-                            className="checkout-item-enter overflow-hidden rounded-[22px] border-2 p-4"
+                            className="checkout-item-enter overflow-hidden rounded-[20px] border p-3"
                             style={{
                               borderColor: hasDeliveryPoint
                                 ? 'var(--menu-border)'
-                                : 'var(--menu-primary)',
-                              backgroundColor: hasDeliveryPoint
-                                ? 'var(--menu-surface)'
-                                : 'color-mix(in srgb, var(--menu-primary) 8%, var(--menu-surface))',
-                              boxShadow: hasDeliveryPoint ? 'var(--menu-shadow)' : undefined,
+                                : 'color-mix(in srgb, var(--menu-primary) 55%, var(--menu-border))',
+                              backgroundColor: 'var(--menu-surface)',
+                              boxShadow: 'var(--menu-shadow)',
                             }}
                           >
-                            <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start justify-between gap-2">
                               <div className="flex min-w-0 items-start gap-2">
                                 <MapPin
-                                  className="mt-0.5 h-5 w-5 shrink-0"
+                                  className="mt-0.5 h-4 w-4 shrink-0"
                                   style={{ color: 'var(--menu-primary)' }}
                                   strokeWidth={2.4}
                                 />
                                 <div className="min-w-0">
-                                  <p className="text-[15px] font-black leading-tight text-[var(--menu-text)]">
+                                  <p className="text-[14px] font-black leading-tight text-[var(--menu-text)]">
                                     Ubicación de entrega
                                   </p>
-                                  <p className="mt-1 text-[12px] font-medium leading-snug text-[var(--menu-text-muted)]">
+                                  <p className="mt-0.5 text-[11px] font-medium leading-snug text-[var(--menu-text-muted)]">
                                     {hasDeliveryPoint
-                                      ? normalizedDeliveryAddress ||
-                                        'Punto listo. Puedes cambiarlo si hace falta.'
+                                      ? 'Punto listo. Puedes cambiarlo si hace falta.'
                                       : 'Confirma el punto exacto para calcular el envío'}
                                   </p>
                                 </div>
                               </div>
                               {!hasDeliveryPoint ? (
                                 <span
-                                  className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.06em]"
+                                  className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.06em]"
                                   style={{
                                     backgroundColor:
                                       'color-mix(in srgb, var(--menu-primary) 16%, var(--menu-surface))',
@@ -9388,39 +9619,84 @@ export default function PublicMenuPage() {
                             </div>
 
                             {deliveryPoint ? (
-                              <DeliveryMapPreview
-                                className="mt-3"
-                                lat={deliveryPoint.lat}
-                                lng={deliveryPoint.lng}
-                                locating={deliveryPreviewLocating}
-                                onOpenMap={openDeliveryMapPicker}
-                              />
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={openDeliveryMapPicker}
-                                className="relative mt-3 w-full overflow-hidden rounded-2xl text-left"
-                                style={{
-                                  height: 148,
-                                  backgroundColor: 'var(--menu-surface-alt)',
-                                  border: '1px solid var(--menu-border)',
-                                }}
-                                aria-label="Marcar ubicación en el mapa"
+                              <div
+                                className="mt-2.5 flex items-stretch gap-2.5 overflow-hidden rounded-2xl"
+                                style={{ backgroundColor: 'var(--menu-surface-alt)' }}
                               >
-                                <div className="absolute inset-0 grid place-items-center">
-                                  <p className="rounded-full bg-[var(--menu-surface)] px-3 py-1.5 text-[11px] font-bold text-[var(--menu-text)] shadow-sm">
-                                    {deliveryPreviewLocating
-                                      ? 'Obteniendo tu ubicación…'
-                                      : 'Marca tu punto en el mapa'}
-                                  </p>
+                                <div className="min-w-0 flex-1 self-center px-2.5 py-2.5">
+                                  {(() => {
+                                    const displayAddress = resolveDeliveryAddressText(
+                                      normalizedDeliveryAddress,
+                                      deliveryPoint,
+                                    );
+                                    // Keep lat/lng together — splitting on "," made one coord bold and the other muted.
+                                    const coordFallback = displayAddress.match(
+                                      /^Punto en el mapa\s*(\([^)]+\))$/i,
+                                    );
+                                    let title = 'Ubicación en el mapa';
+                                    let subtitle = '';
+                                    if (coordFallback) {
+                                      title = 'Punto en el mapa';
+                                      subtitle = coordFallback[1] ?? '';
+                                    } else {
+                                      const parts = displayAddress
+                                        .split(',')
+                                        .map((part) => part.trim())
+                                        .filter(Boolean);
+                                      title = parts[0] || title;
+                                      subtitle = parts.slice(1).join(', ');
+                                    }
+                                    return (
+                                      <>
+                                        <p className="line-clamp-2 text-[13px] font-extrabold leading-snug text-[var(--menu-text)]">
+                                          {title}
+                                        </p>
+                                        {subtitle ? (
+                                          <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-[var(--menu-text-muted)]">
+                                            {subtitle}
+                                          </p>
+                                        ) : null}
+                                      </>
+                                    );
+                                  })()}
+                                  {deliveryLineLabel && deliveryPriceWithDistance ? (
+                                    <span
+                                      className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black"
+                                      style={{
+                                        backgroundColor: 'var(--menu-surface)',
+                                        color: 'var(--menu-text)',
+                                      }}
+                                    >
+                                      <Bike
+                                        className="h-3 w-3 shrink-0"
+                                        style={{ color: 'var(--menu-primary)' }}
+                                        strokeWidth={2.4}
+                                      />
+                                      <span className="truncate">
+                                        {deliveryQuote.free
+                                          ? ['Delivery gratis 🎉', deliveryDistanceLabel]
+                                              .filter(Boolean)
+                                              .join(' · ')
+                                          : `${deliveryLineLabel} ${deliveryPriceWithDistance}`}
+                                      </span>
+                                    </span>
+                                  ) : null}
                                 </div>
-                              </button>
-                            )}
+                                <DeliveryMapPreview
+                                  className="w-[5.75rem] min-h-[5.75rem] shrink-0 self-stretch"
+                                  variant="thumb"
+                                  lat={deliveryPoint.lat}
+                                  lng={deliveryPoint.lng}
+                                  locating={deliveryPreviewLocating}
+                                  onOpenMap={openDeliveryMapPicker}
+                                />
+                              </div>
+                            ) : null}
 
                             <button
                               type="button"
                               onClick={openDeliveryMapPicker}
-                              className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black"
+                              className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl px-3 text-[13px] font-black"
                               style={{
                                 backgroundColor: 'var(--menu-primary)',
                                 color: 'var(--menu-on-primary)',
@@ -9429,32 +9705,10 @@ export default function PublicMenuPage() {
                               <MapPin className="h-4 w-4" strokeWidth={2.6} />
                               {hasDeliveryPoint
                                 ? 'Cambiar ubicación en el mapa'
-                                : 'Marcar ubicación en el mapa'}
+                                : deliveryPreviewLocating
+                                  ? 'Obteniendo tu ubicación…'
+                                  : 'Marcar ubicación en el mapa'}
                             </button>
-
-                            {deliveryLineLabel && deliveryPriceWithDistance ? (
-                              <div className="mt-3 flex justify-center">
-                                <span
-                                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-black"
-                                  style={{
-                                    backgroundColor: 'var(--menu-surface)',
-                                    color: 'var(--menu-text)',
-                                    boxShadow: 'var(--menu-shadow)',
-                                  }}
-                                >
-                                  <Bike
-                                    className="h-3.5 w-3.5"
-                                    style={{ color: 'var(--menu-primary)' }}
-                                    strokeWidth={2.4}
-                                  />
-                                  {deliveryQuote.free
-                                    ? ['Delivery gratis 🎉', deliveryDistanceLabel]
-                                        .filter(Boolean)
-                                        .join(' · ')
-                                    : `${deliveryLineLabel} ${deliveryPriceWithDistance}`}
-                                </span>
-                              </div>
-                            ) : null}
                           </div>
 
                           {deliveryQuote.blocked ? (
@@ -9582,53 +9836,49 @@ export default function PublicMenuPage() {
                       ) : null}
 
                       {(!isAssistedMode || !payLater) ? (
-                      <p className="checkout-item-enter text-[11px] font-black uppercase tracking-[0.16em] text-[var(--menu-text-muted)]">
-                        Como vas a pagar
-                      </p>
-                      ) : null}
-
-                      {(!isAssistedMode || !payLater) && kioskCurrencyOptions.length > 1 ? (
-                        <div
-                          className="checkout-item-enter rounded-[18px] bg-[var(--menu-surface)] p-3 shadow-[var(--menu-shadow)]"
-                          role="group"
-                          aria-label="Moneda de pago"
-                        >
-                          <p className="mb-2 text-xs font-semibold text-[var(--menu-text-muted)]">
-                            Moneda de pago
-                          </p>
-                          <div className="flex gap-2">
-                            {kioskCurrencyOptions.map((currency) => {
-                              const isSelected = selectedCurrencyCode === currency;
-                              return (
-                                <button
-                                  key={`checkout-currency-${currency}`}
-                                  type="button"
-                                  aria-pressed={isSelected}
-                                  onClick={() => selectMenuCurrency(currency)}
-                                  className="min-h-10 flex-1 rounded-xl px-3 text-sm font-bold transition-colors"
-                                  style={
-                                    isSelected
-                                      ? {
-                                          backgroundColor: 'var(--menu-primary)',
-                                          color: 'var(--menu-on-primary, #fff)',
-                                        }
-                                      : {
-                                          backgroundColor: 'var(--menu-surface-alt)',
-                                          color: 'var(--menu-text-muted)',
-                                        }
-                                  }
-                                >
-                                  {currency === 'VES' ? 'Bs (VES)' : currency}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : null}
-
-                      {(!isAssistedMode || !payLater) ? (
                       checkoutPaymentMethods.length ? (
-                        <div className="space-y-2">
+                        <div className="checkout-item-enter overflow-hidden rounded-[22px] bg-[var(--menu-surface)] shadow-[var(--menu-shadow)]">
+                          {kioskCurrencyOptions.length > 1 ? (
+                            <div
+                              className="border-b px-3 pb-3 pt-3"
+                              style={{ borderColor: 'var(--menu-border)' }}
+                              role="group"
+                              aria-label="Moneda de pago"
+                            >
+                              <p className="mb-2 text-xs font-semibold text-[var(--menu-text-muted)]">
+                                Moneda de pago
+                              </p>
+                              <div className="flex gap-2">
+                                {kioskCurrencyOptions.map((currency) => {
+                                  const isSelected = selectedCurrencyCode === currency;
+                                  return (
+                                    <button
+                                      key={`checkout-currency-${currency}`}
+                                      type="button"
+                                      aria-pressed={isSelected}
+                                      onClick={() => selectMenuCurrency(currency)}
+                                      className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-bold transition-colors"
+                                      style={
+                                        isSelected
+                                          ? {
+                                              backgroundColor: 'var(--menu-primary)',
+                                              color: 'var(--menu-on-primary, #fff)',
+                                            }
+                                          : {
+                                              backgroundColor: 'var(--menu-surface-alt)',
+                                              color: 'var(--menu-text-muted)',
+                                            }
+                                      }
+                                    >
+                                      <CheckoutCurrencyFlag currency={currency} />
+                                      <span>{currency === 'VES' ? 'Bs' : currency}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ) : null}
+                          <div>
                           {checkoutPaymentMethods.map((method, index) => {
                             const isSelected = selectedPaymentMethodId === method.id;
                             const parsed = paymentMethodCopyModel(method);
@@ -9669,29 +9919,30 @@ export default function PublicMenuPage() {
                                     setSelectedPaymentMethodId(method.id);
                                   }
                                 }}
-                                className="checkout-item-enter w-full cursor-pointer rounded-[22px] px-4 py-4 text-left shadow-[var(--menu-shadow)]"
+                                className="w-full cursor-pointer px-3.5 py-3 text-left"
                                 style={{
+                                  borderTop: index > 0 ? '1px solid var(--menu-border)' : undefined,
                                   ...(isSelected
                                     ? methodIsCashea
                                       ? {
-                                          boxShadow: `0 0 0 1.5px color-mix(in srgb, ${CASHEA_BRAND_YELLOW} 70%, #111), var(--menu-shadow)`,
+                                          boxShadow: `inset 3px 0 0 color-mix(in srgb, ${CASHEA_BRAND_YELLOW} 85%, #111)`,
                                           backgroundColor: `color-mix(in srgb, ${CASHEA_BRAND_YELLOW} 16%, var(--menu-surface))`,
                                         }
                                       : {
-                                          boxShadow: '0 0 0 1px var(--menu-primary), var(--menu-shadow)',
-                                          backgroundColor: 'color-mix(in srgb, var(--menu-primary) 12%, var(--menu-surface))',
+                                          boxShadow: 'inset 3px 0 0 var(--menu-primary)',
+                                          backgroundColor:
+                                            'color-mix(in srgb, var(--menu-primary) 12%, var(--menu-surface))',
                                         }
-                                    : { backgroundColor: 'var(--menu-surface)' }),
-                                  animationDelay: `${index * 45}ms`,
+                                    : undefined),
                                 }}
                               >
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex min-w-0 items-center gap-2.5">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="flex min-w-0 items-center gap-2">
                                     <span
                                       className={
                                         hasBrandLogo
-                                          ? 'grid h-10 w-10 shrink-0 place-items-center'
-                                          : 'grid h-10 w-10 shrink-0 place-items-center rounded-[12px]'
+                                          ? 'grid h-8 w-8 shrink-0 place-items-center'
+                                          : 'grid h-8 w-8 shrink-0 place-items-center rounded-[10px]'
                                       }
                                       style={
                                         hasBrandLogo
@@ -9708,11 +9959,11 @@ export default function PublicMenuPage() {
                                     >
                                       <PaymentMethodGlyph
                                         method={method}
-                                        size={hasBrandLogo ? 'lg' : 'md'}
+                                        size={hasBrandLogo ? 'md' : 'sm'}
                                       />
                                     </span>
                                     <div className="min-w-0">
-                                      <p className="text-sm font-bold text-[var(--menu-text)]">
+                                      <p className="text-[13px] font-bold text-[var(--menu-text)]">
                                         {methodTitle}
                                       </p>
                                       {casheaMinLabel ? (
@@ -9795,10 +10046,14 @@ export default function PublicMenuPage() {
                                               ¿Con cuánto pagas?
                                             </p>
                                             <p className="mt-0.5 text-xs text-[var(--menu-text-muted)]">
-                                              Total{' '}
+                                              {hasEncargoInCart &&
+                                              (encargoCheckout.cobro === 'adelanto' ||
+                                                encargoCheckout.cobro === 'despues')
+                                                ? 'Pagar ahora '
+                                                : 'Total '}
                                               <span className="font-semibold text-[var(--menu-text)]">
                                                 {formatAmountByCurrency(
-                                                  orderGrandTotalConverted,
+                                                  paymentDueConverted,
                                                   selectedCurrencyCode,
                                                 )}
                                               </span>
@@ -9881,7 +10136,7 @@ export default function PublicMenuPage() {
                                                       selectedCurrencyCode,
                                                     )
                                                   : formatCashAmountDisplay(
-                                                      orderGrandTotalConverted,
+                                                      paymentDueConverted,
                                                       selectedCurrencyCode,
                                                     )
                                               }
@@ -10188,6 +10443,7 @@ export default function PublicMenuPage() {
                               </div>
                             );
                           })}
+                          </div>
                         </div>
                       ) : (
                         <div className="checkout-item-enter rounded-[22px] bg-[var(--menu-surface)] p-3 text-sm text-[var(--menu-text-muted)] shadow-[var(--menu-shadow)]">
@@ -10215,10 +10471,193 @@ export default function PublicMenuPage() {
                             <span className="font-semibold">{deliveryPriceWithDistance}</span>
                           </p>
                         ) : null}
-                        <p className="mt-2 flex items-center justify-between border-t border-[var(--menu-border)] pt-2 text-sm font-semibold text-[var(--menu-text)]">
-                          <span>Total en {selectedCurrencyCode}</span>
-                          <span style={titleFontStyle}>{formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}</span>
-                        </p>
+                        {hasEncargoInCart &&
+                        (encargoCheckout.cobro === 'adelanto' ||
+                          encargoCheckout.cobro === 'despues') ? (
+                          <div
+                            className="mt-3 space-y-2.5 rounded-2xl border px-3.5 py-3"
+                            style={{
+                              borderColor: 'color-mix(in srgb, var(--menu-primary) 28%, var(--menu-border))',
+                              backgroundColor:
+                                'color-mix(in srgb, var(--menu-primary) 8%, var(--menu-surface))',
+                            }}
+                          >
+                            <p className="flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--menu-text-muted)]">
+                              <span className="inline-flex min-w-0 items-center gap-1.5">
+                                <Receipt className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                                Cobro del pedido
+                              </span>
+                              <span className="shrink-0 text-right">
+                                {encargoCheckout.cobro === 'adelanto'
+                                  ? encargoCheckout.readySubtotal > 0
+                                    ? `Listos 100% · encargos ${encargoCheckout.adelanto_porcentaje}%`
+                                    : `Solo encargos ${encargoCheckout.adelanto_porcentaje}%`
+                                  : 'Encargos al entregar'}
+                              </span>
+                            </p>
+                            <p className="flex items-center gap-2 text-sm text-[var(--menu-text-muted)]">
+                              <span className="inline-flex min-w-0 items-center gap-1.5">
+                                <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                                Total del pedido
+                              </span>
+                              <span
+                                className="mb-0.5 min-w-4 flex-1 border-b border-dashed"
+                                style={{
+                                  borderColor: 'color-mix(in srgb, var(--menu-text) 28%, transparent)',
+                                  borderBottomWidth: '1.5px',
+                                }}
+                                aria-hidden
+                              />
+                              <span className="shrink-0 font-semibold tabular-nums text-[var(--menu-text)]">
+                                {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
+                              </span>
+                            </p>
+                            {encargoCheckout.readySubtotal > 0 ? (
+                              <p className="flex items-center gap-2 text-sm text-[var(--menu-text-muted)]">
+                                <span className="inline-flex min-w-0 items-center gap-1.5">
+                                  <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                                  Productos listos (pago completo)
+                                </span>
+                                <span
+                                  className="mb-0.5 min-w-4 flex-1 border-b border-dashed"
+                                  style={{
+                                    borderColor: 'color-mix(in srgb, var(--menu-text) 28%, transparent)',
+                                    borderBottomWidth: '1.5px',
+                                  }}
+                                  aria-hidden
+                                />
+                                <span className="shrink-0 font-semibold tabular-nums text-[var(--menu-text)]">
+                                  {formatAmountByCurrency(
+                                    convertFromBaseCurrency(
+                                      encargoCheckout.readySubtotal,
+                                      businessBaseCurrency,
+                                      selectedCurrencyCode,
+                                      selectedExchangeRate,
+                                    ),
+                                    selectedCurrencyCode,
+                                  )}
+                                </span>
+                              </p>
+                            ) : null}
+                            {encargoCheckout.cobro === 'adelanto' ? (
+                              <>
+                                <p className="flex items-center gap-2 text-sm text-[var(--menu-text-muted)]">
+                                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                                    <BadgePercent className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                                    Adelanto solo encargos ({encargoCheckout.adelanto_porcentaje}%)
+                                  </span>
+                                  <span
+                                    className="mb-0.5 min-w-4 flex-1 border-b border-dashed"
+                                    style={{
+                                      borderColor: 'color-mix(in srgb, var(--menu-text) 28%, transparent)',
+                                      borderBottomWidth: '1.5px',
+                                    }}
+                                    aria-hidden
+                                  />
+                                  <span className="shrink-0 font-semibold tabular-nums text-[var(--menu-text)]">
+                                    {formatAmountByCurrency(
+                                      convertFromBaseCurrency(
+                                        encargoCheckout.adelanto,
+                                        businessBaseCurrency,
+                                        selectedCurrencyCode,
+                                        selectedExchangeRate,
+                                      ),
+                                      selectedCurrencyCode,
+                                    )}
+                                  </span>
+                                </p>
+                                <p className="flex items-center gap-2 text-sm text-[var(--menu-text-muted)]">
+                                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                                    <Package className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                                    Monto pendiente
+                                  </span>
+                                  <span
+                                    className="mb-0.5 min-w-4 flex-1 border-b border-dashed"
+                                    style={{
+                                      borderColor: 'color-mix(in srgb, var(--menu-text) 28%, transparent)',
+                                      borderBottomWidth: '1.5px',
+                                    }}
+                                    aria-hidden
+                                  />
+                                  <span className="shrink-0 font-semibold tabular-nums text-[var(--menu-text)]">
+                                    {formatAmountByCurrency(
+                                      convertFromBaseCurrency(
+                                        encargoCheckout.saldo,
+                                        businessBaseCurrency,
+                                        selectedCurrencyCode,
+                                        selectedExchangeRate,
+                                      ),
+                                      selectedCurrencyCode,
+                                    )}
+                                  </span>
+                                </p>
+                              </>
+                            ) : (
+                              <p className="flex items-center gap-2 text-sm text-[var(--menu-text-muted)]">
+                                <span className="inline-flex min-w-0 items-center gap-1.5">
+                                  <Package className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                                  Encargos (en entrega)
+                                </span>
+                                <span
+                                  className="mb-0.5 min-w-4 flex-1 border-b border-dashed"
+                                  style={{
+                                    borderColor: 'color-mix(in srgb, var(--menu-text) 28%, transparent)',
+                                    borderBottomWidth: '1.5px',
+                                  }}
+                                  aria-hidden
+                                />
+                                <span className="shrink-0 font-semibold tabular-nums text-[var(--menu-text)]">
+                                  {formatAmountByCurrency(
+                                    convertFromBaseCurrency(
+                                      encargoCheckout.saldo,
+                                      businessBaseCurrency,
+                                      selectedCurrencyCode,
+                                      selectedExchangeRate,
+                                    ),
+                                    selectedCurrencyCode,
+                                  )}
+                                </span>
+                              </p>
+                            )}
+                            <p
+                              className="flex items-center gap-2 border-t pt-2 text-base font-black text-[var(--menu-text)]"
+                              style={{ borderColor: 'color-mix(in srgb, var(--menu-primary) 22%, transparent)' }}
+                            >
+                              <span className="inline-flex min-w-0 items-center gap-1.5">
+                                <CreditCard className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden />
+                                Pagar ahora
+                              </span>
+                              <span
+                                className="mb-1 min-w-4 flex-1 border-b border-dashed"
+                                style={{
+                                  borderColor: 'color-mix(in srgb, var(--menu-text) 28%, transparent)',
+                                  borderBottomWidth: '1.5px',
+                                }}
+                                aria-hidden
+                              />
+                              <span className="shrink-0 tabular-nums" style={titleFontStyle}>
+                                {formatAmountByCurrency(paymentDueConverted, selectedCurrencyCode)}
+                              </span>
+                            </p>
+                            <p className="flex items-start gap-1.5 text-[11px] font-medium leading-snug text-[var(--menu-text-muted)]">
+                              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden />
+                              <span>
+                                {encargoCheckout.cobro === 'adelanto'
+                                  ? encargoCheckout.readySubtotal > 0
+                                    ? 'Al confirmar pagas los productos listos al 100% y solo el adelanto de los encargos. El saldo de encargos se cobra al entregar.'
+                                    : 'Pagas este monto al confirmar. El saldo restante de encargos se cobra al entregar.'
+                                  : 'Pagas ahora solo lo listo / delivery. Los encargos se cobran al entregar.'}
+                              </span>
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="mt-2 flex items-center justify-between border-t border-[var(--menu-border)] pt-2 text-sm font-semibold text-[var(--menu-text)]">
+                            <span>Total en {selectedCurrencyCode}</span>
+                            <span style={titleFontStyle}>
+                              {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
+                            </span>
+                          </p>
+                        )}
                         {isCashPayment && isCashTenderValid && paymentWithAmount !== null ? (
                           <>
                             <p className="mt-1 flex items-center justify-between text-sm text-[var(--menu-text-muted)]">
@@ -10418,14 +10857,30 @@ export default function PublicMenuPage() {
                         <span className="font-semibold tabular-nums">{deliveryPriceWithDistance}</span>
                       </div>
                     ) : null}
-                    <div
-                      className="flex items-center justify-between gap-3 text-[var(--menu-text)]"
-                    >
-                      <span className="font-bold">Total</span>
-                      <span className="text-base font-black tabular-nums" style={titleFontStyle}>
-                        {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
-                      </span>
-                    </div>
+                    {hasEncargoInCart &&
+                    (encargoCheckout.cobro === 'adelanto' || encargoCheckout.cobro === 'despues') ? (
+                      <>
+                        <div className="flex items-center justify-between gap-3 text-[var(--menu-text-muted)]">
+                          <span>Total pedido</span>
+                          <span className="font-semibold tabular-nums">
+                            {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 text-[var(--menu-text)]">
+                          <span className="font-bold">Pagar ahora</span>
+                          <span className="text-base font-black tabular-nums" style={titleFontStyle}>
+                            {formatAmountByCurrency(paymentDueConverted, selectedCurrencyCode)}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3 text-[var(--menu-text)]">
+                        <span className="font-bold">Total</span>
+                        <span className="text-base font-black tabular-nums" style={titleFontStyle}>
+                          {formatAmountByCurrency(orderGrandTotalConverted, selectedCurrencyCode)}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1 text-xs font-medium text-[var(--menu-text-muted)]">

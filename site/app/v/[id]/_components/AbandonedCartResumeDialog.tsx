@@ -1,6 +1,6 @@
 'use client';
 
-import { ShoppingBag } from 'lucide-react';
+import { ArrowRight, RotateCcw, ShoppingBag } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
 export type AbandonedCartPreviewItem = {
@@ -143,19 +143,21 @@ export function AbandonedCartResumeDialog({
               type="button"
               onClick={onResume}
               disabled={resumeBlocked}
-              className="kos-pressable min-h-12 rounded-2xl px-4 py-3.5 text-sm font-black shadow-[0_16px_32px_rgba(15,23,42,0.16)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+              className="kos-pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-black shadow-[0_16px_32px_rgba(15,23,42,0.16)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
               style={{
                 backgroundColor: 'var(--menu-primary)',
                 color: 'var(--menu-on-primary)',
               }}
             >
+              <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden />
               Continuar pedido
             </button>
             <button
               type="button"
               onClick={onStartFresh}
-              className="min-h-12 rounded-2xl border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-3 text-sm font-bold text-[var(--menu-text)]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 py-3 text-sm font-bold text-[var(--menu-text)]"
             >
+              <RotateCcw className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               Empezar de nuevo
             </button>
           </div>

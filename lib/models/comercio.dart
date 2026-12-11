@@ -16,6 +16,9 @@ class ComercioModel {
   final bool? creadoPorIa;
   final double? confianzaIa;
 
+  /// Assistant operation template: `spa`, restaurant default, etc.
+  final String? assistantOperationTemplate;
+
   const ComercioModel({
     required this.id,
     this.slug,
@@ -31,11 +34,17 @@ class ComercioModel {
     this.enLinea = true,
     this.creadoPorIa,
     this.confianzaIa,
+    this.assistantOperationTemplate,
   });
+
+  bool get isSpaTemplate =>
+      (assistantOperationTemplate ?? '').trim().toLowerCase() == 'spa';
 
   factory ComercioModel.fromMap(Map<String, dynamic> map) {
     final confianzaValue = map['confianza_ia'];
     final rawSlug = map['slug']?.toString().trim();
+    final rawTemplate =
+        map['assistant_operation_template']?.toString().trim();
 
     return ComercioModel(
       id: map['id']?.toString() ?? '',
@@ -54,6 +63,8 @@ class ComercioModel {
       confianzaIa: confianzaValue is num
           ? confianzaValue.toDouble()
           : double.tryParse('${map['confianza_ia']}'),
+      assistantOperationTemplate:
+          (rawTemplate == null || rawTemplate.isEmpty) ? null : rawTemplate,
     );
   }
 
@@ -73,6 +84,7 @@ class ComercioModel {
       'en_linea': enLinea,
       'creado_por_ia': creadoPorIa,
       'confianza_ia': confianzaIa,
+      'assistant_operation_template': assistantOperationTemplate,
     };
   }
 

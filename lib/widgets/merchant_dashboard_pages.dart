@@ -1793,6 +1793,7 @@ class MerchantSettingsHub extends StatelessWidget {
     required this.onOpenPayments,
     required this.onOpenOperations,
     required this.onOpenHours,
+    required this.onOpenEncargo,
     required this.onOpenPlan,
     required this.onOpenUsers,
     required this.onOpenAccount,
@@ -1810,6 +1811,7 @@ class MerchantSettingsHub extends StatelessWidget {
   final VoidCallback onOpenPayments;
   final VoidCallback onOpenOperations;
   final VoidCallback onOpenHours;
+  final VoidCallback onOpenEncargo;
   final VoidCallback onOpenPlan;
   final VoidCallback onOpenUsers;
   final VoidCallback onOpenAccount;
@@ -1833,6 +1835,14 @@ class MerchantSettingsHub extends StatelessWidget {
             subtitle: hoursSubtitle,
             onTap: onOpenHours,
           ),
+          if (!MerchantSession.isSpa)
+            (
+              icon: Icons.event_available_outlined,
+              title: 'Pedidos por encargo',
+              subtitle:
+                  'Antelación, adelanto y qué días puede pedir el cliente',
+              onTap: onOpenEncargo,
+            ),
           (
             icon: Icons.palette_outlined,
             title: 'Logo y apariencia',

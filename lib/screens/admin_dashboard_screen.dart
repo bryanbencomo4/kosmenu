@@ -25,12 +25,15 @@ import 'package:kosmenu_app/screens/auth_screen.dart';
 import 'package:kosmenu_app/screens/billing_plan_screen.dart';
 import 'package:kosmenu_app/screens/business_setup_screen.dart';
 import 'package:kosmenu_app/screens/business_hours_screen.dart';
+import 'package:kosmenu_app/screens/encargo_config_screen.dart';
 import 'package:kosmenu_app/screens/account_settings_screen.dart';
 import 'package:kosmenu_app/screens/comercio_staff_screen.dart';
 import 'package:kosmenu_app/screens/magic_onboarding_screen.dart';
 import 'package:kosmenu_app/screens/merchant_client_profile_screen.dart';
 import 'package:kosmenu_app/screens/order_detail_screen.dart';
 import 'package:kosmenu_app/screens/chat_conversations_screen.dart';
+import 'package:kosmenu_app/screens/spa_appointments_screen.dart';
+import 'package:kosmenu_app/screens/assistant_builder_screen.dart';
 import 'package:kosmenu_app/services/merchant_deep_link.dart';
 import 'package:kosmenu_app/services/merchant_shell_history.dart';
 import 'package:kosmenu_app/screens/product_form_screen.dart';
@@ -138,6 +141,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   MerchantNavDestination _selectedNav = MerchantNavDestination.home;
   bool _shellHasPushedRoute = false;
   int _contentOverlayDepth = 0;
+  /// Deep-link section kept until role/template settles (e.g. Spa `/panel/citas`).
+  String? _pendingBrowserSection;
   ComercioModel? _cachedComercio;
   late NavigatorObserver _contentNavObserver;
 
@@ -178,8 +183,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       unawaited(_openPendingChatConversation());
       unawaited(_loadMetricsOrders());
       unawaited(_loadTotalOrdersCount());
-      // Normalize `/` → `/panel` (or keep deep link) without creating a Back trap.
-      _syncBrowserHistory(push: false);
+      // Do not rewrite a deep link (e.g. /panel/citas) before the spa template
+      // is known — that would wipe the pending section to home.
+      if (_pendingBrowserSection == null) {
+        _syncBrowserHistory(push: false);
+      }
     });
   }
 
@@ -393,6 +401,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         (results[0] as Map?) ?? const <String, dynamic>{},
       ),
     );
+    MerchantSession.setOperationTemplate(comercio.assistantOperationTemplate);
+    // Template may unlock Spa Citas / deep links that were pending on boot.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _applyPendingBrowserRouteIfReady();
+    });
 
     if (comercio.id.trim().isNotEmpty) {
       _cachedComercio = comercio;
@@ -888,6 +901,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     await _refreshDashboard();
   }
 
+  Future<void> _openEncargoConfig() async {
+    await _pushInShell(const EncargoConfigScreen());
+  }
+
   Future<void> _openBusinessSettings(
     ComercioModel comercio,
     MerchantBusinessSettingsSection section,
@@ -1257,6 +1274,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       }
 
       final comercio = ComercioModel.fromMap(Map<String, dynamic>.from(row));
+      MerchantSession.setOperationTemplate(comercio.assistantOperationTemplate);
       SupabaseConfig.setCurrentComercioId(comercio.id, slug: comercio.slug);
       return comercio;
     } catch (_) {
@@ -2360,9 +2378,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     if (!kIsWeb) return;
     final route = MerchantShellHistory.current;
     final dest = _destinationFromSection(route.section);
-    if (dest == null || dest == _selectedNav) return;
-    if (!MerchantSession.canOpen(dest)) return;
+    if (dest == null) return;
+    if (!MerchantSession.canOpen(dest)) {
+      // Keep deep link until template/role settles (Spa Citas needs template).
+      if (dest != MerchantNavDestination.home) {
+        _pendingBrowserSection = route.section;
+      }
+      return;
+    }
+    _pendingBrowserSection = null;
+    if (dest == _selectedNav) return;
     _selectedNav = dest;
+  }
+
+  void _applyPendingBrowserRouteIfReady() {
+    if (!kIsWeb || !mounted) return;
+    final section =
+        _pendingBrowserSection ?? MerchantShellHistory.current.section;
+    final dest = _destinationFromSection(section);
+    if (dest == null) {
+      if (_pendingBrowserSection != null) {
+        _pendingBrowserSection = null;
+        _syncBrowserHistory(push: false);
+      }
+      return;
+    }
+    if (!MerchantSession.canOpen(dest)) return;
+    _pendingBrowserSection = null;
+    if (dest != _selectedNav) {
+      setState(() {
+        _selectedNav = dest;
+      });
+      _bumpShell();
+    }
+    _syncBrowserHistory(push: false);
   }
 
   MerchantNavDestination? _destinationFromSection(String section) {
@@ -2420,9 +2469,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final dest = _destinationFromSection(route.section);
     if (dest != null && dest != _selectedNav) {
       if (!MerchantSession.canOpen(dest)) {
+        // Spa Citas deep-link before template load — keep URL, retry later.
+        if (MerchantSession.operationTemplate == null &&
+            dest == MerchantNavDestination.appointments) {
+          _pendingBrowserSection = route.section;
+          return;
+        }
         _syncBrowserHistory(push: false);
         return;
       }
+      _pendingBrowserSection = null;
       _applyNavFromBrowser(dest);
       return;
     }
@@ -2619,16 +2675,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
         final dashboardData = snapshot.data;
         final isWideShell = screenWidth >= 1024;
-        final sidebar = MerchantDashboardSidebar(
-          selected: _selectedNav,
-          planName: _billingPlanName,
-          collapsed: isWideShell && _sidebarCollapsed,
-          onToggleCollapsed: isWideShell
-              ? () => setState(() => _sidebarCollapsed = !_sidebarCollapsed)
-              : null,
-          onSelect: (destination) {
-            if (dashboardData == null) return;
-            _selectNav(destination);
+        final sidebar = ListenableBuilder(
+          listenable: MerchantSession.operationTemplateListenable,
+          builder: (context, _) {
+            return MerchantDashboardSidebar(
+              selected: _selectedNav,
+              planName: _billingPlanName,
+              collapsed: isWideShell && _sidebarCollapsed,
+              onToggleCollapsed: isWideShell
+                  ? () => setState(() => _sidebarCollapsed = !_sidebarCollapsed)
+                  : null,
+              onSelect: (destination) {
+                if (dashboardData == null) return;
+                _selectNav(destination);
+              },
+            );
           },
         );
 
@@ -3232,6 +3293,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                                             onTakeAssistedOrder:
                                                                 () => _openAssistedPublicMenu(
                                                                   data.comercio,
+                                                                ),
+                                                            onOpenAppointments: () =>
+                                                                _selectNav(
+                                                                  MerchantNavDestination
+                                                                      .appointments,
                                                                 ),
                                                           ),
                                                           if (!MerchantSession
@@ -3941,6 +4007,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             mutedText: _mutedText,
           ),
         );
+      case MerchantNavDestination.appointments:
+        return const SpaAppointmentsScreen();
+      case MerchantNavDestination.assistant:
+        return const AssistantBuilderScreen();
       case MerchantNavDestination.digitalMenu:
         return MerchantDigitalMenuWorkspace(
           publicUrl: publicUrl,
@@ -3997,7 +4067,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           planName: _billingPlanName,
           hoursSubtitle: data.schedule.isConfigured
               ? (data.schedule.statusAt().caption ?? 'Horario configurado')
-              : 'Define cuándo recibes pedidos',
+              : (MerchantSession.isSpa
+                  ? 'Define el horario de atención del spa'
+                  : 'Define cuándo recibes pedidos'),
           accountEmail:
               Supabase.instance.client.auth.currentUser?.email?.trim() ?? '',
           onOpenBusiness: () => _openBusinessSettings(
@@ -4017,6 +4089,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             MerchantBusinessSettingsSection.operations,
           ),
           onOpenHours: () => _openHours(data.schedule),
+          onOpenEncargo: _openEncargoConfig,
           onOpenPlan: () => _selectNav(MerchantNavDestination.plan),
           onOpenUsers: _openStaff,
           onOpenAccount: _openAccount,

@@ -247,6 +247,18 @@ class _AuthGateState extends State<AuthGate> {
       selected.comercioId,
       slug: selected.slug,
     );
+    try {
+      final templateRow = await Supabase.instance.client
+          .from('comercios')
+          .select('assistant_operation_template')
+          .eq('id', selected.comercioId)
+          .maybeSingle();
+      MerchantSession.setOperationTemplate(
+        templateRow?['assistant_operation_template']?.toString(),
+      );
+    } catch (_) {
+      // Template stays unset until dashboard refresh; spa nav may appear late.
+    }
 
     // Invited staff never enter onboarding/billing for someone else's restaurant.
     if (!selected.isOwner && selected.role != MerchantStaffRole.administrador) {

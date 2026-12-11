@@ -13,11 +13,27 @@ export function digitsOnlyPhone(value: string | null | undefined): string {
   return (value ?? '').replace(/\D/g, '');
 }
 
+/**
+ * Normalize VE-local numbers (0414… / 414…) to Wasender-ready country digits
+ * (58414…). Keeps already-international numbers as-is.
+ */
+export function toWhatsAppDigits(value: string | null | undefined): string {
+  const trimmed = String(value || '').trim();
+  const digits = digitsOnlyPhone(trimmed);
+  if (!digits) return '';
+  if (trimmed.startsWith('+') || trimmed.startsWith('00')) {
+    return digits.replace(/^00/, '');
+  }
+  if (/^0\d{10}$/.test(digits)) return `58${digits.slice(1)}`;
+  if (/^4\d{9}$/.test(digits) || /^2\d{9}$/.test(digits)) return `58${digits}`;
+  return digits;
+}
+
 export function buildWhatsAppHref(
   phone: string | null | undefined,
   text?: string | null,
 ): string {
-  const digits = digitsOnlyPhone(phone);
+  const digits = toWhatsAppDigits(phone) || digitsOnlyPhone(phone);
   if (!digits) return '';
   const params = new URLSearchParams({ phone: digits });
   const message = (text ?? '').trim();
@@ -29,7 +45,7 @@ export function buildWhatsAppDeepLink(
   phone: string | null | undefined,
   text?: string | null,
 ): string {
-  const digits = digitsOnlyPhone(phone);
+  const digits = toWhatsAppDigits(phone) || digitsOnlyPhone(phone);
   if (!digits) return '';
   const params = new URLSearchParams({ phone: digits });
   const message = (text ?? '').trim();

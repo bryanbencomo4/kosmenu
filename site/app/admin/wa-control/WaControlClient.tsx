@@ -990,7 +990,7 @@ export function WaControlClient() {
                   replyAuthorFallback="Contacto"
                   inputTestId="wa-composer"
                   sendTestId="wa-send"
-                  placeholder="Escribe un mensaje"
+                  placeholder="Mensaje"
                   preferWhatsappVoiceMime
                 />
               ) : (

@@ -17,8 +17,13 @@ import {
   listSpaAvailabilitySlots,
   notificationEventTypeForStatus,
   parseSpaReminderSettings,
-  buildSpaGoogleCalendarUrl,
+  buildCustomerAppointmentShareMessage,
+  buildSpaAppointmentPanelUrl,
+  buildSpaAppointmentPublicUrl,
+  buildSpaMerchantConfirmedBody,
   buildSpaMerchantNewRequestBody,
+  buildSpaMerchantStatusAlertBody,
+  spaCustomerEmailSubject,
   planReminderJobs,
   rangesOverlap,
   resolveSpaServiceTiming,
@@ -176,7 +181,8 @@ describe('spa appointments domain', () => {
     const copy = buildAppointmentRequestCopy(r.draft);
     expect(claimsPrematureAppointmentConfirmation(copy)).toBe(false);
     expect(copy.toLowerCase()).toMatch(/solicitud/);
-    expect(copy.toLowerCase()).toMatch(/no confirmada|aún no/);
+    expect(copy.toLowerCase()).toMatch(/aún no confirmada/);
+    expect(copy).not.toMatch(/\/cita\//);
   });
 
   it('detects overlapping confirmed slots', () => {
@@ -223,17 +229,59 @@ describe('spa appointments domain', () => {
     const confirmed = buildStatusNotificationBody({
       status: 'confirmed',
       serviceName: 'Masaje',
-      customerName: 'Ana',
+      customerName: 'Ana Pérez',
       whenIso: '2030-01-10T15:00:00.000Z',
+      endIso: '2030-01-10T16:00:00.000Z',
+      businessName: 'Piedra Luna Calm',
+      appointmentUrl: 'https://elmenuxfa.com/cita/abc',
+      reminderOffsetsMinutes: [30],
     });
-    expect(confirmed.toLowerCase()).toMatch(/confirm/);
+    expect(confirmed).toMatch(/¡Hola, Ana!/);
+    expect(confirmed).toMatch(/está confirmada/);
+    expect(confirmed).toMatch(/✨ Masaje/);
+    expect(confirmed).toMatch(/30 minutos antes/);
+    expect(confirmed).toMatch(/_no responder este mensaje_/);
+    expect(confirmed).not.toMatch(/calendar\.google|Google Calendar/i);
     const pending = buildStatusNotificationBody({
       status: 'pending',
       serviceName: 'Masaje',
       customerName: 'Ana',
       whenIso: '2030-01-10T15:00:00.000Z',
+      businessName: 'Piedra Luna',
+      appointmentUrl: 'https://elmenuxfa.com/cita/11111111-1111-4111-8111-111111111111',
     });
     expect(pending.toLowerCase()).toMatch(/aún no|solicitud/);
+    expect(pending.toLowerCase()).toMatch(/pendiente/);
+    expect(pending.toLowerCase()).toMatch(/whatsapp/);
+    expect(pending).toContain('https://elmenuxfa.com/cita/');
+    expect(pending).toMatch(/Piedra Luna/);
+  });
+
+  it('merchant new-request alert includes summary link and pending state', () => {
+    const merchant = buildSpaMerchantNewRequestBody({
+      serviceName: 'Masaje Relajante',
+      customerName: 'BRYAN BENCOMO',
+      customerPhone: '04140821633',
+      whenIso: '2030-07-01T15:00:00.000Z',
+      appointmentUrl:
+        'https://elmenuxfa.com/panel/citas?appointmentId=11111111-1111-4111-8111-111111111111&comercioId=abc',
+      businessName: 'Piedra Luna Calm',
+    });
+    expect(merchant).toMatch(/🔔 Nueva solicitud de cita/);
+    expect(merchant).toMatch(/⏳ Pendiente de confirmación/);
+    expect(merchant).toMatch(/Bryan Bencomo/);
+    expect(merchant).toMatch(/📞 Teléfono: 04140821633/);
+    expect(merchant).toContain('/panel/citas?appointmentId=');
+    expect(merchant).toMatch(/Piedra Luna Calm/);
+    expect(
+      buildSpaAppointmentPanelUrl({
+        appointmentId: '11111111-1111-4111-8111-111111111111',
+        comercioId: 'abc',
+        siteBase: 'https://elmenuxfa.com',
+      }),
+    ).toBe(
+      'https://elmenuxfa.com/panel/citas?appointmentId=11111111-1111-4111-8111-111111111111&comercioId=abc',
+    );
   });
 
   it('resolves service duration from product name and opciones', () => {
@@ -310,13 +358,45 @@ describe('spa appointments domain', () => {
     expect(hist[0].toStatus).toBe('rejected');
   });
 
-  it('plans idempotent reminder jobs with real send hard-off', () => {
+  it('defaults reminder settings to a single 30-minute offset', () => {
+    const defaults = parseSpaReminderSettings(null);
+    expect(defaults.offsetsMinutes).toEqual([30]);
+    expect(defaults.notifyCustomer).toBe(true);
+    expect(defaults.notifyOwner).toBe(true);
+
+    const jobs = planReminderJobs({
+      appointmentId: 'appt-default',
+      preferredStartAt: '2030-07-01T15:00:00.000Z',
+      settings: defaults,
+      now: new Date('2030-06-01T00:00:00.000Z'),
+    });
+    expect(jobs.map((j) => ({ audience: j.audience, offset: j.offsetMinutes }))).toEqual([
+      { audience: 'customer', offset: 30 },
+      { audience: 'owner', offset: 30 },
+    ]);
+
+    const confirmed = buildStatusNotificationBody({
+      status: 'confirmed',
+      serviceName: 'Masaje',
+      customerName: 'Bryan',
+      whenIso: '2030-07-01T15:00:00.000Z',
+      businessName: 'Piedra Luna Calm',
+      reminderOffsetsMinutes: defaults.offsetsMinutes,
+    });
+    expect(confirmed).toMatch(/un recordatorio 30 minutos antes/);
+    expect(confirmed).not.toMatch(/recordatorios 1 día/);
+  });
+
+  it('plans customer+owner reminder jobs for admin multi-offset settings (skips <15m)', () => {
     const settings = parseSpaReminderSettings({
       enabled: true,
       realSendEnabled: true,
-      offsetsMinutes: [1440, 120],
+      notifyCustomer: true,
+      notifyOwner: true,
+      offsetsMinutes: [1440, 120, 30, 5],
     });
-    expect(settings.realSendEnabled).toBe(false);
+    expect(settings.realSendEnabled).toBe(true);
+    expect(settings.offsetsMinutes).toEqual([1440, 120, 30, 5]);
     const start = '2030-07-01T15:00:00.000Z';
     const jobs = planReminderJobs({
       appointmentId: 'appt-1',
@@ -324,25 +404,49 @@ describe('spa appointments domain', () => {
       settings,
       now: new Date('2030-06-01T00:00:00.000Z'),
     });
-    expect(jobs.length).toBe(2);
+    // 5m is stored in settings but skipped at plan time (DB min 15).
+    expect(jobs.length).toBe(6);
+    expect(jobs.every((j) => j.offsetMinutes >= 15)).toBe(true);
+    expect(jobs.some((j) => j.audience === 'customer')).toBe(true);
+    expect(jobs.some((j) => j.audience === 'owner')).toBe(true);
     expect(jobs[0].idempotencyKey).toBe(
-      buildReminderIdempotencyKey('appt-1', jobs[0].offsetMinutes),
+      buildReminderIdempotencyKey(
+        'appt-1',
+        jobs[0].offsetMinutes,
+        jobs[0].audience,
+      ),
     );
+    const keys = new Set(jobs.map((j) => j.idempotencyKey));
+    expect(keys.size).toBe(6);
     expect(notificationEventTypeForStatus('confirmed')).toBe(
       'status_confirmed',
     );
   });
 
-  it('builds Google Calendar deep link and merchant new-request copy', () => {
-    const url = buildSpaGoogleCalendarUrl({
-      serviceName: 'Masaje Relajante',
-      startIso: '2030-07-01T15:00:00.000Z',
-      endIso: '2030-07-01T16:00:00.000Z',
-      customerName: 'Ana',
+  it('plans distinct customer vs owner reminder offsets', () => {
+    const settings = parseSpaReminderSettings({
+      enabled: true,
+      notifyCustomer: true,
+      notifyOwner: true,
+      offsetsMinutes: [1440],
     });
-    expect(url).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?/);
-    expect(url).toMatch(/action=TEMPLATE/);
-    expect(url).toMatch(/Masaje/);
+    const jobs = planReminderJobs({
+      appointmentId: 'appt-2',
+      preferredStartAt: '2030-07-01T15:00:00.000Z',
+      settings,
+      customerOffsetsMinutes: [30, 60],
+      ownerOffsetsMinutes: [120],
+      now: new Date('2030-06-01T00:00:00.000Z'),
+    });
+    expect(jobs.filter((j) => j.audience === 'customer').map((j) => j.offsetMinutes).sort((a, b) => b - a)).toEqual([
+      60, 30,
+    ]);
+    expect(jobs.filter((j) => j.audience === 'owner').map((j) => j.offsetMinutes)).toEqual([
+      120,
+    ]);
+  });
+
+  it('builds merchant new-request copy without calendar links', () => {
     const merchant = buildSpaMerchantNewRequestBody({
       serviceName: 'Masaje Relajante',
       customerName: 'Ana',
@@ -352,6 +456,110 @@ describe('spa appointments domain', () => {
     expect(merchant).toMatch(/solicitud de cita/i);
     expect(merchant).toMatch(/Ana/);
     expect(merchant).toMatch(/Masaje Relajante/);
+    expect(merchant).not.toMatch(/calendar\.google|Google Calendar/i);
+  });
+
+  it('builds public cita URL and share message with link', () => {
+    const url = buildSpaAppointmentPublicUrl(
+      '11111111-1111-4111-8111-111111111111',
+      'https://elmenuxfa.com/',
+    );
+    expect(url).toBe(
+      'https://elmenuxfa.com/cita/11111111-1111-4111-8111-111111111111',
+    );
+    const withLink = buildStatusNotificationBody({
+      status: 'confirmed',
+      serviceName: 'Masaje',
+      customerName: 'Ana',
+      whenIso: '2030-07-01T15:00:00.000Z',
+      appointmentUrl: url,
+      businessName: 'Piedra Luna',
+      reminderOffsetsMinutes: [60, 30],
+    });
+    expect(withLink).toMatch(/Tu cita en Piedra Luna está confirmada/);
+    expect(withLink).toContain(url);
+    expect(withLink).toMatch(/1 hora y 30 minutos antes/);
+    expect(withLink).toMatch(/_no responder este mensaje_/);
+    const share = buildCustomerAppointmentShareMessage({
+      status: 'confirmed',
+      serviceName: 'Masaje',
+      customerName: 'Ana',
+      whenIso: '2030-07-01T15:00:00.000Z',
+      appointmentUrl: url,
+      businessName: 'Piedra Luna',
+      reminderOffsetsMinutes: [30],
+    });
+    expect(share).toContain(url);
+    expect(share).toMatch(/un recordatorio 30 minutos antes/);
+    expect(share).not.toMatch(/\*/);
+  });
+
+  it('builds cancelled customer message with header and schedule', () => {
+    const cancelled = buildStatusNotificationBody({
+      status: 'cancelled',
+      serviceName: 'Limpieza Facial Profunda',
+      customerName: 'José Hernandez',
+      whenIso: '2026-12-09T13:00:00.000Z',
+      appointmentUrl:
+        'https://elmenuxfa.com/cita/9d7d3f4c-76ff-4243-8b10-ff2e822a0ad9',
+      businessName: 'Piedra Luna Calm',
+    });
+    expect(cancelled).toMatch(/🔴 CITA CANCELADA — PIEDRA LUNA CALM/);
+    expect(cancelled).toMatch(/Hola, José\./);
+    expect(cancelled).toMatch(/Limpieza Facial Profunda/);
+    expect(cancelled).toMatch(/fue cancelada/);
+    expect(cancelled).toContain(
+      'https://elmenuxfa.com/cita/9d7d3f4c-76ff-4243-8b10-ff2e822a0ad9',
+    );
+    expect(cancelled).toMatch(/_no responder este mensaje_/);
+    expect(cancelled).not.toMatch(/recordatorio/i);
+  });
+
+  it('builds spa-side confirmed and status alert bodies with dynamic business name', () => {
+    const confirmed = buildSpaMerchantConfirmedBody({
+      serviceName: 'Masaje',
+      customerName: 'Ana',
+      customerPhone: '+584140821633',
+      whenIso: '2030-07-01T15:00:00.000Z',
+      appointmentUrl: 'https://elmenuxfa.com/panel/citas?appointmentId=abc',
+      businessName: 'Aura Spa',
+    });
+    expect(confirmed).toMatch(/✅ Cita confirmada/);
+    expect(confirmed).toContain('Aura Spa');
+    expect(confirmed).not.toMatch(/Piedra Luna/i);
+    expect(confirmed).toContain('https://elmenuxfa.com/panel/citas?appointmentId=abc');
+
+    const cancelled = buildSpaMerchantStatusAlertBody({
+      status: 'cancelled',
+      serviceName: 'Masaje',
+      customerName: 'Ana',
+      whenIso: '2030-07-01T15:00:00.000Z',
+      businessName: 'Aura Spa',
+    });
+    expect(cancelled).toMatch(/🔴 Cita cancelada/);
+    expect(cancelled).toContain('Aura Spa');
+
+    const reschedule = buildStatusNotificationBody({
+      status: 'reschedule_proposed',
+      serviceName: 'Masaje',
+      customerName: 'José Hernandez',
+      whenIso: '2030-07-01T15:00:00.000Z',
+      proposedIso: '2030-07-02T16:00:00.000Z',
+      appointmentUrl: 'https://elmenuxfa.com/cita/xyz',
+      businessName: 'Aura Spa',
+    });
+    expect(reschedule).toMatch(/🔄 NUEVA PROPUESTA — AURA SPA/);
+    expect(reschedule).toMatch(/Horario original/);
+    expect(reschedule).toMatch(/Nueva propuesta/);
+    expect(reschedule).toMatch(/Aura Spa te propone/);
+    expect(reschedule).not.toMatch(/el spa propone/i);
+
+    expect(spaCustomerEmailSubject({ status: 'confirmed', businessName: 'Aura Spa' })).toMatch(
+      /Aura Spa/,
+    );
+    expect(spaCustomerEmailSubject({ status: 'cancelled', businessName: 'Aura Spa' })).toMatch(
+      /Aura Spa/,
+    );
   });
 });
 

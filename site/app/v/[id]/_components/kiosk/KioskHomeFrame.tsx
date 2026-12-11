@@ -512,7 +512,7 @@ export function FooterWave({ servicesMode = false }: { servicesMode?: boolean } 
           className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[2px] -translate-y-[1px]"
           style={{ backgroundColor: 'var(--menu-background)' }}
         />
-        <svg className="relative block h-11 w-full sm:h-12" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden>
+        <svg className="relative block h-8 w-full sm:h-9" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden>
           {/* Lighter primary nuance */}
           <path
             d="M0 36C220 8 440 4 720 28C1000 52 1220 64 1440 26V80H0V36Z"
@@ -545,7 +545,7 @@ export function FooterWave({ servicesMode = false }: { servicesMode?: boolean } 
         />
       </div>
       <div
-        className="kiosk-home-footer-body px-5 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-1 text-center"
+        className="kiosk-home-footer-body px-5 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-0.5 text-center"
         style={{
           background:
             'linear-gradient(180deg, var(--menu-primary) 0%, color-mix(in srgb, var(--menu-primary) 82%, var(--menu-accent)) 100%)',
@@ -571,7 +571,7 @@ export function FooterWave({ servicesMode = false }: { servicesMode?: boolean } 
           href="https://elmenuxfa.com"
           target="_blank"
           rel="noreferrer"
-          className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium opacity-85"
+          className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium opacity-85"
           style={{ color: 'var(--menu-on-primary)' }}
         >
           <Rocket

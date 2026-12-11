@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Maximize2, X } from 'lucide-react';
+import { Info, Maximize2, X } from 'lucide-react';
 
 import type { CartLineSelection } from '../../../_lib/menu-product-options';
 import { KioskImage } from './kiosk/KioskImage';
@@ -24,8 +24,17 @@ import {
   weightSalePresets,
   type MenuOptionGroup,
 } from '../../../_lib/menu-product-options';
+import {
+  getEncargoCommerceConfig,
+  listEncargoAvailableFechas,
+  listEncargoTimeSlots,
+  resolveEncargoPickerSlotMinutes,
+  resolveEncargoRules,
+  type EncargoCommerceConfig,
+} from '../../../_lib/encargo-config';
 import { useLockBodyScroll } from '../../../_lib/use-lock-body-scroll';
 import { foldSearchText } from '../../../_lib/search-text';
+import { EncargoDateTimePicker } from './EncargoDateTimePicker';
 
 function describeGroupRule(group: MenuOptionGroup) {
   if (group.tipo === 'unica') return group.obligatorio ? 'Obligatorio · elige 1' : 'Opcional · elige 1';
@@ -352,6 +361,10 @@ type ProductOptionsSheetProps = {
   /** Spa / services: hide pedido CTA; offer appointment request instead. */
   servicesMode?: boolean;
   onRequestAppointment?: () => void;
+  /** Comercio encargo config (public DTO). Feature off when missing/inactive. */
+  encargoCommerce?: EncargoCommerceConfig | null;
+  /** Business hours for encargo date/time slots. */
+  horarios?: unknown;
 };
 
 export function ProductOptionsSheet({
@@ -370,6 +383,8 @@ export function ProductOptionsSheet({
   secondary = false,
   servicesMode = false,
   onRequestAppointment,
+  encargoCommerce = null,
+  horarios = null,
 }: ProductOptionsSheetProps) {
   useLockBodyScroll(open && Boolean(product));
   const options = useMemo(() => parseProductMenuOptions(product?.opciones_menu), [product]);
@@ -377,6 +392,13 @@ export function ProductOptionsSheet({
     () => parseCategoryMenuOptions(category?.opciones_menu),
     [category],
   );
+  const encargoRules = useMemo(() => {
+    if (!product) return null;
+    const commerce = encargoCommerce?.activo
+      ? { encargo: encargoCommerce }
+      : { encargo: getEncargoCommerceConfig({ encargo: encargoCommerce }) };
+    return resolveEncargoRules(commerce, product);
+  }, [encargoCommerce, product]);
 
   const [tamanoId, setTamanoId] = useState('');
   const [servicioAdicional, setServicioAdicional] = useState(false);
@@ -385,6 +407,9 @@ export function ProductOptionsSheet({
   const [freeTexts, setFreeTexts] = useState<Record<string, Record<string, string>>>({});
   const weightSale = options?.venta_por_peso ?? null;
   const [quantity, setQuantity] = useState(1);
+  const [encargoFecha, setEncargoFecha] = useState('');
+  const [encargoHora, setEncargoHora] = useState('');
+  const [encargoInfoOpen, setEncargoInfoOpen] = useState(false);
   const [partnerId, setPartnerId] = useState('');
   const [exclusionesIds, setExclusionesIds] = useState<string[]>([]);
   const [openQuestions, setOpenQuestions] = useState<Record<string, boolean>>({});
@@ -447,6 +472,9 @@ export function ProductOptionsSheet({
     );
     setPartnerId('');
     setExclusionesIds([]);
+    setEncargoFecha('');
+    setEncargoHora('');
+    setEncargoInfoOpen(false);
     setListSession((previous) => previous + 1);
     setAttentionGroupId('');
     sliverProgressRef.current = -1;
@@ -569,6 +597,35 @@ export function ProductOptionsSheet({
   const combine = Boolean(partner);
   const partnerSelection = partner ? autoPartnerSelection(product, selection, partner) : {};
   if (combine && partner) selection.combinacion = { productId: partner.id, seleccion: partnerSelection };
+  if (encargoRules && encargoFecha && encargoHora) {
+    selection.encargo = { fecha: encargoFecha, hora: encargoHora };
+  }
+
+  const encargoPickerSlotMinutes = encargoRules
+    ? resolveEncargoPickerSlotMinutes(encargoRules.slot_minutos)
+    : 10;
+  const encargoAvailableFechas = encargoRules
+    ? listEncargoAvailableFechas({
+        horarios,
+        antelacionDias: encargoRules.antelacion_dias,
+        slotMinutos: encargoPickerSlotMinutes,
+      })
+    : [];
+  const encargoFechaValida =
+    Boolean(encargoFecha) && encargoAvailableFechas.includes(encargoFecha);
+  const encargoTimeSlots =
+    encargoRules && encargoFechaValida
+      ? listEncargoTimeSlots({
+          horarios,
+          fecha: encargoFecha,
+          slotMinutos: encargoPickerSlotMinutes,
+          antelacionDias: encargoRules.antelacion_dias,
+        })
+      : [];
+  const encargoHoraValida =
+    Boolean(encargoHora) && encargoTimeSlots.includes(encargoHora);
+  const encargoReady =
+    !encargoRules || (encargoFechaValida && encargoHoraValida);
 
   const unitPrice = resolveCombinedUnitPrice(product, category, selection, partner, partner?.category);
   const groupIssues = validateOptionGroupSelection(product, selection);
@@ -585,7 +642,7 @@ export function ProductOptionsSheet({
   const requiresSize = (options?.tamanos?.length ?? 0) > 0;
   const canConfirm =
     canAdd && (!requiresSize || Boolean(tamanoId)) && groupIssues.length === 0 && customIssues.length === 0 &&
-    (!combine || Boolean(partner)) && partnerIssues.length === 0 && unitPrice > 0;
+    (!combine || Boolean(partner)) && partnerIssues.length === 0 && unitPrice > 0 && encargoReady;
   const pendingGroupId = canAdd ? groupIssues[0]?.groupId ?? '' : '';
 
   return (
@@ -649,7 +706,7 @@ export function ProductOptionsSheet({
         >
           <div
             ref={heroRef}
-            className="sticky top-0 z-0 h-[min(52dvh,26rem)] w-full overflow-hidden bg-[var(--menu-surface-alt)] sm:h-[min(56dvh,30rem)]"
+            className="sticky top-0 z-0 h-[min(42dvh,21rem)] w-full overflow-hidden bg-[var(--menu-surface-alt)] sm:h-[min(46dvh,25rem)]"
             style={{ ['--sliver' as string]: 0 }}
           >
             <div
@@ -661,22 +718,7 @@ export function ProductOptionsSheet({
               }}
             >
               {imageUrl ? (
-                // Use role=button (not <button>) so KioskImage's retry control
-                // is not nested inside another button (hydration / a11y).
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className="relative block h-full w-full cursor-zoom-in overflow-hidden border-0 bg-transparent p-0"
-                  onClick={() => onExpandImage?.()}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      onExpandImage?.();
-                    }
-                  }}
-                  aria-label={`Ver imagen ampliada de ${product.nombre}`}
-                  data-product-image-zoom="1"
-                >
+                <div className="relative block h-full w-full overflow-hidden">
                   <KioskImage
                     src={imageUrl}
                     sourceUrl={imageSourceUrl || product.imagen_url || imageUrl}
@@ -708,6 +750,61 @@ export function ProductOptionsSheet({
               : formatPrice(product.precio ?? 0)}
             </span>
           </div>
+          {encargoRules ? (
+            <div className="mt-2 space-y-2">
+              <button
+                type="button"
+                onClick={() => setEncargoInfoOpen((open) => !open)}
+                aria-expanded={encargoInfoOpen}
+                aria-controls="encargo-cobro-info"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-[0.12em] transition"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--menu-primary) 14%, var(--menu-surface))',
+                  color: 'var(--menu-primary)',
+                }}
+              >
+                Por encargo
+                <Info className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
+              </button>
+              {encargoInfoOpen ? (
+                <div
+                  id="encargo-cobro-info"
+                  className="rounded-2xl border px-3.5 py-3 text-sm leading-snug"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--menu-primary) 24%, var(--menu-border))',
+                    backgroundColor: 'color-mix(in srgb, var(--menu-primary) 7%, var(--menu-surface))',
+                    color: 'var(--menu-text)',
+                  }}
+                >
+                  {encargoRules.cobro === 'adelanto' ? (
+                    <>
+                      <p className="font-bold">
+                        Adelanto {encargoRules.adelanto_porcentaje}% al pedir
+                      </p>
+                      <p className="mt-1 text-[13px] text-[var(--menu-text-muted)]">
+                        Pagas el {encargoRules.adelanto_porcentaje}% ahora y el resto al entregar.
+                        El delivery (si aplica) también se paga al confirmar.
+                      </p>
+                    </>
+                  ) : encargoRules.cobro === 'despues' ? (
+                    <>
+                      <p className="font-bold">Se cobra al entregar</p>
+                      <p className="mt-1 text-[13px] text-[var(--menu-text-muted)]">
+                        Este producto no se cobra completo al pedir; el saldo queda para la entrega.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-bold">Pago completo al pedir</p>
+                      <p className="mt-1 text-[13px] text-[var(--menu-text-muted)]">
+                        Eliges fecha y hora; el total se paga al confirmar el pedido.
+                      </p>
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {product.descripcion?.trim() ? (
             <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-[var(--menu-text-muted)] sm:text-[15px]">
               {product.descripcion.trim()}
@@ -717,6 +814,17 @@ export function ProductOptionsSheet({
           )}
 
           <div className="mt-6 space-y-5">
+          {encargoRules ? (
+            <EncargoDateTimePicker
+              fechas={encargoAvailableFechas}
+              timeSlots={encargoTimeSlots}
+              fecha={encargoFecha}
+              hora={encargoHora}
+              antelacionDias={encargoRules.antelacion_dias}
+              onFechaChange={setEncargoFecha}
+              onHoraChange={setEncargoHora}
+            />
+          ) : null}
           {options?.tamanos?.length ? (
             <section>
               <p className="text-xs font-black uppercase tracking-[0.16em] text-[var(--menu-text-muted)]">Tamaño</p>
@@ -814,8 +922,14 @@ export function ProductOptionsSheet({
           ) : null}
 
           {hasDependentPrices ? (
-            <p className="rounded-2xl border border-[var(--menu-border)] bg-[var(--menu-surface-alt)] px-4 py-3 text-xs font-semibold leading-5 text-[var(--menu-text-muted)]">
-              El precio de algunos adicionales cambia según tu selección.
+            <p className="flex items-start gap-2 rounded-2xl border border-[var(--menu-border)] bg-[var(--menu-surface-alt)] px-4 py-3 text-xs font-semibold leading-5 text-[var(--menu-text-muted)]">
+              <Info
+                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                style={{ color: 'var(--menu-primary)' }}
+                strokeWidth={2.5}
+                aria-hidden
+              />
+              <span>El precio de algunos adicionales cambia según tu selección.</span>
             </p>
           ) : null}
 
@@ -1162,14 +1276,34 @@ export function ProductOptionsSheet({
         </div>
 
         <div className="shrink-0 border-t border-[var(--menu-border)] bg-[var(--menu-surface)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pb-4">
-          {canAdd && hasGroups ? (
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-xs font-semibold text-[var(--menu-text-muted)]">
-                {groupIssues[0]?.message ?? customIssues[0] ?? partnerIssues[0] ?? 'Precio actualizado'}
-              </span>
-              <span className="shrink-0 text-lg font-black text-[var(--menu-text)]">
-                {formatPrice(unitPrice * quantity)}
-              </span>
+          {canAdd ? (
+            <div className="mb-2 space-y-1">
+              {hasGroups ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate text-xs font-semibold text-[var(--menu-text-muted)]">
+                    {groupIssues[0]?.message ?? customIssues[0] ?? partnerIssues[0] ?? 'Precio del producto'}
+                  </span>
+                  <span className="shrink-0 text-lg font-black text-[var(--menu-text)]">
+                    {formatPrice(unitPrice * quantity)}
+                  </span>
+                </div>
+              ) : null}
+              {encargoRules?.cobro === 'adelanto' ? (
+                <p className="text-[11px] font-semibold leading-snug text-[var(--menu-text-muted)]">
+                  Adelanto {encargoRules.adelanto_porcentaje}% al pedir ≈{' '}
+                  {formatPrice(
+                    Math.round(
+                      ((unitPrice * quantity * encargoRules.adelanto_porcentaje) / 100) * 100,
+                    ) / 100,
+                  )}
+                  {' · '}
+                  resto al entregar
+                </p>
+              ) : encargoRules?.cobro === 'despues' ? (
+                <p className="text-[11px] font-semibold leading-snug text-[var(--menu-text-muted)]">
+                  Cobro al entregar (no se paga completo al agregar)
+                </p>
+              ) : null}
             </div>
           ) : null}
           {servicesMode && typeof onRequestAppointment === 'function' ? (

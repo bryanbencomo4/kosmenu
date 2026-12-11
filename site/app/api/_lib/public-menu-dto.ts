@@ -150,6 +150,36 @@ export function toPublicComercioDto(row: Record<string, unknown> | null | undefi
     picked.delivery_tarifas = toPublicDeliveryConfig(
       configRecord.delivery_config ?? configRecord.delivery_tarifas,
     );
+    const encargoRaw = configRecord.encargo;
+    if (encargoRaw && typeof encargoRaw === 'object' && !Array.isArray(encargoRaw)) {
+      const encargo = encargoRaw as Record<string, unknown>;
+      if (encargo.activo === true || encargo.enabled === true) {
+        const antelacion = Number(encargo.antelacion_dias ?? encargo.lead_days ?? 2);
+        const capacidad = Number(encargo.capacidad_diaria ?? encargo.daily_capacity);
+        const cobroRaw = String(encargo.cobro ?? 'total').trim().toLowerCase();
+        const cobro =
+          cobroRaw === 'adelanto' || cobroRaw === 'despues' || cobroRaw === 'total'
+            ? cobroRaw
+            : 'total';
+        const adelanto = Number(encargo.adelanto_porcentaje ?? 50);
+        const slot = Number(encargo.slot_minutos ?? 30);
+        picked.encargo = {
+          activo: true,
+          antelacion_dias: Number.isFinite(antelacion)
+            ? Math.min(90, Math.max(0, Math.round(antelacion)))
+            : 2,
+          capacidad_diaria:
+            Number.isFinite(capacidad) && capacidad > 0
+              ? Math.min(9999, Math.round(capacidad))
+              : null,
+          cobro,
+          adelanto_porcentaje: Number.isFinite(adelanto)
+            ? Math.min(100, Math.max(1, Math.round(adelanto)))
+            : 50,
+          slot_minutos: [15, 30, 60].includes(Math.round(slot)) ? Math.round(slot) : 30,
+        };
+      }
+    }
   } else {
     picked.inicio_menu = toPublicKioskHomeConfig(null);
     picked.delivery_tarifas = toPublicDeliveryConfig(null);

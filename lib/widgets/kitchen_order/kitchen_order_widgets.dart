@@ -290,6 +290,11 @@ class KitchenSummaryStrip extends StatelessWidget {
     this.deliveryLabel,
     this.onWhatsapp,
     this.onCall,
+    this.encargoListosLabel,
+    this.encargoAdelantoLabel,
+    this.encargoSaldoLabel,
+    this.encargoPagarAhoraLabel,
+    this.encargoStatusLabel,
   });
 
   final bool isDelivery;
@@ -304,6 +309,11 @@ class KitchenSummaryStrip extends StatelessWidget {
   final String? deliveryLabel;
   final VoidCallback? onWhatsapp;
   final VoidCallback? onCall;
+  final String? encargoListosLabel;
+  final String? encargoAdelantoLabel;
+  final String? encargoSaldoLabel;
+  final String? encargoPagarAhoraLabel;
+  final String? encargoStatusLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -434,6 +444,74 @@ class KitchenSummaryStrip extends StatelessWidget {
               ),
             ],
           ],
+          if ((encargoListosLabel ?? '').trim().isNotEmpty ||
+              (encargoAdelantoLabel ?? '').trim().isNotEmpty ||
+              (encargoSaldoLabel ?? '').trim().isNotEmpty ||
+              (encargoPagarAhoraLabel ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFDBA74)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Cobro del pedido',
+                    style: GoogleFonts.manrope(
+                      color: const Color(0xFF9A3412),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if ((encargoStatusLabel ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      encargoStatusLabel!.trim(),
+                      style: GoogleFonts.manrope(
+                        color: KitchenMockupColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  if ((encargoListosLabel ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    _EncargoPagoRow(
+                      label: 'Productos listos (pago completo)',
+                      value: encargoListosLabel!.trim(),
+                    ),
+                  ],
+                  if ((encargoAdelantoLabel ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    _EncargoPagoRow(
+                      label: 'Adelanto solo encargos',
+                      value: encargoAdelantoLabel!.trim(),
+                    ),
+                  ],
+                  if ((encargoSaldoLabel ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    _EncargoPagoRow(
+                      label: 'Saldo encargos (en entrega)',
+                      value: encargoSaldoLabel!.trim(),
+                    ),
+                  ],
+                  if ((encargoPagarAhoraLabel ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    _EncargoPagoRow(
+                      label: 'Pagar ahora',
+                      value: encargoPagarAhoraLabel!.trim(),
+                      emphasize: true,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           const Divider(height: 1, color: KitchenMockupColors.border),
           const SizedBox(height: 10),
@@ -498,6 +576,46 @@ class KitchenSummaryStrip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _EncargoPagoRow extends StatelessWidget {
+  const _EncargoPagoRow({
+    required this.label,
+    required this.value,
+    this.emphasize = false,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: GoogleFonts.manrope(
+              color: KitchenMockupColors.text,
+              fontSize: emphasize ? 13 : 12,
+              fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: GoogleFonts.manrope(
+            color: emphasize
+                ? const Color(0xFF9A3412)
+                : KitchenMockupColors.text,
+            fontSize: emphasize ? 14 : 12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -780,6 +898,29 @@ class KitchenPrepSection extends StatelessWidget {
                                   height: 1.1,
                                 ),
                               ),
+                              if (item.hasEncargo)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFEDD5),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      item.encargoLabel!.trim(),
+                                      style: GoogleFonts.manrope(
+                                        color: const Color(0xFF9A3412),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               for (final group in item.modifierGroups)
                                 if (group.bulleted)
                                   Padding(
@@ -789,20 +930,24 @@ class KitchenPrepSection extends StatelessWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         for (final option in group.opciones)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 2,
-                                            ),
-                                            child: Text(
-                                              '• ${option.nombre}',
-                                              style: GoogleFonts.manrope(
-                                                color: KitchenMockupColors.text,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w700,
-                                                height: 1.25,
+                                          if (!item.hasEncargo ||
+                                              option.nombre.trim() !=
+                                                  item.encargoLabel!.trim())
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 2,
+                                              ),
+                                              child: Text(
+                                                '• ${option.nombre}',
+                                                style: GoogleFonts.manrope(
+                                                  color:
+                                                      KitchenMockupColors.text,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                  height: 1.25,
+                                                ),
                                               ),
                                             ),
-                                          ),
                                       ],
                                     ),
                                   )

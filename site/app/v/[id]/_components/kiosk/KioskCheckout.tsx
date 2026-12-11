@@ -1,7 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { ArrowLeft, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Wallet, X } from 'lucide-react';
 
 import { useLockBodyScroll } from '../../../../_lib/use-lock-body-scroll';
 import { KioskDecor, KioskMotionStyles } from './KioskDecor';
@@ -21,6 +21,12 @@ type KioskCheckoutProps = {
   title: string;
   subtitle: string;
   totalLabel: string;
+  /** Caption above the sticky amount (default "Total"). Use "Pagar ahora" for encargo adelanto. */
+  amountCaption?: string;
+  /** Right-side order total line (e.g. "Total: $ 64.824") for encargo split. */
+  orderTotalLabel?: string | null;
+  /** Banner under amounts (e.g. "Monto pendiente: $ 32.395 COP"). */
+  balanceBanner?: string | null;
   itemsLabel: string;
   error: string | null;
   backLabel: string;
@@ -39,6 +45,9 @@ export function KioskCheckout({
   title,
   subtitle,
   totalLabel,
+  amountCaption = 'Total',
+  orderTotalLabel = null,
+  balanceBanner = null,
   itemsLabel,
   error,
   backLabel,
@@ -51,6 +60,13 @@ export function KioskCheckout({
   children,
 }: KioskCheckoutProps) {
   useLockBodyScroll(true);
+  const [summaryOpen, setSummaryOpen] = useState(true);
+  const nextLabelLower = nextLabel.toLowerCase();
+  const NextIcon = /guardando|listo/.test(nextLabelLower)
+    ? Check
+    : /pagar/.test(nextLabelLower)
+      ? Wallet
+      : ArrowRight;
   const currentIndex = Math.max(
     0,
     steps.findIndex((step) => step.id === currentStepId),
@@ -135,13 +151,74 @@ export function KioskCheckout({
       </div>
 
       <footer className="relative z-10 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 rounded-[22px] bg-[var(--menu-surface)] px-4 py-3 shadow-[var(--menu-shadow)]">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--menu-text-muted)]">Total</p>
-            <p className={`text-[28px] font-extrabold tracking-[-0.05em] text-[var(--menu-text)]`}>
-              {totalLabel}
-            </p>
-            <p className="text-xs font-medium text-[var(--menu-text-muted)]">{itemsLabel}</p>
+        <div className="relative mx-auto flex w-full max-w-[560px] flex-col gap-3 rounded-[22px] bg-[var(--menu-surface)] px-4 pb-3 pt-5 shadow-[var(--menu-shadow)]">
+          <button
+            type="button"
+            onClick={() => setSummaryOpen((open) => !open)}
+            className="absolute left-1/2 top-0 z-10 flex h-6 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--menu-border)] bg-[var(--menu-surface)] text-[var(--menu-text-muted)] shadow-sm"
+            aria-expanded={summaryOpen}
+            aria-label={summaryOpen ? 'Plegar resumen de pago' : 'Mostrar resumen de pago'}
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${summaryOpen ? '' : 'rotate-180'}`}
+              strokeWidth={2.6}
+              aria-hidden
+            />
+          </button>
+          <div
+            className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ gridTemplateRows: summaryOpen ? '1fr' : '0fr' }}
+            aria-hidden={!summaryOpen}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div
+                className={`flex flex-col gap-3 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  summaryOpen ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="text-[10px] font-semibold uppercase tracking-[0.18em]"
+                      style={{
+                        color:
+                          amountCaption.toLowerCase().includes('pagar')
+                            ? 'var(--menu-primary)'
+                            : 'var(--menu-text-muted)',
+                      }}
+                    >
+                      {amountCaption}
+                    </p>
+                    <p className="text-[28px] font-extrabold tracking-[-0.05em] text-[var(--menu-text)]">
+                      {totalLabel}
+                    </p>
+                  </div>
+                  <div className="max-w-[48%] shrink-0 pr-0.5 text-right">
+                    <p className="text-[10px] font-semibold leading-[1.2] text-[var(--menu-text-muted)]">
+                      {itemsLabel}
+                    </p>
+                    {orderTotalLabel ? (
+                      <p className="mt-1 whitespace-nowrap text-sm font-bold tabular-nums text-[var(--menu-text)]">
+                        {orderTotalLabel}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                {balanceBanner ? (
+                  <div
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-center text-[13px] font-semibold leading-snug"
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--menu-primary) 32%, var(--menu-border))',
+                      backgroundColor: 'color-mix(in srgb, var(--menu-primary) 10%, var(--menu-surface))',
+                      color: 'var(--menu-primary)',
+                    }}
+                  >
+                    <Wallet className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
+                    <span>{balanceBanner}</span>
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </div>
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <button
@@ -157,9 +234,10 @@ export function KioskCheckout({
               type="button"
               onClick={onNext}
               disabled={nextDisabled}
-              className="min-h-12 rounded-[16px] text-sm font-bold disabled:opacity-45"
+              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[16px] text-sm font-bold disabled:opacity-45"
               style={{ backgroundColor: 'var(--menu-primary)', color: 'var(--menu-on-primary)' }}
             >
+              <NextIcon className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               {nextLabel}
             </button>
           </div>

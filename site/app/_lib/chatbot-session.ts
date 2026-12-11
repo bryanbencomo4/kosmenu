@@ -161,8 +161,12 @@ export function saveChatHistory(
       // Keep proposal cards across remounts so confirm UI does not vanish.
       productCards: m.productCards,
       cartActions: m.cartActions,
-      // Cited reply + sticker are tiny/serializable. Catalog carousels are
-      // rebuilt from the live catalog, so they are intentionally not persisted.
+      // Category id is enough to rebuild carousels; keep products as a fast path.
+      catalogCategoryId: m.catalogCategoryId ?? undefined,
+      catalogProducts: m.catalogProducts,
+      catalogCategories: m.catalogCategories,
+      appointmentActions: m.appointmentActions,
+      appointmentSubmittedIds: m.appointmentSubmittedIds,
       replyTo: m.replyTo ?? undefined,
       sticker: m.sticker ?? undefined,
       // GPS share (serializable).

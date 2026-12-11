@@ -12,6 +12,7 @@ import {
 } from '../../../_lib/discovery-assistant';
 import {
   isCommerceChatbotEnabled,
+  isSpaChatbotAccessAllowed,
   parseAllowedCommerceIds,
 } from '../../chat/_lib/commerce-auth';
 
@@ -38,7 +39,8 @@ export function canOfferDiscoveryChatLinkServer(
   if (!id) return false;
 
   const allowed = parseAllowedCommerceIds(env.CHATBOT_ALLOWED_COMMERCE_IDS);
-  // Fail-closed: empty allowlist denies chat CTAs in production.
+  // Fail-closed: empty allowlist denies chat CTAs in production
+  // unless the async Spa path confirms template+flag (see Async helper).
   if (allowed.size === 0) return false;
   return allowed.has(id);
 }
@@ -78,16 +80,42 @@ export async function buildServerDiscoveryChatUrlAsync(
   commerceId: string | null | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string | null> {
-  if (!canOfferDiscoveryChatLinkServer(slug, commerceId, env)) return null;
   const id = (commerceId ?? '').trim();
+  const nodeEnv = (env.NODE_ENV ?? '').trim().toLowerCase();
+  const onAllowlist = canOfferDiscoveryChatLinkServer(slug, commerceId, env);
+
+  if (!onAllowlist) {
+    // Spa alternate: template=spa + chatbot_enabled (no env widen).
+    if (
+      !canOfferDiscoveryChatLink(slug, {
+        nodeEnv: env.NODE_ENV,
+        publicPreviewFlag: env.NEXT_PUBLIC_CHATBOT_PREVIEW,
+      })
+    ) {
+      return null;
+    }
+    if (!id || nodeEnv !== 'production') {
+      return nodeEnv === 'production' ? null : buildDiscoveryChatUrl(slug);
+    }
+    try {
+      const supabase = tryServiceSupabase();
+      if (!supabase) return null;
+      const spaOk = await isSpaChatbotAccessAllowed({
+        supabase,
+        commerceId: id,
+      });
+      return spaOk ? buildDiscoveryChatUrl(slug) : null;
+    } catch {
+      return null;
+    }
+  }
+
   if (!id) {
-    const nodeEnv = (env.NODE_ENV ?? '').trim().toLowerCase();
     return nodeEnv === 'production' ? null : buildDiscoveryChatUrl(slug);
   }
   try {
     const supabase = tryServiceSupabase();
     if (!supabase) {
-      const nodeEnv = (env.NODE_ENV ?? '').trim().toLowerCase();
       // Unit tests / local without service role: keep allowlist-only behaviour.
       return nodeEnv === 'production' ? null : buildDiscoveryChatUrl(slug);
     }

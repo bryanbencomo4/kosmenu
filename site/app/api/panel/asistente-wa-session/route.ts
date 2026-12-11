@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 
+import {
+  appCorsPreflight,
+  withAppCors,
+} from '../../_lib/app-cors';
 import { getServiceSupabaseClient } from '../../_lib/supabase-server';
 import { consumeRateLimit, getClientIp } from '../../_lib/rate-limit';
 import { requireMerchantConversationAccess } from '../conversaciones/_lib/auth';
@@ -12,8 +16,18 @@ import { sanitizeWaSessionBindingWrite } from '../../wa-master/_lib/wa-session-c
 
 export const runtime = 'nodejs';
 
-function json(data: unknown, status = 200) {
-  return NextResponse.json(data, { status });
+/** CORS: Flutter web on app.elmenuxfa.com → elmenuxfa.com API. */
+const CORS = {
+  methods: 'GET, PUT, DELETE, OPTIONS',
+  headers: 'authorization, content-type, accept',
+};
+
+export async function OPTIONS(request: Request) {
+  return appCorsPreflight(request, CORS);
+}
+
+function json(request: Request, data: unknown, status = 200) {
+  return withAppCors(request, NextResponse.json(data, { status }), CORS);
 }
 
 function readComercioId(request: Request, body?: { comercioId?: unknown }) {
@@ -32,20 +46,23 @@ function readComercioId(request: Request, body?: { comercioId?: unknown }) {
 export async function GET(request: Request) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:asistente-wa-session:get:${ip}`, 60, 60_000);
-  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
 
   const comercioId = readComercioId(request);
-  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+  if (!comercioId) {
+    return json(request, { ok: false, error: 'missing_comercio' }, 400);
+  }
 
   const access = await requireMerchantConversationAccess(request, comercioId);
   if ('error' in access) {
-    return json({ ok: false, error: access.error }, access.status);
+    return json(request, { ok: false, error: access.error }, access.status);
   }
 
   const loaded = await loadWaSessionBindingForComercio(access.comercioId);
   if (loaded.ok === false) {
     const err = loaded.error;
     return json(
+      request,
       {
         ok: false,
         error: err,
@@ -58,7 +75,7 @@ export async function GET(request: Request) {
     );
   }
   const binding = loaded.binding;
-  return json({
+  return json(request, {
     ok: true,
     comercioId: access.comercioId,
     canWrite: access.role === 'administrador',
@@ -82,24 +99,26 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const ip = getClientIp(request);
   const rl = consumeRateLimit(`panel:asistente-wa-session:put:${ip}`, 20, 60_000);
-  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
 
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return json({ ok: false, error: 'invalid_body' }, 400);
+    return json(request, { ok: false, error: 'invalid_body' }, 400);
   }
 
   const comercioId = readComercioId(request, body);
-  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+  if (!comercioId) {
+    return json(request, { ok: false, error: 'missing_comercio' }, 400);
+  }
 
   const access = await requireMerchantConversationAccess(request, comercioId);
   if ('error' in access) {
-    return json({ ok: false, error: access.error }, access.status);
+    return json(request, { ok: false, error: access.error }, access.status);
   }
   if (access.role !== 'administrador') {
-    return json({ ok: false, error: 'forbidden_role' }, 403);
+    return json(request, { ok: false, error: 'forbidden_role' }, 403);
   }
 
   const sanitized = sanitizeWaSessionBindingWrite({
@@ -107,7 +126,7 @@ export async function PUT(request: Request) {
     receptorDigits: body.receptorDigits,
   });
   if (sanitized.ok === false) {
-    return json({ ok: false, error: sanitized.error }, 400);
+    return json(request, { ok: false, error: sanitized.error }, 400);
   }
 
   // Ensure comercio exists (membership already checked).
@@ -118,7 +137,9 @@ export async function PUT(request: Request) {
       .select('id')
       .eq('id', access.comercioId)
       .maybeSingle();
-    if (!shop) return json({ ok: false, error: 'comercio_not_found' }, 404);
+    if (!shop) {
+      return json(request, { ok: false, error: 'comercio_not_found' }, 404);
+    }
   } catch {
     /* proceed; upsert will fail closed */
   }
@@ -130,10 +151,10 @@ export async function PUT(request: Request) {
     createdBy: access.user?.id || null,
   });
   if (saved.ok === false) {
-    return json({ ok: false, error: saved.error }, saved.status);
+    return json(request, { ok: false, error: saved.error }, saved.status);
   }
 
-  return json({
+  return json(request, {
     ok: true,
     comercioId: access.comercioId,
     binding: {
@@ -154,22 +175,28 @@ export async function DELETE(request: Request) {
     20,
     60_000,
   );
-  if (!rl.ok) return json({ ok: false, error: 'rate_limited' }, 429);
+  if (!rl.ok) return json(request, { ok: false, error: 'rate_limited' }, 429);
 
   const comercioId = readComercioId(request);
-  if (!comercioId) return json({ ok: false, error: 'missing_comercio' }, 400);
+  if (!comercioId) {
+    return json(request, { ok: false, error: 'missing_comercio' }, 400);
+  }
 
   const access = await requireMerchantConversationAccess(request, comercioId);
   if ('error' in access) {
-    return json({ ok: false, error: access.error }, access.status);
+    return json(request, { ok: false, error: access.error }, access.status);
   }
   if (access.role !== 'administrador') {
-    return json({ ok: false, error: 'forbidden_role' }, 403);
+    return json(request, { ok: false, error: 'forbidden_role' }, 403);
   }
 
   const deleted = await deleteWaSessionBindingForComercio(access.comercioId);
   if (deleted.ok === false) {
-    return json({ ok: false, error: deleted.error }, deleted.status);
+    return json(request, { ok: false, error: deleted.error }, deleted.status);
   }
-  return json({ ok: true, comercioId: access.comercioId, binding: null });
+  return json(request, {
+    ok: true,
+    comercioId: access.comercioId,
+    binding: null,
+  });
 }

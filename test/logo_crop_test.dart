@@ -173,9 +173,9 @@ void main() {
       expect(img.decodeJpg(result.bytes), isNotNull);
     });
 
-    test('un logo con transparencia se sube como PNG y la conserva', () {
+    test('un logo con transparencia parcial se sube como PNG y la conserva', () {
       final result = encodeCroppedLogo(
-        straightRgba: _rgba(8, alpha: 0),
+        straightRgba: _rgba(8, alpha: 180),
         side: 8,
       );
 
@@ -184,18 +184,31 @@ void main() {
 
       final decoded = img.decodePng(result.bytes);
       expect(decoded, isNotNull);
-      expect(decoded!.getPixel(0, 0).a, 0);
+      expect(decoded!.getPixel(0, 0).a, 180);
     });
 
     test('el PNG conserva el tamano recortado', () {
       final result = encodeCroppedLogo(
-        straightRgba: _rgba(16, alpha: 0),
+        straightRgba: _rgba(16, alpha: 200),
         side: 16,
       );
 
       final decoded = img.decodePng(result.bytes)!;
       expect(decoded.width, 16);
       expect(decoded.height, 16);
+    });
+
+    test('rechaza un logo totalmente transparente', () {
+      expect(
+        () => encodeCroppedLogo(straightRgba: _rgba(8, alpha: 0), side: 8),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('vacío'),
+          ),
+        ),
+      );
     });
   });
 }

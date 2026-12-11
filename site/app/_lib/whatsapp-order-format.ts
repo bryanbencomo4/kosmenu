@@ -2,6 +2,7 @@ import { convertOrderAmount, normalizeOrderCurrency } from '../api/_lib/order-cu
 import { CASHEA_WHATSAPP_NOTE } from './payment-method-display';
 import { isWhatsappManualOrder } from './order-management-mode';
 import { combinedOrderLineSummary } from './order-line-sections';
+import { formatEncargoLineLabel, sanitizeEncargoLineSelection } from './encargo-config';
 
 export type WhatsappOrderFormat = 'summary' | 'detailed';
 
@@ -181,6 +182,32 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
     group.push(item);
     categories.set(category, group);
   }
+  const encargoLineQueues = new Map<string, string[]>();
+  const encargoLineas = Array.isArray(details.encargo_lineas) ? details.encargo_lineas : [];
+  for (const rawLine of encargoLineas) {
+    const line = record(rawLine);
+    const productId = text(line.product_id);
+    if (!productId) continue;
+    const encargo = sanitizeEncargoLineSelection(line);
+    const label = text(line.label) || (encargo ? formatEncargoLineLabel(encargo) : '');
+    if (!label) continue;
+    const queue = encargoLineQueues.get(productId) ?? [];
+    queue.push(label);
+    encargoLineQueues.set(productId, queue);
+  }
+
+  const resolveEncargoLabel = (item: Record<string, unknown>) => {
+    const encargo = sanitizeEncargoLineSelection(
+      record(item.seleccion ?? item.opciones).encargo ?? item.encargo,
+    );
+    if (encargo) return formatEncargoLineLabel(encargo);
+    const productId = text(item.product_id) || text(item.productId);
+    if (!productId) return '';
+    const queue = encargoLineQueues.get(productId);
+    if (!queue || queue.length === 0) return '';
+    return queue.shift() ?? '';
+  };
+
   const productLines: string[] = [];
   for (const [category, categoryItems] of categories) {
     productLines.push(`*${category}*`, '');
@@ -210,8 +237,11 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
           `${amount(price, currency)}${byWeight ? ' / kg' : quantity > 1 ? ' c/u' : ''}`,
         );
       }
+      const encargoLabel = resolveEncargoLabel(item);
       if (combined) {
-        productLines.push(...combined.lines.map((line) => `• ${line}`), '');
+        productLines.push(...combined.lines.map((line) => `• ${line}`));
+        if (encargoLabel) productLines.push(`• ${encargoLabel}`);
+        productLines.push('');
         continue;
       }
       const snapshot = Array.isArray(item.selecciones)
@@ -229,6 +259,9 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
         const selection = record(item.seleccion ?? item.opciones);
         const size = text(selection.tamanoLabel);
         if (size && !name.includes(size)) productLines.push(`• Tamaño: ${size}`);
+      }
+      if (encargoLabel) {
+        productLines.push(`• ${encargoLabel}`);
       }
       productLines.push('');
     }
@@ -276,7 +309,47 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
           : amount(deliveryCostValue, currency);
     if (deliveryLabel) lines.push(`🛵 Costo de delivery: ${deliveryLabel}`);
   }
-  if (totalLabel) lines.push('', `💵 *TOTAL A PAGAR: ${totalLabel}*`);
+  const encargoPago = record(details.encargo_pago);
+  const encargoCobro = text(encargoPago.cobro);
+  if (encargoCobro === 'adelanto' || encargoCobro === 'despues' || encargoCobro === 'total') {
+    const pagarAhora = convert(encargoPago.pagar_ahora);
+    const adelanto = convert(encargoPago.adelanto);
+    const saldo = convert(encargoPago.saldo);
+    const pctRaw = Number(encargoPago.adelanto_porcentaje);
+    const pctLabel =
+      Number.isFinite(pctRaw) && pctRaw > 0 ? ` (${Math.round(pctRaw)}%)` : '';
+    if (encargoCobro === 'adelanto') {
+      lines.push(`📌 Estado cobro: adelanto solo en encargos · listos al 100%`);
+      const listos = convert(encargoPago.listos_subtotal);
+      if (listos != null && Number(listos) > 0) {
+        lines.push(`✅ Productos listos (pago completo): ${amount(listos, currency)}`);
+      }
+      if (adelanto != null) {
+        lines.push(`🪙 Adelanto solo encargos${pctLabel}: ${amount(adelanto, currency)}`);
+      }
+      if (saldo != null && Number(saldo) > 0) {
+        lines.push(`⏳ Saldo encargos (en entrega): ${amount(saldo, currency)}`);
+      }
+      if (pagarAhora != null) lines.push(`💵 *PAGAR AHORA: ${amount(pagarAhora, currency)}*`);
+    } else if (encargoCobro === 'despues') {
+      lines.push('📌 Estado cobro: encargos se cobran al entregar');
+      if (saldo != null && Number(saldo) > 0) {
+        lines.push(`⏳ Encargos: cobrar en entrega ${amount(saldo, currency)}`);
+      }
+      if (pagarAhora != null && Number(pagarAhora) > 0) {
+        lines.push(`💵 *PAGAR AHORA (listos): ${amount(pagarAhora, currency)}*`);
+      } else {
+        lines.push('💵 Encargos: se cobran al entregar');
+      }
+    }
+  }
+  if (totalLabel && encargoCobro !== 'adelanto' && encargoCobro !== 'despues') {
+    lines.push('', `💵 *TOTAL A PAGAR: ${totalLabel}*`);
+  } else if (totalLabel && (encargoCobro === 'adelanto' || encargoCobro === 'despues')) {
+    lines.push(`🧾 Total pedido: ${totalLabel}`);
+  } else if (totalLabel) {
+    lines.push('', `💵 *TOTAL A PAGAR: ${totalLabel}*`);
+  }
   if (paymentLabel || proofLink) lines.push('');
   if (paymentLabel) lines.push(`💳 Método: ${paymentLabel}`);
   if (/\bcashea\b/i.test(paymentLabel)) {

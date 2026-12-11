@@ -102,6 +102,73 @@ export function formatSpaDateTime(iso: string): string {
   });
 }
 
+/** Long Spanish date for customer WhatsApp: "9 de diciembre de 2026". */
+export function formatSpaDateLong(iso: string): string {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return iso;
+  return when.toLocaleDateString('es-VE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: SPA_BUSINESS_TIME_ZONE,
+  });
+}
+
+/** Time only for customer WhatsApp: "9:00 a. m.". */
+export function formatSpaTimeOnly(iso: string): string {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return iso;
+  return when.toLocaleTimeString('es-VE', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: SPA_BUSINESS_TIME_ZONE,
+  });
+}
+
+export function firstNameFromCustomer(name: string): string {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) return '';
+  return trimmed.split(/\s+/)[0] || trimmed;
+}
+
+/** Human label for a reminder offset (15 → "15 minutos", 60 → "1 hora"). */
+export function formatReminderOffsetLabel(minutes: number): string {
+  const m = Math.floor(Number(minutes));
+  if (!Number.isFinite(m) || m <= 0) return '';
+  if (m % 1440 === 0) {
+    const days = m / 1440;
+    return days === 1 ? '1 día' : `${days} días`;
+  }
+  if (m % 60 === 0) {
+    const hours = m / 60;
+    return hours === 1 ? '1 hora' : `${hours} horas`;
+  }
+  return m === 1 ? '1 minuto' : `${m} minutos`;
+}
+
+function joinSpanishList(parts: string[]): string {
+  if (parts.length === 0) return '';
+  if (parts.length === 1) return parts[0]!;
+  if (parts.length === 2) return `${parts[0]} y ${parts[1]}`;
+  return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
+}
+
+/** "30 minutos" / "1 día, 2 horas y 30 minutos". */
+export function formatReminderOffsetsPhrase(offsetsMinutes: number[]): string {
+  const labels = Array.from(
+    new Set(
+      offsetsMinutes
+        .map((n) => Math.floor(Number(n)))
+        .filter((n) => Number.isFinite(n) && n > 0),
+    ),
+  )
+    .sort((a, b) => b - a)
+    .map(formatReminderOffsetLabel)
+    .filter(Boolean);
+  return joinSpanishList(labels);
+}
+
 /** "09:00" → "9:00 am" (Venezuela everyday speech). */
 export function formatSpaWallTimeAmPm(hhmm: string): string {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
@@ -550,52 +617,36 @@ export function stripInternalAssistantNotes(text: string): string {
 
 export function buildAppointmentRequestCopy(
   draft: SpaAppointmentDraft,
+  opts?: { appointmentUrl?: string | null; businessName?: string | null },
 ): string {
-  const when = formatSpaDateTime(draft.preferredStartAt);
-  const phone = draft.customerPhone ? ` · ${draft.customerPhone}` : '';
-  return [
-    `✅ *Solicitud enviada* (pendiente de confirmación del spa).`,
-    `• Servicio: *${draft.serviceName}*`,
-    `• Horario pedido: *${when}*`,
-    `• A nombre de: *${draft.customerName}*${phone}`,
-    `El spa la revisará en su agenda; aún no está confirmada.`,
-  ].join('\n');
+  // Details live in the chat receipt card — keep bubble text short, never link.
+  void draft;
+  void opts;
+  return 'Solicitud enviada (aún no confirmada). Te mandamos un WhatsApp con los detalles para que los tengas a la mano.';
 }
 
-/**
- * Google Calendar “Add event” URL (UTC dates=YYYYMMDDTHHMMSSZ/…).
- * Professional calendar handoff without OAuth — same UX pattern as Calendar invites.
- */
-export function buildSpaGoogleCalendarUrl(params: {
-  serviceName: string;
-  startIso: string;
-  endIso: string;
-  customerName?: string | null;
-  location?: string | null;
-  details?: string | null;
-}): string | null {
-  const start = new Date(params.startIso);
-  const end = new Date(params.endIso);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
-  const stamp = (d: Date) =>
-    d
-      .toISOString()
-      .replace(/[-:]/g, '')
-      .replace(/\.\d{3}Z$/, 'Z');
-  const text = encodeURIComponent(params.serviceName || 'Cita spa');
-  const dates = `${stamp(start)}/${stamp(end)}`;
-  const details = encodeURIComponent(
-    [
-      params.details?.trim() || 'Cita confirmada con el spa.',
-      params.customerName ? `Cliente: ${params.customerName}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n'),
-  );
-  const location = params.location
-    ? `&location=${encodeURIComponent(params.location)}`
-    : '';
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${dates}&details=${details}${location}`;
+function titleCasePersonName(name: string): string {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) return '';
+  return trimmed
+    .toLowerCase()
+    .split(/\s+/)
+    .map((part) =>
+      part
+        .split('-')
+        .map((chunk) =>
+          chunk ? chunk.charAt(0).toUpperCase() + chunk.slice(1) : chunk,
+        )
+        .join('-'),
+    )
+    .join(' ');
+}
+
+function formatSpaDateTimeLong(iso: string): string {
+  const dateLabel = formatSpaDateLong(iso);
+  const timeLabel = formatSpaTimeOnly(iso);
+  if (!dateLabel || dateLabel === iso) return formatSpaDateTime(iso);
+  return `${dateLabel}, ${timeLabel}`;
 }
 
 /** Alert the spa staff when a new request arrives (organizer side). */
@@ -605,18 +656,166 @@ export function buildSpaMerchantNewRequestBody(params: {
   customerPhone?: string | null;
   whenIso: string;
   panelHint?: string | null;
+  appointmentUrl?: string | null;
+  businessName?: string | null;
 }): string {
-  const whenLabel = formatSpaDateTime(params.whenIso);
+  const whenLabel = formatSpaDateTimeLong(params.whenIso);
   const phone = (params.customerPhone || '').trim();
-  const panel =
-    (params.panelHint || '').trim() || 'Revisa y confirma en el panel de Citas.';
-  return [
-    `Nueva *solicitud de cita* (aún no confirmada)`,
-    `Servicio: *${params.serviceName}*`,
-    `Cliente: *${params.customerName}*${phone ? ` · ${phone}` : ''}`,
-    `Horario pedido: *${whenLabel}*`,
-    panel,
-  ].join('\n');
+  const customer = titleCasePersonName(params.customerName) || params.customerName;
+  const biz = (params.businessName || '').trim();
+  const url = (params.appointmentUrl || '').trim();
+  const lines = [
+    `🔔 Nueva solicitud de cita`,
+    `⏳ Pendiente de confirmación`,
+    ``,
+    biz || null,
+    ``,
+    `✨ Servicio: ${params.serviceName}`,
+    `👤 Cliente: ${customer}`,
+    phone ? `📞 Teléfono: ${phone}` : null,
+    `📅 Horario solicitado: ${whenLabel}`,
+    ``,
+    `El cliente aún no tiene la cita confirmada. Revisa la solicitud para confirmarla, rechazarla o proponer otro horario:`,
+  ].filter((line): line is string => line !== null);
+  if (url) lines.push(url);
+  const panel = (params.panelHint || '').trim();
+  if (panel) lines.push(``, panel);
+  return lines.join('\n');
+}
+
+/** Alert the spa WhatsApp when a cita is created/confirmed from the panel. */
+export function buildSpaMerchantConfirmedBody(params: {
+  serviceName: string;
+  customerName: string;
+  customerPhone?: string | null;
+  whenIso: string;
+  appointmentUrl?: string | null;
+  businessName?: string | null;
+}): string {
+  const whenLabel = formatSpaDateTimeLong(params.whenIso);
+  const phone = (params.customerPhone || '').trim();
+  const customer =
+    titleCasePersonName(params.customerName) || params.customerName;
+  const biz = (params.businessName || '').trim();
+  const url = (params.appointmentUrl || '').trim();
+  const lines = [
+    `✅ Cita confirmada en la agenda`,
+    ``,
+    biz || null,
+    ``,
+    `✨ Servicio: ${params.serviceName}`,
+    `👤 Cliente: ${customer}`,
+    phone ? `📞 Teléfono: ${phone}` : null,
+    `📅 Horario: ${whenLabel}`,
+    ``,
+    `Puedes verla o gestionarla aquí:`,
+  ].filter((line): line is string => line !== null);
+  if (url) lines.push(url);
+  return lines.join('\n');
+}
+
+/** Spa-side note when a customer-facing status changes (dynamic business name). */
+export function buildSpaMerchantStatusAlertBody(params: {
+  status: SpaAppointmentStatus;
+  serviceName: string;
+  customerName: string;
+  customerPhone?: string | null;
+  whenIso: string;
+  proposedIso?: string | null;
+  appointmentUrl?: string | null;
+  businessName?: string | null;
+}): string {
+  const whenLabel = formatSpaDateTimeLong(params.whenIso);
+  const phone = (params.customerPhone || '').trim();
+  const customer =
+    titleCasePersonName(params.customerName) || params.customerName;
+  const biz = (params.businessName || '').trim();
+  const url = (params.appointmentUrl || '').trim();
+  const header =
+    params.status === 'confirmed'
+      ? '✅ Cita confirmada'
+      : params.status === 'rejected'
+        ? '⚠️ Solicitud rechazada'
+        : params.status === 'cancelled'
+          ? '🔴 Cita cancelada'
+          : params.status === 'reschedule_proposed'
+            ? '🔄 Propuesta de reprogramación'
+            : '🔔 Actualización de cita';
+  const lines = [
+    header,
+    ``,
+    biz || null,
+    ``,
+    `✨ Servicio: ${params.serviceName}`,
+    `👤 Cliente: ${customer}`,
+    phone ? `📞 Teléfono: ${phone}` : null,
+    `📅 Horario: ${whenLabel}`,
+  ].filter((line): line is string => line !== null);
+  if (params.status === 'reschedule_proposed' && params.proposedIso) {
+    lines.push(
+      `🗓️ Nueva propuesta: ${formatSpaDateTimeLong(params.proposedIso)}`,
+    );
+  }
+  lines.push(``, `Detalle en el panel:`);
+  if (url) lines.push(url);
+  return lines.join('\n');
+}
+
+export function spaCustomerEmailSubject(params: {
+  status: SpaAppointmentStatus;
+  businessName?: string | null;
+  serviceName?: string | null;
+}): string {
+  const biz = (params.businessName || '').trim() || 'tu cita';
+  const service = (params.serviceName || '').trim();
+  switch (params.status) {
+    case 'confirmed':
+      return `Cita confirmada · ${biz}`.slice(0, 180);
+    case 'pending':
+      return `Solicitud de cita recibida · ${biz}`.slice(0, 180);
+    case 'rejected':
+      return `Solicitud no disponible · ${biz}`.slice(0, 180);
+    case 'cancelled':
+      return `Cita cancelada · ${biz}`.slice(0, 180);
+    case 'reschedule_proposed':
+      return `Nueva propuesta de horario · ${biz}`.slice(0, 180);
+    default:
+      return `Actualización de cita${service ? ` · ${service}` : ''} · ${biz}`.slice(
+        0,
+        180,
+      );
+  }
+}
+
+/** Public share page for a cita (cliente + negocio). */
+export function buildSpaAppointmentPublicUrl(
+  appointmentId: string,
+  siteBase?: string | null,
+): string {
+  const id = String(appointmentId || '').trim();
+  const base = String(siteBase || 'https://elmenuxfa.com')
+    .trim()
+    .replace(/\/$/, '');
+  if (!id) return `${base}/cita`;
+  return `${base}/cita/${encodeURIComponent(id)}`;
+}
+
+/** Merchant panel deep-link with the appointment selected. */
+export function buildSpaAppointmentPanelUrl(params: {
+  appointmentId: string;
+  comercioId?: string | null;
+  siteBase?: string | null;
+}): string {
+  const id = String(params.appointmentId || '').trim();
+  const comercioId = String(params.comercioId || '').trim();
+  const base = String(params.siteBase || 'https://elmenuxfa.com')
+    .trim()
+    .replace(/\/$/, '');
+  const qs = new URLSearchParams();
+  if (id) qs.set('appointmentId', id);
+  if (comercioId) qs.set('comercioId', comercioId);
+  const query = qs.toString();
+  return query ? `${base}/panel/citas?${query}` : `${base}/panel/citas`;
 }
 
 export function buildStatusNotificationBody(params: {
@@ -627,45 +826,201 @@ export function buildStatusNotificationBody(params: {
   endIso?: string | null;
   proposedIso?: string | null;
   merchantNote?: string | null;
-  /** Optional Google Calendar deep link (confirmed only). */
-  calendarUrl?: string | null;
+  appointmentUrl?: string | null;
+  businessName?: string | null;
+  /** Customer reminder offsets chosen by the spa (minutes before start). */
+  reminderOffsetsMinutes?: number[] | null;
 }): string {
-  const whenLabel = formatSpaDateTime(params.whenIso);
   const name = params.customerName || 'hola';
   const service = params.serviceName;
+  const biz = (params.businessName || '').trim();
 
+  let body: string;
   switch (params.status) {
-    case 'pending':
-      return `${name}, recibimos tu solicitud de “${service}” para ${whenLabel}. El spa aún no la confirma; te avisamos cuando la revisen.`;
+    case 'pending': {
+      const first = firstNameFromCustomer(params.customerName) || 'hola';
+      const dateLabel = formatSpaDateLong(params.whenIso);
+      const timeLabel = formatSpaTimeOnly(params.whenIso);
+      const url = (params.appointmentUrl || '').trim();
+      const lines = [
+        `📩 Solicitud de cita recibida`,
+        `⏳ Pendiente de confirmación`,
+        ``,
+        biz || null,
+        ``,
+        `¡Hola, ${first}! Recibimos tu solicitud.`,
+        ``,
+        `✨ ${service}`,
+        `📅 ${dateLabel}`,
+        `🕘 ${timeLabel}`,
+        ``,
+        biz
+          ? `${biz} aún no la confirma; te avisamos por este WhatsApp cuando la revisen.`
+          : `El negocio aún no la confirma; te avisamos por este WhatsApp cuando la revisen.`,
+      ].filter((line): line is string => line !== null);
+      if (url) {
+        lines.push(``, `Puedes consultar los detalles aquí:`, url);
+      }
+      lines.push(``, `_no responder este mensaje_`);
+      body = lines.join('\n');
+      break;
+    }
     case 'confirmed': {
-      const cal =
-        params.calendarUrl ||
-        (params.endIso
-          ? buildSpaGoogleCalendarUrl({
-              serviceName: service,
-              startIso: params.whenIso,
-              endIso: params.endIso,
-              customerName: name,
-            })
-          : null);
-      const calLine = cal
-        ? `\n\n📅 Agregar a Google Calendar:\n${cal}`
-        : '';
-      return `${name}, el spa *confirmó* tu cita de “${service}” para ${whenLabel}.${params.merchantNote ? ` Nota: ${params.merchantNote}` : ''} Te enviaremos recordatorios antes de la hora.${calLine}`;
+      const first = firstNameFromCustomer(params.customerName) || 'hola';
+      const dateLabel = formatSpaDateLong(params.whenIso);
+      const timeLabel = formatSpaTimeOnly(params.whenIso);
+      const url = (params.appointmentUrl || '').trim();
+      const offsetMinutes = Array.isArray(params.reminderOffsetsMinutes)
+        ? Array.from(
+            new Set(
+              params.reminderOffsetsMinutes
+                .map((n) => Math.floor(Number(n)))
+                .filter((n) => Number.isFinite(n) && n > 0),
+            ),
+          )
+        : [];
+      const offsetsPhrase = formatReminderOffsetsPhrase(offsetMinutes);
+      const reminderLine = offsetsPhrase
+        ? offsetMinutes.length > 1
+          ? `Te enviaremos recordatorios ${offsetsPhrase} antes de la cita. ¡Gracias por elegirnos! 💚`
+          : `Te enviaremos un recordatorio ${offsetsPhrase} antes de la cita. ¡Gracias por elegirnos! 💚`
+        : `¡Gracias por elegirnos! 💚`;
+      const lines = [
+        `¡Hola, ${first}! 🌿`,
+        biz
+          ? `Tu cita en ${biz} está confirmada.`
+          : `Tu cita está confirmada.`,
+        ``,
+        `✨ ${service}`,
+        `📅 ${dateLabel}`,
+        `🕘 ${timeLabel}`,
+      ];
+      if (params.merchantNote?.trim()) {
+        lines.push(``, `Nota: ${params.merchantNote.trim()}`);
+      }
+      lines.push(
+        ``,
+        `Nos encantará recibirte. Puedes consultar los detalles de tu cita aquí:`,
+      );
+      if (url) lines.push(url);
+      lines.push(``, reminderLine, ``, `_no responder este mensaje_`);
+      body = lines.join('\n');
+      break;
     }
-    case 'rejected':
-      return `${name}, el spa no pudo aceptar tu solicitud de “${service}” (${whenLabel}).${params.merchantNote ? ` Motivo: ${params.merchantNote}` : ''} Puedes pedir otro horario.`;
+    case 'rejected': {
+      const first = firstNameFromCustomer(params.customerName) || 'hola';
+      const dateLabel = formatSpaDateLong(params.whenIso);
+      const timeLabel = formatSpaTimeOnly(params.whenIso);
+      const url = (params.appointmentUrl || '').trim();
+      const headerBiz = biz ? biz.toUpperCase() : '';
+      const lines = [
+        headerBiz
+          ? `⚠️ SOLICITUD NO DISPONIBLE — ${headerBiz}`
+          : `⚠️ SOLICITUD NO DISPONIBLE`,
+        ``,
+        `Hola, ${first}. Tu solicitud de ${service}, pedida para el ${dateLabel} a las ${timeLabel}, no pudo aceptarse.`,
+      ];
+      if (params.merchantNote?.trim()) {
+        lines.push(``, `Motivo: ${params.merchantNote.trim()}`);
+      }
+      lines.push(
+        ``,
+        biz
+          ? `Puedes pedir otro horario con ${biz} o consultar los detalles aquí:`
+          : `Puedes pedir otro horario o consultar los detalles aquí:`,
+      );
+      if (url) lines.push(url);
+      lines.push(``, `_no responder este mensaje_`);
+      body = lines.join('\n');
+      break;
+    }
     case 'reschedule_proposed': {
-      const propLabel = params.proposedIso
-        ? formatSpaDateTime(params.proposedIso)
-        : 'otro horario';
-      return `${name}, el spa propone otro horario para “${service}”: ${propLabel} (en lugar de ${whenLabel}).${params.merchantNote ? ` Nota: ${params.merchantNote}` : ''} Responde con el equipo para aceptar.`;
+      const first = firstNameFromCustomer(params.customerName) || 'hola';
+      const dateLabel = formatSpaDateLong(params.whenIso);
+      const timeLabel = formatSpaTimeOnly(params.whenIso);
+      const propDate = params.proposedIso
+        ? formatSpaDateLong(params.proposedIso)
+        : null;
+      const propTime = params.proposedIso
+        ? formatSpaTimeOnly(params.proposedIso)
+        : null;
+      const url = (params.appointmentUrl || '').trim();
+      const headerBiz = biz ? biz.toUpperCase() : '';
+      const propLabel =
+        propDate && propTime
+          ? `${propDate} a las ${propTime}`
+          : 'otro horario';
+      const who = biz || 'El negocio';
+      const lines = [
+        headerBiz
+          ? `🔄 NUEVA PROPUESTA — ${headerBiz}`
+          : `🔄 NUEVA PROPUESTA DE HORARIO`,
+        ``,
+        `Hola, ${first}. Para tu cita de ${service}:`,
+        ``,
+        `📅 Horario original: ${dateLabel}, ${timeLabel}`,
+        `🗓️ Nueva propuesta: ${propLabel}`,
+      ];
+      if (params.merchantNote?.trim()) {
+        lines.push(``, `Nota: ${params.merchantNote.trim()}`);
+      }
+      lines.push(
+        ``,
+        `${who} te propone este cambio. Puedes consultar los detalles y responder con el equipo aquí:`,
+      );
+      if (url) lines.push(url);
+      lines.push(``, `_no responder este mensaje_`);
+      body = lines.join('\n');
+      break;
     }
-    case 'cancelled':
-      return `${name}, tu solicitud/cita de “${service}” fue cancelada.`;
+    case 'cancelled': {
+      const first = firstNameFromCustomer(params.customerName) || 'hola';
+      const dateLabel = formatSpaDateLong(params.whenIso);
+      const timeLabel = formatSpaTimeOnly(params.whenIso);
+      const url = (params.appointmentUrl || '').trim();
+      const headerBiz = biz ? biz.toUpperCase() : '';
+      const lines = [
+        headerBiz ? `🔴 CITA CANCELADA — ${headerBiz}` : `🔴 CITA CANCELADA`,
+        ``,
+        `Hola, ${first}. Tu cita de ${service}, programada para el ${dateLabel} a las ${timeLabel}, fue cancelada.`,
+      ];
+      if (params.merchantNote?.trim()) {
+        lines.push(``, `Nota: ${params.merchantNote.trim()}`);
+      }
+      lines.push(``, `Puedes consultar los detalles aquí:`);
+      if (url) lines.push(url);
+      lines.push(``, `_no responder este mensaje_`);
+      body = lines.join('\n');
+      break;
+    }
     default:
-      return `${name}, hubo una actualización de tu solicitud de “${service}”.`;
+      body = `${name}, hubo una actualización de tu solicitud de “${service}”${biz ? ` en ${biz}` : ''}.`;
   }
+
+  return body;
+}
+
+/** Ready-to-send WhatsApp text (manual handoff / fallback). */
+export function buildCustomerAppointmentShareMessage(params: {
+  status: SpaAppointmentStatus;
+  serviceName: string;
+  customerName: string;
+  whenIso: string;
+  appointmentUrl: string;
+  businessName?: string | null;
+  merchantNote?: string | null;
+  reminderOffsetsMinutes?: number[] | null;
+}): string {
+  return buildStatusNotificationBody({
+    status: params.status,
+    serviceName: params.serviceName,
+    customerName: params.customerName,
+    whenIso: params.whenIso,
+    merchantNote: params.merchantNote,
+    appointmentUrl: params.appointmentUrl,
+    businessName: params.businessName,
+    reminderOffsetsMinutes: params.reminderOffsetsMinutes,
+  }).replace(/\*/g, '');
 }
 
 export type AppointmentSlot = {
@@ -1230,48 +1585,100 @@ function wallTimeToUtcIso(
   return new Date(utcMs).toISOString();
 }
 
-/** Reminder design: idempotent jobs, real send OFF by default. */
+/** Reminder design: idempotent jobs; real WA stays platform-gated (Wasender). */
 export const SPA_REMINDER_TEMPLATE_KEYS = [
   'reminder_24h',
   'reminder_2h',
+  'reminder_30m',
+  'reminder_5m',
+  'reminder_owner_24h',
+  'reminder_owner_2h',
+  'reminder_owner_30m',
+  'reminder_owner_5m',
 ] as const;
 export type SpaReminderTemplateKey = (typeof SPA_REMINDER_TEMPLATE_KEYS)[number];
+
+export type SpaReminderAudience = 'customer' | 'owner';
 
 export type SpaReminderSettings = {
   /** Master switch for enqueueing reminder jobs. */
   enabled: boolean;
-  /** Real WhatsApp send stays off in this phase even if jobs exist. */
+  /** Prefer real WhatsApp when PLATFORM_WA_ALLOW_REAL_WASENDER + allowlist allow it. */
   realSendEnabled: boolean;
+  /** Remind the customer (cita phone). */
+  notifyCustomer: boolean;
+  /** Remind the spa contact number. */
+  notifyOwner: boolean;
   offsetsMinutes: number[];
   templates: Record<string, string>;
 };
 
 export const DEFAULT_SPA_REMINDER_SETTINGS: SpaReminderSettings = {
-  // Enqueue reminder jobs when a cita is confirmed (Google Calendar–style).
-  // Real WhatsApp delivery stays hard-off until Bitech arms allowlist sends.
   enabled: true,
-  realSendEnabled: false,
-  offsetsMinutes: [24 * 60, 2 * 60],
+  // Commerce may opt in; actual send still requires Wasender platform gates.
+  realSendEnabled: true,
+  notifyCustomer: true,
+  notifyOwner: true,
+  // Single gentle default; multi-offset only when spa admin stores custom settings.
+  offsetsMinutes: [30],
   templates: {
     reminder_24h:
-      'Hola {{customerName}}, te recordamos tu cita de “{{serviceName}}” mañana a las {{whenLabel}}. Si no puedes asistir, avísanos.',
+      'Hola {{customerName}}, te recordamos tu cita de “{{serviceName}}” en {{businessName}} mañana a las {{whenLabel}}. Si no puedes asistir, avísanos.',
     reminder_2h:
-      'Hola {{customerName}}, tu cita de “{{serviceName}}” es en unas 2 horas ({{whenLabel}}). Te esperamos.',
+      'Hola {{customerName}}, tu cita de “{{serviceName}}” en {{businessName}} es en unas 2 horas ({{whenLabel}}). Te esperamos.',
+    reminder_30m:
+      'Hola {{customerName}}, tu cita de “{{serviceName}}” en {{businessName}} es en 30 minutos ({{whenLabel}}).',
+    reminder_5m:
+      'Hola {{customerName}}, tu cita de “{{serviceName}}” en {{businessName}} es en 5 minutos ({{whenLabel}}).',
+    reminder_owner_24h:
+      'Recordatorio {{businessName}}: mañana a las {{whenLabel}} — “{{serviceName}}” con {{customerName}}.',
+    reminder_owner_2h:
+      'Recordatorio {{businessName}}: en 2 horas ({{whenLabel}}) — “{{serviceName}}” con {{customerName}}.',
+    reminder_owner_30m:
+      'Recordatorio {{businessName}}: en 30 min ({{whenLabel}}) — “{{serviceName}}” con {{customerName}}.',
+    reminder_owner_5m:
+      'Recordatorio {{businessName}}: en 5 min ({{whenLabel}}) — “{{serviceName}}” con {{customerName}}.',
   },
 };
 
+function reminderTemplateKeyForOffset(
+  offsetMinutes: number,
+  audience: SpaReminderAudience,
+): string {
+  const base =
+    offsetMinutes >= 20 * 60
+      ? 'reminder_24h'
+      : offsetMinutes >= 90
+        ? 'reminder_2h'
+        : offsetMinutes >= 20
+          ? 'reminder_30m'
+          : offsetMinutes >= 4
+            ? 'reminder_5m'
+            : `reminder_${offsetMinutes}m`;
+  return audience === 'owner' ? base.replace(/^reminder_/, 'reminder_owner_') : base;
+}
+
 export function parseSpaReminderSettings(raw: unknown): SpaReminderSettings {
-  const base = { ...DEFAULT_SPA_REMINDER_SETTINGS, templates: { ...DEFAULT_SPA_REMINDER_SETTINGS.templates } };
+  const base = {
+    ...DEFAULT_SPA_REMINDER_SETTINGS,
+    templates: { ...DEFAULT_SPA_REMINDER_SETTINGS.templates },
+  };
   if (!raw || typeof raw !== 'object') return base;
   const row = raw as Record<string, unknown>;
   const offsets = Array.isArray(row.offsetsMinutes)
-    ? row.offsetsMinutes
-        .map((n) => Math.floor(Number(n)))
-        .filter((n) => Number.isFinite(n) && n >= 15 && n <= 7 * 24 * 60)
+    ? Array.from(
+        new Set(
+          row.offsetsMinutes
+            .map((n) => Math.floor(Number(n)))
+            .filter((n) => Number.isFinite(n) && n >= 5 && n <= 7 * 24 * 60),
+        ),
+      ).sort((a, b) => b - a)
     : base.offsetsMinutes;
   return {
-    enabled: row.enabled === true,
-    realSendEnabled: false, // hard-locked off this phase
+    enabled: row.enabled !== false,
+    realSendEnabled: row.realSendEnabled !== false,
+    notifyCustomer: row.notifyCustomer !== false,
+    notifyOwner: row.notifyOwner !== false,
     offsetsMinutes: offsets.length ? offsets : base.offsetsMinutes,
     templates: {
       ...base.templates,
@@ -1285,8 +1692,9 @@ export function parseSpaReminderSettings(raw: unknown): SpaReminderSettings {
 export function buildReminderIdempotencyKey(
   appointmentId: string,
   offsetMinutes: number,
+  audience: SpaReminderAudience = 'customer',
 ): string {
-  return `reminder:${appointmentId}:${offsetMinutes}`;
+  return `reminder:${appointmentId}:${offsetMinutes}:${audience}`;
 }
 
 export function renderReminderTemplate(
@@ -1295,12 +1703,30 @@ export function renderReminderTemplate(
     customerName: string;
     serviceName: string;
     whenLabel: string;
+    businessName?: string;
   },
 ): string {
   return String(template || '')
     .replace(/\{\{customerName\}\}/g, vars.customerName)
     .replace(/\{\{serviceName\}\}/g, vars.serviceName)
-    .replace(/\{\{whenLabel\}\}/g, vars.whenLabel);
+    .replace(/\{\{whenLabel\}\}/g, vars.whenLabel)
+    .replace(/\{\{businessName\}\}/g, vars.businessName || 'el negocio');
+}
+
+/** Admin UI presets. Jobs table requires offset_minutes >= 15. */
+export const SPA_REMINDER_OFFSET_PRESETS = [
+  15, 30, 60, 120, 24 * 60,
+] as const;
+
+export function sanitizeReminderOffsetsMinutes(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return Array.from(
+    new Set(
+      raw
+        .map((n) => Math.floor(Number(n)))
+        .filter((n) => Number.isFinite(n) && n >= 15 && n <= 7 * 24 * 60),
+    ),
+  ).sort((a, b) => b - a);
 }
 
 export function planReminderJobs(params: {
@@ -1308,30 +1734,57 @@ export function planReminderJobs(params: {
   preferredStartAt: string;
   settings: SpaReminderSettings;
   now?: Date;
+  /** Per-audience overrides (merchant create, Google-Calendar-like). */
+  customerOffsetsMinutes?: number[];
+  ownerOffsetsMinutes?: number[];
 }): Array<{
   appointmentId: string;
   remindAt: string;
   offsetMinutes: number;
   templateKey: string;
   idempotencyKey: string;
+  audience: SpaReminderAudience;
 }> {
   if (!params.settings.enabled) return [];
   const start = new Date(params.preferredStartAt);
   if (Number.isNaN(start.getTime())) return [];
   const now = params.now || new Date();
   const jobs = [];
-  for (const offset of params.settings.offsetsMinutes) {
-    const remindAt = new Date(start.getTime() - offset * 60_000);
-    if (remindAt.getTime() <= now.getTime()) continue;
-    const templateKey =
-      offset >= 20 * 60 ? 'reminder_24h' : offset <= 3 * 60 ? 'reminder_2h' : `reminder_${offset}m`;
-    jobs.push({
-      appointmentId: params.appointmentId,
-      remindAt: remindAt.toISOString(),
-      offsetMinutes: offset,
-      templateKey,
-      idempotencyKey: buildReminderIdempotencyKey(params.appointmentId, offset),
+  const pairs: Array<{ audience: SpaReminderAudience; offsets: number[] }> =
+    [];
+  if (params.settings.notifyCustomer) {
+    pairs.push({
+      audience: 'customer',
+      offsets:
+        params.customerOffsetsMinutes ?? params.settings.offsetsMinutes,
     });
+  }
+  if (params.settings.notifyOwner) {
+    pairs.push({
+      audience: 'owner',
+      offsets: params.ownerOffsetsMinutes ?? params.settings.offsetsMinutes,
+    });
+  }
+  for (const { audience, offsets } of pairs) {
+    for (const offset of offsets) {
+      // Skip sub-15 offsets: DB check + not offered in admin presets.
+      if (!Number.isFinite(offset) || offset < 15) continue;
+      const remindAt = new Date(start.getTime() - offset * 60_000);
+      if (remindAt.getTime() <= now.getTime()) continue;
+      const templateKey = reminderTemplateKeyForOffset(offset, audience);
+      jobs.push({
+        appointmentId: params.appointmentId,
+        remindAt: remindAt.toISOString(),
+        offsetMinutes: offset,
+        templateKey,
+        audience,
+        idempotencyKey: buildReminderIdempotencyKey(
+          params.appointmentId,
+          offset,
+          audience,
+        ),
+      });
+    }
   }
   return jobs;
 }

@@ -82,6 +82,14 @@ export type ProductDeliveryConfig = {
   surchargePorOpcion?: Record<string, number>;
 };
 
+export type ProductEncargoConfig = {
+  activo: boolean;
+  antelacion_dias?: number;
+  capacidad_diaria?: number;
+  cobro?: 'total' | 'adelanto' | 'despues';
+  adelanto_porcentaje?: number;
+};
+
 export type ProductMenuOptions = {
   tamanos?: MenuSizeOption[];
   ajustes?: MenuAdjustmentOption[];
@@ -89,6 +97,8 @@ export type ProductMenuOptions = {
   personalizacion?: ProductPersonalization;
   venta_por_peso?: WeightSaleConfig;
   delivery?: ProductDeliveryConfig;
+  /** Made-to-order: customer must pick need-by date+time (requires comercio.encargo.activo). */
+  encargo?: ProductEncargoConfig;
 };
 
 /** Common quick picks shown in the weight sheet (kg). */
@@ -184,6 +194,8 @@ export type CartLineSelection = {
   textos?: Record<string, Record<string, string>>;
   exclusionesIds?: string[];
   combinacion?: { productId: string; seleccion: CartLineSelection };
+  /** Need-by date+time for made-to-order lines (YYYY-MM-DD / HH:mm). */
+  encargo?: { fecha: string; hora: string };
 };
 
 type ProductLike = {
@@ -424,6 +436,7 @@ export function parseProductMenuOptions(raw: unknown): ProductMenuOptions | null
   const personalizacion = parseProductPersonalization(raw);
   const venta_por_peso = parseWeightSaleConfig(record.venta_por_peso);
   const delivery = parseProductDeliveryConfig(record.delivery);
+  const encargo = parseProductEncargoConfig(record.encargo);
 
   if (
     tamanos.length === 0 &&
@@ -431,7 +444,8 @@ export function parseProductMenuOptions(raw: unknown): ProductMenuOptions | null
     grupos.length === 0 &&
     !personalizacion &&
     !venta_por_peso &&
-    !delivery
+    !delivery &&
+    !encargo
   ) {
     return null;
   }
@@ -443,6 +457,38 @@ export function parseProductMenuOptions(raw: unknown): ProductMenuOptions | null
     ...(personalizacion ? { personalizacion } : {}),
     ...(venta_por_peso ? { venta_por_peso } : {}),
     ...(delivery ? { delivery } : {}),
+    ...(encargo ? { encargo } : {}),
+  };
+}
+
+/** Product-level made-to-order flag (comercio must also enable encargo). */
+export function parseProductEncargoConfig(raw: unknown): ProductEncargoConfig | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const activo = row.activo === true || row.enabled === true;
+  if (!activo) return null;
+  const antelacionRaw = toNumber(row.antelacion_dias ?? row.lead_days);
+  const capacidadRaw = toNumber(row.capacidad_diaria ?? row.daily_capacity);
+  const cobroRaw = String(row.cobro ?? row.payment_mode ?? '')
+    .trim()
+    .toLowerCase();
+  const cobro =
+    cobroRaw === 'total' || cobroRaw === 'adelanto' || cobroRaw === 'despues'
+      ? cobroRaw
+      : undefined;
+  const adelantoRaw = toNumber(row.adelanto_porcentaje ?? row.deposit_percent);
+  return {
+    activo: true,
+    ...(antelacionRaw != null
+      ? { antelacion_dias: Math.min(90, Math.max(0, Math.round(antelacionRaw))) }
+      : {}),
+    ...(capacidadRaw != null && capacidadRaw > 0
+      ? { capacidad_diaria: Math.min(9999, Math.round(capacidadRaw)) }
+      : {}),
+    ...(cobro ? { cobro } : {}),
+    ...(adelantoRaw != null
+      ? { adelanto_porcentaje: Math.min(100, Math.max(1, Math.round(adelantoRaw))) }
+      : {}),
   };
 }
 
@@ -911,6 +957,15 @@ export function sanitizeCartLineSelection(raw: unknown, allowCombination = true)
   const combinacion = allowCombination && typeof combination?.productId === 'string' && OPTION_ID_PATTERN.test(combination.productId)
     ? { productId: combination.productId, seleccion: sanitizeCartLineSelection(combination.seleccion, false) }
     : undefined;
+  const encargoRaw = row.encargo && typeof row.encargo === 'object' && !Array.isArray(row.encargo)
+    ? (row.encargo as Record<string, unknown>)
+    : null;
+  const encargoFecha = (encargoRaw?.fecha ?? encargoRaw?.date ?? '').toString().trim().slice(0, 10);
+  const encargoHora = (encargoRaw?.hora ?? encargoRaw?.time ?? '').toString().trim().slice(0, 5);
+  const encargo =
+    /^\d{4}-\d{2}-\d{2}$/.test(encargoFecha) && /^([01]\d|2[0-3]):([0-5]\d)$/.test(encargoHora)
+      ? { fecha: encargoFecha, hora: encargoHora }
+      : undefined;
   return {
     ...(tamanoId ? { tamanoId } : {}),
     ...(tamanoLabel ? { tamanoLabel } : {}),
@@ -920,6 +975,7 @@ export function sanitizeCartLineSelection(raw: unknown, allowCombination = true)
     ...(textos ? { textos } : {}),
     ...(exclusionesIds.length ? { exclusionesIds } : {}),
     ...(combinacion ? { combinacion } : {}),
+    ...(encargo ? { encargo } : {}),
   };
 }
 
@@ -1062,6 +1118,11 @@ export function productRequiresOptionSheet(product: ProductLike, category?: Cate
   );
 }
 
+/** Product marked por encargo (caller must also check comercio.encargo.activo). */
+export function productHasEncargoFlag(product: ProductLike) {
+  return parseProductMenuOptions(product.opciones_menu)?.encargo?.activo === true;
+}
+
 function sumCheapest(prices: number[], count: number) {
   return [...prices].sort((a, b) => a - b).slice(0, count).reduce((sum, value) => sum + value, 0);
 }
@@ -1135,9 +1196,13 @@ export function buildCartLineKey(productId: string, selection: CartLineSelection
   const base = `${productId}::${tamanoId}::${servicio}::${ajusteIds}`;
   const grupos = encodeGroupSelection(selection.grupos);
   const textos = encodeFreeTexts(selection.textos);
-  if (selection.combinacion || selection.exclusionesIds?.length) {
+  if (selection.combinacion || selection.exclusionesIds?.length || selection.encargo) {
     const clean = sanitizeCartLineSelection(selection);
-    const extra = { exclusionesIds: clean.exclusionesIds?.slice().sort(), combinacion: clean.combinacion };
+    const extra = {
+      exclusionesIds: clean.exclusionesIds?.slice().sort(),
+      combinacion: clean.combinacion,
+      ...(clean.encargo ? { encargo: clean.encargo } : {}),
+    };
     return `${base}::${grupos}::${textos}::${encodeURIComponent(JSON.stringify(extra))}`;
   }
   if (textos) return `${base}::${grupos}::${textos}`;
@@ -1429,6 +1494,27 @@ export function summarizeCartLineSelection(
   }
   for (const ingredient of options?.personalizacion?.exclusiones?.ingredientes ?? []) {
     if (selection.exclusionesIds?.includes(ingredient.id)) chunks.push(`Sin ${ingredient.nombre}`);
+  }
+
+  if (selection.encargo?.fecha && selection.encargo?.hora) {
+    const [y, m, d] = selection.encargo.fecha.split('-');
+    chunks.push(
+      (() => {
+        const hm = selection.encargo.hora.trim();
+        const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hm);
+        let timeLabel = hm;
+        if (match) {
+          const h24 = Number(match[1]);
+          const mins = match[2];
+          const period = h24 >= 12 ? 'PM' : 'AM';
+          const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+          timeLabel = `${h12}:${mins} ${period}`;
+        }
+        return y && m && d
+          ? `Para ${d}/${m}/${y} ${timeLabel}`
+          : `Para ${selection.encargo.fecha} ${timeLabel}`;
+      })(),
+    );
   }
 
   if (selection.combinacion && partner) {

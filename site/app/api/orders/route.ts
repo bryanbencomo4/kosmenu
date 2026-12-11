@@ -41,6 +41,16 @@ import {
   sanitizeCartLineSelection,
   summarizeProductDeliverySurcharges,
 } from '../../_lib/menu-product-options';
+import {
+  computeEncargoPaymentSplit,
+  countEncargoLinesForFecha,
+  formatEncargoLineLabel,
+  isProductPorEncargo,
+  resolveCartEncargoCobro,
+  resolveEncargoRules,
+  sanitizeEncargoLineSelection,
+  validateEncargoSelection,
+} from '../../_lib/encargo-config';
 import { optionalMerchantComanda } from '../../_lib/whatsapp-order-format';
 import { merchantOrderShareHref } from '../../_lib/public-site-config';
 import { resolveCommerceManagementMode } from '../../_lib/order-management-mode';
@@ -413,6 +423,9 @@ async function postOrder(request: Request): Promise<NextResponse> {
       orderNotes: normalizeText(body.orderNotes ?? incomingDetalles.order_notes),
       ...(rawItemSelections.some((selection) => selection?.combinacion || selection?.exclusionesIds?.length)
         ? { personalizacion: rawItemSelections } : {}),
+      ...(rawItemSelections.some((selection) => selection?.encargo)
+        ? { encargo: rawItemSelections.map((selection) => selection?.encargo ?? null) }
+        : {}),
     };
     const requestHash = hashOrderIdempotencyPayload(idempotencyPayload);
 
@@ -591,6 +604,76 @@ async function postOrder(request: Request): Promise<NextResponse> {
     }> = [];
     if (snapshotResult.ok === true) {
       subtotal = snapshotResult.items.reduce((sum, item) => sum + item.cantidad * item.precio, 0);
+      {
+        const productById = new Map(snapshotProducts.map((row) => [row.id, row]));
+        const fechaCounts = new Map<string, number>();
+        for (let index = 0; index < snapshotResult.items.length; index += 1) {
+          const item = snapshotResult.items[index];
+          const product = productById.get(item.product_id);
+          if (!product) continue;
+          const selection = rawItemSelections[index] ?? {};
+          const encargoError = validateEncargoSelection({
+            commerce: comercioRow,
+            product,
+            selection,
+            horarios: comercioRow?.horarios,
+          });
+          if (encargoError) {
+            return NextResponse.json(
+              {
+                ok: false,
+                error: 'invalid_encargo_datetime',
+                message: `"${product.nombre ?? item.nombre}": ${encargoError}`,
+              },
+              { status: 400 },
+            );
+          }
+          if (!isProductPorEncargo(comercioRow, product)) continue;
+          const encargo = sanitizeEncargoLineSelection(selection.encargo);
+          if (!encargo) continue;
+          const rules = resolveEncargoRules(comercioRow, product);
+          const qty = Math.max(1, Math.round(Number(item.cantidad) || 1));
+          const key =
+            rules?.capacidad_diaria != null && product.id
+              ? `${encargo.fecha}::${product.id}`
+              : encargo.fecha;
+          fechaCounts.set(key, (fechaCounts.get(key) ?? 0) + qty);
+        }
+        for (const [key, adding] of fechaCounts) {
+          const [fecha, productId] = key.split('::');
+          const sampleProduct = productId
+            ? productById.get(productId)
+            : snapshotProducts.find((row) => isProductPorEncargo(comercioRow, row));
+          if (!sampleProduct) continue;
+          const rules = resolveEncargoRules(comercioRow, sampleProduct);
+          const limit = rules?.capacidad_diaria;
+          if (limit == null) continue;
+          const { data: recentOrders, error: capacityError } = await supabase
+            .from('pedidos')
+            .select('id,detalles,created_at')
+            .eq('comercio_id', resolvedComercioId)
+            .gte('created_at', new Date(Date.now() - 1000 * 60 * 60 * 24 * 120).toISOString())
+            .limit(500);
+          if (capacityError) {
+            console.warn('[orders] encargo capacity lookup failed', capacityError.message);
+          } else {
+            let used = 0;
+            for (const order of recentOrders ?? []) {
+              used += countEncargoLinesForFecha(order.detalles, fecha, productId || undefined);
+            }
+            if (used + adding > limit) {
+              return NextResponse.json(
+                {
+                  ok: false,
+                  error: 'encargo_capacity_full',
+                  message: `No hay cupo de encargos para el ${fecha}. Elige otra fecha.`,
+                },
+                { status: 400 },
+              );
+            }
+          }
+        }
+      }
       if (delivery.mode === 'delivery') {
         const productById = new Map(snapshotProducts.map((row) => [row.id, row]));
         for (const item of snapshotResult.items) {
@@ -764,8 +847,13 @@ async function postOrder(request: Request): Promise<NextResponse> {
       enLinea: comercioRow?.en_linea,
       horarios: comercioRow?.horarios,
     });
+    const hasEncargoLines = rawItemSelections.some((selection, index) => {
+      const product = snapshotProducts.find((row) => row.id === validated.items[index]?.product_id);
+      return product ? isProductPorEncargo(comercioRow, product) : Boolean(selection?.encargo);
+    });
     // Staff / mesero taking assisted orders from the app may operate offline.
-    if (ordering.allowed === false && !staffAssisted) {
+    // Encargo (future need-by) may also be placed while the shop is closed.
+    if (ordering.allowed === false && !staffAssisted && !hasEncargoLines) {
       return NextResponse.json(
         { error: ordering.error, message: ordering.message },
         { status: 403 },
@@ -865,6 +953,59 @@ async function postOrder(request: Request): Promise<NextResponse> {
       items: storedItems,
       total,
       total_moneda_checkout: totalCheckout,
+      ...(() => {
+        const productById = new Map(snapshotProducts.map((row) => [row.id, row]));
+        let encargoSubtotal = 0;
+        let readySubtotal = 0;
+        const lineItems = storedItems.map((item, index) => {
+          const product = productById.get(item.product_id);
+          const selection = rawItemSelections[index] ?? item.seleccion ?? {};
+          const lineTotal = Number(item.cantidad) * Number(item.precio);
+          const isEncargo = product ? isProductPorEncargo(comercioRow, product) : false;
+          if (isEncargo) encargoSubtotal += lineTotal;
+          else readySubtotal += lineTotal;
+          const encargo = sanitizeEncargoLineSelection(
+            (selection as { encargo?: unknown })?.encargo,
+          );
+          return encargo
+            ? { product_id: item.product_id, ...encargo, label: formatEncargoLineLabel(encargo) }
+            : null;
+        }).filter(Boolean);
+        if (lineItems.length === 0) return {};
+        const cobroInfo = resolveCartEncargoCobro(
+          comercioRow,
+          storedItems.map((item, index) => ({
+            product: productById.get(item.product_id) ?? { opciones_menu: null },
+            selection: rawItemSelections[index],
+          })),
+        );
+        // Same as checkout UI: delivery + product packaging fees are due now
+        // (not deferred with the encargo saldo).
+        const dueNowExtras =
+          (Number.isFinite(costoDelivery) ? Math.max(costoDelivery, 0) : 0) +
+          (Number.isFinite(productDeliverySurcharge)
+            ? Math.max(productDeliverySurcharge, 0)
+            : 0);
+        const split = computeEncargoPaymentSplit({
+          encargoSubtotal,
+          readySubtotal: readySubtotal + dueNowExtras,
+          cobro: cobroInfo.cobro,
+          adelanto_porcentaje: cobroInfo.adelanto_porcentaje,
+        });
+        return {
+          encargo_lineas: lineItems,
+          encargo_pago: {
+            cobro: split.cobro,
+            adelanto_porcentaje: cobroInfo.adelanto_porcentaje,
+            encargo_subtotal: Math.round(encargoSubtotal * 100) / 100,
+            listos_subtotal: Math.round(readySubtotal * 100) / 100,
+            extras_ahora: Math.round(dueNowExtras * 100) / 100,
+            pagar_ahora: split.pagar_ahora,
+            adelanto: split.adelanto,
+            saldo: split.saldo,
+          },
+        };
+      })(),
       customer_rating_summary: customerRatingSummary.customer,
       ...(deliveryQuote.applied
         ? {

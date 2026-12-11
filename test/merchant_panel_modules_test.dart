@@ -20,6 +20,8 @@ void main() {
     var kioskHomeOpens = 0;
     var deliveryOpens = 0;
     var conversationsOpens = 0;
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -198,6 +200,7 @@ void main() {
     expect(MerchantSession.canSeeClients, isTrue);
     expect(MerchantSession.canOpen(MerchantNavDestination.stats), isFalse);
     expect(MerchantSession.canOpen(MerchantNavDestination.orders), isTrue);
+    expect(MerchantSession.canOpen(MerchantNavDestination.assistant), isFalse);
 
     MerchantSession.set(role: MerchantStaffRole.cocina, isOwner: false);
     expect(MerchantSession.canSeeSalesKpis, isFalse);
@@ -210,6 +213,7 @@ void main() {
     expect(MerchantSession.canManageCatalog, isFalse);
     expect(MerchantSession.canManageStaff, isFalse);
     expect(MerchantSession.canOpen(MerchantNavDestination.digitalMenu), isTrue);
+    expect(MerchantSession.canOpen(MerchantNavDestination.assistant), isFalse);
 
     MerchantSession.set(role: MerchantStaffRole.mesero, isOwner: false);
     expect(MerchantSession.isMesero, isTrue);
@@ -222,6 +226,7 @@ void main() {
     expect(MerchantSession.canOpen(MerchantNavDestination.orders), isFalse);
     expect(MerchantSession.canOpen(MerchantNavDestination.settings), isFalse);
     expect(MerchantSession.canOpen(MerchantNavDestination.products), isFalse);
+    expect(MerchantSession.canOpen(MerchantNavDestination.assistant), isFalse);
 
     expect(MerchantStaffRoleUi.fromRaw('mesero'), MerchantStaffRole.mesero);
     expect(MerchantStaffRoleUi.fromRaw('mesero').hint, contains('asistidos'));
@@ -229,5 +234,36 @@ void main() {
     MerchantSession.clear();
     expect(MerchantSession.canManageCatalog, isTrue);
     expect(MerchantSession.canTakeAssistedOrders, isTrue);
+    expect(MerchantSession.canSeeAssistant, isTrue);
+    expect(MerchantSession.canOpen(MerchantNavDestination.assistant), isTrue);
+    expect(MerchantNavDestination.assistant.title, 'Asistente IA');
+  });
+
+  test('spa template gates citas and keeps assistant admin-only', () {
+    MerchantSession.clear();
+    MerchantSession.set(
+      role: MerchantStaffRole.administrador,
+      isOwner: true,
+      operationTemplate: 'spa',
+    );
+    expect(MerchantSession.isSpa, isTrue);
+    expect(MerchantSession.canSeeAppointments, isTrue);
+    expect(MerchantSession.canOpen(MerchantNavDestination.appointments), isTrue);
+    expect(MerchantSession.canSeeAssistant, isTrue);
+    expect(MerchantSession.canOpen(MerchantNavDestination.assistant), isTrue);
+    expect(MerchantSession.canSeeOrders, isFalse);
+    expect(MerchantSession.canSeeMarketing, isFalse);
+
+    MerchantSession.set(
+      role: MerchantStaffRole.caja,
+      isOwner: false,
+      operationTemplate: 'spa',
+    );
+    expect(MerchantSession.canSeeAppointments, isFalse);
+    expect(MerchantSession.canOpen(MerchantNavDestination.appointments), isFalse);
+    expect(MerchantSession.canSeeAssistant, isFalse);
+    expect(MerchantSession.canOpen(MerchantNavDestination.assistant), isFalse);
+
+    MerchantSession.clear();
   });
 }

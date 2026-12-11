@@ -63,7 +63,7 @@ const previewCheckout: PlanCheckout = {
 
 function Bubble({ children }: { children: string }) {
   return (
-    <div className="relative max-w-[min(85%,22rem)] rounded-[7.5px] rounded-tl-none bg-[var(--chat-bubble-in)] px-2.5 py-1.5 text-[14.5px] leading-[1.4] text-[var(--chat-text)] shadow-sm">
+    <div className="relative w-fit max-w-[min(75%,19.5rem)] rounded-[16px] rounded-tl-none bg-[var(--chat-bubble-in)] px-2.5 py-1.5 text-[14.5px] leading-[1.4] text-[var(--chat-text)] shadow-sm">
       {children}
     </div>
   );
