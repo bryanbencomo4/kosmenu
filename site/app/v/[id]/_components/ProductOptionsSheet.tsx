@@ -664,7 +664,7 @@ export function ProductOptionsSheet({
       >
         <div
           ref={compactBarRef}
-          className="pointer-events-none absolute inset-x-0 top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--menu-border)] bg-[var(--menu-surface)]/92 px-14 opacity-0 shadow-sm backdrop-blur-md"
+          className="pointer-events-none absolute inset-x-0 top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--menu-border)] bg-[var(--menu-surface)] px-14 opacity-0 shadow-sm"
           style={{ transform: 'translate3d(0, -6px, 0)' }}
           aria-hidden
         >
@@ -710,10 +710,9 @@ export function ProductOptionsSheet({
             style={{ ['--sliver' as string]: 0 }}
           >
             <div
-              className="h-full w-full will-change-[transform,opacity]"
+              className="h-full w-full will-change-[opacity]"
               style={{
-                transform:
-                  'translate3d(0, calc(var(--sliver) * -12%), 0) scale(calc(1 + var(--sliver) * 0.07))',
+                // Opacity-only fade — scale/translate on a large image (plus former blur fill) stuttered scroll.
                 opacity: 'calc(1 - var(--sliver) * 0.92)',
               }}
             >

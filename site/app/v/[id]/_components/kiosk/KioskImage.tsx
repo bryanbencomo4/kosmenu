@@ -458,7 +458,8 @@ export function KioskImage({
         </div>
       ) : (
         <>
-          {keepBlurFill && fillSrc ? (
+          {/* Drop blur fill once the sharp image is up — blur-xl under a scrolling/sticky hero kills FPS. */}
+          {keepBlurFill && fillSrc && !shown ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               ref={blurRef}
@@ -471,7 +472,7 @@ export function KioskImage({
               onLoad={() => setFillReady(true)}
               onError={() => setFillReady(false)}
               className={`pointer-events-none absolute inset-0 h-full w-full object-cover blur-xl transition-opacity duration-200 ${
-                fillReady ? (shown ? 'opacity-80' : 'opacity-90') : 'opacity-0'
+                fillReady ? 'opacity-90' : 'opacity-0'
               }`}
               style={{ transform: 'scale(1.28)' }}
             />

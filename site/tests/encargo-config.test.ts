@@ -286,9 +286,9 @@ describe('encargo whatsapp lines', () => {
       },
     });
     expect(message).toContain('Para: 20/12/2026 4:30 PM');
-    expect(message).toContain('Adelanto solo encargos');
-    expect(message).toContain('adelanto solo en encargos');
-    expect(message).toContain('PAGAR AHORA');
+    expect(message).toContain('Adelanto encargos');
+    expect(message).toContain('Pagar ahora');
+    expect(message).not.toContain('Subtotal productos');
   });
 
   it('falls back to encargo_lineas when item.seleccion lacks encargo', async () => {
@@ -335,9 +335,9 @@ describe('encargo whatsapp lines', () => {
       },
     });
     expect(message).toContain('Para: 11/12/2026 5:00 PM');
-    expect(message).toContain('Adelanto solo encargos (50%)');
-    expect(message).toContain('Saldo encargos (en entrega)');
-    expect(message).toContain('PAGAR AHORA');
+    expect(message).toContain('Adelanto encargos (50%)');
+    expect(message).toContain('Al entregar');
+    expect(message).toContain('Pagar ahora');
   });
 
   it('WA mixed cart shows listos 100% and adelanto only on encargos', async () => {
@@ -382,13 +382,13 @@ describe('encargo whatsapp lines', () => {
         },
       },
     });
-    expect(message).toContain('adelanto solo en encargos · listos al 100%');
-    expect(message).toMatch(/Productos listos \(pago completo\):.*8/);
-    expect(message).toMatch(/Adelanto solo encargos \(50%\).*10/);
-    expect(message).toMatch(/Saldo encargos \(en entrega\):.*10/);
-    expect(message).toMatch(/PAGAR AHORA:.*18/);
-    expect(message).toMatch(/Total pedido:.*28/);
-    expect(message).not.toMatch(/Adelanto solo encargos \(50%\).*14/);
+    expect(message).toMatch(/Pagar ahora:.*18/);
+    expect(message).toMatch(/· Listos:.*8/);
+    expect(message).toMatch(/· Adelanto encargos \(50%\):.*10/);
+    expect(message).toMatch(/Al entregar:.*10/);
+    expect(message).toMatch(/Total:.*28/);
+    expect(message).not.toContain('Subtotal productos');
+    expect(message).not.toMatch(/Adelanto encargos \(50%\):.*14/);
   });
 
   it('WA PAGAR AHORA includes delivery extras (checkout↔merchant sync)', async () => {
@@ -436,10 +436,11 @@ describe('encargo whatsapp lines', () => {
         },
       },
     });
-    expect(message).toContain('Costo de delivery');
-    expect(message).toMatch(/Adelanto solo encargos \(50%\).*4[,.]38/);
-    expect(message).toMatch(/PAGAR AHORA:.*5[,.]82/);
-    expect(message).toMatch(/Total pedido:.*10[,.]20/);
+    expect(message).toMatch(/· Delivery:.*1[,.]44/);
+    expect(message).toMatch(/· Adelanto encargos \(50%\):.*4[,.]38/);
+    expect(message).toMatch(/Pagar ahora:.*5[,.]82/);
+    expect(message).toMatch(/Total:.*10[,.]20/);
+    expect(message).not.toContain('Costo de delivery');
     expect(message).toMatch(/Paga con:.*6/);
     expect(message).toMatch(/Cambio:.*0[,.]18/);
   });

@@ -277,40 +277,54 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
   const notes = cleanNotes(details.order_notes);
   if (notes) lines.push('📝 *OBSERVACIONES*', notes, '');
   lines.push(separator, '', '💰 *RESUMEN DE PAGO*', '');
-  const subtotalLabel = subtotalValue == null ? '' : amount(subtotalValue, currency);
-  if (subtotalLabel) lines.push(`🛒 Subtotal productos: ${subtotalLabel}`);
-  if (delivery.mode === 'delivery') {
-    const surchargeNum = Number(productSurchargeValue);
-    if (Number.isFinite(surchargeNum) && surchargeNum > 0) {
-      const surchargeDetail = Array.isArray(details.recargo_delivery_productos_detalle)
-        ? details.recargo_delivery_productos_detalle
-        : [];
-      const labels = surchargeDetail
-        .map((entry) => {
-          const row = record(entry);
-          return text(row.label) || text(row.surchargeLabel);
-        })
-        .filter(Boolean);
-      const uniqueLabels = [...new Set(labels)];
-      const surchargeTitle =
-        uniqueLabels.length === 1
-          ? uniqueLabels[0]
-          : uniqueLabels.length > 1
-            ? 'Recargos de delivery'
-            : 'Empaque / delivery';
-      lines.push(`📦 ${surchargeTitle}: ${amount(surchargeNum, currency)}`);
-    }
-    const deliveryLabel = feePending
-      ? 'A Acordar'
-      : deliveryCostValue == null
-        ? ''
-        : Number(deliveryCostValue) <= 0
-          ? 'Gratis'
-          : amount(deliveryCostValue, currency);
-    if (deliveryLabel) lines.push(`🛵 Costo de delivery: ${deliveryLabel}`);
-  }
   const encargoPago = record(details.encargo_pago);
   const encargoCobro = text(encargoPago.cobro);
+  // Compact Option A layout only when this order uses encargo adelanto.
+  // All other businesses / cobro modes keep the classic summary below.
+  const isEncargoAdelanto = encargoCobro === 'adelanto';
+
+  const surchargeNum = Number(productSurchargeValue);
+  const hasProductSurcharge =
+    delivery.mode === 'delivery' && Number.isFinite(surchargeNum) && surchargeNum > 0;
+  let surchargeTitle = 'Empaque / delivery';
+  if (hasProductSurcharge) {
+    const surchargeDetail = Array.isArray(details.recargo_delivery_productos_detalle)
+      ? details.recargo_delivery_productos_detalle
+      : [];
+    const labels = surchargeDetail
+      .map((entry) => {
+        const row = record(entry);
+        return text(row.label) || text(row.surchargeLabel);
+      })
+      .filter(Boolean);
+    const uniqueLabels = [...new Set(labels)];
+    surchargeTitle =
+      uniqueLabels.length === 1
+        ? uniqueLabels[0]
+        : uniqueLabels.length > 1
+          ? 'Recargos de delivery'
+          : 'Empaque / delivery';
+  }
+  const deliveryLabel =
+    delivery.mode === 'delivery'
+      ? feePending
+        ? 'A Acordar'
+        : deliveryCostValue == null
+          ? ''
+          : Number(deliveryCostValue) <= 0
+            ? 'Gratis'
+            : amount(deliveryCostValue, currency)
+      : '';
+
+  if (!isEncargoAdelanto) {
+    const subtotalLabel = subtotalValue == null ? '' : amount(subtotalValue, currency);
+    if (subtotalLabel) lines.push(`🛒 Subtotal productos: ${subtotalLabel}`);
+    if (hasProductSurcharge) {
+      lines.push(`📦 ${surchargeTitle}: ${amount(surchargeNum, currency)}`);
+    }
+    if (deliveryLabel) lines.push(`🛵 Costo de delivery: ${deliveryLabel}`);
+  }
+
   if (encargoCobro === 'adelanto' || encargoCobro === 'despues' || encargoCobro === 'total') {
     const pagarAhora = convert(encargoPago.pagar_ahora);
     const adelanto = convert(encargoPago.adelanto);
@@ -319,18 +333,25 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
     const pctLabel =
       Number.isFinite(pctRaw) && pctRaw > 0 ? ` (${Math.round(pctRaw)}%)` : '';
     if (encargoCobro === 'adelanto') {
-      lines.push(`📌 Estado cobro: adelanto solo en encargos · listos al 100%`);
+      if (pagarAhora != null) {
+        lines.push(`💵 *Pagar ahora: ${amount(pagarAhora, currency)}*`);
+      }
       const listos = convert(encargoPago.listos_subtotal);
       if (listos != null && Number(listos) > 0) {
-        lines.push(`✅ Productos listos (pago completo): ${amount(listos, currency)}`);
+        lines.push(`· Listos: ${amount(listos, currency)}`);
       }
       if (adelanto != null) {
-        lines.push(`🪙 Adelanto solo encargos${pctLabel}: ${amount(adelanto, currency)}`);
+        lines.push(`· Adelanto encargos${pctLabel}: ${amount(adelanto, currency)}`);
+      }
+      if (hasProductSurcharge) {
+        lines.push(`· ${surchargeTitle}: ${amount(surchargeNum, currency)}`);
+      }
+      if (deliveryLabel) {
+        lines.push(`· Delivery: ${deliveryLabel}`);
       }
       if (saldo != null && Number(saldo) > 0) {
-        lines.push(`⏳ Saldo encargos (en entrega): ${amount(saldo, currency)}`);
+        lines.push('', `⏳ Al entregar: ${amount(saldo, currency)}`);
       }
-      if (pagarAhora != null) lines.push(`💵 *PAGAR AHORA: ${amount(pagarAhora, currency)}*`);
     } else if (encargoCobro === 'despues') {
       lines.push('📌 Estado cobro: encargos se cobran al entregar');
       if (saldo != null && Number(saldo) > 0) {
@@ -345,7 +366,9 @@ export function buildDetailedMerchantWhatsappText(input: MerchantComandaInput): 
   }
   if (totalLabel && encargoCobro !== 'adelanto' && encargoCobro !== 'despues') {
     lines.push('', `💵 *TOTAL A PAGAR: ${totalLabel}*`);
-  } else if (totalLabel && (encargoCobro === 'adelanto' || encargoCobro === 'despues')) {
+  } else if (totalLabel && encargoCobro === 'adelanto') {
+    lines.push(`🧾 Total: ${totalLabel}`);
+  } else if (totalLabel && encargoCobro === 'despues') {
     lines.push(`🧾 Total pedido: ${totalLabel}`);
   } else if (totalLabel) {
     lines.push('', `💵 *TOTAL A PAGAR: ${totalLabel}*`);

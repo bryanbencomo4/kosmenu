@@ -135,8 +135,11 @@ export function EncargoDateTimePicker({
     const onWheel = (event: WheelEvent) => {
       const max = el.scrollWidth - el.clientWidth;
       if (max <= 0) return;
-      const delta =
-        Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      // Don't steal vertical sheet scroll — only horizontal (or shift+wheel) pans the dates.
+      const horizontal =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey;
+      if (!horizontal) return;
+      const delta = event.shiftKey && event.deltaY !== 0 ? event.deltaY : event.deltaX;
       if (delta === 0) return;
       el.scrollLeft += delta;
       event.preventDefault();
